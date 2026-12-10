@@ -224,8 +224,8 @@ The use-case library (`test-automation/reports/COVERAGE.md`) shows which of the 
 ### 19. More formats and calculations 🟡
 **Why it matters:** found by the use-case library (`test-automation/use-cases/`): these gaps block or limit 30 of the 130 use cases.
 - [x] YAML as a source and target format; input character encodings honoured (UTF-8, UTF-16 with BOM, Windows-1252, ISO-8859-x) with a clear error on undecodable files
-- [ ] EDI codecs: ANSI X12 (850, 856, 810…), UN/EDIFACT (ORDERS, DESADV, INVOIC, DELFOR…) and TRADACOMS (UK retail), syntax only; message definitions come from the customer's format directory
-- [ ] HL7 v2 codec (pipe-delimited segments, read and write), so ADT/ORU messages can be mapped to and from FHIR
+- [x] EDI codecs: ANSI X12 (850, 856, 810…), UN/EDIFACT (ORDERS, DESADV, INVOIC, DELFOR…) and TRADACOMS (UK retail), syntax only, read and write; loops from options; envelopes and control counts written automatically; message definitions come from the customer's format directory
+- [x] HL7 v2 codec (read and write: components, repetitions, subcomponents, escape sequences, OBR/OBX loops), so ADT/ORU messages map to and from FHIR
 - [x] Native Excel (.xlsx) files as message input, not only as mapping sheets (stored and resent as base64)
 - [x] Calculations (`calc:`): exact decimal arithmetic, rounding rules (half-up, half-even, cash rounding, ceil, floor), sum/count/avg/min/max and sum_if/count_if over groups, conditions; used for tax, FX conversion, totals, minor units → major units, OEE
 - [ ] EBCDIC encoding and COBOL copybooks (packed decimals) for mainframe files

@@ -37,6 +37,14 @@ def detect_format(text: str, filename: str | None = None) -> tuple[str, dict]:
     """Returns (format, options) for a sample payload."""
     name = (filename or "").lower()
     stripped = text.lstrip("﻿ \t\r\n")
+    if stripped.startswith("ISA") and len(stripped) > 105:
+        return "x12", {}
+    if stripped.startswith(("UNA", "UNB+")):
+        return "edifact", {}
+    if stripped.startswith("STX="):
+        return "tradacoms", {}
+    if stripped.startswith("MSH") and len(stripped) > 8 and stripped[3] == "|":
+        return "hl7", {}
     if name.endswith(".json") or stripped[:1] in "{[":
         try:
             json.loads(stripped)

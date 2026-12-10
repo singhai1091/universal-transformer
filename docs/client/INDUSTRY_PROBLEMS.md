@@ -2,30 +2,30 @@
 
 Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate with `python docs/client/build.py`. The client version (PDF / Word) leaves out roadmap item numbers.
 
-**27 problems:** ✅ 10 solved today · 🟡 12 partly solved · ⬜ 4 planned · ➖ 1 out of scope
+**27 problems:** ✅ 11 solved today · 🟡 12 partly solved · ⬜ 3 planned · ➖ 1 out of scope
 
 | ID | Problem | Status | Roadmap | Proof (use cases) |
 |---|---|---|---|---|
 | P01 | Different data formats | 🟡 Partly solved | 19, 17 | RET-01, RET-06, RET-10, BNK-02, BNK-17, MFG-09 |
 | P02 | Legacy systems cannot talk to modern systems | 🟡 Partly solved | 19, 15 | BNK-16, GOV-09, BNK-01, SAS-01 |
-| P03 | EDI integration | ⬜ Planned | 19 | LOG-09, LOG-19, RET-17, MFG-05 |
+| P03 | EDI integration | ✅ Solved today | — | RET-17, MFG-05, LOG-09, LOG-19 |
 | P04 | API incompatibility | ✅ Solved today | 17 | SAS-02, SAS-03, RET-19, AI-06 |
 | P05 | Data trapped in PDFs | ⬜ Planned | 19, 17 | AI-01, AI-02, RET-18 |
 | P06 | ERP integration challenges | 🟡 Partly solved | 15 | RET-15, LOG-05, LOG-06, MFG-01, MFG-11, BNK-13 |
 | P07 | Multi-country standards | ✅ Solved today | — | RET-12, RET-13, BNK-11, RET-08, MFG-07, BNK-04 |
-| P08 | Retail partner onboarding (one format, many retailers) | 🟡 Partly solved | 18, 19, 21 | RET-02, RET-03, RET-04, RET-11 |
-| P09 | Supplier integration at scale | 🟡 Partly solved | 19, 15, 21 | MFG-06, MFG-07, LOG-16, RET-10 |
+| P08 | Retail partner onboarding (one format, many retailers) | 🟡 Partly solved | 18, 21 | RET-02, RET-03, RET-04, RET-11 |
+| P09 | Supplier integration at scale | 🟡 Partly solved | 15, 21 | MFG-06, MFG-07, LOG-16, RET-10 |
 | P10 | Master data synchronisation | 🟡 Partly solved | 22 | RET-05, RET-19, MFG-13, BNK-07 |
 | D01 | Contract conversion | ➖ Out of scope | 17, 19 | AI-03 |
 | D02 | Invoice processing | ⬜ Planned | 17, 19, 15 | MFG-06, AI-01 |
-| D03 | Purchase order processing | 🟡 Partly solved | 19, 17 | RET-15, SAS-05, RET-17, RET-18 |
+| D03 | Purchase order processing | 🟡 Partly solved | 19, 17 | RET-15, RET-17, SAS-05, RET-18 |
 | R01 | Product catalogue syndication | ✅ Solved today | 15 | RET-01, RET-02, RET-03, RET-04, RET-05, RET-06 |
 | R02 | Inventory synchronisation | 🟡 Partly solved | 18 | RET-07, RET-08, RET-09, LOG-07 |
 | R03 | Price synchronisation | ✅ Solved today | — | RET-12, RET-13, RET-11, RET-14 |
 | B01 | SWIFT message conversion (MT to MX / ISO 20022) | ✅ Solved today | 8 | BNK-01, BNK-02, BNK-15 |
 | B02 | Regulatory reporting | 🟡 Partly solved | 19 | BNK-04, BNK-05, BNK-06 |
-| H01 | Hospitals cannot exchange data | 🟡 Partly solved | 19, 22 | HLT-03, HLT-09, HLT-10, HLT-11, HLT-16, HLT-17, HLT-01 |
-| L01 | Carriers use different standards | 🟡 Partly solved | 15, 19, 18 | LOG-02, LOG-03, LOG-04, LOG-09, LOG-10, LOG-11, LOG-14 |
+| H01 | Hospitals cannot exchange data | 🟡 Partly solved | 22 | HLT-01, HLT-02, HLT-03, HLT-10, HLT-11, HLT-16, HLT-17 |
+| L01 | Carriers use different standards | 🟡 Partly solved | 15, 18 | LOG-02, LOG-03, LOG-04, LOG-09, LOG-10, LOG-11, LOG-14 |
 | T01 | Schema mismatch (missing or renamed fields) | ✅ Solved today | — | AI-06, HLT-15 |
 | T02 | Data type mismatch | ✅ Solved today | — | RET-02, BNK-02 |
 | T03 | Invalid data (e.g. 31/02/2026) | ✅ Solved today | — | BNK-03, HLT-15 |
@@ -40,9 +40,9 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **The problem:** Teams convert CSV, Excel, XML, JSON, EDI, flat files, PDF and proprietary formats by hand, which is slow and error-prone.
 
-**Parley today:** Parley converts between JSON, XML, CSV (any delimiter), YAML, fixed-width flat files, key=value text and SWIFT MT, with XSLT for complex XML. Any source can become any target through one configurable mapping, without code. Excel workbooks are read directly, both as messages and as mapping sheets.
+**Parley today:** Parley converts between JSON, XML, CSV (any delimiter), YAML, EDI (X12, EDIFACT, TRADACOMS), HL7 v2, fixed-width flat files, key=value text and SWIFT MT, with XSLT for complex XML. Any source can become any target through one configurable mapping, without code. Excel workbooks are read directly, both as messages and as mapping sheets.
 
-**Still missing:** EDI (X12, EDIFACT, TRADACOMS) and PDF documents. → roadmap item 19, 17
+**Still missing:** PDF documents and scanned images (see "Data trapped in PDFs"). → roadmap item 19, 17
 
 **Shown in use cases:** RET-01, RET-06, RET-10, BNK-02, BNK-17, MFG-09
 
@@ -56,15 +56,13 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **Shown in use cases:** BNK-16, GOV-09, BNK-01, SAS-01
 
-### P03 · EDI integration — ⬜ Planned
+### P03 · EDI integration — ✅ Solved today
 
 **The problem:** B2B partners still exchange purchase orders, invoices, shipping notices and inventory in X12, EDIFACT or TRADACOMS, while others send custom XML.
 
-**Parley today:** The custom-XML side works today (purchase orders, ASNs, invoices to and from the ERP), and EDI message definitions can already be kept in the customer's format directory.
+**Parley today:** Parley reads and writes ANSI X12, UN/EDIFACT and TRADACOMS: separators and release characters, composite elements, segment loops (line items, parties, shipment hierarchy) and the envelopes, with control counts (SE/GE/IEA, UNT/UNZ, MTR/END) filled in automatically. EDI messages map to and from XML, JSON, CSV or the ERP's format like any other message, and custom-XML partners work alongside. Message definitions come from your own format directory; Parley ships no EDI standards content.
 
-**Still missing:** Reading and writing EDI syntax (X12, EDIFACT, TRADACOMS). → roadmap item 19
-
-**Shown in use cases:** LOG-09, LOG-19, RET-17, MFG-05
+**Shown in use cases:** RET-17, MFG-05, LOG-09, LOG-19
 
 ### P04 · API incompatibility — ✅ Solved today
 
@@ -108,9 +106,9 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **The problem:** Suppliers must maintain a different integration for each retailer (JSON for Amazon, EDI for Walmart, XML for Target).
 
-**Parley today:** The same internal product, order or inventory data is published to several retailers, each with its own mapping, created quickly from templates and accelerators.
+**Parley today:** The same internal product, order or inventory data is published to several retailers, each with its own mapping, created quickly from templates and accelerators. EDI retailers (X12, EDIFACT, TRADACOMS) are handled like any other format.
 
-**Still missing:** Sending one message to many retailers in a single flow; EDI retailers. → roadmap item 18, 19, 21
+**Still missing:** Sending one message to many retailers in a single flow; partner templates. → roadmap item 18, 21
 
 **Shown in use cases:** RET-02, RET-03, RET-04, RET-11
 
@@ -118,9 +116,9 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **The problem:** Manufacturers receive Excel, CSV, XML, EDI and e-mail attachments from hundreds or thousands of suppliers with no standard.
 
-**Parley today:** Each supplier format is standardised into one internal format; new suppliers are set up from a sample file or spreadsheet in minutes, smart mapping learns from every approved mapping, and the format directory shows how a supplier's file differs from your standard. Supplier Excel workbooks are read directly as messages.
+**Parley today:** Each supplier format is standardised into one internal format; new suppliers are set up from a sample file or spreadsheet in minutes, smart mapping learns from every approved mapping, and the format directory shows how a supplier's file differs from your standard. Supplier Excel workbooks are read directly as messages. EDI files from suppliers are read directly.
 
-**Still missing:** EDI files; e-mail attachments; partner templates and bulk onboarding for thousands of suppliers. → roadmap item 19, 15, 21
+**Still missing:** E-mail attachments; partner templates and bulk onboarding for thousands of suppliers. → roadmap item 15, 21
 
 **Shown in use cases:** MFG-06, MFG-07, LOG-16, RET-10
 
@@ -160,11 +158,11 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **The problem:** Orders arrive as EDI, XML, PDF and Excel and must be turned into ERP sales orders.
 
-**Parley today:** XML, JSON, CSV and Excel purchase orders are mapped into ERP sales orders with validation, duplicate checks and calculated line and order totals.
+**Parley today:** XML, JSON, CSV and Excel purchase orders are mapped into ERP sales orders with validation, duplicate checks and calculated line and order totals. EDI orders (X12 850, EDIFACT ORDERS, TRADACOMS ORDERS) are read and mapped the same way.
 
-**Still missing:** EDI and PDF orders. → roadmap item 19, 17
+**Still missing:** PDF orders. → roadmap item 19, 17
 
-**Shown in use cases:** RET-15, SAS-05, RET-17, RET-18
+**Shown in use cases:** RET-15, RET-17, SAS-05, RET-18
 
 ## Retail
 
@@ -224,11 +222,11 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **The problem:** Hospitals, clinics, labs and insurers use HL7 v2, FHIR, XML and JSON, so Hospital A cannot talk to Hospital B.
 
-**Parley today:** FHIR, XML and JSON exchanges between hospitals, clinics, labs, devices and insurers, with validation against the hospital's FHIR profiles, code mapping through the hospital's own code maps held as reference tables (ICD-9 to ICD-10, local codes to SNOMED CT), and claim charges from the tariff table.
+**Parley today:** FHIR, XML and JSON exchanges between hospitals, clinics, labs, devices and insurers, with validation against the hospital's FHIR profiles, code mapping through the hospital's own code maps held as reference tables (ICD-9 to ICD-10, local codes to SNOMED CT), and claim charges from the tariff table. HL7 v2 messages (ADT, ORU and others) are read and written, with components, repetitions and escape sequences, so HL7 v2 systems exchange data with FHIR systems.
 
-**Still missing:** HL7 v2 messages; patient matching across hospitals. → roadmap item 19, 22
+**Still missing:** Patient matching across hospitals. → roadmap item 22
 
-**Shown in use cases:** HLT-03, HLT-09, HLT-10, HLT-11, HLT-16, HLT-17, HLT-01
+**Shown in use cases:** HLT-01, HLT-02, HLT-03, HLT-10, HLT-11, HLT-16, HLT-17
 
 ## Logistics
 
@@ -236,9 +234,9 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **The problem:** DHL, FedEx, UPS and local carriers each need their own format for bookings, labels, customs forms, bills of lading and ASNs.
 
-**Parley today:** One shipment record is transformed into each carrier's booking format; customs declarations, bills of lading, ASNs and tracking events are converted and normalised.
+**Parley today:** One shipment record is transformed into each carrier's booking format; customs declarations, bills of lading, ASNs and tracking events are converted and normalised. EDI ASNs (856, DESADV) are read and written.
 
-**Still missing:** Calling carrier APIs and storing the labels they return; EDI ASNs; one flow for all carriers. → roadmap item 15, 19, 18
+**Still missing:** Calling carrier APIs and storing the labels they return; one flow for all carriers. → roadmap item 15, 18
 
 **Shown in use cases:** LOG-02, LOG-03, LOG-04, LOG-09, LOG-10, LOG-11, LOG-14
 
@@ -306,7 +304,7 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 | 15 | P02, P06, P09, D02, R01, L01 |
 | 17 | P01, P04, P05, D01, D02, D03 |
 | 18 | P08, R02, L01 |
-| 19 | P01, P02, P03, P05, P08, P09, D01, D02, D03, B02, H01, L01, T04 |
+| 19 | P01, P02, P05, D01, D02, D03, B02, T04 |
 | 20 | T05 |
 | 21 | P08, P09 |
 | 22 | P10, H01, T06 |

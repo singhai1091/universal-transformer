@@ -14,8 +14,7 @@ shows:
 - FHIR resources
 - fixed values on every entry
 - timestamp with time zone
-gaps:
-- Analysers that send HL7 v2 ORU^R01 instead of CSV need the HL7 v2 codec — roadmap item 19
+- 'HL7 v2 ORU^R01 from analysers: read with the hl7 format, OBR/OBX as loops (see HLT-01)'
 test:
   kind: transform
   input: input.csv

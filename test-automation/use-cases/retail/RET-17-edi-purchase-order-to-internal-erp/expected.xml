@@ -1,0 +1,25 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SalesOrder>
+  <Header>
+    <ExternalRef>PO-55821</ExternalRef>
+    <OrderDate>2026-12-10</OrderDate>
+    <ShipTo>ST-012</ShipTo>
+    <ShipToName>Demo Retail Store 12</ShipToName>
+    <SoldTo>BUYERCO</SoldTo>
+    <LineCount>2</LineCount>
+  </Header>
+  <Item line="1">
+    <Material>TSH-001</Material>
+    <Quantity>24</Quantity>
+    <Unit>PC</Unit>
+    <Price>8.50</Price>
+    <NetValue>204.00</NetValue>
+  </Item>
+  <Item line="2">
+    <Material>MUG-014</Material>
+    <Quantity>12</Quantity>
+    <Unit>PC</Unit>
+    <Price>6.10</Price>
+    <NetValue>73.20</NetValue>
+  </Item>
+</SalesOrder>

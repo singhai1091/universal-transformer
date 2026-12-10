@@ -18,10 +18,11 @@ sections:
         pain: Teams convert CSV, Excel, XML, JSON, EDI, flat files, PDF and proprietary formats by hand, which is slow and error-prone.
         status: partial
         today: >-
-          Parley converts between JSON, XML, CSV (any delimiter), YAML, fixed-width flat files, key=value text
+          Parley converts between JSON, XML, CSV (any delimiter), YAML, EDI (X12, EDIFACT, TRADACOMS), HL7 v2,
+          fixed-width flat files, key=value text
           and SWIFT MT, with XSLT for complex XML. Any source can become any target through one configurable
           mapping, without code. Excel workbooks are read directly, both as messages and as mapping sheets.
-        gap: EDI (X12, EDIFACT, TRADACOMS) and PDF documents.
+        gap: PDF documents and scanned images (see "Data trapped in PDFs").
         roadmap: [19, 17]
         proof: [RET-01, RET-06, RET-10, BNK-02, BNK-17, MFG-09]
       - id: P02
@@ -37,13 +38,15 @@ sections:
       - id: P03
         problem: EDI integration
         pain: B2B partners still exchange purchase orders, invoices, shipping notices and inventory in X12, EDIFACT or TRADACOMS, while others send custom XML.
-        status: planned
+        status: solved
         today: >-
-          The custom-XML side works today (purchase orders, ASNs, invoices to and from the ERP), and EDI
-          message definitions can already be kept in the customer's format directory.
-        gap: Reading and writing EDI syntax (X12, EDIFACT, TRADACOMS).
-        roadmap: [19]
-        proof: [LOG-09, LOG-19, RET-17, MFG-05]
+          Parley reads and writes ANSI X12, UN/EDIFACT and TRADACOMS: separators and release characters,
+          composite elements, segment loops (line items, parties, shipment hierarchy) and the envelopes, with
+          control counts (SE/GE/IEA, UNT/UNZ, MTR/END) filled in automatically. EDI messages map to and from
+          XML, JSON, CSV or the ERP's format like any other message, and custom-XML partners work alongside.
+          Message definitions come from your own format directory; Parley ships no EDI standards content.
+        roadmap: []
+        proof: [RET-17, MFG-05, LOG-09, LOG-19]
       - id: P04
         problem: API incompatibility
         pain: Every system names and shapes fields differently ("customerName" vs "full_name"), so each connection needs costly mapping work and breaks when an API changes.
@@ -93,8 +96,9 @@ sections:
         today: >-
           The same internal product, order or inventory data is published to several retailers, each with its
           own mapping, created quickly from templates and accelerators.
-        gap: Sending one message to many retailers in a single flow; EDI retailers.
-        roadmap: [18, 19, 21]
+          EDI retailers (X12, EDIFACT, TRADACOMS) are handled like any other format.
+        gap: Sending one message to many retailers in a single flow; partner templates.
+        roadmap: [18, 21]
         proof: [RET-02, RET-03, RET-04, RET-11]
       - id: P09
         problem: Supplier integration at scale
@@ -105,8 +109,9 @@ sections:
           file or spreadsheet in minutes, smart mapping learns from every approved mapping, and the format
           directory shows how a supplier's file differs from your standard.
           Supplier Excel workbooks are read directly as messages.
-        gap: EDI files; e-mail attachments; partner templates and bulk onboarding for thousands of suppliers.
-        roadmap: [19, 15, 21]
+          EDI files from suppliers are read directly.
+        gap: E-mail attachments; partner templates and bulk onboarding for thousands of suppliers.
+        roadmap: [15, 21]
         proof: [MFG-06, MFG-07, LOG-16, RET-10]
       - id: P10
         problem: Master data synchronisation
@@ -144,9 +149,10 @@ sections:
         today: >-
           XML, JSON, CSV and Excel purchase orders are mapped into ERP sales orders with validation, duplicate
           checks and calculated line and order totals.
-        gap: EDI and PDF orders.
+          EDI orders (X12 850, EDIFACT ORDERS, TRADACOMS ORDERS) are read and mapped the same way.
+        gap: PDF orders.
         roadmap: [19, 17]
-        proof: [RET-15, SAS-05, RET-17, RET-18]
+        proof: [RET-15, RET-17, SAS-05, RET-18]
 
   - name: Retail
     problems:
@@ -217,9 +223,11 @@ sections:
           FHIR, XML and JSON exchanges between hospitals, clinics, labs, devices and insurers, with validation
           against the hospital's FHIR profiles, code mapping through the hospital's own code maps held as
           reference tables (ICD-9 to ICD-10, local codes to SNOMED CT), and claim charges from the tariff table.
-        gap: HL7 v2 messages; patient matching across hospitals.
-        roadmap: [19, 22]
-        proof: [HLT-03, HLT-09, HLT-10, HLT-11, HLT-16, HLT-17, HLT-01]
+          HL7 v2 messages (ADT, ORU and others) are read and written, with components, repetitions and
+          escape sequences, so HL7 v2 systems exchange data with FHIR systems.
+        gap: Patient matching across hospitals.
+        roadmap: [22]
+        proof: [HLT-01, HLT-02, HLT-03, HLT-10, HLT-11, HLT-16, HLT-17]
 
   - name: Logistics
     problems:
@@ -230,8 +238,9 @@ sections:
         today: >-
           One shipment record is transformed into each carrier's booking format; customs declarations, bills of
           lading, ASNs and tracking events are converted and normalised.
-        gap: Calling carrier APIs and storing the labels they return; EDI ASNs; one flow for all carriers.
-        roadmap: [15, 19, 18]
+          EDI ASNs (856, DESADV) are read and written.
+        gap: Calling carrier APIs and storing the labels they return; one flow for all carriers.
+        roadmap: [15, 18]
         proof: [LOG-02, LOG-03, LOG-04, LOG-09, LOG-10, LOG-11, LOG-14]
 
   - name: Common technical pain points

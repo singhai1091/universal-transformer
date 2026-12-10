@@ -1,0 +1,84 @@
+# Use case HLT-01: HL7 v2 → FHIR
+# Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run HLT-01
+id: uc-hlt-01
+name: HLT-01 HL7 v2 → FHIR
+description: 'Parley use-case library: HL7 v2 ADT admission messages converted to FHIR Patient and Encounter resources.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: hl7
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - value: Bundle
+    to: resourceType
+  - value: collection
+    to: type
+  - value: Patient
+    to: entry[0].resource.resourceType
+  - from: PID.PID_3.1
+    to: entry[0].resource.identifier[0].value
+    required: true
+  - from: PID.PID_3.4
+    to: entry[0].resource.identifier[0].system
+    transform: 'prefix:urn:demo:'
+  - from: PID.PID_5.1
+    to: entry[0].resource.name[0].family
+  - from: PID.PID_5.2
+    to: entry[0].resource.name[0].given[0]
+  - from: PID.PID_7
+    to: entry[0].resource.birthDate
+    transform: date:%Y%m%d->%Y-%m-%d
+  - from: PID.PID_8
+    to: entry[0].resource.gender
+    lookup:
+      F: female
+      M: male
+      '*': unknown
+  - from: PID.PID_11.1
+    to: entry[0].resource.address[0].line[0]
+  - from: PID.PID_11.3
+    to: entry[0].resource.address[0].city
+  - from: PID.PID_11.5
+    to: entry[0].resource.address[0].postalCode
+  - from: PID.PID_11.6
+    to: entry[0].resource.address[0].country
+  - from: PID.PID_13
+    to: entry[0].resource.telecom[0].value
+  - value: phone
+    to: entry[0].resource.telecom[0].system
+  - value: Encounter
+    to: entry[1].resource.resourceType
+  - value: in-progress
+    to: entry[1].resource.status
+  - from: PV1.PV1_2
+    to: entry[1].resource.class.code
+    lookup:
+      I: IMP
+      O: AMB
+      E: EMER
+      '*': null
+  - from: PID.PID_3.1
+    to: entry[1].resource.subject.reference
+    transform: prefix:Patient/
+  - from:
+    - PV1.PV1_3.1
+    - value: /
+    - PV1.PV1_3.2
+    - value: /
+    - PV1.PV1_3.3
+    join: ''
+    to: entry[1].resource.location[0].location.display
+  - from: PV1.PV1_8.1
+    to: entry[1].resource.participant[0].individual.reference
+    transform: prefix:Practitioner/
+  - from: EVN.EVN_2
+    to: entry[1].resource.period.start
+    transform: date:%Y%m%d%H%M%S->%Y-%m-%dT%H:%M:%S

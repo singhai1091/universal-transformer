@@ -1,0 +1,44 @@
+# Use case MFG-05: Supplier EDI → ERP
+# Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run MFG-05
+id: uc-mfg-05
+name: MFG-05 Supplier EDI → ERP
+description: 'Parley use-case library: Delivery schedules (EDIFACT DELFOR) from OEM customers turned into ERP scheduling agreements.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: edifact
+  options:
+    loops:
+      LIN:
+      - PIA
+      - IMD
+      - QTY
+      - DTM
+      - SCC
+target:
+  format: xml
+mapping:
+  mode: explicit
+  fields:
+  - from: messages[0].BGM.BGM02
+    to: DeliverySchedule.@ref
+    required: true
+  - from: UNB.UNB02.1
+    to: DeliverySchedule.@customer
+  - from: messages[0].LIN_loop[*].LIN.LIN03.1
+    to: DeliverySchedule.Line[*].@material
+  - from: messages[0].LIN_loop[*].QTY.QTY01.2
+    to: DeliverySchedule.Line[*].@qty
+  - from: messages[0].LIN_loop[*].QTY.QTY01.3
+    to: DeliverySchedule.Line[*].@unit
+    lookup:
+      PCE: PC
+      '*': null
+  - from: messages[0].LIN_loop[*].DTM.DTM01.2
+    to: DeliverySchedule.Line[*].@date
+    transform: date:%Y%m%d->%Y-%m-%d

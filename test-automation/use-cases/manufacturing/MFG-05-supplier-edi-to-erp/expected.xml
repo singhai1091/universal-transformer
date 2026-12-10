@@ -1,0 +1,4 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<DeliverySchedule ref="DF-2026-118" customer="SUPPLIER01">
+  <Line material="BRKT-220" qty="600" unit="PC" date="2026-12-18"/>
+</DeliverySchedule>

@@ -65,7 +65,9 @@ def _same(actual: str, expected: str, fmt: str, options: dict) -> bool:
     from app.transform import formats
     if fmt in ("json", "xml"):
         return formats.parse(actual, fmt, options) == formats.parse(expected, fmt, options)
-    return actual.strip().replace("\r\n", "\n") == expected.strip().replace("\r\n", "\n")
+    def norm(t: str) -> str:   # HL7 v2 separates segments with \r
+        return t.replace("\r\n", "\n").replace("\r", "\n").strip()
+    return norm(actual) == norm(expected)
 
 
 def run_case(uc: dict) -> Result:

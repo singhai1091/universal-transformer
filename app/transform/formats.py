@@ -1,7 +1,8 @@
 """Format codecs: every payload is parsed into a canonical Python tree
 (dicts / lists / scalars) and serialized back out of it.
 
-Supported formats: json, xml, csv, txt (lines | key_value | fixed_width | swift_mt), yaml, xlsx (input).
+Supported formats: json, xml, csv, txt (lines | key_value | fixed_width | swift_mt), yaml, xlsx (input),
+x12, edifact, tradacoms and hl7 (segment formats, see edi.py).
 XSLT is a transformation step, handled in engine.py.
 
 XML <-> tree convention (same idea as xmltodict):
@@ -386,13 +387,30 @@ def parse_xlsx(raw: str | bytes, options: dict) -> Any:
         wb.close()
 
 
+def _edi(fn):
+    """Wrap a segment codec so its errors are FormatErrors."""
+    def run(data, options):
+        from . import edi
+        try:
+            return getattr(edi, fn)(data, options)
+        except edi.EdiError as e:
+            raise FormatError(str(e)) from e
+    return run
+
+
 BINARY = {"xlsx"}     # formats read from bytes, never decoded as text
 PARSERS = {"json": parse_json, "xml": parse_xml, "csv": parse_csv, "txt": parse_txt, "yaml": parse_yaml,
-           "xlsx": parse_xlsx}
+           "xlsx": parse_xlsx, "x12": _edi("parse_x12"), "edifact": _edi("parse_edifact"),
+           "tradacoms": _edi("parse_tradacoms"), "hl7": _edi("parse_hl7")}
 SERIALIZERS = {"json": serialize_json, "xml": serialize_xml, "csv": serialize_csv, "txt": serialize_txt,
-               "yaml": serialize_yaml}
+               "yaml": serialize_yaml, "x12": _edi("serialize_x12"), "edifact": _edi("serialize_edifact"),
+               "tradacoms": _edi("serialize_tradacoms"), "hl7": _edi("serialize_hl7")}
 CONTENT_TYPES = {
     "yaml": "application/yaml",
+    "x12": "application/EDI-X12",
+    "edifact": "application/EDIFACT",
+    "tradacoms": "text/plain",
+    "hl7": "x-application/hl7-v2+er7",
     "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     "json": "application/json",
     "xml": "application/xml",

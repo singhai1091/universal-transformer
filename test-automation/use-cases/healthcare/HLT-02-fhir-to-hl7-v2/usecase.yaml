@@ -2,7 +2,7 @@ id: HLT-02
 title: FHIR → HL7 v2
 industry: Healthcare
 group: Clinical systems
-status: roadmap
+status: ready
 summary: FHIR Patient updates sent to a legacy system that only accepts HL7 v2 ADT^A08.
 source:
   system: FHIR R4 Patient (JSON)
@@ -10,7 +10,10 @@ source:
 target:
   system: HL7 v2.5 ADT^A08
   format: txt
-gaps:
-- HL7 v2 (pipe-delimited segments) codec — roadmap item 19
+shows:
+- HL7 v2 written with MSH, components and escaping
 test:
-  kind: none
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.txt

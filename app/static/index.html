@@ -1004,7 +1004,7 @@ function renderGap(r){
 }
 function draftDialog(r){
   const needFmt=!r.your_format.format||!r.format.format, slugBase=(r.your_format.name.replace(/\.[^.]+$/,"")+"-to-"+r.format.message_type).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,60);
-  const fmtSel=(id,v)=>`<select id="${id}">${["json","xml","csv","txt","yaml"].map(f=>`<option ${f===v?"selected":""}>${f}</option>`).join("")}</select>`;
+  const fmtSel=(id,v)=>`<select id="${id}">${["json","xml","csv","txt","yaml","x12","edifact","tradacoms","hl7"].map(f=>`<option ${f===v?"selected":""}>${f}</option>`).join("")}</select>`;
   const src=r.direction==="to_directory"?r.your_format.format:r.format.format, tgt=r.direction==="to_directory"?r.format.format:r.your_format.format;
   const m=modal(`<h3>Create draft integration and specification</h3><div id="dd-err"></div>
     <p class="muted" style="margin-top:0">Parley builds the integration from the proposed mapping and sends it for approval (maker–checker).
@@ -1329,7 +1329,7 @@ function wizardDetails(sugId){
     <div><label>Name</label><input id="wz-name" placeholder="Payment request to core banking"></div>
     <div style="grid-column:1/-1"><label>Description</label><input id="wz-desc" placeholder="What this integration does"></div></div>`;
 }
-const FMT_OPTS=f=>["json","xml","csv","txt","yaml"].map(x=>`<option ${x===f?"selected":""}>${x}</option>`).join("");
+const FMT_OPTS=f=>["json","xml","csv","txt","yaml","x12","edifact","tradacoms","hl7"].map(x=>`<option ${x===f?"selected":""}>${x}</option>`).join("");
 $("#new-int").onclick=()=>{
   const m=modal(`<h3>New integration</h3><p class="muted" style="margin:0">How do you want to start?</p><div class="choices">
     <button class="choice" data-c="accel"><span class="ic">★</span><b>From an accelerator</b><span>Ready-made bank flows: pain.001, pain.002, camt.053, MT103 ↔ pacs.008, MT940 → camt.053. Checked against your own format definitions.</span></button>

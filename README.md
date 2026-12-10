@@ -299,6 +299,14 @@ be repaired), `default`, `keep` or `skip`. Small tables can also be written inli
 (`reference_tables: {name: {rows: [...]}}`), or kept as `reference/<name>.csv` next to the integrations.
 Parley ships no reference content: rates and codes are yours.
 
+**EDI and HL7 v2:** formats `x12`, `edifact`, `tradacoms` and `hl7` read and write the syntax. Segments that
+occur once are objects, repeated ones lists; elements are named by position (`BEG03`, `NAD02.1` for a
+component, HL7 `PID_5.1`). Declare loops so line items stay together:
+`source: {format: x12, options: {loops: {PO1: [PID, PO4], N1: [N3, N4]}}}` gives
+`transactions[0].PO1_loop[*].PO1.PO107`. When writing, map the header (ISA/GS, UNB, STX, MSH) and the
+business segments; Parley adds SE/GE/IEA, UNT/UNZ and MTR/END with the right counts. Message definitions
+(which segments and codes a partner uses) are yours to keep in the format directory.
+
 **Excel as a message:** `source: {format: xlsx, options: {sheet: Orders, header_row: 1}}` reads a workbook
 like CSV (`rows[*].Column`); `all_sheets: true` gives `sheets.<name>[*]`. Formulas give their saved results;
 dates become ISO text.

@@ -1,0 +1,86 @@
+# Use case HLT-02: FHIR → HL7 v2
+# Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run HLT-02
+id: uc-hlt-02
+name: HLT-02 FHIR → HL7 v2
+description: 'Parley use-case library: FHIR Patient updates sent to a legacy system that only accepts HL7 v2 ADT^A08.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: json
+target:
+  format: hl7
+mapping:
+  mode: explicit
+  fields:
+  - value: '|'
+    to: MSH.MSH_1
+  - value: ^~\&
+    to: MSH.MSH_2
+  - value: FHIR-GW
+    to: MSH.MSH_3
+  - value: HOSP
+    to: MSH.MSH_4
+  - value: DEMO-HIS
+    to: MSH.MSH_5
+  - value: CLINIC01
+    to: MSH.MSH_6
+  - value: '20261210091500'
+    to: MSH.MSH_7
+    note: use transform now:%Y%m%d%H%M%S in production
+  - value: ADT
+    to: MSH.MSH_9.1
+  - value: A08
+    to: MSH.MSH_9.2
+  - from: id
+    to: MSH.MSH_10
+    transform: prefix:MSG-
+  - value: P
+    to: MSH.MSH_11
+  - value: '2.5'
+    to: MSH.MSH_12
+  - value: A08
+    to: EVN.EVN_1
+  - value: '1'
+    to: PID.PID_1
+  - from: identifier[0].value
+    to: PID.PID_3.1
+    required: true
+  - value: CLINIC01
+    to: PID.PID_3.4
+  - value: MR
+    to: PID.PID_3.5
+  - from: name[0].family
+    to: PID.PID_5.1
+    transform: upper
+  - from: name[0].given[0]
+    to: PID.PID_5.2
+    transform: upper
+  - from: name[0].prefix[0]
+    to: PID.PID_5.5
+    transform: upper
+  - from: birthDate
+    to: PID.PID_7
+    transform: date:%Y-%m-%d->%Y%m%d
+  - from: gender
+    to: PID.PID_8
+    lookup:
+      female: F
+      male: M
+      '*': U
+  - from: address[0].line[0]
+    to: PID.PID_11.1
+    transform: upper
+  - from: address[0].city
+    to: PID.PID_11.3
+    transform: upper
+  - from: address[0].postalCode
+    to: PID.PID_11.5
+  - from: address[0].country
+    to: PID.PID_11.6
+  - from: telecom[0].value
+    to: PID.PID_13

@@ -1,0 +1,72 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "identifier": [
+          {
+            "value": "MRN-778812",
+            "system": "urn:demo:CLINIC01"
+          }
+        ],
+        "name": [
+          {
+            "family": "TAN",
+            "given": [
+              "WEI LING"
+            ]
+          }
+        ],
+        "birthDate": "1990-04-21",
+        "gender": "female",
+        "address": [
+          {
+            "line": [
+              "10 DEMO ROAD"
+            ],
+            "city": "SINGAPORE",
+            "postalCode": "123456",
+            "country": "SG"
+          }
+        ],
+        "telecom": [
+          {
+            "value": "+6581234567",
+            "system": "phone"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Encounter",
+        "status": "in-progress",
+        "class": {
+          "code": "IMP"
+        },
+        "subject": {
+          "reference": "Patient/MRN-778812"
+        },
+        "location": [
+          {
+            "location": {
+              "display": "WARD5/512/B"
+            }
+          }
+        ],
+        "participant": [
+          {
+            "individual": {
+              "reference": "Practitioner/DR-0042"
+            }
+          }
+        ],
+        "period": {
+          "start": "2026-12-10T09:15:00"
+        }
+      }
+    }
+  ]
+}

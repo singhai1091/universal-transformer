@@ -53,11 +53,11 @@ enterprise. Industry-neutral product, banking-first go-to-market.
 
 ## Proof points
 
-- **130 use cases across 8 industries** in the use-case library (`test-automation/use-cases/`): 94 run today end to end,
-  19 run with a named gap, 17 are prepared for the roadmap. Every runnable one is re-tested on each
+- **130 use cases across 8 industries** in the use-case library (`test-automation/use-cases/`): 99 run today end to end,
+  18 run with a named gap, 13 are prepared for the roadmap. Every runnable one is re-tested on each
   release. Client document: `test-automation/reports/client/Parley use-case library.pdf` (regenerate before sending).
-- **27 common industry problems assessed** (`docs/client/INDUSTRY_PROBLEMS.md`): 10 solved today, 12 partly,
-  4 planned, 1 out of scope. Client document: `docs/client/Parley industry problems and solutions.pdf`
+- **27 common industry problems assessed** (`docs/client/INDUSTRY_PROBLEMS.md`): 11 solved today, 12 partly,
+  3 planned, 1 out of scope. Client document: `docs/client/Parley industry problems and solutions.pdf`
   (regenerate with `python docs/client/build.py`).
 
 ## Claims check: what we can say today
@@ -67,7 +67,7 @@ roadmap item ships.
 
 | Claim | Status | How to say it today |
 |---|---|---|
-| Files, documents, messages, APIs, partners, legacy systems | ✅ | JSON, XML, CSV, YAML, Excel (input), text, fixed-width, XSLT, SWIFT MT; UTF-8/UTF-16/Windows code-page input; HTTP with JWT/OAuth2; message queues |
+| Files, documents, messages, APIs, partners, legacy systems | ✅ | JSON, XML, CSV, YAML, Excel (input), EDI (X12, EDIFACT, TRADACOMS), HL7 v2, text, fixed-width, XSLT, SWIFT MT; UTF-8/UTF-16/Windows code-page input; HTTP with JWT/OAuth2; message queues |
 | Governance, validation, monitoring | ✅ | Lead with it |
 | No-code | 🟡 | "No-code for most work": wizard, accelerators, validation screen; YAML stays visible for experts |
 | AI-assisted mapping | 🟡 | "Smart mapping that learns from your approved mappings." Don't say "AI-powered" until roadmap item 17 ships |
@@ -76,7 +76,8 @@ roadmap item ships.
 | Calculations (tax, FX, totals, rounding) | ✅ | "Exact decimal calculations with each market's rounding rules" |
 | Orchestration | ❌ | "On the roadmap" (item 18) |
 | Excel files as messages | ✅ | "Reads Excel workbooks directly" |
-| EDI, PDF as messages | ❌ | "On the roadmap" (item 19) |
+| EDI (X12, EDIFACT, TRADACOMS) and HL7 v2 | ✅ | "Reads and writes EDI and HL7 v2, with envelopes and control counts; message definitions are yours" |
+| PDF as messages | ❌ | "On the roadmap" (items 17 and 19) |
 | Very large files (GB scale) | ❌ | "On the roadmap" (item 20) |
 | Onboarding thousands of partners | 🟡 | "Templates and accelerators today; partner templates on the roadmap" (item 21) |
 | Fuzzy matching / golden records | ❌ | "On the roadmap" (item 22) |

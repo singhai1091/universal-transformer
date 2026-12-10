@@ -12,8 +12,7 @@ target:
   format: json
 shows:
 - pallet → item hierarchy
-gaps:
-- EDI 856 / DESADV ASNs need the EDI codec — roadmap item 19
+- 'EDI 856 / DESADV ASNs: read with the x12 or edifact format and mapped the same way (see RET-17, MFG-05)'
 test:
   kind: transform
   input: input.xml

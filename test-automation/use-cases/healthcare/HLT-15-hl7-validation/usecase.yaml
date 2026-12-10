@@ -2,7 +2,7 @@ id: HLT-15
 title: HL7 validation
 industry: Healthcare
 group: Compliance
-status: partial
+status: ready
 summary: 'Validate clinical messages before they reach the EMR: FHIR resources against the hospital''s JSON Schema profile.'
 source:
   system: FHIR Patient (JSON)
@@ -13,8 +13,7 @@ target:
 shows:
 - input schema validation
 - business rules
-gaps:
-- HL7 v2 message validation needs the HL7 v2 codec — roadmap item 19; FHIR validation with the hospital's JSON Schema works today
+- 'HL7 v2 messages: the same business rules run on the hl7 format''s fields (see HLT-01)'
 test:
   kind: transform
   input: input.json

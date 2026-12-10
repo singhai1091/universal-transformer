@@ -1,0 +1,62 @@
+# Use case RET-17: EDI purchase order → internal ERP
+# Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run RET-17
+id: uc-ret-17
+name: RET-17 EDI purchase order → internal ERP
+description: 'Parley use-case library: Retail buyers send ANSI X12 850 purchase orders; they must become ERP sales orders.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: x12
+  options:
+    loops:
+      N1:
+      - N2
+      - N3
+      - N4
+      - PER
+      PO1:
+      - PID
+      - PO4
+      - SAC
+target:
+  format: xml
+mapping:
+  mode: explicit
+  fields:
+  - from: transactions[0].BEG.BEG03
+    to: SalesOrder.Header.ExternalRef
+    required: true
+  - from: transactions[0].BEG.BEG05
+    to: SalesOrder.Header.OrderDate
+    transform: date:%Y%m%d->%Y-%m-%d
+  - from: transactions[0].N1_loop[0].N1.N104
+    to: SalesOrder.Header.ShipTo
+  - from: transactions[0].N1_loop[0].N1.N102
+    to: SalesOrder.Header.ShipToName
+  - from: ISA.ISA06
+    to: SalesOrder.Header.SoldTo
+  - from: transactions[0].PO1_loop[*].PO1.PO101
+    to: SalesOrder.Item[*].@line
+  - from: transactions[0].PO1_loop[*].PO1.PO107
+    to: SalesOrder.Item[*].Material
+  - from: transactions[0].PO1_loop[*].PO1.PO102
+    to: SalesOrder.Item[*].Quantity
+  - from: transactions[0].PO1_loop[*].PO1.PO103
+    to: SalesOrder.Item[*].Unit
+    lookup:
+      EA: PC
+      CA: CS
+      '*': null
+  - from: transactions[0].PO1_loop[*].PO1.PO104
+    to: SalesOrder.Item[*].Price
+    transform: fixed:2
+  - to: SalesOrder.Item[*].NetValue
+    calc: round({transactions[0].PO1_loop[*].PO1.PO102} * {transactions[0].PO1_loop[*].PO1.PO104}, 2)
+    transform: fixed:2
+  - from: transactions[0].CTT.CTT01
+    to: SalesOrder.Header.LineCount

@@ -12,8 +12,7 @@ target:
   format: json
 shows:
 - XML attributes to JSON
-gaps:
-- EDI 850 / ORDERS purchase orders need the EDI codec — roadmap item 19
+- 'EDI 850 / ORDERS: written with the x12 or edifact format from the same mapping (see RET-17)'
 test:
   kind: transform
   input: input.xml
