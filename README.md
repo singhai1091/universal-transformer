@@ -65,7 +65,7 @@ Each integration has a **Specification** view next to its configuration.
 - **Locked versions:** a signed-off version can't be edited. Changes need a new version,
   and the older one becomes *superseded*.
 - **Download:** PDF or Word (`.docx`).
-- **Go-live rule (optional):** in **Admin › Roles and permissions**, admins can require a signed-off
+- **Go-live rule (optional):** in **Admin › Settings**, admins can require a signed-off
   specification before a config change can be approved. The spec must describe exactly
   the proposed config (matched by fingerprint).
 - **Who can write specs:** the `analyst` role (permission `specs.edit`) writes and submits
@@ -131,7 +131,7 @@ integrations without a signed spec) and what you are waiting on others for (your
 users still on a temporary password or without 2FA). Each line opens the item. In **Messages** you can select
 failed messages and resend them in bulk (original payloads). Give an integration a retry policy
 and failed deliveries are retried automatically with back-off, then moved to the dead-letter
-queue, where an operator can **Retry delivery now**. **Alerts** (Admin › Roles and permissions) notify by e-mail
+queue, where an operator can **Retry delivery now**. **Alerts** (Admin › Settings) notify by e-mail
 (your SMTP relay: `UT_SMTP_HOST`, `UT_SMTP_PORT`, `UT_SMTP_USER`, `UT_SMTP_PASSWORD`, `UT_SMTP_FROM`)
 or by webhook to Microsoft Teams, Slack or any internal endpoint.
 

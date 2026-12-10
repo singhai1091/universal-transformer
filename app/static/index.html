@@ -204,6 +204,7 @@
       <div class="navmenu hidden" id="admin-items" role="menu">
         <button data-tab="users" data-perm="users.manage" role="menuitem">Users</button>
         <button data-tab="roles" data-perm="roles.manage" role="menuitem">Roles and permissions</button>
+        <button data-tab="settings" data-perm="roles.manage" role="menuitem">Settings</button>
         <button data-tab="audit" data-perm="audit.view" role="menuitem">Audit</button>
         <button data-tab="approvals" data-perm="integrations.view" role="menuitem">Approvals<span class="count hidden" id="pending-count"></span></button>
       </div>
@@ -429,6 +430,11 @@
       <thead><tr><th>Username</th><th>Name</th><th>Role</th><th>Status</th><th>2FA</th><th>Last sign-in</th><th></th></tr></thead>
       <tbody id="u-rows"></tbody></table></div>
 
+    <div class="panel" style="padding:14px 16px;margin-top:16px" data-perm="roles.manage">
+      <div class="switch"><input type="checkbox" id="s-2fa"><label for="s-2fa"><b>Require two-factor authentication for everyone</b></label>
+        <span class="muted" id="s-2fa-note">People without 2FA must set it up at their next sign-in.</span></div>
+    </div>
+
   </section>
 
   <!-- ROLES AND PERMISSIONS (Admin) -->
@@ -444,13 +450,11 @@
       </div>
       <div class="panel" id="r-detail" style="padding:16px 20px"><p class="muted">Select a role.</p></div>
     </div>
-    <div class="toolbar" style="margin-top:26px" data-perm="roles.manage"><b style="font-size:15px">Security and governance settings</b><span class="muted">Apply to everyone and every integration.</span></div>
+  </section>
+  <!-- SETTINGS (Admin) -->
+  <section id="tab-settings" class="hidden">
+    <div class="toolbar" data-perm="roles.manage"><b style="font-size:15px">Settings</b><span class="muted">Rules that apply to every integration and message.</span></div>
     <div class="panel" style="padding:14px 16px;margin-top:6px" data-perm="roles.manage">
-      <div class="switch"><input type="checkbox" id="s-2fa"><label for="s-2fa"><b>Require two-factor authentication for everyone</b></label>
-        <span class="muted" id="s-2fa-note">People without 2FA must set it up at their next sign-in.</span></div>
-    </div>
-
-    <div class="panel" style="padding:14px 16px;margin-top:10px" data-perm="roles.manage">
       <div class="switch"><input type="checkbox" id="s-spec"><label for="s-spec"><b>Require a signed-off specification before a config change can go live</b></label>
         <span class="muted">The spec must describe exactly the proposed config.</span></div>
     </div>
@@ -518,8 +522,8 @@ function badge(s){ return `<span class="badge s-${esc(s)}">${esc(s)}</span>`; }
 function fmtTime(iso){ if(!iso) return ""; const d=new Date(iso); return d.toLocaleString(undefined,{month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"}); }
 
 /* ---------- tabs ---------- */
-const TABS=["dashboard","messages","integrations","formats","reftables","matching","playground","approvals","audit","users","roles"];
-const ADMIN_TABS=["users","roles","audit","approvals"];
+const TABS=["dashboard","messages","integrations","formats","reftables","matching","playground","approvals","audit","users","roles","settings"];
+const ADMIN_TABS=["users","roles","settings","audit","approvals"];
 function adminMenu(open){ $("#admin-items").classList.toggle("hidden",!open); $("#admin-btn").setAttribute("aria-expanded",open?"true":"false"); }
 $("#admin-btn").onclick=e=>{ e.stopPropagation(); adminMenu($("#admin-items").classList.contains("hidden")); };
 document.addEventListener("click",e=>{ if(!e.target.closest("#admin-menu")) adminMenu(false); });
@@ -532,8 +536,9 @@ document.querySelectorAll("nav button[data-tab]").forEach(b=>b.onclick=()=>{
   TABS.forEach(t=>$("#tab-"+t).classList.toggle("hidden",t!==tab));
   if(tab==="dashboard") loadDashboard();
   if(tab==="messages") { loadStats(); loadMessages(); }
-  if(tab==="users") loadUsers();
-  if(tab==="roles" && can("roles.manage")) { loadRoles(); loadRetention(); loadAlerts(); }
+  if(tab==="users") { loadUsers(); if(can("roles.manage")) loadPolicies(); }
+  if(tab==="roles" && can("roles.manage")) loadRoles();
+  if(tab==="settings" && can("roles.manage")) { loadPolicies(); loadRetention(); loadAlerts(); }
   if(tab==="audit") { auOffset=0; loadAudit(); }
   if(tab==="approvals") setAView(aview);
   if(tab==="formats") loadFormats();
@@ -1665,14 +1670,20 @@ async function openChange(id){
   }catch(e){ box.innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
 }
 
+/* ---------- security and governance policies (Users: 2FA; Settings: the rest) ---------- */
+async function loadPolicies(){
+  try{
+    const st=await api("/api/v1/settings");
+    $("#s-2fa").checked=st.require_2fa; $("#s-2fa").disabled=st.require_2fa_forced_by_env; $("#s-spec").checked=st.require_signed_spec; $("#s-repair").checked=st.require_repair_approval;
+    if(st.require_2fa_forced_by_env) $("#s-2fa-note").textContent="Turned on by the server setting UT_REQUIRE_2FA.";
+  }catch(e){ toast(e.message); }
+}
 /* ---------- roles & permissions ---------- */
 /* ---------- roles and permissions (pick a role, edit its permissions) ---------- */
 const RS={roles:[],perms:[],sel:null,draft:null,desc:null};
 async function loadRoles(keep){
   try{
-    const [r, st] = await Promise.all([api("/api/v1/roles"), api("/api/v1/settings")]);
-    $("#s-2fa").checked=st.require_2fa; $("#s-2fa").disabled=st.require_2fa_forced_by_env; $("#s-spec").checked=st.require_signed_spec; $("#s-repair").checked=st.require_repair_approval;
-    if(st.require_2fa_forced_by_env) $("#s-2fa-note").textContent="Turned on by the server setting UT_REQUIRE_2FA.";
+    const r = await api("/api/v1/roles");
     RS.roles=r.roles; RS.perms=r.permissions;
     const want=keep||RS.sel; RS.sel=RS.roles.some(x=>x.name===want)?want:(RS.roles.find(x=>!x.locked)||RS.roles[0]).name;
     RS.draft=null; RS.desc=null; renderRoleList(); renderRole();
