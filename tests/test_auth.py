@@ -100,3 +100,10 @@ def test_ui_config_edits_survive_restart(client, admin, integrations_dir):
     _restore_configs_from_db()
     assert "riskLevel" in client.get("/api/v1/integrations/kyc-customers-csv", headers=admin).json()["content"]
     apply_change(client, "kyc-customers-csv", text)
+
+
+def test_roles_api_groups_permissions(client):
+    r = client.get("/api/v1/roles", headers={"X-Admin-Token": "admin-secret"}).json()
+    groups = {p["id"]: p["group"] for p in r["permissions"]}
+    assert groups["formats.manage"] == "Specifications & format directory" and groups["audit.view"] == "Audit & administration"
+    assert all(p["label"] for p in r["permissions"]) and len(groups) == len(r["permissions"])

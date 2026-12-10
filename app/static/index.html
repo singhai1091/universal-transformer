@@ -127,6 +127,25 @@
   .pie svg{flex:none}.pie path{cursor:pointer;transition:opacity .15s}.pie path:hover{opacity:.8}
   .legend{font-size:12.5px;line-height:1.9;min-width:0}.legend a{color:var(--ink);text-decoration:none;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .legend a:hover{text-decoration:underline}.legend i{width:10px;height:10px;border-radius:2px;flex:none;display:inline-block}
+  .roles-ed{display:grid;grid-template-columns:290px 1fr;gap:16px;align-items:start}
+  .r-side{padding:12px;position:sticky;top:12px}.r-side #r-select{display:none}
+  #r-list{margin-top:8px;max-height:560px;overflow:auto}
+  #r-list .ri{padding:8px 10px;border-radius:8px;cursor:pointer}#r-list .ri:hover{background:#f4f1ea}
+  #r-list .ri.sel{background:var(--accent-soft);box-shadow:inset 3px 0 var(--accent)}
+  #r-list .ri .muted{font-size:12px}
+  @media (max-width:900px){.roles-ed{grid-template-columns:1fr}.r-side #r-select{display:block;margin-top:8px}#r-list,#r-q{display:none}}
+  .pgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px 34px}@media (max-width:1100px){.pgrid{grid-template-columns:1fr}}
+  .pgrid h4{margin:10px 0 4px;font-size:11.5px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
+  .prow{display:flex;gap:12px;align-items:flex-start;padding:8px 6px;border-top:1px solid #f0ece3;border-radius:6px;cursor:pointer}
+  .prow.dis{cursor:default}.prow .n{font-weight:600}.prow .c{font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-left:4px}
+  .prow .d{font-size:12.5px;color:var(--muted)}.prow.add{background:var(--ok-soft)}.prow.rem{background:var(--bad-soft)}
+  .tg{width:34px;height:20px;border-radius:999px;background:#d8d3c6;position:relative;flex:none;margin-top:1px;transition:background .15s}
+  .tg:after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0003;transition:left .15s}
+  .tg.on{background:var(--accent)}.tg.on:after{left:16px}.prow.dis .tg{opacity:.45}
+  .tagx{display:inline-block;font-size:11px;padding:1px 8px;border-radius:999px;background:#eeeae0;color:#4a5a5b;margin-left:6px;vertical-align:middle;font-weight:400}
+  .tagx.lock{background:#f1e6cf;color:#7a5500}.tagx.add{background:#cfe8d5;color:var(--ok)}.tagx.rem{background:#f3cfca;color:var(--bad)}
+  .savebar{position:sticky;bottom:10px;margin-top:14px;padding:10px 14px;border-radius:8px;background:var(--warn-soft);color:var(--warn);display:flex;align-items:center;gap:12px;box-shadow:0 4px 14px #0001}
+  .cmp td,.cmp th{text-align:center}.cmp td:first-child,.cmp th:first-child{text-align:left}.cmp tr.cdiff td{background:#fbf6e9}
   .halves{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;align-items:stretch}
   @media (max-width:1100px){.halves{grid-template-columns:1fr}}
   button.btn.sm{padding:4px 10px;font-size:13px}
@@ -393,11 +412,17 @@
       <button class="btn" id="al-new">+ Add alert</button></div>
     <div class="panel" data-perm="roles.manage"><table id="al-table"></table></div>
 
-    <div class="toolbar" style="margin-top:22px" data-perm="roles.manage"><b style="font-size:15px">Roles and permissions</b><span style="margin-left:auto"></span>
-      <button class="btn" id="r-new">+ Add role</button></div>
-    <p class="muted" style="margin-top:0" data-perm="roles.manage">Only the <b>admin</b> role can change integrations, users and roles.
-      Integration changes need approval from someone else with <span class="mono">integrations.approve</span>.</p>
-    <div class="panel" data-perm="roles.manage" style="overflow:auto"><table class="perm-grid" id="r-table"></table></div>
+    <div class="toolbar" style="margin-top:22px" data-perm="roles.manage"><b style="font-size:15px">Roles and permissions</b>
+      <span class="muted" style="font-size:12.5px">Only the admin role can change integrations, users and roles.</span><span style="margin-left:auto"></span>
+      <button class="btn" id="r-compare">Compare roles</button><button class="btn" id="r-all">Show all roles</button><button class="btn primary" id="r-new">+ Add role</button></div>
+    <div class="roles-ed" data-perm="roles.manage">
+      <div class="panel r-side">
+        <input id="r-q" placeholder="🔍 Search roles…" style="width:100%;box-sizing:border-box">
+        <select id="r-select" style="width:100%"></select>
+        <div id="r-list"></div>
+      </div>
+      <div class="panel" id="r-detail" style="padding:16px 20px"><p class="muted">Select a role.</p></div>
+    </div>
   </section>
 </main>
 <div id="modal-root"></div>
@@ -1410,27 +1435,112 @@ async function openChange(id){
 }
 
 /* ---------- roles & permissions ---------- */
-async function loadRoles(){
+/* ---------- roles and permissions (pick a role, edit its permissions) ---------- */
+const RS={roles:[],perms:[],sel:null,draft:null,desc:null};
+async function loadRoles(keep){
   try{
     const [r, st] = await Promise.all([api("/api/v1/roles"), api("/api/v1/settings")]);
     $("#s-2fa").checked=st.require_2fa; $("#s-2fa").disabled=st.require_2fa_forced_by_env; $("#s-spec").checked=st.require_signed_spec; $("#s-repair").checked=st.require_repair_approval;
     if(st.require_2fa_forced_by_env) $("#s-2fa-note").textContent="Turned on by the server setting UT_REQUIRE_2FA.";
-    const perms=r.permissions;
-    $("#r-table").innerHTML=`<thead><tr><th>Role</th>${perms.map(p=>`<th title="${esc(p.description)}" class="mono" style="font-size:11.5px">${esc(p.id)}${p.reserved?" *":""}</th>`).join("")}<th>Users</th><th></th></tr></thead><tbody>`+
-      r.roles.map(role=>`<tr data-role-name="${esc(role.name)}"><td><b>${esc(role.name)}</b>${role.builtin?' <span class="chip">built-in</span>':''}<div class="muted" style="font-size:12px;white-space:normal;max-width:240px">${esc(role.description||"")}</div></td>
-        ${perms.map(p=>`<td><input type="checkbox" data-p="${esc(p.id)}" ${role.permissions.includes(p.id)?"checked":""} ${role.locked||p.reserved?"disabled":""}></td>`).join("")}
-        <td>${role.users}</td><td style="text-align:right">${role.locked?'<span class="muted">locked</span>':`<button class="btn" data-save>Save</button>${role.builtin?"":` <button class="btn danger" data-del>Delete</button>`}`}</td></tr>`).join("")+`</tbody>
-      <tfoot><tr><td colspan="${perms.length+3}" class="muted" style="font-size:12px;white-space:normal">* Admin-only permissions. Hover a column for its meaning.</td></tr></tfoot>`;
-    document.querySelectorAll("#r-table tr[data-role-name]").forEach(tr=>{
-      const name=tr.dataset.roleName;
-      const sv=tr.querySelector("[data-save]"); if(sv) sv.onclick=async()=>{
-        const list=[...tr.querySelectorAll("input[data-p]:checked:not(:disabled)")].map(x=>x.dataset.p);
-        try{ await api(`/api/v1/roles/${name}`,{method:"PUT",body:JSON.stringify({permissions:list})}); toast(`Role ${name} saved`); loadRoles(); }catch(e){ toast(e.message); } };
-      const dl=tr.querySelector("[data-del]"); if(dl) dl.onclick=async()=>{ if(!confirm(`Delete role ${name}?`)) return;
-        try{ await api(`/api/v1/roles/${name}`,{method:"DELETE"}); toast("Role deleted"); loadRoles(); }catch(e){ toast(e.message); } };
-    });
-  }catch(e){ $("#r-table").innerHTML=`<tr><td><div class="alert">${esc(e.message)}</div></td></tr>`; }
+    RS.roles=r.roles; RS.perms=r.permissions;
+    const want=keep||RS.sel; RS.sel=RS.roles.some(x=>x.name===want)?want:(RS.roles.find(x=>!x.locked)||RS.roles[0]).name;
+    RS.draft=null; RS.desc=null; renderRoleList(); renderRole();
+  }catch(e){ $("#r-detail").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
 }
+function roleById(n){ return RS.roles.find(x=>x.name===n); }
+function isDirty(){ const r=roleById(RS.sel); if(!r||!RS.draft) return false;
+  const a=[...RS.draft].sort().join(), b=[...r.permissions].sort().join(); return a!==b || (RS.desc!=null && RS.desc!==(r.description||"")); }
+function permCount(r){ return r.locked?RS.perms.length:r.permissions.length; }
+function renderRoleList(){
+  const q=$("#r-q").value.trim().toLowerCase(), list=RS.roles.filter(r=>!q||r.name.includes(q)||(r.description||"").toLowerCase().includes(q));
+  $("#r-list").innerHTML=list.map(r=>`<div class="ri ${r.name===RS.sel?"sel":""}" data-r="${esc(r.name)}"><b>${esc(r.name)}</b>${r.builtin?'<span class="tagx">built-in</span>':""}${r.locked?'<span class="tagx lock">locked</span>':""}
+    <div class="muted">${r.users} user${r.users===1?"":"s"} · ${r.locked?"all "+RS.perms.length:permCount(r)} permission${permCount(r)===1?"":"s"}</div></div>`).join("")||'<p class="muted" style="padding:8px">No role matches.</p>';
+  $("#r-select").innerHTML=RS.roles.map(r=>`<option value="${esc(r.name)}" ${r.name===RS.sel?"selected":""}>${esc(r.name)} (${r.users} users)</option>`).join("");
+  document.querySelectorAll("#r-list .ri").forEach(el=>el.onclick=()=>pickRole(el.dataset.r));
+}
+function pickRole(n){
+  if(n===RS.sel) return;
+  if(isDirty() && !confirm(`Discard your unsaved changes to "${RS.sel}"?`)){ $("#r-select").value=RS.sel; return; }
+  RS.sel=n; RS.draft=null; RS.desc=null; renderRoleList(); renderRole();
+}
+$("#r-q").oninput=renderRoleList; $("#r-select").onchange=e=>pickRole(e.target.value);
+function permGroups(){ const g={}; RS.perms.forEach(p=>(g[p.group]=g[p.group]||[]).push(p)); return g; }
+function renderRole(){
+  const r=roleById(RS.sel), box=$("#r-detail"); if(!r){ box.innerHTML='<p class="muted">Select a role.</p>'; return; }
+  if(!RS.draft) RS.draft=new Set(r.locked?RS.perms.map(p=>p.id):r.permissions);
+  const orig=new Set(r.locked?RS.perms.map(p=>p.id):r.permissions), groups=permGroups();
+  const added=[...RS.draft].filter(x=>!orig.has(x)), removed=[...orig].filter(x=>!RS.draft.has(x));
+  const descChanged=RS.desc!=null && RS.desc!==(r.description||"");
+  box.innerHTML=`<div class="toolbar" style="align-items:flex-start"><div style="min-width:0"><h3 style="margin:0;font-size:17px">${esc(r.name)}${r.builtin?'<span class="tagx">built-in</span>':""}${r.locked?'<span class="tagx lock">locked</span>':""}</h3>
+      <div class="muted" id="r-desc">${esc(RS.desc!=null?RS.desc:(r.description||"No description"))}${r.locked?"":` <a href="#" id="r-desc-ed" style="color:var(--accent);font-size:12.5px">edit</a>`}
+       · <a href="#" id="r-users" style="color:var(--accent)">${r.users} user${r.users===1?"":"s"}</a></div></div>
+    <span style="margin-left:auto"></span>${r.locked?"":'<button class="btn" id="r-copy">Copy from role…</button>'}${!r.builtin?'<button class="btn danger" id="r-del">Delete role</button>':""}</div>
+    <div id="r-users-box"></div>
+    ${r.locked?'<div class="banner" style="display:block;margin-bottom:6px">The admin role always has every permission and can\'t be changed.</div>':""}
+    <div class="pgrid">${Object.entries(groups).map(([g,ps])=>`<div><h4>${esc(g)}</h4>${ps.map(p=>{
+      const on=RS.draft.has(p.id), dis=r.locked||p.reserved, st=!orig.has(p.id)&&on?"add":orig.has(p.id)&&!on?"rem":"";
+      return `<div class="prow ${dis?"dis":""} ${st}" data-p="${esc(p.id)}" role="switch" aria-checked="${on}" tabindex="${dis?-1:0}"><span class="tg ${on?"on":""}"></span>
+        <div><div class="n">${esc(p.label)}<span class="c">${esc(p.id)}</span>${p.reserved?'<span class="tagx lock">admin only</span>':""}${st==="add"?'<span class="tagx add">added</span>':st==="rem"?'<span class="tagx rem">removed</span>':""}</div>
+        <div class="d">${esc(p.description)}</div></div></div>`; }).join("")}</div>`).join("")}</div>
+    ${(added.length||removed.length||descChanged)?`<div class="savebar"><span><b>${added.length+removed.length+(descChanged?1:0)} unsaved change${added.length+removed.length+(descChanged?1:0)===1?"":"s"}:</b>
+      ${[added.length?"adds "+added.map(x=>`<code>${esc(x)}</code>`).join(", "):"",removed.length?"removes "+removed.map(x=>`<code>${esc(x)}</code>`).join(", "):"",descChanged?"new description":""].filter(Boolean).join("; ")}
+      · affects ${r.users} user${r.users===1?"":"s"}</span><span style="margin-left:auto"></span><button class="btn" id="r-discard">Discard</button><button class="btn primary" id="r-save">Save</button></div>`:""}`;
+  box.querySelectorAll(".prow:not(.dis)").forEach(el=>{ const t=()=>{ const id=el.dataset.p; RS.draft.has(id)?RS.draft.delete(id):RS.draft.add(id); renderRole(); };
+    el.onclick=t; el.onkeydown=e=>{ if(e.key===" "||e.key==="Enter"){ e.preventDefault(); t(); } }; });
+  const b=(id,fn)=>{ const el=$(id); if(el) el.onclick=fn; };
+  b("#r-discard",()=>{ RS.draft=null; RS.desc=null; renderRole(); });
+  b("#r-save",async()=>{ try{ await api(`/api/v1/roles/${encodeURIComponent(r.name)}`,{method:"PUT",body:JSON.stringify({permissions:[...RS.draft].filter(x=>!RS.perms.find(p=>p.id===x&&p.reserved)),
+      description:RS.desc!=null?RS.desc:null})}); toast(`Role ${r.name} saved`); loadRoles(r.name); }catch(e){ toast(e.message); } });
+  b("#r-del",async()=>{ if(!confirm(`Delete role ${r.name}?`)) return;
+    try{ await api(`/api/v1/roles/${encodeURIComponent(r.name)}`,{method:"DELETE"}); toast("Role deleted"); RS.sel=null; loadRoles(); loadUsers(); }catch(e){ toast(e.message); } });
+  b("#r-desc-ed",ev=>{ ev.preventDefault(); const cur=RS.desc!=null?RS.desc:(r.description||"");
+    $("#r-desc").innerHTML=`<input id="r-desc-in" value="${esc(cur)}" style="width:420px;max-width:100%"> <button class="btn" id="r-desc-ok">OK</button>`;
+    $("#r-desc-in").focus(); const ok=()=>{ RS.desc=$("#r-desc-in").value; renderRole(); }; $("#r-desc-ok").onclick=ok; $("#r-desc-in").onkeydown=e=>{ if(e.key==="Enter") ok(); }; });
+  b("#r-users",async ev=>{ ev.preventDefault(); const ub=$("#r-users-box"); if(ub.innerHTML){ ub.innerHTML=""; return; }
+    try{ const us=(await api("/api/v1/users")).filter(u=>u.role===r.name);
+      ub.innerHTML=`<div class="banner" style="display:block;margin:4px 0 8px">${us.length?us.map(u=>`<span class="chip" style="font-size:12px">${esc(u.full_name||u.username)} · ${esc(u.username)}${u.active?"":" (disabled)"}</span>`).join(" "):"No users have this role."}</div>`; }
+    catch(e){ ub.innerHTML=`<div class="alert">${esc(e.message)}</div>`; } });
+  b("#r-copy",()=>{ const others=RS.roles.filter(x=>x.name!==r.name);
+    const m=modal(`<h3>Copy permissions into "${esc(r.name)}"</h3><p class="muted" style="margin-top:0">Replaces the switches with another role's permissions. Nothing is saved until you press Save.</p>
+      <label>Copy from</label><select id="cp-r">${others.map(x=>`<option value="${esc(x.name)}">${esc(x.name)} (${permCount(x)} permissions)</option>`).join("")}</select>
+      <div class="actions"><button class="btn" id="cp-x">Cancel</button><button class="btn primary" id="cp-ok">Copy</button></div>`);
+    m.querySelector("#cp-x").onclick=closeModal;
+    m.querySelector("#cp-ok").onclick=()=>{ const src=roleById($("#cp-r").value);
+      RS.draft=new Set((src.locked?RS.perms.map(p=>p.id):src.permissions).filter(x=>!RS.perms.find(p=>p.id===x&&p.reserved))); closeModal(); renderRole(); }; });
+}
+const SHORT={"messages.view":["Messages","view"],"messages.resend":["Messages","resend"],"messages.approve":["Messages","approve repairs"],
+  "integrations.view":["Integrations","view"],"integrations.approve":["Integrations","approve"],"integrations.edit":["Integrations","change"],
+  "specs.edit":["Specs","write"],"formats.manage":["Formats","manage"],"formats.approve":["Formats","approve"],
+  "audit.view":["Audit log","view"],"users.manage":["Users","manage"],"roles.manage":["Roles","manage"]};
+function permSummary(r){
+  if(r.locked) return ["All permissions"];
+  const g={}; RS.perms.forEach(p=>{ if(r.permissions.includes(p.id)){ const [a,v]=SHORT[p.id]||[p.group,p.label]; (g[a]=g[a]||[]).push(v); } });
+  return Object.entries(g).map(([k,v])=>`${k}: ${v.join(", ")}`);
+}
+$("#r-all").onclick=()=>{
+  const m=modal(`<h3>All roles</h3><p class="muted" style="margin-top:0">Click a role to edit it.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px;max-height:65vh;overflow:auto">${RS.roles.map(r=>`<div class="panel ra" data-r="${esc(r.name)}" style="padding:12px 14px;cursor:pointer">
+      <b>${esc(r.name)}</b>${r.builtin?'<span class="tagx">built-in</span>':""}<div class="muted" style="font-size:12px">${r.users} user${r.users===1?"":"s"}${r.description?" · "+esc(r.description):""}</div>
+      <div style="margin-top:4px">${permSummary(r).map(x=>`<span class="chip" style="background:var(--accent-soft);color:#0b5655;margin-top:3px">${esc(x)}</span>`).join("")||'<span class="muted" style="font-size:12px">No permissions</span>'}</div></div>`).join("")}</div>
+    <div class="actions"><button class="btn" id="ra-x">Close</button></div>`);
+  m.classList.add("wide"); m.querySelector("#ra-x").onclick=closeModal;
+  m.querySelectorAll(".ra").forEach(c=>c.onclick=()=>{ closeModal(); pickRole(c.dataset.r); });
+};
+$("#r-compare").onclick=()=>{
+  const opts=sel=>RS.roles.map(r=>`<option ${r.name===sel?"selected":""}>${esc(r.name)}</option>`).join("");
+  const other=(RS.roles.find(r=>r.name!==RS.sel)||{}).name;
+  const m=modal(`<h3>Compare roles</h3><div class="toolbar"><select id="cm-a" style="width:auto;min-width:200px">${opts(RS.sel)}</select><span class="muted">with</span><select id="cm-b" style="width:auto;min-width:200px">${opts(other)}</select>
+    <label class="muted" style="margin-left:auto"><input type="checkbox" id="cm-diff"> differences only</label></div><div id="cm-t" style="max-height:60vh;overflow:auto"></div>
+    <div class="actions"><button class="btn" id="cm-x">Close</button></div>`);
+  m.classList.add("wide"); m.querySelector("#cm-x").onclick=closeModal;
+  const draw=()=>{ const a=roleById($("#cm-a").value), b2=roleById($("#cm-b").value), only=$("#cm-diff").checked;
+    const has=(r,p)=>r.locked||r.permissions.includes(p), mark=v=>v?'<span style="color:var(--ok);font-weight:700">✓</span>':'<span class="muted">–</span>';
+    let n=0; const rows=Object.entries(permGroups()).map(([g,ps])=>{ const rr=ps.filter(p=>!only||has(a,p.id)!==has(b2,p.id));
+      if(!rr.length) return ""; return `<tr class="grprow"><td colspan="3" style="background:#f3f0e8;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:600">${esc(g)}</td></tr>`+
+      rr.map(p=>{ const d=has(a,p.id)!==has(b2,p.id); n+=d; return `<tr class="${d?"cdiff":""}" style="cursor:default"><td><b>${esc(p.label)}</b> <span class="mono muted" style="font-size:11.5px">${esc(p.id)}</span></td><td>${mark(has(a,p.id))}</td><td>${mark(has(b2,p.id))}</td></tr>`; }).join(""); }).join("");
+    $("#cm-t").innerHTML=`<p class="muted" style="margin:0 0 6px">${n} difference${n===1?"":"s"} (highlighted)</p><table class="cmp"><thead><tr><th>Permission</th><th>${esc(a.name)}</th><th>${esc(b2.name)}</th></tr></thead><tbody>${rows||'<tr><td colspan="3" class="muted">No differences.</td></tr>'}</tbody></table>`; };
+  ["#cm-a","#cm-b","#cm-diff"].forEach(x=>$(x).onchange=draw); draw();
+};
 /* ---------- audit log ---------- */
 let auOffset=0;
 function auQuery(){ const p=new URLSearchParams();
@@ -1652,18 +1762,20 @@ $("#s-2fa").onchange=async e=>{
   try{ await api("/api/v1/settings",{method:"PUT",body:JSON.stringify({require_2fa:on})}); toast(on?"2FA is now required for everyone":"2FA is now optional"); }
   catch(err){ e.target.checked=!on; toast(err.message); }
 };
-$("#r-new").onclick=async()=>{
-  const {permissions}=await api("/api/v1/roles");
+$("#r-new").onclick=()=>{
   const m=modal(`<h3>Add role</h3><div id="nr-err"></div>
-    <label>Name</label><input id="nr-n" placeholder="ops-lead" autocomplete="off">
+    <label>Name</label><input id="nr-n" placeholder="payments-ops-lead" autocomplete="off">
+    <div class="muted" style="font-size:12px">2–32 characters: lowercase letters, digits, - and _</div>
     <label>Description</label><input id="nr-d" placeholder="What this role is for" autocomplete="off">
-    <label>Permissions</label>${permissions.filter(p=>!p.reserved).map(p=>`<div class="switch" style="margin:4px 0"><input type="checkbox" id="np-${p.id}" data-p="${p.id}"><label for="np-${p.id}"><span class="mono">${p.id}</span> <span class="muted">${esc(p.description)}</span></label></div>`).join("")}
+    <label>Start from</label><select id="nr-from"><option value="">No permissions</option>${RS.roles.map(r=>`<option value="${esc(r.name)}">Copy of ${esc(r.name)} (${permCount(r)} permissions)</option>`).join("")}</select>
+    <p class="muted" style="font-size:12.5px">After creating it you can switch permissions on or off. Admin-only permissions are never copied.</p>
     <div class="actions"><button class="btn" id="nr-x">Cancel</button><button class="btn primary" id="nr-s">Create role</button></div>`);
   m.querySelector("#nr-x").onclick=closeModal;
   m.querySelector("#nr-s").onclick=async()=>{
-    const list=[...m.querySelectorAll("input[data-p]:checked")].map(x=>x.dataset.p);
-    try{ await api("/api/v1/roles",{method:"POST",body:JSON.stringify({name:$("#nr-n").value,description:$("#nr-d").value||null,permissions:list})});
-         closeModal(); toast("Role created"); loadRoles(); loadUsers(); }
+    const src=roleById($("#nr-from").value), list=src?(src.locked?RS.perms.map(p=>p.id):src.permissions).filter(x=>!RS.perms.find(p=>p.id===x&&p.reserved)):[];
+    const name=$("#nr-n").value.trim().toLowerCase();
+    try{ await api("/api/v1/roles",{method:"POST",body:JSON.stringify({name,description:$("#nr-d").value||null,permissions:list})});
+         closeModal(); toast("Role created"); RS.draft=null; await loadRoles(name); loadUsers(); }
     catch(e){ $("#nr-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
   };
 };

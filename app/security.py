@@ -61,6 +61,21 @@ PERMISSIONS: dict[str, str] = {
     "formats.manage": "Upload, update and retire formats in the format directory (maker)",
     "formats.approve": "Approve or reject format directory changes (checker)",
 }
+# Screen grouping and short names for the roles editor (order matters)
+PERMISSION_INFO: dict[str, tuple[str, str]] = {
+    "messages.view": ("Messages", "View messages"),
+    "messages.resend": ("Messages", "Resend messages"),
+    "messages.approve": ("Messages", "Approve message repairs"),
+    "integrations.view": ("Integrations", "View integrations"),
+    "integrations.approve": ("Integrations", "Approve integration changes"),
+    "integrations.edit": ("Integrations", "Change integrations"),
+    "specs.edit": ("Specifications & format directory", "Write specifications"),
+    "formats.manage": ("Specifications & format directory", "Manage formats"),
+    "formats.approve": ("Specifications & format directory", "Approve format changes"),
+    "audit.view": ("Audit & administration", "View audit log"),
+    "users.manage": ("Audit & administration", "Manage users"),
+    "roles.manage": ("Audit & administration", "Manage roles and settings"),
+}
 RESERVED = {"integrations.edit", "users.manage", "roles.manage"}      # admin role only
 ASSIGNABLE = [p for p in PERMISSIONS if p not in RESERVED]
 

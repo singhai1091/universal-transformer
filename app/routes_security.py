@@ -383,7 +383,11 @@ def list_roles(_: Principal = Depends(signed_in)):
     with SessionLocal() as db:
         counts = dict(db.execute(select(User.role, func.count()).group_by(User.role)).all())
         roles = db.scalars(select(Role).order_by(Role.builtin.desc(), Role.name)).all()
-        return {"permissions": [{"id": k, "description": v, "reserved": k in RESERVED} for k, v in PERMISSIONS.items()],
+        from .security import PERMISSION_INFO
+        order = list(PERMISSION_INFO) + [k for k in PERMISSIONS if k not in PERMISSION_INFO]
+        return {"permissions": [{"id": k, "description": PERMISSIONS[k], "reserved": k in RESERVED,
+                                 "group": PERMISSION_INFO.get(k, ("Other", k))[0],
+                                 "label": PERMISSION_INFO.get(k, ("Other", k))[1]} for k in order],
                 "roles": [{"name": r.name, "description": r.description, "builtin": r.builtin, "locked": r.locked,
                            "permissions": sorted(role_permissions(r.name)), "users": counts.get(r.name, 0)}
                           for r in roles]}
