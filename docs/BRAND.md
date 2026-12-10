@@ -56,6 +56,9 @@ enterprise. Industry-neutral product, banking-first go-to-market.
 - **130 use cases across 8 industries** in the use-case library (`test-automation/use-cases/`): 88 run today end to end,
   23 run with a named gap, 19 are prepared for the roadmap. Every runnable one is re-tested on each
   release. Client document: `test-automation/reports/client/Parley use-case library.pdf` (regenerate before sending).
+- **27 common industry problems assessed** (`docs/client/INDUSTRY_PROBLEMS.md`): 8 solved today, 14 partly,
+  4 planned, 1 out of scope. Client document: `docs/client/Parley industry problems and solutions.pdf`
+  (regenerate with `python docs/client/build.py`).
 
 ## Claims check: what we can say today
 
@@ -64,13 +67,17 @@ roadmap item ships.
 
 | Claim | Status | How to say it today |
 |---|---|---|
-| Files, documents, messages, APIs, partners, legacy systems | ✅ | JSON, XML, CSV, text, XSLT, SWIFT MT; HTTP with JWT/OAuth2; message queues |
+| Files, documents, messages, APIs, partners, legacy systems | ✅ | JSON, XML, CSV, YAML, text, fixed-width, XSLT, SWIFT MT; UTF-8/UTF-16/Windows code-page input; HTTP with JWT/OAuth2; message queues |
 | Governance, validation, monitoring | ✅ | Lead with it |
 | No-code | 🟡 | "No-code for most work": wizard, accelerators, validation screen; YAML stays visible for experts |
 | AI-assisted mapping | 🟡 | "Smart mapping that learns from your approved mappings." Don't say "AI-powered" until roadmap item 17 ships |
 | Databases, ERP, marketplaces | ❌ | "On the roadmap" (item 15) |
 | Enrichment | ❌ | "On the roadmap" (item 16) |
 | Orchestration | ❌ | "On the roadmap" (item 18) |
+| EDI, PDF, Excel as messages | ❌ | "On the roadmap" (item 19) |
+| Very large files (GB scale) | ❌ | "On the roadmap" (item 20) |
+| Onboarding thousands of partners | 🟡 | "Templates and accelerators today; partner templates on the roadmap" (item 21) |
+| Fuzzy matching / golden records | ❌ | "On the roadmap" (item 22) |
 
 ## Words we use and avoid
 

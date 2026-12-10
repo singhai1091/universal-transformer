@@ -191,6 +191,7 @@ The use-case library (`test-automation/reports/COVERAGE.md`) shows which of the 
 - [ ] Change capture by "last updated" column or status flag, so the same row isn't sent twice
 - [ ] ERP connectors through their official APIs: SAP (OData / IDoc over the bank's middleware), Oracle ERP Cloud, Microsoft Dynamics 365, NetSuite; plus generic SFTP/file drop for ERPs that only exchange files
 - [ ] Marketplace / partner APIs through a reusable "REST connector" template (pagination, rate limits, retries)
+- [ ] E-mail inbox connector: collect attachments (orders, invoices, supplier files) from a mailbox, with sender allow-lists
 - [ ] Each connector: a connection test button, audit of every change, and the same maker-checker as integrations
 
 **Done when:** a bank can move rows from an Oracle table into pain.001 files, and post the results back, without code.
@@ -220,19 +221,52 @@ The use-case library (`test-automation/reports/COVERAGE.md`) shows which of the 
 
 ### 19. More formats and calculations ⬜
 **Why it matters:** found by the use-case library (`test-automation/use-cases/`): these gaps block or limit 30 of the 130 use cases.
-- [ ] EDI codecs: ANSI X12 (850, 856, 810…) and UN/EDIFACT (ORDERS, DESADV, INVOIC, DELFOR…), syntax only; message definitions come from the customer's format directory
+- [x] YAML as a source and target format; input character encodings honoured (UTF-8, UTF-16 with BOM, Windows-1252, ISO-8859-x) with a clear error on undecodable files
+- [ ] EDI codecs: ANSI X12 (850, 856, 810…), UN/EDIFACT (ORDERS, DESADV, INVOIC, DELFOR…) and TRADACOMS (UK retail), syntax only; message definitions come from the customer's format directory
 - [ ] HL7 v2 codec (pipe-delimited segments, read and write), so ADT/ORU messages can be mapped to and from FHIR
 - [ ] Native Excel (.xlsx) files as message input, not only as mapping sheets
 - [ ] Calculation transforms: add, subtract, multiply, divide, round, sum/count over a group (tax, FX conversion, totals, minor units → major units)
 - [ ] EBCDIC encoding and COBOL copybooks (packed decimals) for mainframe files
 - [ ] Output shapes the mapping can't express today: element names taken from data (XBRL facts), a JSON list as the root (JSON Patch)
-- [ ] PDF and scanned documents as input: text extraction, then AI field extraction (with item 17), always with a person reviewing
+- [ ] PDF, Word (.docx) and scanned images as input: text extraction / OCR, then AI field extraction (with item 17), always with a person reviewing
+- [ ] Output in other character encodings for CSV and text targets (e.g. Windows-1252, ISO-8859-1, Shift-JIS) for older receiving systems
 
 **Done when:** the use cases tagged "Roadmap 19" in `test-automation/reports/COVERAGE.md` are moved to ready and pass.
+
+### 20. Large files and high volume ⬜
+**Why it matters:** retailers, logistics firms and banks move 5–100 GB files; today a message is loaded into memory whole.
+- [ ] Stream record by record for CSV, fixed-width, JSON lines and repeating XML, so memory stays flat whatever the file size
+- [ ] Chunking with restart: a failed 50 GB file resumes from the last good chunk, not from the start
+- [ ] Large payloads kept in object storage (S3-compatible or a shared disk), with only a reference in the database
+- [ ] SFTP transfer with checksums for large files
+- [ ] Performance suite (`test-automation/suites/performance`) proves 5, 20 and 100 GB files with published throughput
+
+**Done when:** a 20 GB CSV transforms on a standard instance without running out of memory, and the timing is in the benchmark.
+
+### 21. Partner onboarding at scale ⬜
+**Why it matters:** retail and manufacturing customers connect hundreds or thousands of trading partners, each with small differences.
+- [ ] Partner templates: one base integration with per-partner overrides (codes, delimiters, extra fields) instead of a copy per partner
+- [ ] Bulk onboarding from a spreadsheet of partners, through maker-checker
+- [ ] Partner self-service: a partner uploads a sample, sees the validation result and the mapped output before go-live
+- [ ] One-to-many: one internal message published to many partners in their own formats (with item 18 routing)
+
+**Done when:** 50 retailers can be onboarded from one template and a partner list in a day.
+
+### 22. Record matching and master data ⬜
+**Why it matters:** the same customer, product or supplier is spelled differently in every system.
+- [ ] Duplicate detection: exact keys today, plus fuzzy matching (names, addresses) with a tunable threshold
+- [ ] Merge rules (survivorship): which system wins for each field
+- [ ] Cross-reference table: one golden ID mapped to each system's ID, used by lookups (with item 16)
+- [ ] Change detection: send only records that changed since the last run
+
+**Done when:** two supplier lists with different spellings produce one matched list with a review queue for uncertain matches.
+
+**Industry problems assessment:** `docs/client/INDUSTRY_PROBLEMS.md` (internal) and the client document `docs/client/Parley industry problems and solutions.pdf` show which industry problems each item solves. Regenerate with `python docs/client/build.py`.
 
 ---
 
 ### Working agreement
 - One item at a time, in the order we choose together.
 - Each item ends with tests, a short demo and an update to this file.
+- Each item also updates `docs/client/industry-problems.yaml` (status of the problems it solves) and rebuilds the client document.
 - Each item also runs the use-case library (`python test-automation/run.py run`), moves the use cases it unlocks to "ready" and regenerates the client report (`python test-automation/run.py report`).

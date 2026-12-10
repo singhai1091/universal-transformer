@@ -156,6 +156,9 @@ ROADMAP_ITEMS = {
     "17": "Roadmap 17 · AI-assisted mapping and document understanding",
     "18": "Roadmap 18 · Orchestration (filtering, routing, merging, batching)",
     "19": "Roadmap 19 · More formats and calculations (EDI, HL7 v2, Excel, PDF, EBCDIC, arithmetic)",
+    "20": "Roadmap 20 · Large files and high volume",
+    "21": "Roadmap 21 · Partner onboarding at scale",
+    "22": "Roadmap 22 · Record matching and master data",
 }
 
 

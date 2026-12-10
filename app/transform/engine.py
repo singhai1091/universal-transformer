@@ -90,7 +90,10 @@ def transform(raw: str | bytes, spec: dict, base_dir: Path | None = None) -> Tra
         t0 = now
 
     if isinstance(raw, bytes) and src_fmt != "xml":
-        raw = raw.decode("utf-8")
+        try:
+            raw = formats.decode_text(raw, (src.get("options") or {}).get("encoding"))
+        except formats.FormatError as e:
+            raise TransformError("parse", str(e)) from e
 
     # Pure XSLT path (XML -> XML, no mapping)
     if src_fmt == "xml" and tgt_fmt == "xml" and xslt.get("pre") and not spec.get("mapping"):

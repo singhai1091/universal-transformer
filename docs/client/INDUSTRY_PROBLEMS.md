@@ -1,0 +1,317 @@
+# Industry problems and how Parley solves them (internal review)
+
+Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate with `python docs/client/build.py`. The client version (PDF / Word) leaves out roadmap item numbers.
+
+**27 problems:** ✅ 8 solved today · 🟡 14 partly solved · ⬜ 4 planned · ➖ 1 out of scope
+
+| ID | Problem | Status | Roadmap | Proof (use cases) |
+|---|---|---|---|---|
+| P01 | Different data formats | 🟡 Partly solved | 19, 17 | RET-06, RET-10, BNK-02, BNK-17, MFG-09 |
+| P02 | Legacy systems cannot talk to modern systems | 🟡 Partly solved | 19, 15 | BNK-16, GOV-09, BNK-01, SAS-01 |
+| P03 | EDI integration | ⬜ Planned | 19 | LOG-09, LOG-19, RET-17, MFG-05 |
+| P04 | API incompatibility | ✅ Solved today | 17 | SAS-02, SAS-03, RET-19, AI-06 |
+| P05 | Data trapped in PDFs | ⬜ Planned | 19, 17 | AI-01, AI-02, RET-18 |
+| P06 | ERP integration challenges | 🟡 Partly solved | 15 | RET-15, LOG-05, LOG-06, MFG-01, MFG-11, BNK-13 |
+| P07 | Multi-country standards | 🟡 Partly solved | 16, 19 | RET-08, MFG-07, BNK-04, RET-12, RET-13 |
+| P08 | Retail partner onboarding (one format, many retailers) | 🟡 Partly solved | 18, 19, 21 | RET-02, RET-03, RET-04, RET-11 |
+| P09 | Supplier integration at scale | 🟡 Partly solved | 19, 15, 21 | MFG-06, MFG-07, LOG-16, RET-10 |
+| P10 | Master data synchronisation | 🟡 Partly solved | 22 | RET-05, RET-19, MFG-13, BNK-07 |
+| D01 | Contract conversion | ➖ Out of scope | 17, 19 | AI-03 |
+| D02 | Invoice processing | ⬜ Planned | 17, 19, 15 | MFG-06, AI-01 |
+| D03 | Purchase order processing | 🟡 Partly solved | 19, 17 | RET-15, SAS-05, RET-17, RET-18 |
+| R01 | Product catalogue syndication | ✅ Solved today | 15 | RET-01, RET-02, RET-03, RET-04, RET-05, RET-06 |
+| R02 | Inventory synchronisation | 🟡 Partly solved | 18, 19 | RET-07, RET-08, RET-09, LOG-07 |
+| R03 | Price synchronisation | 🟡 Partly solved | 16, 19 | RET-11, RET-14, RET-12, RET-13 |
+| B01 | SWIFT message conversion (MT to MX / ISO 20022) | ✅ Solved today | 8 | BNK-01, BNK-02, BNK-15 |
+| B02 | Regulatory reporting | 🟡 Partly solved | 19 | BNK-04, BNK-05, BNK-06 |
+| H01 | Hospitals cannot exchange data | 🟡 Partly solved | 19, 16 | HLT-03, HLT-09, HLT-10, HLT-11, HLT-01 |
+| L01 | Carriers use different standards | 🟡 Partly solved | 15, 19, 18 | LOG-02, LOG-03, LOG-04, LOG-09, LOG-10, LOG-11, LOG-14 |
+| T01 | Schema mismatch (missing or renamed fields) | ✅ Solved today | — | AI-06, HLT-15 |
+| T02 | Data type mismatch | ✅ Solved today | — | RET-02, BNK-02 |
+| T03 | Invalid data (e.g. 31/02/2026) | ✅ Solved today | — | BNK-03, HLT-15 |
+| T04 | Character encoding issues | ✅ Solved today | 19 | — |
+| T05 | Very large files (5–100 GB) | ⬜ Planned | 20 | — |
+| T06 | Duplicate records | 🟡 Partly solved | 22 | — |
+| T07 | Error handling, retries and visibility | ✅ Solved today | — | — |
+
+## Major industry problems
+
+### P01 · Different data formats — 🟡 Partly solved
+
+**The problem:** Teams convert CSV, Excel, XML, JSON, EDI, flat files, PDF and proprietary formats by hand, which is slow and error-prone.
+
+**Parley today:** Parley converts between JSON, XML, CSV (any delimiter), YAML, fixed-width flat files, key=value text and SWIFT MT, with XSLT for complex XML. Any source can become any target through one configurable mapping, without code. Excel mapping workbooks are read directly.
+
+**Still missing:** Excel files as messages, EDI (X12, EDIFACT, TRADACOMS) and PDF documents. → roadmap item 19, 17
+
+**Shown in use cases:** RET-06, RET-10, BNK-02, BNK-17, MFG-09
+
+### P02 · Legacy systems cannot talk to modern systems — 🟡 Partly solved
+
+**The problem:** Mainframe and COBOL-era systems hold critical data that Salesforce, Dynamics 365, ServiceNow or Shopify cannot read.
+
+**Parley today:** Parley reads fixed-width mainframe extracts and SWIFT MT text and turns them into the JSON or XML that modern platforms expect, delivering over HTTPS with OAuth2/JWT or message queues (Kafka, RabbitMQ).
+
+**Still missing:** EBCDIC files and COBOL copybooks (packed decimals); ready-made connectors for each SaaS platform (HTTP delivery works today). → roadmap item 19, 15
+
+**Shown in use cases:** BNK-16, GOV-09, BNK-01, SAS-01
+
+### P03 · EDI integration — ⬜ Planned
+
+**The problem:** B2B partners still exchange purchase orders, invoices, shipping notices and inventory in X12, EDIFACT or TRADACOMS, while others send custom XML.
+
+**Parley today:** The custom-XML side works today (purchase orders, ASNs, invoices to and from the ERP), and EDI message definitions can already be kept in the customer's format directory.
+
+**Still missing:** Reading and writing EDI syntax (X12, EDIFACT, TRADACOMS). → roadmap item 19
+
+**Shown in use cases:** LOG-09, LOG-19, RET-17, MFG-05
+
+### P04 · API incompatibility — ✅ Solved today
+
+**The problem:** Every system names and shapes fields differently ("customerName" vs "full_name"), so each connection needs costly mapping work and breaks when an API changes.
+
+**Parley today:** No-code field mapping with renames, value transforms, lookups and defaults; smart mapping suggestions with the reason for each match; schema validation of input and output; every configuration versioned with maker-checker approval and a signed specification, so API changes are controlled and traceable.
+
+**Still missing:** Automatically noticing when a partner changes its API and proposing the mapping update. → roadmap item 17
+
+**Shown in use cases:** SAS-02, SAS-03, RET-19, AI-06
+
+### P05 · Data trapped in PDFs — ⬜ Planned
+
+**The problem:** Invoices, purchase orders, contracts and shipping documents arrive as PDFs and are keyed in by hand.
+
+**Parley today:** Once data is extracted, Parley validates, maps and delivers it like any other message.
+
+**Still missing:** Reading PDFs and scanned images (text extraction and AI field extraction, always reviewed by a person). → roadmap item 19, 17
+
+**Shown in use cases:** AI-01, AI-02, RET-18
+
+### P06 · ERP integration challenges — 🟡 Partly solved
+
+**The problem:** SAP, Oracle, Dynamics 365, NetSuite and Infor are configured differently at every customer, with different schemas, field names and export formats.
+
+**Parley today:** Parley normalises ERP data through per-customer mappings (orders, deliveries, BOMs, invoices, journals) and starts from what the team has: sample files, the ERP's XSDs, or the mapping spreadsheet.
+
+**Still missing:** Ready-made ERP connectors (OData, IDoc, REST) and direct database access. → roadmap item 15
+
+**Shown in use cases:** RET-15, LOG-05, LOG-06, MFG-01, MFG-11, BNK-13
+
+### P07 · Multi-country standards — 🟡 Partly solved
+
+**The problem:** Date formats, currencies, tax fields, character sets and regulatory formats differ by country, causing silent data mismatches.
+
+**Parley today:** Date reformatting (e.g. DD/MM/YYYY to ISO), currency-code checks (ISO 4217), country-specific business rules, any input character set (UTF-8, UTF-16, Windows code pages, ISO-8859), and regulatory XML validated against the regulator's own schema held in the format directory.
+
+**Still missing:** Currency conversion with daily rates, tax calculations and rounding rules. → roadmap item 16, 19
+
+**Shown in use cases:** RET-08, MFG-07, BNK-04, RET-12, RET-13
+
+### P08 · Retail partner onboarding (one format, many retailers) — 🟡 Partly solved
+
+**The problem:** Suppliers must maintain a different integration for each retailer (JSON for Amazon, EDI for Walmart, XML for Target).
+
+**Parley today:** The same internal product, order or inventory data is published to several retailers, each with its own mapping, created quickly from templates and accelerators.
+
+**Still missing:** Sending one message to many retailers in a single flow; EDI retailers. → roadmap item 18, 19, 21
+
+**Shown in use cases:** RET-02, RET-03, RET-04, RET-11
+
+### P09 · Supplier integration at scale — 🟡 Partly solved
+
+**The problem:** Manufacturers receive Excel, CSV, XML, EDI and e-mail attachments from hundreds or thousands of suppliers with no standard.
+
+**Parley today:** Each supplier format is standardised into one internal format; new suppliers are set up from a sample file or spreadsheet in minutes, smart mapping learns from every approved mapping, and the format directory shows how a supplier's file differs from your standard.
+
+**Still missing:** Excel and EDI files as messages; e-mail attachments; partner templates and bulk onboarding for thousands of suppliers. → roadmap item 19, 15, 21
+
+**Shown in use cases:** MFG-06, MFG-07, LOG-16, RET-10
+
+### P10 · Master data synchronisation — 🟡 Partly solved
+
+**The problem:** Product catalogues, customer records, inventory and prices drift apart across systems, causing duplicates, wrong prices and stock mismatches.
+
+**Parley today:** Consistent transformation of master data between systems with validation and duplicate detection on key fields, so the same record is not sent twice.
+
+**Still missing:** Matching and merging duplicate records across systems (a "golden record") with survivorship rules. → roadmap item 22
+
+**Shown in use cases:** RET-05, RET-19, MFG-13, BNK-07
+
+## Document problems
+
+### D01 · Contract conversion — ➖ Out of scope
+
+**The problem:** Legal teams convert contracts between PDF and Word and need key terms as structured data.
+
+**Parley today:** Converting documents between PDF and Word is a job for document-management tools; Parley does not aim to replace them.
+
+**Still missing:** Extracting key contract terms into structured data is planned with document understanding. → roadmap item 17, 19
+
+**Shown in use cases:** AI-03
+
+### D02 · Invoice processing — ⬜ Planned
+
+**The problem:** Invoices arrive as PDFs, images and e-mails and are keyed into the ERP by hand.
+
+**Parley today:** Structured e-invoices (XML) are validated and posted to the ERP today.
+
+**Still missing:** Reading PDF, image and e-mailed invoices. → roadmap item 17, 19, 15
+
+**Shown in use cases:** MFG-06, AI-01
+
+### D03 · Purchase order processing — 🟡 Partly solved
+
+**The problem:** Orders arrive as EDI, XML, PDF and Excel and must be turned into ERP sales orders.
+
+**Parley today:** XML and JSON purchase orders are mapped into ERP sales orders with validation and duplicate checks.
+
+**Still missing:** EDI, PDF and Excel orders. → roadmap item 19, 17
+
+**Shown in use cases:** RET-15, SAS-05, RET-17, RET-18
+
+## Retail
+
+### R01 · Product catalogue syndication — ✅ Solved today
+
+**The problem:** Each marketplace (Shopee, Lazada, Amazon, TikTok Shop, Shopify) needs different product fields.
+
+**Parley today:** One internal catalogue is transformed into each marketplace's product format, including category codes, status rules and image lists, with no code.
+
+**Still missing:** Calling each marketplace API directly with paging and rate limits (HTTP delivery works today). → roadmap item 15
+
+**Shown in use cases:** RET-01, RET-02, RET-03, RET-04, RET-05, RET-06
+
+### R02 · Inventory synchronisation — 🟡 Partly solved
+
+**The problem:** Slow or inconsistent stock updates cause overselling and stock mismatches.
+
+**Parley today:** Stock updates are transformed and delivered in real time over HTTP or message queues, with automatic retries and alerts when deliveries fail.
+
+**Still missing:** Routing one stock update to every channel in one flow; calculating available stock inside Parley. → roadmap item 18, 19
+
+**Shown in use cases:** RET-07, RET-08, RET-09, LOG-07
+
+### R03 · Price synchronisation — 🟡 Partly solved
+
+**The problem:** Prices must be converted between currencies, tax-inclusive and tax-exclusive formats, and rounded per channel.
+
+**Parley today:** Price lists and promotions with start and end dates are synchronised between ERP, shop and marketplaces.
+
+**Still missing:** Currency conversion, tax calculation and rounding rules. → roadmap item 16, 19
+
+**Shown in use cases:** RET-11, RET-14, RET-12, RET-13
+
+## Banking and finance
+
+### B01 · SWIFT message conversion (MT to MX / ISO 20022) — ✅ Solved today
+
+**The problem:** Banks worldwide are migrating from SWIFT MT to ISO 20022 while legacy systems still produce MT.
+
+**Parley today:** Ready-made conversions MT103 → pacs.008, pacs.008 → MT103 and MT940 → camt.053, plus pain.001, pain.002 and camt.053 flows, checked against the bank's own usage guidelines and validated against the bank's XSDs before go-live.
+
+**Still missing:** More message types (e.g. camt.053 → MT940, status messages). → roadmap item 8
+
+**Shown in use cases:** BNK-01, BNK-02, BNK-15
+
+### B02 · Regulatory reporting — 🟡 Partly solved
+
+**The problem:** Each regulator wants its own XML, CSV or XBRL format, and conversions are error-prone.
+
+**Parley today:** Internal data is mapped to the regulator's XML or CSV format, validated against the regulator's schema, signed off and archived with a full audit trail.
+
+**Still missing:** Full XBRL (taxonomy-driven element names) and Excel returns as input. → roadmap item 19
+
+**Shown in use cases:** BNK-04, BNK-05, BNK-06
+
+## Healthcare
+
+### H01 · Hospitals cannot exchange data — 🟡 Partly solved
+
+**The problem:** Hospitals, clinics, labs and insurers use HL7 v2, FHIR, XML and JSON, so Hospital A cannot talk to Hospital B.
+
+**Parley today:** FHIR, XML and JSON exchanges between hospitals, clinics, labs, devices and insurers, with validation against the hospital's FHIR profiles and code mapping (e.g. ICD-9 to ICD-10).
+
+**Still missing:** HL7 v2 messages; patient matching across hospitals; large code maps as reference tables. → roadmap item 19, 16
+
+**Shown in use cases:** HLT-03, HLT-09, HLT-10, HLT-11, HLT-01
+
+## Logistics
+
+### L01 · Carriers use different standards — 🟡 Partly solved
+
+**The problem:** DHL, FedEx, UPS and local carriers each need their own format for bookings, labels, customs forms, bills of lading and ASNs.
+
+**Parley today:** One shipment record is transformed into each carrier's booking format; customs declarations, bills of lading, ASNs and tracking events are converted and normalised.
+
+**Still missing:** Calling carrier APIs and storing the labels they return; EDI ASNs; one flow for all carriers. → roadmap item 15, 19, 18
+
+**Shown in use cases:** LOG-02, LOG-03, LOG-04, LOG-09, LOG-10, LOG-11, LOG-14
+
+## Common technical pain points
+
+### T01 · Schema mismatch (missing or renamed fields) — ✅ Solved today
+
+**The problem:** "name" in one system is "firstName" in another; required fields are missing.
+
+**Parley today:** Field mapping with defaults, required-field checks, smart suggestions and schema validation.
+
+**Shown in use cases:** AI-06, HLT-15
+
+### T02 · Data type mismatch — ✅ Solved today
+
+**The problem:** One system sends 12345, the other expects "12345".
+
+**Parley today:** Type conversions (text, whole number, decimal, true/false), fixed decimals and padding.
+
+**Shown in use cases:** RET-02, BNK-02
+
+### T03 · Invalid data (e.g. 31/02/2026) — ✅ Solved today
+
+**The problem:** Impossible dates and bad values travel through to downstream systems.
+
+**Parley today:** Business rules reject invalid dates, amounts, currencies, IBANs, BICs and IFSC codes, with schema validation on input and output; the sender gets a clear error and the message is kept for repair.
+
+**Shown in use cases:** BNK-03, HLT-15
+
+### T04 · Character encoding issues — ✅ Solved today
+
+**The problem:** UTF-8, UTF-16, ASCII and Windows (ANSI) files corrupt names and addresses in multinational businesses.
+
+**Parley today:** Any input character set (detected automatically for UTF-8 and UTF-16, or configured, e.g. Windows-1252, ISO-8859-1, Shift-JIS); XML output in the character set the receiver needs.
+
+**Still missing:** Non-UTF-8 output for CSV and text files. → roadmap item 19
+
+### T05 · Very large files (5–100 GB) — ⬜ Planned
+
+**The problem:** Transformation engines run out of memory or time on very large files.
+
+**Parley today:** Parley handles typical message and batch sizes; very large files are not yet streamed.
+
+**Still missing:** Streaming record-by-record processing, chunking with restart, and payload storage outside the database. → roadmap item 20
+
+### T06 · Duplicate records — 🟡 Partly solved
+
+**The problem:** The same order or payment is processed twice; duplicate customers pile up.
+
+**Parley today:** Duplicate detection on key fields within a time window (reject or flag), with operator overrides recorded.
+
+**Still missing:** Fuzzy matching and merging of records. → roadmap item 22
+
+### T07 · Error handling, retries and visibility — ✅ Solved today
+
+**The problem:** Most integrations fail silently because there is no retry, no visibility and no audit trail.
+
+**Parley today:** Automatic retries with back-off, a dead-letter queue, bulk resend, four-eyes repair of failed messages, a dashboard and calendar of every message, e-mail / Teams / Slack alerts, and a tamper-evident audit log.
+
+## Roadmap items that close the gaps
+
+| Roadmap item | Problems it helps |
+|---|---|
+| 8 | B01 |
+| 15 | P02, P06, P09, D02, R01, L01 |
+| 16 | P07, R03, H01 |
+| 17 | P01, P04, P05, D01, D02, D03 |
+| 18 | P08, R02, L01 |
+| 19 | P01, P02, P03, P05, P07, P08, P09, D01, D02, D03, R02, R03, B02, H01, L01, T04 |
+| 20 | T05 |
+| 21 | P08, P09 |
+| 22 | P10, T06 |

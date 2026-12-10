@@ -93,3 +93,29 @@ def test_fixed_width_card_settlement():
     out = json.loads(transform(line, integ.request_spec()).output)
     assert out == {"transactions": [{"settlementDate": "2026-12-10", "cardLast4": "4321",
                                      "merchant": "COFFEE HOUSE", "amountMinor": 650, "currency": "SGD"}]}
+
+
+def test_character_encodings():
+    from app.transform import TransformError, transform
+    spec = lambda enc=None: {"source": {"format": "csv", "options": {"delimiter": ";", **({"encoding": enc} if enc else {})}},  # noqa: E731
+                             "target": {"format": "json"}, "mapping": {"fields": [{"from": "rows[*].city", "to": "c[*]"}]}, "xslt": {}}
+    text = "name;city\nJosé;São Paulo\n"
+    import json
+    assert json.loads(transform(text.encode("utf-16"), spec()).output)["c"] == ["São Paulo"]          # BOM detected
+    assert json.loads(transform(b"\xef\xbb\xbf" + text.encode(), spec()).output)["c"] == ["São Paulo"]  # UTF-8 BOM stripped
+    assert json.loads(transform(text.encode("cp1252"), spec("cp1252")).output)["c"] == ["São Paulo"]
+    import pytest
+    with pytest.raises(TransformError) as e:
+        transform(text.encode("cp1252"), spec())
+    assert e.value.stage == "parse" and "encoding" in str(e.value)
+
+
+def test_yaml_both_ways():
+    from app.transform import transform
+    import yaml
+    src = "order:\n  id: O-1\n  lines:\n    - sku: A\n      qty: 2\n    - sku: B\n      qty: 1\n"
+    out = transform(src, {"source": {"format": "yaml"}, "target": {"format": "yaml"}, "mapping": {"fields": [
+        {"from": "order.id", "to": "ref"}, {"from": "order.lines[*].sku", "to": "items[*].code"}]}, "xslt": {}}).output
+    assert yaml.safe_load(out) == {"ref": "O-1", "items": [{"code": "A"}, {"code": "B"}]}
+    j = transform(src, {"source": {"format": "yaml"}, "target": {"format": "json"}, "mapping": {}, "xslt": {}})
+    assert j.content_type == "application/json" and '"O-1"' in j.output

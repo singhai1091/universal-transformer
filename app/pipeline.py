@@ -60,7 +60,15 @@ def _event(db, msg: Message, event: str, detail: str | None = None) -> None:
 def process(integ: Integration, raw: str | bytes, *, headers: dict | None = None, channel: str = "http",
             parent_id: str | None = None, user: str | None = None, correlation_id: str | None = None) -> Outcome:
     headers = headers or {}
-    text = raw.decode("utf-8", errors="replace") if isinstance(raw, bytes) else raw
+    if isinstance(raw, bytes):
+        try:   # stored copy in the message's own encoding, so operators see the real characters
+            from .transform.formats import FormatError, decode_text
+            text = decode_text(raw, (integ.source.options or {}).get("encoding")) if integ.source.format != "xml" \
+                else raw.decode("utf-8", errors="replace")
+        except FormatError:
+            text = raw.decode("utf-8", errors="replace")
+    else:
+        text = raw
     correlation_id = (correlation_id or headers.get("x-correlation-id") or headers.get("correlation_id")
                       or str(uuid.uuid4()))
     started = time.perf_counter()

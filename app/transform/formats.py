@@ -1,7 +1,7 @@
 """Format codecs: every payload is parsed into a canonical Python tree
 (dicts / lists / scalars) and serialized back out of it.
 
-Supported formats: json, xml, csv, txt (lines | key_value | fixed_width).
+Supported formats: json, xml, csv, txt (lines | key_value | fixed_width | swift_mt), yaml.
 XSLT is a transformation step, handled in engine.py.
 
 XML <-> tree convention (same idea as xmltodict):
@@ -306,9 +306,24 @@ def serialize_txt(data: Any, options: dict) -> str:
     raise FormatError(f"Unknown txt mode '{mode}'")
 
 
-PARSERS = {"json": parse_json, "xml": parse_xml, "csv": parse_csv, "txt": parse_txt}
-SERIALIZERS = {"json": serialize_json, "xml": serialize_xml, "csv": serialize_csv, "txt": serialize_txt}
+def parse_yaml(raw: str, options: dict) -> Any:
+    import yaml
+    try:
+        return yaml.safe_load(raw)
+    except yaml.YAMLError as e:
+        raise FormatError(f"Invalid YAML: {e}") from e
+
+
+def serialize_yaml(data: Any, options: dict) -> str:
+    import yaml
+    return yaml.safe_dump(data, sort_keys=False, allow_unicode=True, default_flow_style=False)
+
+
+PARSERS = {"json": parse_json, "xml": parse_xml, "csv": parse_csv, "txt": parse_txt, "yaml": parse_yaml}
+SERIALIZERS = {"json": serialize_json, "xml": serialize_xml, "csv": serialize_csv, "txt": serialize_txt,
+               "yaml": serialize_yaml}
 CONTENT_TYPES = {
+    "yaml": "application/yaml",
     "json": "application/json",
     "xml": "application/xml",
     "csv": "text/csv",
@@ -316,11 +331,30 @@ CONTENT_TYPES = {
 }
 
 
+def decode_text(raw: bytes, encoding: str | None = None) -> str:
+    """Bytes to text: the configured encoding (e.g. utf-16, cp1252, iso-8859-1, shift_jis), else UTF-8
+    with or without a byte-order mark; a UTF-16 byte-order mark is always honoured."""
+    if encoding:
+        try:
+            return raw.decode(encoding)
+        except LookupError as e:
+            raise FormatError(f"Unknown character encoding '{encoding}'") from e
+        except UnicodeDecodeError as e:
+            raise FormatError(f"The message is not valid {encoding}: {e.reason} at byte {e.start}") from e
+    if raw[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        return raw.decode("utf-16")
+    try:
+        return raw.decode("utf-8-sig")
+    except UnicodeDecodeError as e:
+        raise FormatError(f"The message is not valid UTF-8 (byte {e.start}); set source.options.encoding, "
+                          "for example cp1252, iso-8859-1 or utf-16") from e
+
+
 def parse(raw: str | bytes, fmt: str, options: dict | None = None) -> Any:
     if fmt not in PARSERS:
         raise FormatError(f"Unsupported source format '{fmt}'")
     if isinstance(raw, bytes) and fmt != "xml":
-        raw = raw.decode(options.get("encoding", "utf-8") if options else "utf-8")
+        raw = decode_text(raw, (options or {}).get("encoding"))
     return PARSERS[fmt](raw, options or {})
 
 

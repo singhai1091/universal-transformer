@@ -50,6 +50,12 @@ def detect_format(text: str, filename: str | None = None) -> tuple[str, dict]:
             return "xml", {}
         except formats.FormatError as e:
             raise WizardError(f"The file looks like XML but isn't valid: {e}") from e
+    if name.endswith((".yaml", ".yml")):
+        try:
+            formats.parse(stripped, "yaml")
+            return "yaml", {}
+        except formats.FormatError as e:
+            raise WizardError(f"The file looks like YAML but isn't valid: {e}") from e
     lines = [ln for ln in stripped.splitlines() if ln.strip()]
     if not lines:
         raise WizardError("The file is empty")

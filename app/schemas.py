@@ -10,7 +10,7 @@ from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-Format = Literal["json", "xml", "csv", "txt"]
+Format = Literal["json", "xml", "csv", "txt", "yaml"]
 
 
 class AuthConfig(BaseModel):
