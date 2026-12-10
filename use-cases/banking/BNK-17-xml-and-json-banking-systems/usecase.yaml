@@ -1,0 +1,20 @@
+id: BNK-17
+title: XML ↔ JSON banking systems
+industry: Banking & financial services
+group: General integration
+status: ready
+summary: Core banking account extract (XML) served to a digital channel as JSON.
+source:
+  system: Core banking accounts extract (XML)
+  format: xml
+target:
+  system: Digital channel accounts (JSON)
+  format: json
+shows:
+- XML to JSON
+- product code to type
+test:
+  kind: transform
+  input: input.xml
+  integration: integration.yaml
+  expected: expected.json

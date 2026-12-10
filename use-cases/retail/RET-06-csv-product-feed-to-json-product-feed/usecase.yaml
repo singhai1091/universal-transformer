@@ -1,0 +1,19 @@
+id: RET-06
+title: CSV product feed → JSON product feed
+industry: Retail
+group: Product catalogue management
+status: ready
+summary: Supplier's CSV feed converted to the JSON feed format used by the shop and comparison sites.
+source:
+  system: Supplier CSV feed
+  format: csv
+target:
+  system: JSON product feed
+  format: json
+shows:
+- availability derived from stock
+test:
+  kind: transform
+  input: input.csv
+  integration: integration.yaml
+  expected: expected.json

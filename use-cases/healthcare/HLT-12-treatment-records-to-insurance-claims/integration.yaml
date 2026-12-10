@@ -1,0 +1,35 @@
+# Use case HLT-12: Treatment records → insurance claims
+# Fictional data. Import with Integrations → + New → Import, or run: python -m tools.usecases run HLT-12
+id: uc-hlt-12
+name: HLT-12 Treatment records → insurance claims
+description: 'Parley use-case library: Treatment record converted to the insurer''s own claim submission XML.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: xml
+target:
+  format: xml
+mapping:
+  mode: explicit
+  fields:
+  - from: TreatmentRecord.@episode
+    to: ClaimSubmission.ProviderRef
+  - from: TreatmentRecord.Payer.@member
+    to: ClaimSubmission.MemberNo
+  - from: TreatmentRecord.@facility
+    to: ClaimSubmission.Facility
+  - from: TreatmentRecord.Diagnosis.@code
+    to: ClaimSubmission.PrimaryDiagnosis.@icd10
+  - from: TreatmentRecord.Diagnosis.#text
+    to: ClaimSubmission.PrimaryDiagnosis.#text
+  - from: TreatmentRecord.Procedure[*].@code
+    to: ClaimSubmission.Line[*].Service
+  - from: TreatmentRecord.Procedure[*].@date
+    to: ClaimSubmission.Line[*].Date
+  - from: TreatmentRecord.Procedure[*].@provider
+    to: ClaimSubmission.Line[*].Doctor

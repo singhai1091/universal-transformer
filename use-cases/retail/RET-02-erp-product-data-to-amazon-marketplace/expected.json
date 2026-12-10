@@ -1,0 +1,46 @@
+{
+  "listings": [
+    {
+      "sku": "MAT-10001",
+      "productType": "PRODUCT",
+      "attributes": {
+        "item_name": "Wireless Mouse M2",
+        "brand": "Contoso",
+        "externally_assigned_product_identifier": {
+          "value": "4006381333931",
+          "type": "ean"
+        },
+        "bullet_point": "2.4 GHz wireless mouse, 3 buttons",
+        "color": "black",
+        "list_price": {
+          "value": 29.9,
+          "currency": "SGD"
+        }
+      },
+      "fulfillment": {
+        "quantity": 85
+      }
+    },
+    {
+      "sku": "MAT-10002",
+      "productType": "PRODUCT",
+      "attributes": {
+        "item_name": "USB-C Hub 6-in-1",
+        "brand": "Contoso",
+        "externally_assigned_product_identifier": {
+          "value": "4006381333948",
+          "type": "ean"
+        },
+        "bullet_point": "HDMI, 2x USB-A, SD, microSD, PD 100W",
+        "color": "grey",
+        "list_price": {
+          "value": 59.0,
+          "currency": "SGD"
+        }
+      },
+      "fulfillment": {
+        "quantity": 0
+      }
+    }
+  ]
+}

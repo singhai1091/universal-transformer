@@ -1,0 +1,8 @@
+(Scanned PDF purchase order — text shown for reference)
+PURCHASE ORDER   No. PO-2026-0412        Date: 10 Dec 2026
+Buyer: Demo Retail Pte Ltd, 1 Sample Street, Singapore
+Supplier: Northwind Trading
+Item   Description            Qty   Unit price
+TSH-001 Classic Cotton Tee     50    8.50
+MUG-014 Ceramic Coffee Mug     20    6.10
+Total SGD 547.00

@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<Submission>
+  <Case id="NOT-77120">
+    <Disease>DENGUE</Disease>
+    <OnsetDate>2026-12-06</OnsetDate>
+    <DiagnosisDate>2026-12-09</DiagnosisDate>
+    <Sector>23</Sector>
+    <Age>37</Age>
+    <Sex>F</Sex>
+    <Confirmed>Y</Confirmed>
+    <Notifier>HOSP-SG-01</Notifier>
+  </Case>
+  <Case id="NOT-77121">
+    <Disease>INFLUENZA</Disease>
+    <OnsetDate>2026-12-08</OnsetDate>
+    <DiagnosisDate>2026-12-10</DiagnosisDate>
+    <Sector>56</Sector>
+    <Age>6</Age>
+    <Sex>M</Sex>
+    <Confirmed>N</Confirmed>
+    <Notifier>CLINIC-22</Notifier>
+  </Case>
+</Submission>

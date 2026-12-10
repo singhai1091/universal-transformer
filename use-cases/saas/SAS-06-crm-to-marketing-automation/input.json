@@ -1,0 +1,3 @@
+{"contacts": [
+ {"id": "CT-1", "email": "priya.nair@example.com", "first": "Priya", "country": "SG", "segment": "enterprise", "consent": true, "lastActivity": "2026-12-08"},
+ {"id": "CT-2", "email": "daniel.lim@example.com", "first": "Daniel", "country": "MY", "segment": "smb", "consent": true, "lastActivity": "2026-11-21"}]}

@@ -51,6 +51,12 @@ enterprise. Industry-neutral product, banking-first go-to-market.
 3. **Built for operations and regulators, at a mid-size bank's price.** Dashboard, calendar, alerts,
    retries and dead letters, validation and duplicate checks; runs on-premise and offline.
 
+## Proof points
+
+- **130 use cases across 8 industries** in the use-case library (`use-cases/`): 88 run today end to end,
+  23 run with a named gap, 19 are prepared for the roadmap. Every runnable one is re-tested on each
+  release. Client document: `use-cases/report/Parley use-case library.pdf` (regenerate before sending).
+
 ## Claims check: what we can say today
 
 Bank buyers run due diligence. One overclaim costs trust in everything else. Update this table when a

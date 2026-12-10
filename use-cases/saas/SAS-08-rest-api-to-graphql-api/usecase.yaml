@@ -1,0 +1,19 @@
+id: SAS-08
+title: REST API → GraphQL API
+industry: SaaS & technology
+group: Data services
+status: ready
+summary: A REST payload sent to a GraphQL API as a mutation with variables.
+source:
+  system: REST order payload (JSON)
+  format: json
+target:
+  system: GraphQL mutation request (JSON)
+  format: json
+shows:
+- GraphQL query and variables
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.json

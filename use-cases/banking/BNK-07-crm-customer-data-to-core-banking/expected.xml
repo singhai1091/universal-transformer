@@ -1,0 +1,27 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<CIFCreate>
+  <ExternalRef>CRM-55120</ExternalRef>
+  <Name>
+    <Title>MS</Title>
+    <Given>Meera</Given>
+    <Family>IYER</Family>
+  </Name>
+  <BirthDate>1988-07-12</BirthDate>
+  <Nationality>IN</Nationality>
+  <Identification>
+    <Type>PP</Type>
+    <Number>Z1234567</Number>
+  </Identification>
+  <Address>
+    <Line1>5 Sample Avenue #12-03</Line1>
+    <City>Singapore</City>
+    <PostCode>238888</PostCode>
+    <Country>SG</Country>
+  </Address>
+  <Contact>
+    <Email>meera.iyer@example.com</Email>
+    <Mobile>+65 8111 2233</Mobile>
+  </Contact>
+  <Segment>PRI</Segment>
+  <RelationshipManager>RM-017</RelationshipManager>
+</CIFCreate>

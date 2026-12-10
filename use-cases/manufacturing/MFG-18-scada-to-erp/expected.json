@@ -1,0 +1,23 @@
+{
+  "postingDate": "2026-12-10",
+  "consumption": [
+    {
+      "meter": "BOILER1.STEAM_FLOW",
+      "quantity": 12.4,
+      "unit": "t/h",
+      "valid": true
+    },
+    {
+      "meter": "BOILER1.GAS_CONSUMPTION",
+      "quantity": 950.0,
+      "unit": "Nm3/h",
+      "valid": true
+    },
+    {
+      "meter": "COMPRESSOR2.POWER",
+      "quantity": 88.5,
+      "unit": "kW",
+      "valid": true
+    }
+  ]
+}

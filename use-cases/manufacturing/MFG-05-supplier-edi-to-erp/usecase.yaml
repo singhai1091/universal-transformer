@@ -1,0 +1,16 @@
+id: MFG-05
+title: Supplier EDI → ERP
+industry: Manufacturing
+group: Suppliers
+status: roadmap
+summary: Delivery schedules (EDIFACT DELFOR) from OEM customers turned into ERP scheduling agreements.
+source:
+  system: EDIFACT DELFOR
+  format: txt
+target:
+  system: ERP delivery schedule (XML)
+  format: xml
+gaps:
+- EDI X12 / EDIFACT syntax codec — roadmap item 19
+test:
+  kind: none

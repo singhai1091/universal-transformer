@@ -1,0 +1,22 @@
+id: BNK-16
+title: Legacy mainframe → REST API
+industry: Banking & financial services
+group: General integration
+status: partial
+summary: Fixed-width customer records extracted from the mainframe exposed as JSON for a REST API.
+source:
+  system: Mainframe extract (fixed width, ASCII)
+  format: txt
+target:
+  system: REST API customer resource (JSON)
+  format: json
+shows:
+- fixed-width text
+- flags to booleans
+gaps:
+- EBCDIC encoding and COBOL copybooks (packed decimals) — roadmap item 19
+test:
+  kind: transform
+  input: input.txt
+  integration: integration.yaml
+  expected: expected.json

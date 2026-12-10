@@ -1,0 +1,4 @@
+{"application": {"ref": "APP-2026-551200", "service": "home-renovation-permit", "submitted": "2026-12-10T10:12:00+08:00",
+ "applicant": {"name": "Meera Iyer", "id_last4": "567A", "email": "meera.iyer@example.com", "phone": "+6581112233"},
+ "property": {"address": "5 Sample Avenue #12-03", "postcode": "238888", "type": "condominium"},
+ "works": ["kitchen", "flooring"], "start": "2027-01-05", "contractor_uen": "201845678M"}}

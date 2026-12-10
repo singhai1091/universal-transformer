@@ -1,0 +1,48 @@
+# Use case HLT-03: EMR → hospital information system
+# Fictional data. Import with Integrations → + New → Import, or run: python -m tools.usecases run HLT-03
+id: uc-hlt-03
+name: HLT-03 EMR → hospital information system
+description: 'Parley use-case library: Patient demographics from the EMR (FHIR) registered in the hospital information system''s XML API.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: json
+target:
+  format: xml
+mapping:
+  mode: explicit
+  fields:
+  - from: identifier[0].value
+    to: PatientRegistration.MRN
+    required: true
+  - from: name[0].family
+    to: PatientRegistration.Name.Last
+    transform: upper
+  - from: name[0].given[0]
+    to: PatientRegistration.Name.First
+    transform: upper
+  - from: name[0].prefix[0]
+    to: PatientRegistration.Name.Title
+  - from: gender
+    to: PatientRegistration.Sex
+    lookup:
+      female: F
+      male: M
+      other: O
+      '*': U
+  - from: birthDate
+    to: PatientRegistration.DOB
+    transform: date:%Y-%m-%d->%Y%m%d
+  - from: telecom[0].value
+    to: PatientRegistration.Phone
+  - from: address[0].line[0]
+    to: PatientRegistration.Address.Street
+  - from: address[0].postalCode
+    to: PatientRegistration.Address.PostCode
+  - from: address[0].country
+    to: PatientRegistration.Address.Country

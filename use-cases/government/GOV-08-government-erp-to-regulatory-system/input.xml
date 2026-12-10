@@ -1,0 +1,4 @@
+<GLExtract entity="AGY-ICT" period="2026-11">
+  <Line account="510100" fund="GEN" amount="420000.00" dc="D" description="IT services"/>
+  <Line account="210000" fund="GEN" amount="420000.00" dc="C" description="Accounts payable"/>
+</GLExtract>

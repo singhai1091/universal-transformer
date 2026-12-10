@@ -1,0 +1,20 @@
+{
+  "members": [
+    {
+      "external_id": "C-00981",
+      "full_name": "Priya Nair",
+      "email": "priya.nair@example.com",
+      "phone": "+65 9000 1122",
+      "tier_code": "T3",
+      "birthday": "04-21"
+    },
+    {
+      "external_id": "C-01002",
+      "full_name": "Daniel Lim",
+      "email": "daniel.lim@example.com",
+      "phone": "+65 9000 3344",
+      "tier_code": "T2",
+      "birthday": "11-02"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "prices": [
+    {
+      "sku": "MAT-10001",
+      "price": "29.90",
+      "currency": "SGD"
+    },
+    {
+      "sku": "MAT-10002",
+      "price": "59.00",
+      "currency": "SGD"
+    }
+  ]
+}

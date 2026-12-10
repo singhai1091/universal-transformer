@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<RegulatoryReturn reporter="DEMOBANK-SG" asAt="2026-11-30">
+  <Line code="BS-100" ccy="SGD">
+    <Value>125000000</Value>
+  </Line>
+  <Line code="BS-200" ccy="SGD">
+    <Value>840000000</Value>
+  </Line>
+  <Line code="BS-500" ccy="SGD">
+    <Value>910000000</Value>
+  </Line>
+</RegulatoryReturn>

@@ -1,0 +1,40 @@
+# Use case RET-16: Website order → warehouse system
+# Fictional data. Import with Integrations → + New → Import, or run: python -m tools.usecases run RET-16
+id: uc-ret-16
+name: RET-16 Website order → warehouse system
+description: 'Parley use-case library: Web shop orders become pick requests in the warehouse system''s CSV import.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: xml
+target:
+  format: csv
+  options:
+    columns:
+    - order_ref
+    - line
+    - sku
+    - qty
+    - service
+    - ship_to_zip
+mapping:
+  mode: explicit
+  fields:
+  - from: WebOrder.@id
+    to: rows[*].order_ref
+  - from: WebOrder.Lines.Line[*].@no
+    to: rows[*].line
+  - from: WebOrder.Lines.Line[*].Sku
+    to: rows[*].sku
+  - from: WebOrder.Lines.Line[*].Qty
+    to: rows[*].qty
+  - from: WebOrder.Delivery
+    to: rows[*].service
+    transform: upper
+  - from: WebOrder.ShipTo.Zip
+    to: rows[*].ship_to_zip

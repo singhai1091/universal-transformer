@@ -1,0 +1,36 @@
+# Use case MFG-10: Compliance reports → regulatory format
+# Fictional data. Import with Integrations → + New → Import, or run: python -m tools.usecases run MFG-10
+id: uc-mfg-10
+name: MFG-10 Compliance reports → regulatory format
+description: 'Parley use-case library: Quarterly emissions data submitted in the environment agency''s XML format (illustrative).'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: json
+target:
+  format: xml
+mapping:
+  mode: explicit
+  fields:
+  - from: report.site
+    to: EmissionsReturn.@site
+  - from: report.year
+    to: EmissionsReturn.@year
+  - from: report.quarter
+    to: EmissionsReturn.@period
+  - from: report.submittedBy
+    to: EmissionsReturn.Declarant
+  - from: report.emissions[*].source
+    to: EmissionsReturn.Source[*].@name
+  - from: report.emissions[*].pollutant
+    to: EmissionsReturn.Source[*].Pollutant
+  - from: report.emissions[*].kg
+    to: EmissionsReturn.Source[*].Quantity.#text
+    transform: fixed:1
+  - value: kg
+    to: EmissionsReturn.Source[*].Quantity.@unit

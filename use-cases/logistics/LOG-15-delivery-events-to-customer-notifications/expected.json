@@ -1,0 +1,23 @@
+{
+  "notification": {
+    "reference": "WEB-100245",
+    "template": "delivery-today",
+    "locale": "en",
+    "channels": [
+      {
+        "type": "sms",
+        "to": "+6590001234"
+      },
+      {
+        "type": "email",
+        "to": "arjun@example.com"
+      }
+    ],
+    "variables": {
+      "name": "Arjun",
+      "from": "14:00",
+      "to": "16:00",
+      "link": "https://track.example.com/DX123456789SG"
+    }
+  }
+}

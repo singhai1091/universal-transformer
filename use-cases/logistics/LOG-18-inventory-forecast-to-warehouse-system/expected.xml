@@ -1,0 +1,21 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<Forecast>
+  <Line week="2026-W51">
+    <Site>SG-WH-01</Site>
+    <Sku>TSH-001</Sku>
+    <Units>180</Units>
+    <SafetyStock>40</SafetyStock>
+  </Line>
+  <Line week="2026-W51">
+    <Site>SG-WH-01</Site>
+    <Sku>MUG-014</Sku>
+    <Units>60</Units>
+    <SafetyStock>15</SafetyStock>
+  </Line>
+  <Line week="2026-W52">
+    <Site>SG-WH-01</Site>
+    <Sku>TSH-001</Sku>
+    <Units>220</Units>
+    <SafetyStock>40</SafetyStock>
+  </Line>
+</Forecast>

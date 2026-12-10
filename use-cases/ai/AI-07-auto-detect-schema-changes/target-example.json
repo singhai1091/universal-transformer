@@ -1,0 +1,17 @@
+{
+  "renamed": [
+    {
+      "from": "payment.ref",
+      "to": "payment.reference"
+    }
+  ],
+  "moved": [
+    {
+      "from": "payment.currency",
+      "to": "payment.amount.currency"
+    }
+  ],
+  "added": [
+    "payment.payee.bic"
+  ]
+}

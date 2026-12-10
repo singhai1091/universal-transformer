@@ -1,0 +1,19 @@
+id: GOV-07
+title: Procurement data → audit platform
+industry: Government & public sector
+group: Finance & audit
+status: ready
+summary: Contract awards sent to the audit office's analytics platform.
+source:
+  system: e-Procurement awards (JSON)
+  format: json
+target:
+  system: Audit platform import (CSV)
+  format: csv
+shows:
+- JSON to CSV
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.csv

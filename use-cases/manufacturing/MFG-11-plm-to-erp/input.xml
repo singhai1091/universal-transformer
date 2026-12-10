@@ -1,0 +1,6 @@
+<BOM item="ASSY-900" revision="C" status="Released" changeNotice="ECN-2026-118" effective="2026-12-15">
+  <Description>Mounting assembly, galvanised</Description>
+  <Component item="BRKT-220" rev="B" qty="2" uom="PC" findNo="10"/>
+  <Component item="BOLT-M8X30" rev="A" qty="4" uom="PC" findNo="20"/>
+  <Component item="NUT-M8" rev="A" qty="4" uom="PC" findNo="30"/>
+</BOM>

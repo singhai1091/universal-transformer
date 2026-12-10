@@ -1,0 +1,62 @@
+# Use case BNK-15: Trade settlement messages → back office
+# Fictional data. Import with Integrations → + New → Import, or run: python -m tools.usecases run BNK-15
+id: uc-bnk-15
+name: BNK-15 Trade settlement messages → back office
+description: 'Parley use-case library: Securities settlement instructions (MT541) delivered to the back-office settlement system as JSON.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: txt
+  options:
+    mode: swift_mt
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: block4.20C
+    to: settlement.reference
+    transform: regex://(.+)$
+  - from: block4.23G
+    to: settlement.function
+  - from: block4.98A[0]
+    to: settlement.settlement_date
+    transform:
+    - regex://(\d{8})
+    - date:%Y%m%d->%Y-%m-%d
+  - from: block4.98A[1]
+    to: settlement.trade_date
+    transform:
+    - regex://(\d{8})
+    - date:%Y%m%d->%Y-%m-%d
+  - from: block4.35B
+    to: settlement.isin
+    transform:
+    - line:0
+    - regex:ISIN (\w+)
+  - from: block4.35B
+    to: settlement.security_name
+    transform: line:1
+  - from: block4.36B
+    to: settlement.quantity
+    transform:
+    - regex://UNIT/([\d,]+)
+    - decimal_comma
+    - float
+  - from: block4.97A
+    to: settlement.safekeeping_account
+    transform: regex://(.+)$
+  - from: block4.19A
+    to: settlement.amount
+    transform:
+    - regex:([\d,]+)$
+    - decimal_comma
+    - float
+  - from: block4.19A
+    to: settlement.currency
+    transform: regex://([A-Z]{3})

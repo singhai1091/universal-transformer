@@ -1,0 +1,24 @@
+{
+  "records": [
+    {
+      "contact_ref": "CRM-55120",
+      "name": "LN-0045123",
+      "product__c": "Home loan",
+      "outstanding__c": 612450.32,
+      "interest_rate__c": 3.15,
+      "next_due__c": "2026-12-28",
+      "days_past_due__c": 0,
+      "in_arrears__c": false
+    },
+    {
+      "contact_ref": "CRM-55121",
+      "name": "LN-0045188",
+      "product__c": "Car loan",
+      "outstanding__c": 41200.0,
+      "interest_rate__c": 2.78,
+      "next_due__c": "2026-12-15",
+      "days_past_due__c": 35,
+      "in_arrears__c": true
+    }
+  ]
+}

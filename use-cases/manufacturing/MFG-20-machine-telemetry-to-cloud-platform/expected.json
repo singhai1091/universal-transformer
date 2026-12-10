@@ -1,0 +1,16 @@
+{
+  "deviceId": "CNC-05",
+  "timestamp": "2026-12-10T10:00:00+08:00",
+  "properties": {
+    "reported": {
+      "state": "RUNNING",
+      "spindleRpm": 8200,
+      "feedRate": 1250,
+      "temperature": 41.5,
+      "partsCount": 1532
+    }
+  },
+  "tags": {
+    "plant": "P100"
+  }
+}

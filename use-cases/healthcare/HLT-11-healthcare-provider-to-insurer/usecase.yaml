@@ -1,0 +1,22 @@
+id: HLT-11
+title: Healthcare provider → insurer
+industry: Healthcare
+group: Healthcare networks
+status: ready
+summary: Treatment episode submitted to the insurer as a claim (FHIR Claim).
+source:
+  system: Treatment record (XML)
+  format: xml
+target:
+  system: FHIR Claim (JSON)
+  format: json
+shows:
+- XML to FHIR Claim
+- repeating procedures
+gaps:
+- Charge amounts per procedure come from the tariff table — enrichment, roadmap item 16
+test:
+  kind: transform
+  input: input.xml
+  integration: integration.yaml
+  expected: expected.json

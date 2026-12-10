@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<TaxReturn uen="201912345K" assessmentYear="2026">
+  <Revenue>4850000</Revenue>
+  <ChargeableIncome>612000</ChargeableIncome>
+  <TaxPayable>104040</TaxPayable>
+  <FiledOn>2026-11-30</FiledOn>
+  <Preparer>TAX-AGENT-07</Preparer>
+</TaxReturn>

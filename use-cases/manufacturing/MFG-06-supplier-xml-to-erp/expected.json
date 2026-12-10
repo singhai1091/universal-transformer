@@ -1,0 +1,25 @@
+{
+  "invoice": {
+    "supplierInvoice": "SI-2026-0901",
+    "documentDate": "2026-12-09",
+    "currency": "SGD",
+    "supplierTaxId": "M2-0012345-6",
+    "supplierName": "Precision Parts Pte Ltd",
+    "purchaseOrder": "PO-8800321",
+    "grossAmount": 865.0,
+    "items": [
+      {
+        "poItem": 1,
+        "material": "BRG-6204",
+        "quantity": 200,
+        "price": 3.2
+      },
+      {
+        "poItem": 2,
+        "material": "SEAL-40X52",
+        "quantity": 500,
+        "price": 0.45
+      }
+    ]
+  }
+}

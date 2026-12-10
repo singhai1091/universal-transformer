@@ -1,0 +1,23 @@
+id: SAS-10
+title: Multi-tenant SaaS data migration
+industry: SaaS & technology
+group: Data services
+status: partial
+summary: Customer records moved between tenants of a SaaS platform with tenant re-keying.
+source:
+  system: Source tenant export (JSON)
+  format: json
+target:
+  system: Target tenant import (JSON)
+  format: json
+shows:
+- tenant re-keying
+- owner mapping
+gaps:
+- Large-volume batching, ordering and restart — orchestration, roadmap item 18
+- Owner/user re-keying tables — enrichment, roadmap item 16
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.json

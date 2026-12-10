@@ -1,0 +1,38 @@
+# Use case HLT-09: Hospital A → Hospital B data exchange
+# Fictional data. Import with Integrations → + New → Import, or run: python -m tools.usecases run HLT-09
+id: uc-hlt-09
+name: HLT-09 Hospital A → Hospital B data exchange
+description: 'Parley use-case library: Patient summary shared between hospitals, with local identifiers re-keyed for the receiving hospital.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: json
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - value: Patient
+    to: resourceType
+  - value: urn:demo:hospital-b:xref
+    to: identifier[0].system
+  - from: identifier[0].value
+    to: identifier[0].value
+    transform: prefix:A-
+  - from: name[*].family
+    to: name[*].family
+  - from: name[*].given[*]
+    to: name[*].given[*]
+  - from: gender
+    to: gender
+  - from: birthDate
+    to: birthDate
+  - from: address[*].country
+    to: address[*].country
+  - value: Hospital A
+    to: meta.tag[0].display

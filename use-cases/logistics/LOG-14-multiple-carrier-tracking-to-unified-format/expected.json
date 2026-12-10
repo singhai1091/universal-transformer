@@ -1,0 +1,23 @@
+{
+  "shipment": {
+    "carrier": "DEMO-EXPRESS",
+    "trackingNo": "DX123456789SG",
+    "events": [
+      {
+        "status": "PICKED_UP",
+        "at": "2026-12-10T17:05:00+08:00",
+        "location": "Singapore"
+      },
+      {
+        "status": "IN_TRANSIT",
+        "at": "2026-12-11T02:40:00+08:00",
+        "location": "Singapore Hub"
+      },
+      {
+        "status": "OUT_FOR_DELIVERY",
+        "at": "2026-12-11T09:10:00+08:00",
+        "location": "Kuala Lumpur"
+      }
+    ]
+  }
+}

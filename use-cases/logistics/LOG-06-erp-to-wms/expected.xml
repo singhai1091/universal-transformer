@@ -1,0 +1,18 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<PickOrders>
+  <PickOrder id="80012345">
+    <OrderRef>SO-100246</OrderRef>
+    <Customer>C-00981</Customer>
+    <ShipBy>2026-12-11</ShipBy>
+    <Priority>HIGH</Priority>
+    <Line no="10">
+      <Sku>TSH-001</Sku>
+      <Qty>2</Qty>
+    </Line>
+    <Line no="20">
+      <Sku>MUG-014</Sku>
+      <Qty>1</Qty>
+      <Lot>B2611</Lot>
+    </Line>
+  </PickOrder>
+</PickOrders>

@@ -1,0 +1,13 @@
+{
+  "order_id": "MKT-7781-SG",
+  "marketplace": "Shopee",
+  "created_at": "2026-12-10T10:21:00+08:00",
+  "buyer": {"name": "Tan Wei Ling", "email": "weiling@example.com", "phone": "+65 8123 4567"},
+  "shipping_address": {"line1": "10 Demo Road #05-01", "city": "Singapore", "postcode": "123456", "country": "SG"},
+  "items": [
+    {"sku": "TSH-001", "qty": 2, "unit_price": 19.90},
+    {"sku": "MUG-014", "qty": 1, "unit_price": 12.50}
+  ],
+  "payment": {"method": "card", "currency": "SGD", "total": 52.30},
+  "shipping_fee": 0
+}

@@ -1,0 +1,23 @@
+id: BNK-05
+title: CSV reports → XBRL reporting
+industry: Banking & financial services
+group: Regulatory reporting
+status: partial
+summary: Balance-sheet figures from a CSV report written as an XBRL instance document (simplified).
+source:
+  system: Finance report (CSV)
+  format: csv
+target:
+  system: XBRL instance (simplified)
+  format: xml
+shows:
+- fixed values on every item
+- XML attributes
+gaps:
+- Real XBRL uses one element per concept with taxonomy namespaces; dynamic element names — roadmap item 19
+- 'Taxonomy validation: upload the regulator''s XSDs to the format directory'
+test:
+  kind: transform
+  input: input.csv
+  integration: integration.yaml
+  expected: expected.xml

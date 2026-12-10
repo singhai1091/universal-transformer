@@ -1,0 +1,14 @@
+<PIMExport channel="web" locale="en-SG">
+  <Product id="TSH-001">
+    <Name>Classic Cotton Tee</Name><Marketing>Our best-selling tee, now in 6 colours.</Marketing>
+    <Attribute code="material">Cotton</Attribute><Attribute code="fit">Regular</Attribute>
+    <Asset type="image" role="main">https://img.example.com/tsh-001.jpg</Asset>
+    <SEO><Slug>classic-cotton-tee</Slug><MetaTitle>Classic Cotton Tee | Northwind</MetaTitle></SEO>
+  </Product>
+  <Product id="MUG-014">
+    <Name>Ceramic Coffee Mug</Name><Marketing>Stoneware mug that keeps coffee hot.</Marketing>
+    <Attribute code="material">Stoneware</Attribute><Attribute code="capacity">350 ml</Attribute>
+    <Asset type="image" role="main">https://img.example.com/mug-014.jpg</Asset>
+    <SEO><Slug>ceramic-coffee-mug</Slug><MetaTitle>Ceramic Coffee Mug | Northwind</MetaTitle></SEO>
+  </Product>
+</PIMExport>

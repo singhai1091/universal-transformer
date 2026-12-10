@@ -1,0 +1,23 @@
+id: LOG-08
+title: Barcode data → inventory database
+industry: Logistics & supply chain
+group: Warehouse
+status: partial
+summary: Handheld scanner counts prepared as inventory rows for the stock database.
+source:
+  system: Handheld scanner export (CSV)
+  format: csv
+target:
+  system: Inventory count rows (JSON)
+  format: json
+shows:
+- semicolon CSV
+- timestamp reformat
+gaps:
+- Writing rows straight into the database — database connector, roadmap item 15
+- Barcode → SKU lookup — enrichment, roadmap item 16
+test:
+  kind: transform
+  input: input.csv
+  integration: integration.yaml
+  expected: expected.json

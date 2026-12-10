@@ -1,0 +1,20 @@
+id: HLT-19
+title: Medical device data → EMR
+industry: Healthcare
+group: Medical devices
+status: ready
+summary: Bedside monitor readings charted in the EMR as FHIR vital-sign Observations.
+source:
+  system: Patient monitor gateway (JSON)
+  format: json
+target:
+  system: FHIR Observations (JSON)
+  format: json
+shows:
+- device codes to LOINC
+- patient and device on every reading
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.json

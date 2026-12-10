@@ -1,0 +1,20 @@
+id: LOG-06
+title: ERP → WMS
+industry: Logistics & supply chain
+group: Warehouse
+status: ready
+summary: ERP outbound deliveries sent to the WMS as pick orders (XML).
+source:
+  system: ERP outbound delivery (JSON)
+  format: json
+target:
+  system: WMS pick order (XML)
+  format: xml
+shows:
+- two-level repeating groups
+- empty values left out
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.xml

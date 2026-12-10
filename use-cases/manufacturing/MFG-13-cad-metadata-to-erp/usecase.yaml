@@ -1,0 +1,19 @@
+id: MFG-13
+title: CAD metadata → ERP
+industry: Manufacturing
+group: Product lifecycle
+status: ready
+summary: Part metadata from CAD (title, material, mass) synchronised to the ERP material master.
+source:
+  system: CAD metadata (XML)
+  format: xml
+target:
+  system: ERP material master update (JSON)
+  format: json
+shows:
+- text length limits
+test:
+  kind: transform
+  input: input.xml
+  integration: integration.yaml
+  expected: expected.json

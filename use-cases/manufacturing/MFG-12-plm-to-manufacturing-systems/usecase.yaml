@@ -1,0 +1,20 @@
+id: MFG-12
+title: PLM → manufacturing systems
+industry: Manufacturing
+group: Product lifecycle
+status: ready
+summary: Released BOM sent to the MES so the line has the correct revision and parts list.
+source:
+  system: PLM released BOM (XML)
+  format: xml
+target:
+  system: MES product definition (XML)
+  format: xml
+shows:
+- XML to XML
+- lifecycle state mapping
+test:
+  kind: transform
+  input: input.xml
+  integration: integration.yaml
+  expected: expected.xml

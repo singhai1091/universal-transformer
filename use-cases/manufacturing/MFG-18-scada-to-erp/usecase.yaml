@@ -1,0 +1,22 @@
+id: MFG-18
+title: SCADA → ERP
+industry: Manufacturing
+group: Industry 4.0
+status: partial
+summary: Utility consumption from the SCADA historian posted to the ERP for cost allocation.
+source:
+  system: SCADA historian export (CSV)
+  format: csv
+target:
+  system: ERP utility consumption posting (JSON)
+  format: json
+shows:
+- OPC quality codes
+- tag parsing
+gaps:
+- Live OPC UA / historian connector — roadmap item 15 (CSV export works today)
+test:
+  kind: transform
+  input: input.csv
+  integration: integration.yaml
+  expected: expected.json

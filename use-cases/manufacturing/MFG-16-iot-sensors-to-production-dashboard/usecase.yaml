@@ -1,0 +1,21 @@
+id: MFG-16
+title: IoT sensors → production dashboard
+industry: Manufacturing
+group: Industry 4.0
+status: partial
+summary: Sensor gateway readings shown on the production dashboard.
+source:
+  system: IoT gateway payload (JSON)
+  format: json
+target:
+  system: Dashboard metrics (JSON)
+  format: json
+shows:
+- tag names split into asset and metric
+gaps:
+- Continuous sensor streams (MQTT / OPC UA) connector — roadmap item 15
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.json

@@ -1,0 +1,3 @@
+id,customer_name,status,amount,updated_at
+1001,Demo Retail,OPEN,1250.50,2026-12-10 08:00:00
+1002,Lim Supplies,PAID,880.00,2026-12-10 09:30:00

@@ -1,0 +1,22 @@
+{
+  "problems": [
+    {
+      "local_code": "LOC-DM2",
+      "text": "Diabetes type 2",
+      "system": "http://snomed.info/sct",
+      "code": "SCT-PLACEHOLDER-1"
+    },
+    {
+      "local_code": "LOC-HTN",
+      "text": "High blood pressure",
+      "system": "http://snomed.info/sct",
+      "code": "SCT-PLACEHOLDER-2"
+    },
+    {
+      "local_code": "LOC-ASTH",
+      "text": "Asthma",
+      "system": "http://snomed.info/sct",
+      "code": "UNMAPPED"
+    }
+  ]
+}

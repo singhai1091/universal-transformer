@@ -1,0 +1,22 @@
+{
+  "supplier": "SUPP0042",
+  "items": [
+    {
+      "sku": "TSH-001",
+      "supplier_stock": 150,
+      "next_delivery": "2026-12-11",
+      "valid_until": "2026-12-11"
+    },
+    {
+      "sku": "MUG-014",
+      "supplier_stock": 48,
+      "next_delivery": "2026-12-15",
+      "valid_until": "2026-12-15"
+    },
+    {
+      "sku": "CAP-207",
+      "supplier_stock": 0,
+      "valid_until": "2026-12-31"
+    }
+  ]
+}

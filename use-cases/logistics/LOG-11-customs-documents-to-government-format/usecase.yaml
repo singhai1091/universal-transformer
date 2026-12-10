@@ -1,0 +1,20 @@
+id: LOG-11
+title: Customs documents → government format
+industry: Logistics & supply chain
+group: Shipping documents
+status: ready
+summary: Export declaration data filed in the customs authority's XML format (illustrative).
+source:
+  system: Export declaration (JSON)
+  format: json
+target:
+  system: Customs declaration (XML, illustrative)
+  format: xml
+shows:
+- transport mode codes
+- currency on every item
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.xml

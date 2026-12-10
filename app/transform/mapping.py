@@ -241,44 +241,75 @@ def _joined(data: Any, parts: list, sep: str) -> list[tuple[tuple, Any]]:
     return out
 
 
+def _rule_values(data: Any, rule: dict) -> list[tuple[tuple, Any]]:
+    """Final (index, value) pairs one rule produces: lookups and transforms applied."""
+    if "value" in rule:
+        matches = [((), rule["value"])]
+    elif isinstance(rule.get("from"), list):
+        matches = _joined(data, rule["from"], str(rule.get("join", "")))
+    else:
+        src = rule.get("from")
+        if not src:
+            raise MappingError(f"Mapping rule needs 'from' or 'value': {rule}")
+        matches = list(resolve(data, tokenize(src)))
+        if not matches and "default" in rule:
+            matches = [((), rule["default"])]
+    if not matches and rule.get("required"):
+        raise MappingError(f"Required field '{rule.get('from')}' not found in source")
+    lookup, out = rule.get("lookup"), []
+    for idx, value in matches:
+        original = value
+        if rule.get("prepare"):                 # transform applied before the lookup
+            value = apply_transform(value, rule["prepare"])
+        if lookup is not None and value is not None:
+            value = lookup.get(str(value), lookup.get("*", value))
+        value = apply_transform(value, rule.get("transform"))
+        if value is None and original is not None:
+            continue                            # a transform found nothing (e.g. regex, line): leave it out
+        out.append((idx, value))
+    return out
+
+
 def apply_mapping(data: Any, mapping: dict | None) -> Any:
     if not mapping:
         return data
     mode = mapping.get("mode", "explicit" if mapping.get("fields") else "passthrough")
-    out: Any = copy.deepcopy(data) if mode == "passthrough" else {}
+    base: Any = copy.deepcopy(data) if mode == "passthrough" else {}
 
+    planned = []                                # (to_tokens, wildcards in target, values, broadcast?)
     for rule in mapping.get("fields") or []:
         to = rule.get("to")
         if not to:
             raise MappingError(f"Mapping rule missing 'to': {rule}")
         to_tokens = tokenize(to)
-        if "value" in rule:
-            matches = [((), rule["value"])]
-        elif isinstance(rule.get("from"), list):
-            matches = _joined(data, rule["from"], str(rule.get("join", "")))
-        else:
-            src = rule.get("from")
-            if not src:
-                raise MappingError(f"Mapping rule needs 'from' or 'value': {rule}")
-            matches = list(resolve(data, tokenize(src)))
-            if not matches and "default" in rule:
-                matches = [((), rule["default"])]
-        if not matches and rule.get("required"):
-            raise MappingError(f"Required field '{rule.get('from')}' not found in source")
-        lookup = rule.get("lookup")
-        for idx, value in matches:
-            original = value
-            if rule.get("prepare"):                 # transform applied before the lookup
-                value = apply_transform(value, rule["prepare"])
-            if lookup is not None and value is not None:
-                value = lookup.get(str(value), lookup.get("*", value))
-            value = apply_transform(value, rule.get("transform"))
-            if value is None and original is not None:
-                continue                            # a transform found nothing (e.g. regex, line): leave it out
-            wild = sum(1 for t in to_tokens if t == "*")
-            if len(idx) < wild:
-                idx = idx + (0,) * (wild - len(idx))
-            assign(out, to_tokens, idx[:wild] if wild else (), value)
+        wild = sum(1 for t in to_tokens if t == "*")
+        values = _rule_values(data, rule)
+        depth = max((len(idx) for idx, _ in values), default=0)
+        planned.append((to_tokens, wild, values, bool(values) and depth < wild))
+
+    # A fixed value, or a single (header) value, mapped into a repeating group goes to EVERY item of
+    # that group, not just the first. Find which items exist by placing all the other rules first.
+    existing: dict[int, list[tuple]] = {}
+    if any(b for *_, b in planned):
+        scratch: Any = copy.deepcopy(base)
+        for to_tokens, wild, values, b in planned:
+            if not b:
+                for idx, value in values:
+                    assign(scratch, to_tokens, (idx + (0,) * wild)[:wild], value)
+        for n, (to_tokens, wild, values, b) in enumerate(planned):
+            if b:
+                stars = [k for k, t in enumerate(to_tokens) if t == "*"]
+                existing[n] = [idx for idx, _ in resolve(scratch, to_tokens[:stars[-1] + 1])]
+
+    out = base
+    for n, (to_tokens, wild, values, b) in enumerate(planned):
+        for idx, value in values:
+            if b:
+                targets = [e for e in existing.get(n, []) if e[:len(idx)] == idx] or [(idx + (0,) * wild)[:wild]]
+                for t in targets:
+                    assign(out, to_tokens, t, copy.deepcopy(value))
+            else:
+                assign(out, to_tokens, (idx + (0,) * wild)[:wild] if wild else (), value)
 
     out = drop_keys(out, set(mapping.get("drop") or []))
     out = rename_keys(out, mapping.get("rename") or {})

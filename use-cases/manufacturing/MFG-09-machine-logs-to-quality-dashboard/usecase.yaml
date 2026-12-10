@@ -1,0 +1,20 @@
+id: MFG-09
+title: Machine logs → quality dashboard
+industry: Manufacturing
+group: Quality
+status: ready
+summary: Machine alarm log events forwarded to the quality dashboard.
+source:
+  system: Machine alarm log (key=value)
+  format: txt
+target:
+  system: Quality dashboard event (JSON)
+  format: json
+shows:
+- key=value logs
+- severity mapping
+test:
+  kind: transform
+  input: input.txt
+  integration: integration.yaml
+  expected: expected.json

@@ -1,0 +1,39 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          103.85196,
+          1.29027
+        ]
+      },
+      "properties": {
+        "vehicle": "SG-1234A",
+        "driver": "DRV-07",
+        "speed": 42,
+        "moving": true,
+        "at": "2026-12-10T09:15:00+08:00"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          103.81984,
+          1.35208
+        ]
+      },
+      "properties": {
+        "vehicle": "SG-5678B",
+        "driver": "DRV-11",
+        "speed": 0,
+        "moving": false,
+        "at": "2026-12-10T09:15:00+08:00"
+      }
+    }
+  ]
+}

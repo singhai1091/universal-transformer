@@ -1,0 +1,19 @@
+id: GOV-03
+title: Tax reports → government XML
+industry: Government & public sector
+group: Revenue
+status: ready
+summary: Corporate tax computation filed in the tax authority's XML format (illustrative).
+source:
+  system: Tax computation (CSV)
+  format: csv
+target:
+  system: Corporate tax return (XML, illustrative)
+  format: xml
+shows:
+- single-record CSV to XML
+test:
+  kind: transform
+  input: input.csv
+  integration: integration.yaml
+  expected: expected.xml

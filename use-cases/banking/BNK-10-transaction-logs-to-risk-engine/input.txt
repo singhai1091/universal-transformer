@@ -1,0 +1,10 @@
+ts=2026-12-10T08:15:22Z
+txn_id=TX-88123
+account=100200300
+channel=mobile
+amount=4999.00
+currency=SGD
+device_id=DEV-77A1
+ip=203.0.113.24
+geo=SG
+merchant_category=4829

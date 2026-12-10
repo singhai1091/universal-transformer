@@ -1,0 +1,43 @@
+# Use case BNK-17: XML ↔ JSON banking systems
+# Fictional data. Import with Integrations → + New → Import, or run: python -m tools.usecases run BNK-17
+id: uc-bnk-17
+name: BNK-17 XML ↔ JSON banking systems
+description: 'Parley use-case library: Core banking account extract (XML) served to a digital channel as JSON.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: xml
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: AccountsExtract.@runDate
+    to: as_of
+  - from: AccountsExtract.Account[*].AcctNo
+    to: accounts[*].number
+  - from: AccountsExtract.Account[*].Product
+    to: accounts[*].type
+    prepare: slice:0:2
+    lookup:
+      CA: current
+      SA: savings
+      FD: fixed_deposit
+      '*': other
+  - from: AccountsExtract.Account[*].Ccy
+    to: accounts[*].currency
+  - from: AccountsExtract.Account[*].Ledger
+    to: accounts[*].balance
+    transform: float
+  - from: AccountsExtract.Account[*].Status
+    to: accounts[*].active
+    lookup:
+      A: true
+      '*': false
+  - from: AccountsExtract.Account[*].Opened
+    to: accounts[*].opened_on

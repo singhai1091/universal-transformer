@@ -1,0 +1,7 @@
+<ProductionOrders plant="P100">
+  <Order number="WO-500124" material="BRKT-220" qty="600" uom="PC" start="2026-12-11" finish="2026-12-12" priority="2">
+    <Operation seq="0010" workCenter="WC-CUT-01" setupMin="30" runMinPerUnit="0.4"/>
+    <Operation seq="0020" workCenter="WC-PRESS-02" setupMin="45" runMinPerUnit="0.6"/>
+    <Component material="STEEL-SHEET-2MM" qty="120" uom="KG"/>
+  </Order>
+</ProductionOrders>

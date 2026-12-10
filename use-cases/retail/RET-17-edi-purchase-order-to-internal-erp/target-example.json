@@ -1,0 +1,14 @@
+{
+  "SalesOrder": {
+    "Header": {
+      "ExternalRef": "PO-55821",
+      "ShipTo": "ST-012"
+    },
+    "Item": [
+      {
+        "Material": "TSH-001",
+        "Quantity": "24"
+      }
+    ]
+  }
+}

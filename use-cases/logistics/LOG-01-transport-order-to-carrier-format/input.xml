@@ -1,0 +1,6 @@
+<TransportOrder id="TO-88120" created="2026-12-10T15:00:00">
+  <Pickup site="SG-WH-01" date="2026-12-11" window="09:00-12:00"/>
+  <Delivery site="ST-012" date="2026-12-11" window="14:00-18:00"/>
+  <Load><Pallets>4</Pallets><WeightKg>860</WeightKg><Temperature>ambient</Temperature></Load>
+  <Reference type="PO">PO-55821</Reference>
+</TransportOrder>

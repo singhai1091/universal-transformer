@@ -1,0 +1,21 @@
+{
+  "booking": {
+    "customerReference": "TO-88120",
+    "poNumber": "PO-55821",
+    "pickup": {
+      "siteCode": "SG-WH-01",
+      "date": "2026-12-11",
+      "from": "09:00",
+      "to": "12:00"
+    },
+    "delivery": {
+      "siteCode": "ST-012",
+      "date": "2026-12-11"
+    },
+    "load": {
+      "pallets": 4,
+      "weightKg": 860,
+      "temperatureControlled": false
+    }
+  }
+}

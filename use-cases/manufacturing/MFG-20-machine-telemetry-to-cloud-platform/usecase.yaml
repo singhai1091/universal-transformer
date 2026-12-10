@@ -1,0 +1,21 @@
+id: MFG-20
+title: Machine telemetry → cloud platform
+industry: Manufacturing
+group: Industry 4.0
+status: partial
+summary: Machine telemetry forwarded to the cloud IoT platform's device message format.
+source:
+  system: Machine controller snapshot (JSON)
+  format: json
+target:
+  system: Cloud IoT device message (JSON)
+  format: json
+shows:
+- device twin shape
+gaps:
+- Publishing over MQTT / AMQP to the cloud IoT hub — connector, roadmap item 15 (Kafka and RabbitMQ work today)
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.json

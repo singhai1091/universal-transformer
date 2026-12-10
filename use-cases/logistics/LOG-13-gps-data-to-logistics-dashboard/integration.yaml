@@ -1,0 +1,45 @@
+# Use case LOG-13: GPS data → logistics dashboard
+# Fictional data. Import with Integrations → + New → Import, or run: python -m tools.usecases run LOG-13
+id: uc-log-13
+name: LOG-13 GPS data → logistics dashboard
+description: 'Parley use-case library: Vehicle GPS pings shown on the fleet dashboard (map feed).'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: csv
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - value: FeatureCollection
+    to: type
+  - value: Feature
+    to: features[*].type
+  - value: Point
+    to: features[*].geometry.type
+  - from: rows[*].lon
+    to: features[*].geometry.coordinates[0]
+    transform: float
+  - from: rows[*].lat
+    to: features[*].geometry.coordinates[1]
+    transform: float
+  - from: rows[*].vehicle
+    to: features[*].properties.vehicle
+  - from: rows[*].driver
+    to: features[*].properties.driver
+  - from: rows[*].speed_kmh
+    to: features[*].properties.speed
+    transform: int
+  - from: rows[*].ignition
+    to: features[*].properties.moving
+    lookup:
+      'on': true
+      '*': false
+  - from: rows[*].ts
+    to: features[*].properties.at

@@ -1,0 +1,22 @@
+id: LOG-13
+title: GPS data → logistics dashboard
+industry: Logistics & supply chain
+group: Tracking
+status: partial
+summary: Vehicle GPS pings shown on the fleet dashboard (map feed).
+source:
+  system: Telematics GPS export (CSV)
+  format: csv
+target:
+  system: Fleet dashboard feed (GeoJSON)
+  format: json
+shows:
+- GeoJSON output
+- coordinates as numbers
+gaps:
+- Continuous telematics streams (MQTT) connector — roadmap item 15
+test:
+  kind: transform
+  input: input.csv
+  integration: integration.yaml
+  expected: expected.json

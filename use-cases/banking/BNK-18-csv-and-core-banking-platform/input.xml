@@ -1,0 +1,4 @@
+<AccountsExtract system="CBS" runDate="2026-12-10">
+  <Account><AcctNo>100200300</AcctNo><Product>CA-SGD</Product><Ccy>SGD</Ccy><Ledger>152340.55</Ledger><Status>A</Status><Opened>2019-03-11</Opened></Account>
+  <Account><AcctNo>100200301</AcctNo><Product>FD-12M</Product><Ccy>USD</Ccy><Ledger>50000.00</Ledger><Status>A</Status><Opened>2025-12-01</Opened></Account>
+</AccountsExtract>

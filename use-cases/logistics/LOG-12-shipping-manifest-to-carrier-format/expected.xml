@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<CargoManifest id="MAN-2026-1210">
+  <Flight>DX118</Flight>
+  <Origin>SIN</Origin>
+  <Destination>KUL</Destination>
+  <AirWaybill number="123-45678901">
+    <Pieces>3</Pieces>
+    <Weight>48.5</Weight>
+    <Goods>Garments</Goods>
+    <Shipper>Northwind Trading</Shipper>
+    <Consignee>Lim Supplies</Consignee>
+  </AirWaybill>
+  <AirWaybill number="123-45678912">
+    <Pieces>1</Pieces>
+    <Weight>7.2</Weight>
+    <Goods>Ceramics</Goods>
+    <Shipper>Northwind Trading</Shipper>
+    <Consignee>Tan Logistics</Consignee>
+  </AirWaybill>
+</CargoManifest>

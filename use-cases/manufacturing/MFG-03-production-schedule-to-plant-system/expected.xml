@@ -1,0 +1,24 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<Schedule>
+  <Slot line="L1" shift="A">
+    <Start>2026-12-11T06:00:00</Start>
+    <End>2026-12-11T14:00:00</End>
+    <Order>WO-500124</Order>
+    <Product>BRKT-220</Product>
+    <PlannedQty>300</PlannedQty>
+  </Slot>
+  <Slot line="L1" shift="B">
+    <Start>2026-12-11T14:00:00</Start>
+    <End>2026-12-11T22:00:00</End>
+    <Order>WO-500124</Order>
+    <Product>BRKT-220</Product>
+    <PlannedQty>300</PlannedQty>
+  </Slot>
+  <Slot line="L2" shift="A">
+    <Start>2026-12-11T06:00:00</Start>
+    <End>2026-12-11T14:00:00</End>
+    <Order>WO-500125</Order>
+    <Product>BRKT-300</Product>
+    <PlannedQty>250</PlannedQty>
+  </Slot>
+</Schedule>

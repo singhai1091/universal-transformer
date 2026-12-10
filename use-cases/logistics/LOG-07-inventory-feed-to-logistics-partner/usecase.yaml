@@ -1,0 +1,19 @@
+id: LOG-07
+title: Inventory feed → logistics partner
+industry: Logistics & supply chain
+group: Warehouse
+status: ready
+summary: Daily stock position shared with the 3PL partner in its JSON format.
+source:
+  system: Inventory feed (CSV)
+  format: csv
+target:
+  system: 3PL stock position (JSON)
+  format: json
+shows:
+- CSV to JSON
+test:
+  kind: transform
+  input: input.csv
+  integration: integration.yaml
+  expected: expected.json

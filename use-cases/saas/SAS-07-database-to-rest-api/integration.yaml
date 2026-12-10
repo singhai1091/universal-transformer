@@ -1,0 +1,36 @@
+# Use case SAS-07: Database → REST API
+# Fictional data. Import with Integrations → + New → Import, or run: python -m tools.usecases run SAS-07
+id: uc-sas-07
+name: SAS-07 Database → REST API
+description: 'Parley use-case library: Rows from an operational database served as a REST API resource.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: csv
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: rows[*].id
+    to: data[*].id
+    transform: int
+  - from: rows[*].customer_name
+    to: data[*].customer
+  - from: rows[*].status
+    to: data[*].status
+    transform: lower
+  - from: rows[*].amount
+    to: data[*].amount
+    transform: float
+  - from: rows[*].updated_at
+    to: data[*].updatedAt
+    transform: date:%Y-%m-%d %H:%M:%S->%Y-%m-%dT%H:%M:%S
+  - from: rows
+    to: meta.count
+    transform: count

@@ -1,0 +1,20 @@
+id: LOG-12
+title: Shipping manifest → carrier format
+industry: Logistics & supply chain
+group: Shipping documents
+status: ready
+summary: Air cargo manifest rows sent to the airline in its XML manifest format (illustrative).
+source:
+  system: Manifest (CSV)
+  format: csv
+target:
+  system: Airline cargo manifest (XML, illustrative)
+  format: xml
+shows:
+- header from first row
+- CSV to XML
+test:
+  kind: transform
+  input: input.csv
+  integration: integration.yaml
+  expected: expected.xml

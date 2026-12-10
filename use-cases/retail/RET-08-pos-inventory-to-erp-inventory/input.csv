@@ -1,0 +1,4 @@
+store_id;sku;qty_sold;qty_on_hand;business_date
+ST-012;TSH-001;4;31;10/12/2026
+ST-012;MUG-014;1;9;10/12/2026
+ST-012;CAP-207;2;0;10/12/2026

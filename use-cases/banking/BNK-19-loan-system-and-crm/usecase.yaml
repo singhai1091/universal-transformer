@@ -1,0 +1,20 @@
+id: BNK-19
+title: Loan system ↔ CRM
+industry: Banking & financial services
+group: General integration
+status: ready
+summary: Loan balances and arrears pushed to the CRM so relationship managers see them.
+source:
+  system: Loan management system (JSON)
+  format: json
+target:
+  system: CRM loan records (JSON)
+  format: json
+shows:
+- CRM custom fields
+- status to flag
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.json

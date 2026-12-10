@@ -1,0 +1,5 @@
+{"customer": {"crmId": "CRM-55120", "salutation": "Ms", "firstName": "Meera", "lastName": "Iyer",
+  "dob": "12/07/1988", "nationality": "IN", "idType": "passport", "idNumber": "Z1234567",
+  "email": "meera.iyer@example.com", "mobile": "+65 8111 2233",
+  "address": {"line1": "5 Sample Avenue #12-03", "city": "Singapore", "postcode": "238888", "country": "SG"},
+  "segment": "priority", "rm": "RM-017"}}

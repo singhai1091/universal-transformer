@@ -1,0 +1,20 @@
+id: MFG-01
+title: MES → ERP
+industry: Manufacturing
+group: Production
+status: ready
+summary: Production confirmations from the MES posted to the ERP (yield, scrap, activity times).
+source:
+  system: MES confirmations (JSON)
+  format: json
+target:
+  system: ERP production confirmation (XML)
+  format: xml
+shows:
+- booleans to ERP flags
+- JSON to XML
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.xml

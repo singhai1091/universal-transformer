@@ -1,0 +1,42 @@
+# Use case MFG-19: PLC data → analytics platform
+# Fictional data. Import with Integrations → + New → Import, or run: python -m tools.usecases run MFG-19
+id: uc-mfg-19
+name: MFG-19 PLC data → analytics platform
+description: 'Parley use-case library: PLC counters published to the analytics platform.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: txt
+  options:
+    mode: key_value
+    separator: '='
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: plc
+    to: source
+  - from: ts
+    to: time
+  - from: cycle_time_ms
+    to: metrics.cycleTimeMs
+    transform: int
+  - from: good_parts
+    to: metrics.good
+    transform: int
+  - from: bad_parts
+    to: metrics.bad
+    transform: int
+  - from: state
+    to: metrics.state
+    lookup:
+      '1': stopped
+      '2': idle
+      '3': running
+      '*': unknown

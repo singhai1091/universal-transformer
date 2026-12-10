@@ -1,0 +1,36 @@
+{
+  "items": [
+    {
+      "item_name": "Wireless Mouse M2",
+      "description": "2.4 GHz wireless mouse, 3 buttons",
+      "original_price": 29.9,
+      "seller_stock": [
+        {
+          "stock": 85
+        }
+      ],
+      "weight": 0.09,
+      "item_sku": "MAT-10001",
+      "item_status": "NORMAL",
+      "brand": {
+        "original_brand_name": "Contoso"
+      }
+    },
+    {
+      "item_name": "USB-C Hub 6-in-1",
+      "description": "HDMI, 2x USB-A, SD, microSD, PD 100W",
+      "original_price": 59.0,
+      "seller_stock": [
+        {
+          "stock": 0
+        }
+      ],
+      "weight": 0.12,
+      "item_sku": "MAT-10002",
+      "item_status": "UNLIST",
+      "brand": {
+        "original_brand_name": "Contoso"
+      }
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<PaymentBatch ref="CBS-20261210-01" count="2">
+  <Payment>
+    <ValueDate>2026-12-11</ValueDate>
+    <DebitAccount>000100200300</DebitAccount>
+    <CreditAccount>000900800700</CreditAccount>
+    <Beneficiary>Lim Supplies</Beneficiary>
+    <Amount ccy="SGD">1250.50</Amount>
+    <Scheme>GIRO</Scheme>
+    <Narrative>Invoice 7781</Narrative>
+  </Payment>
+  <Payment>
+    <ValueDate>2026-12-11</ValueDate>
+    <DebitAccount>000100200300</DebitAccount>
+    <CreditAccount>000500400300</CreditAccount>
+    <Beneficiary>Ann Lee</Beneficiary>
+    <Amount ccy="SGD">3200.00</Amount>
+    <Scheme>FAST</Scheme>
+    <Narrative>Salary Dec</Narrative>
+  </Payment>
+</PaymentBatch>

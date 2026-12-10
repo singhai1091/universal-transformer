@@ -1,0 +1,21 @@
+id: HLT-20
+title: IoT monitoring device → hospital dashboard
+industry: Healthcare
+group: Medical devices
+status: partial
+summary: Wearable and IoT monitor readings forwarded to the ward dashboard.
+source:
+  system: IoT monitor gateway (JSON)
+  format: json
+target:
+  system: Ward dashboard feed (JSON)
+  format: json
+shows:
+- flattening readings for a dashboard
+gaps:
+- High-frequency device streams (MQTT) connector — roadmap item 15; alert thresholds — business rules work today
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.json

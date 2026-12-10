@@ -1,0 +1,5 @@
+<DemoPayment>
+  <Header><MsgId>MSG-1</MsgId><CreDtTm>2026-12-10T09:30:00</CreDtTm></Header>
+  <Tx><EndToEndId>E2E-1</EndToEndId><Amt Ccy="SGD">10.00</Amt><Dbtr><Nm>Payer</Nm><Acct>111</Acct></Dbtr><Cdtr><Nm>Payee</Nm><Acct>222</Acct><BICFI>TESTSGSG</BICFI></Cdtr><Ustrd>Note</Ustrd></Tx>
+  <Tx><EndToEndId>E2E-2</EndToEndId><Amt Ccy="SGD">20.00</Amt><Dbtr><Nm>Payer</Nm><Acct>111</Acct></Dbtr><Cdtr><Nm>Payee 2</Nm><Acct>333</Acct><BICFI>TESTSGSG</BICFI></Cdtr><Ustrd>Note 2</Ustrd></Tx>
+</DemoPayment>

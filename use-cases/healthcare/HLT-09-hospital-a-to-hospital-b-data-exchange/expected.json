@@ -1,0 +1,31 @@
+{
+  "resourceType": "Patient",
+  "identifier": [
+    {
+      "system": "urn:demo:hospital-b:xref",
+      "value": "A-MRN-778812"
+    }
+  ],
+  "name": [
+    {
+      "family": "Tan",
+      "given": [
+        "Wei Ling"
+      ]
+    }
+  ],
+  "gender": "female",
+  "birthDate": "1990-04-21",
+  "address": [
+    {
+      "country": "SG"
+    }
+  ],
+  "meta": {
+    "tag": [
+      {
+        "display": "Hospital A"
+      }
+    ]
+  }
+}

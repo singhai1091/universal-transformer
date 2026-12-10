@@ -1,0 +1,45 @@
+# Use case MFG-06: Supplier XML → ERP
+# Fictional data. Import with Integrations → + New → Import, or run: python -m tools.usecases run MFG-06
+id: uc-mfg-06
+name: MFG-06 Supplier XML → ERP
+description: 'Parley use-case library: Supplier e-invoices (XML with namespace) posted to the ERP''s invoice verification.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: xml
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: Invoice.@number
+    to: invoice.supplierInvoice
+  - from: Invoice.@date
+    to: invoice.documentDate
+  - from: Invoice.@currency
+    to: invoice.currency
+  - from: Invoice.Supplier.@vat
+    to: invoice.supplierTaxId
+  - from: Invoice.Supplier.#text
+    to: invoice.supplierName
+  - from: Invoice.PurchaseOrder
+    to: invoice.purchaseOrder
+  - from: Invoice.Total
+    to: invoice.grossAmount
+    transform: float
+  - from: Invoice.Line[*].@no
+    to: invoice.items[*].poItem
+    transform: int
+  - from: Invoice.Line[*].Part
+    to: invoice.items[*].material
+  - from: Invoice.Line[*].Qty
+    to: invoice.items[*].quantity
+    transform: int
+  - from: Invoice.Line[*].UnitPrice
+    to: invoice.items[*].price
+    transform: float

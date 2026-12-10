@@ -1,0 +1,16 @@
+{
+  "invoice": {
+    "supplierInvoice": "INV-2026-7781",
+    "purchaseOrder": "PO-8800321",
+    "net": 865.0,
+    "tax": 77.85,
+    "gross": 942.85,
+    "items": [
+      {
+        "material": "BRG-6204",
+        "quantity": 200,
+        "price": 3.2
+      }
+    ]
+  }
+}

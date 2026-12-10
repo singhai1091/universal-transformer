@@ -1,0 +1,20 @@
+id: HLT-08
+title: Insurance claim form → hospital billing
+industry: Healthcare
+group: Patient management
+status: ready
+summary: Online insurance claim form lines loaded into the hospital billing system (CSV import).
+source:
+  system: Insurance claim form (JSON)
+  format: json
+target:
+  system: Hospital billing import (CSV)
+  format: csv
+shows:
+- header values on every line
+- JSON to CSV
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.csv

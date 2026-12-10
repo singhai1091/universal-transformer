@@ -1,0 +1,16 @@
+id: RET-17
+title: EDI purchase order → internal ERP
+industry: Retail
+group: Order processing
+status: roadmap
+summary: Retail buyers send ANSI X12 850 purchase orders; they must become ERP sales orders.
+source:
+  system: EDI X12 850 purchase order
+  format: txt
+target:
+  system: ERP sales order (XML)
+  format: xml
+gaps:
+- EDI X12 / EDIFACT syntax codec — roadmap item 19 (the mapping itself works like RET-15 once parsed)
+test:
+  kind: none

@@ -1,0 +1,32 @@
+id: AI-06
+title: Auto-map source fields to target fields
+industry: AI-assisted (cross-industry)
+group: Semantic mapping
+status: partial
+summary: Parley proposes the mapping between a legacy payment file and a payment message with a reason for each pair.
+source:
+  system: Legacy payment file (JSON)
+  format: json
+target:
+  system: Payment message (XML)
+  format: xml
+shows:
+- meaning-based matching
+- reason shown for every suggestion
+gaps:
+- 'Today: built-in meaning-based matcher (banking glossary, learns from approved mappings). AI model for the remaining hard cases — roadmap item
+  17'
+test:
+  kind: matching
+  source: source.json
+  target: target.xml
+  expect:
+    DemoPayment.Header.MsgId: file.fileRef
+    DemoPayment.Header.CreDtTm: file.createdOn
+    DemoPayment.Tx[*].EndToEndId: file.payments[*].reference
+    DemoPayment.Tx[*].Amt.@Ccy: file.payments[*].currency
+    DemoPayment.Tx[*].Amt.#text: file.payments[*].amount
+    DemoPayment.Tx[*].Dbtr.Nm: file.payments[*].payerName
+    DemoPayment.Tx[*].Dbtr.Acct: file.payments[*].payerAccount
+    DemoPayment.Tx[*].Cdtr.Nm: file.payments[*].payeeName
+    DemoPayment.Tx[*].Cdtr.Acct: file.payments[*].payeeAccount

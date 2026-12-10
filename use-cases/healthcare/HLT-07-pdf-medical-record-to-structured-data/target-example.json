@@ -1,0 +1,9 @@
+{
+  "resourceType": "Composition",
+  "type": {
+    "text": "Discharge summary"
+  },
+  "subject": {
+    "reference": "Patient/MRN-778812"
+  }
+}

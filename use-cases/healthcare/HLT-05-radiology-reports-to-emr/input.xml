@@ -1,0 +1,7 @@
+<RadiologyReport accession="RAD-2026-8812" modality="CT" status="final">
+  <Patient mrn="MRN-778812"/>
+  <Exam code="CT-CHEST" performed="2026-12-10T10:30:00">CT chest without contrast</Exam>
+  <Radiologist id="DR-0108">Dr Ahmad Rahman</Radiologist>
+  <Findings>No focal consolidation. No pleural effusion.</Findings>
+  <Impression>Normal CT chest.</Impression>
+</RadiologyReport>

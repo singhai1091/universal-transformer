@@ -1,0 +1,19 @@
+id: MFG-14
+title: Raw material inventory → ERP
+industry: Manufacturing
+group: Inventory
+status: ready
+summary: Raw-material stock from a satellite store system reconciled into the ERP.
+source:
+  system: Store system stock (CSV)
+  format: csv
+target:
+  system: ERP physical inventory count (XML)
+  format: xml
+shows:
+- CSV to XML
+test:
+  kind: transform
+  input: input.csv
+  integration: integration.yaml
+  expected: expected.xml

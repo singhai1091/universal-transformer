@@ -1,0 +1,6 @@
+{"submission": "REG-2026-12-10-0031", "channel": "kiosk",
+ "patient": {"surname": "Iyer", "given_names": "Meera", "sex": "F", "dob": "12/07/1988", "nric_last4": "567A",
+   "phone": "+65 8111 2233", "email": "meera.iyer@example.com",
+   "address": "5 Sample Avenue #12-03", "postcode": "238888",
+   "emergency_contact": {"name": "Arun Iyer", "relation": "spouse", "phone": "+65 8111 4455"}},
+ "insurance": {"payer": "DEMO-INSURE", "member_no": "DI-99012345"}}

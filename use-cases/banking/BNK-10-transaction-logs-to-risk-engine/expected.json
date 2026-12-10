@@ -1,0 +1,16 @@
+{
+  "event": {
+    "id": "TX-88123",
+    "timestamp": "2026-12-10T08:15:22Z",
+    "channel": "MOBILE",
+    "account": "100200300",
+    "amount": 4999.0,
+    "currency": "SGD"
+  },
+  "context": {
+    "device": "DEV-77A1",
+    "ip": "203.0.113.24",
+    "country": "SG",
+    "mcc": "4829"
+  }
+}

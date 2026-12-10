@@ -1,0 +1,22 @@
+id: SAS-01
+title: Salesforce → Dynamics 365
+industry: SaaS & technology
+group: CRM to CRM
+status: ready
+summary: Salesforce accounts migrated or synced to Dynamics 365 accounts (illustrative field names).
+source:
+  system: Salesforce Account query result (JSON)
+  format: json
+target:
+  system: Dynamics 365 accounts (JSON, illustrative)
+  format: json
+shows:
+- option-set codes via lookup
+- source id kept for traceability
+gaps:
+- Calling both CRMs' APIs with paging — REST connector, roadmap item 15
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.json

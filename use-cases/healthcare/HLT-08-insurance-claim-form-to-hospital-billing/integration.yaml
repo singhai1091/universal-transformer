@@ -1,0 +1,34 @@
+# Use case HLT-08: Insurance claim form → hospital billing
+# Fictional data. Import with Integrations → + New → Import, or run: python -m tools.usecases run HLT-08
+id: uc-hlt-08
+name: HLT-08 Insurance claim form → hospital billing
+description: 'Parley use-case library: Online insurance claim form lines loaded into the hospital billing system (CSV import).'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: json
+target:
+  format: csv
+mapping:
+  mode: explicit
+  fields:
+  - from: claim_form.form_no
+    to: rows[*].claim_ref
+  - from: claim_form.member_no
+    to: rows[*].member
+  - from: claim_form.items[*].code
+    to: rows[*].charge_code
+  - from: claim_form.items[*].desc
+    to: rows[*].description
+  - from: claim_form.items[*].qty
+    to: rows[*].qty
+  - from: claim_form.items[*].amount
+    to: rows[*].amount
+    transform: fixed:2
+  - from: claim_form.diagnosis_codes[0]
+    to: rows[*].primary_dx

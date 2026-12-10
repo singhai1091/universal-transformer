@@ -1,0 +1,73 @@
+{
+  "observations": [
+    {
+      "resourceType": "Observation",
+      "status": "final",
+      "code": {
+        "text": "Heart rate",
+        "coding": [
+          {
+            "code": "8867-4"
+          }
+        ]
+      },
+      "subject": {
+        "reference": "Patient/MRN-778812"
+      },
+      "device": {
+        "display": "PM-4471"
+      },
+      "effectiveDateTime": "2026-12-10T11:00:00+08:00",
+      "valueQuantity": {
+        "value": 88,
+        "unit": "/min"
+      }
+    },
+    {
+      "resourceType": "Observation",
+      "status": "final",
+      "code": {
+        "text": "Oxygen saturation",
+        "coding": [
+          {
+            "code": "59408-5"
+          }
+        ]
+      },
+      "subject": {
+        "reference": "Patient/MRN-778812"
+      },
+      "device": {
+        "display": "PM-4471"
+      },
+      "effectiveDateTime": "2026-12-10T11:00:00+08:00",
+      "valueQuantity": {
+        "value": 96,
+        "unit": "%"
+      }
+    },
+    {
+      "resourceType": "Observation",
+      "status": "final",
+      "code": {
+        "text": "Body temperature",
+        "coding": [
+          {
+            "code": "8310-5"
+          }
+        ]
+      },
+      "subject": {
+        "reference": "Patient/MRN-778812"
+      },
+      "device": {
+        "display": "PM-4471"
+      },
+      "effectiveDateTime": "2026-12-10T11:00:00+08:00",
+      "valueQuantity": {
+        "value": 37.4,
+        "unit": "Cel"
+      }
+    }
+  ]
+}

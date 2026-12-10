@@ -1,0 +1,4 @@
+{"deals": [
+ {"dealId": "FX-2026-1201", "type": "FX_SPOT", "tradeDate": "2026-12-10", "valueDate": "2026-12-12", "buyCcy": "USD", "buyAmt": "1000000.00", "sellCcy": "SGD", "sellAmt": "1342500.00", "counterparty": "BANK-A", "book": "TRS-SG"},
+ {"dealId": "MM-2026-0877", "type": "DEPOSIT", "tradeDate": "2026-12-10", "valueDate": "2026-12-10", "buyCcy": "SGD", "buyAmt": "5000000.00", "sellCcy": "SGD", "sellAmt": "5000000.00", "counterparty": "BANK-B", "book": "TRS-SG"}
+]}

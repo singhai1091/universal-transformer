@@ -1,0 +1,67 @@
+# Use case BNK-16: Legacy mainframe → REST API
+# Fictional data. Import with Integrations → + New → Import, or run: python -m tools.usecases run BNK-16
+id: uc-bnk-16
+name: BNK-16 Legacy mainframe → REST API
+description: 'Parley use-case library: Fixed-width customer records extracted from the mainframe exposed as JSON for a REST API.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: txt
+  options:
+    mode: fixed_width
+    fields:
+    - name: id
+      start: 0
+      length: 12
+    - name: name
+      start: 12
+      length: 30
+    - name: country
+      start: 42
+      length: 2
+    - name: dob
+      start: 44
+      length: 8
+    - name: type
+      start: 52
+      length: 1
+    - name: balance
+      start: 53
+      length: 12
+    - name: vip
+      start: 65
+      length: 1
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: rows[*].id
+    to: customers[*].id
+    transform: regex:^CUST0*(\d+)$
+  - from: rows[*].name
+    to: customers[*].name
+  - from: rows[*].country
+    to: customers[*].country
+  - from: rows[*].dob
+    to: customers[*].birth_date
+    transform: date:%Y%m%d->%Y-%m-%d
+  - from: rows[*].type
+    to: customers[*].type
+    lookup:
+      A: retail
+      C: corporate
+      '*': other
+  - from: rows[*].balance
+    to: customers[*].balance_cents
+    transform: int
+  - from: rows[*].vip
+    to: customers[*].vip
+    lookup:
+      P: true
+      '*': false

@@ -1,0 +1,24 @@
+id: BNK-01
+title: SWIFT MT103 → ISO 20022 pacs.008
+industry: Banking & financial services
+group: Payment messages
+status: ready
+summary: Legacy MT103 single customer credit transfers converted to pacs.008 (Parley accelerator).
+source:
+  system: SWIFT MT103 (tag:value text)
+  format: txt
+target:
+  system: ISO 20022 pacs.008.001.08
+  format: xml
+shows:
+- SWIFT MT codec
+- slicing composite fields
+- decimal comma
+- accelerator
+gaps:
+- Confirm field use against your own MT/MX usage guidelines (format directory)
+test:
+  kind: transform
+  input: input.txt
+  integration: integration.yaml
+  expected: expected.xml

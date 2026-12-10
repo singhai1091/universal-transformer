@@ -1,0 +1,25 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<Confirmations>
+  <Confirmation>
+    <Order>WO-500122</Order>
+    <Operation>0020</Operation>
+    <WorkCenter>WC-PRESS-02</WorkCenter>
+    <Yield>480</Yield>
+    <Scrap>12</Scrap>
+    <Rework>0</Rework>
+    <Start>2026-12-10T06:00:00</Start>
+    <Finish>2026-12-10T13:45:00</Finish>
+    <FinalConfirmation>X</FinalConfirmation>
+  </Confirmation>
+  <Confirmation>
+    <Order>WO-500123</Order>
+    <Operation>0010</Operation>
+    <WorkCenter>WC-CNC-05</WorkCenter>
+    <Yield>95</Yield>
+    <Scrap>5</Scrap>
+    <Rework>3</Rework>
+    <Start>2026-12-10T07:00:00</Start>
+    <Finish>2026-12-10T12:10:00</Finish>
+    <FinalConfirmation></FinalConfirmation>
+  </Confirmation>
+</Confirmations>

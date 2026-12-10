@@ -1,0 +1,3 @@
+vehicle,driver,ts,lat,lon,speed_kmh,ignition,odometer_km
+SG-1234A,DRV-07,2026-12-10T09:15:00+08:00,1.29027,103.85196,42,on,182340
+SG-5678B,DRV-11,2026-12-10T09:15:00+08:00,1.35208,103.81984,0,off,90211

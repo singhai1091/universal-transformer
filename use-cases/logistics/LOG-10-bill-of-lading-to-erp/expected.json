@@ -1,0 +1,26 @@
+{
+  "inboundShipment": {
+    "billOfLading": "BL-SGKUL-2026-0331",
+    "issued": "2026-12-09",
+    "vessel": "DEMO STAR",
+    "voyage": "V-118E",
+    "loadPort": "SGSIN",
+    "dischargePort": "MYPKG",
+    "containers": [
+      {
+        "number": "DEMU1234565",
+        "seal": "SL-99812",
+        "size": "20ft",
+        "packages": 48,
+        "grossKg": 6200
+      },
+      {
+        "number": "DEMU7654321",
+        "seal": "SL-99813",
+        "size": "40ft",
+        "packages": 96,
+        "grossKg": 11800
+      }
+    ]
+  }
+}

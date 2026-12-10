@@ -1,0 +1,48 @@
+# Use case HLT-10: Specialist clinic → hospital
+# Fictional data. Import with Integrations → + New → Import, or run: python -m tools.usecases run HLT-10
+id: uc-hlt-10
+name: HLT-10 Specialist clinic → hospital
+description: 'Parley use-case library: Referral from a specialist clinic created as a FHIR ServiceRequest in the hospital.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: json
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - value: ServiceRequest
+    to: resourceType
+  - value: active
+    to: status
+  - value: order
+    to: intent
+  - from: referral.id
+    to: identifier[0].value
+  - from: referral.urgency
+    to: priority
+    lookup:
+      urgent: urgent
+      emergency: stat
+      '*': routine
+  - from: referral.requested_service
+    to: code.coding[0].code
+  - from: referral.reason
+    to: reasonCode[0].text
+  - from: referral.patient.mrn
+    to: subject.reference
+    transform: prefix:Patient/
+  - from: referral.created
+    to: authoredOn
+  - from: referral.referring_doctor
+    to: requester.reference
+    transform: prefix:Practitioner/
+  - from: referral.to_facility
+    to: performer[0].reference
+    transform: prefix:Organization/

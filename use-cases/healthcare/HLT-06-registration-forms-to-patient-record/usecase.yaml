@@ -1,0 +1,20 @@
+id: HLT-06
+title: Registration forms → patient record
+industry: Healthcare
+group: Patient management
+status: ready
+summary: Self-registration kiosk forms turned into FHIR Patient records with emergency contact.
+source:
+  system: Registration kiosk form (JSON)
+  format: json
+target:
+  system: FHIR Patient (JSON)
+  format: json
+shows:
+- form to FHIR
+- date reformat
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.json

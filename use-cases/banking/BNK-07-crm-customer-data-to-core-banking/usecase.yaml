@@ -1,0 +1,21 @@
+id: BNK-07
+title: CRM customer data → core banking
+industry: Banking & financial services
+group: Customer management
+status: ready
+summary: New customer from the CRM created in the core banking customer file (CIF) via its XML API.
+source:
+  system: CRM customer (JSON)
+  format: json
+target:
+  system: Core banking CIF create (XML)
+  format: xml
+shows:
+- date reformat
+- code lookups
+- PII masked in stored copy (mask_fields)
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.xml

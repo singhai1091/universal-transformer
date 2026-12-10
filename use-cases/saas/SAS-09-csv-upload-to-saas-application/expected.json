@@ -1,0 +1,24 @@
+{
+  "users": [
+    {
+      "email": "priya.nair@example.com",
+      "displayName": "Priya Nair",
+      "role": "analyst",
+      "groups": [
+        "Payments"
+      ],
+      "activateOn": "2026-12-01",
+      "sendInvite": true
+    },
+    {
+      "email": "daniel.lim@example.com",
+      "displayName": "Daniel Lim",
+      "role": "approver",
+      "groups": [
+        "Risk"
+      ],
+      "activateOn": "2026-12-15",
+      "sendInvite": true
+    }
+  ]
+}

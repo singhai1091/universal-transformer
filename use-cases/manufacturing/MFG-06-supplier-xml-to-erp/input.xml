@@ -1,0 +1,7 @@
+<Invoice xmlns="urn:demo:supplier:invoice:1" number="SI-2026-0901" date="2026-12-09" currency="SGD">
+  <Supplier vat="M2-0012345-6">Precision Parts Pte Ltd</Supplier>
+  <PurchaseOrder>PO-8800321</PurchaseOrder>
+  <Line no="1"><Part>BRG-6204</Part><Qty>200</Qty><UnitPrice>3.20</UnitPrice></Line>
+  <Line no="2"><Part>SEAL-40X52</Part><Qty>500</Qty><UnitPrice>0.45</UnitPrice></Line>
+  <Total>865.00</Total>
+</Invoice>

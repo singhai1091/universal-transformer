@@ -1,0 +1,3 @@
+batch_ref,value_date,debit_account,credit_account,beneficiary_name,amount,currency,narrative,channel
+CBS-20261210-01,2026-12-11,100200300,900800700,Lim Supplies,1250.50,SGD,Invoice 7781,IBG
+CBS-20261210-01,2026-12-11,100200300,500400300,Ann Lee,3200.00,SGD,Salary Dec,FAST

@@ -1,0 +1,10 @@
+{
+  "short_description": "Cannot log in to portal",
+  "description": "User gets error 403 after password reset.",
+  "urgency": "1",
+  "impact": "2",
+  "caller_id": "priya.nair@example.com",
+  "assignment_group": "L1 Support",
+  "correlation_id": "ZD-88123",
+  "contact_type": "Zendesk"
+}

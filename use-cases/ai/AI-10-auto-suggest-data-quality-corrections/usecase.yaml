@@ -1,0 +1,20 @@
+id: AI-10
+title: Auto-suggest data quality corrections
+industry: AI-assisted (cross-industry)
+group: Semantic mapping
+status: partial
+summary: Point out values that break the target's rules and suggest fixes (e.g. 'sgd' → 'SGD', text too long).
+source:
+  system: Your format (sample, XSD or mapping sheet)
+  format: json
+target:
+  system: Gap report with suggested fixes
+  format: json
+shows:
+- format directory gap report
+- suggested transforms
+gaps:
+- 'Today: Format directory → Compare flags type, length, code and pattern problems and suggests fixes such as upper-casing; AI suggestions — roadmap
+  item 17'
+test:
+  kind: none

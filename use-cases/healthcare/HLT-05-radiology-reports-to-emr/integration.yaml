@@ -1,0 +1,45 @@
+# Use case HLT-05: Radiology reports → EMR
+# Fictional data. Import with Integrations → + New → Import, or run: python -m tools.usecases run HLT-05
+id: uc-hlt-05
+name: HLT-05 Radiology reports → EMR
+description: 'Parley use-case library: Final radiology reports from the RIS filed in the EMR as FHIR DiagnosticReports.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: xml
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - value: DiagnosticReport
+    to: resourceType
+  - from: RadiologyReport.@status
+    to: status
+  - from: RadiologyReport.@accession
+    to: identifier[0].value
+  - from: RadiologyReport.@modality
+    to: category[0].text
+  - from: RadiologyReport.Exam.@code
+    to: code.coding[0].code
+  - from: RadiologyReport.Exam.#text
+    to: code.text
+  - from: RadiologyReport.Patient.@mrn
+    to: subject.reference
+    transform: prefix:Patient/
+  - from: RadiologyReport.Exam.@performed
+    to: effectiveDateTime
+  - from: RadiologyReport.Radiologist.@id
+    to: resultsInterpreter[0].reference
+    transform: prefix:Practitioner/
+  - from: RadiologyReport.Impression
+    to: conclusion
+  - from: RadiologyReport.Findings
+    to: presentedForm[0].data
+  - value: text/plain
+    to: presentedForm[0].contentType

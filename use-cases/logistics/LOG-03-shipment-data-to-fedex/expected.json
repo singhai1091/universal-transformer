@@ -1,0 +1,57 @@
+{
+  "requestedShipment": {
+    "shipDatestamp": "2026-12-11",
+    "serviceType": "INTERNATIONAL_PRIORITY",
+    "packagingType": "YOUR_PACKAGING",
+    "shipper": {
+      "contact": {
+        "companyName": "Northwind Trading"
+      },
+      "address": {
+        "streetLines": [
+          "1 Sample Street"
+        ],
+        "city": "Singapore",
+        "countryCode": "SG"
+      }
+    },
+    "recipients": [
+      {
+        "contact": {
+          "companyName": "Lim Supplies Sdn Bhd"
+        },
+        "address": {
+          "streetLines": [
+            "8 Jalan Demo"
+          ],
+          "city": "Kuala Lumpur",
+          "countryCode": "MY"
+        }
+      }
+    ],
+    "requestedPackageLineItems": [
+      {
+        "weight": {
+          "value": 2.4,
+          "units": "KG"
+        },
+        "customerReferences": [
+          {
+            "value": "CTN-1"
+          }
+        ]
+      },
+      {
+        "weight": {
+          "value": 1.1,
+          "units": "KG"
+        },
+        "customerReferences": [
+          {
+            "value": "CTN-2"
+          }
+        ]
+      }
+    ]
+  }
+}

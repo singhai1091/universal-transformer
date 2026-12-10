@@ -1,0 +1,4 @@
+<ScoreResponse requestId="SCR-20261210-77" model="RETAIL-PD-v4">
+  <Applicant id="CRM-55120"><Score>742</Score><Grade>A2</Grade><PD>0.0081</PD><Decision>APPROVE</Decision><Limit>80000</Limit></Applicant>
+  <Applicant id="CRM-55121"><Score>588</Score><Grade>C1</Grade><PD>0.0640</PD><Decision>REFER</Decision><Limit>0</Limit></Applicant>
+</ScoreResponse>

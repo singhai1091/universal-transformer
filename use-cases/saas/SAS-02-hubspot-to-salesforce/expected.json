@@ -1,0 +1,30 @@
+{
+  "records": [
+    {
+      "attributes": {
+        "type": "Lead"
+      },
+      "FirstName": "Priya",
+      "LastName": "Nair",
+      "Email": "priya.nair@example.com",
+      "Company": "Demo Retail",
+      "Status": "Working - Contacted",
+      "Rating": "Hot",
+      "LeadSource": "HubSpot",
+      "HubSpot_Id__c": "51"
+    },
+    {
+      "attributes": {
+        "type": "Lead"
+      },
+      "FirstName": "Daniel",
+      "LastName": "Lim",
+      "Email": "daniel.lim@example.com",
+      "Company": "Lim Supplies",
+      "Status": "Open - Not Contacted",
+      "Rating": "Cold",
+      "LeadSource": "HubSpot",
+      "HubSpot_Id__c": "52"
+    }
+  ]
+}

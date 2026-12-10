@@ -1,0 +1,22 @@
+id: BNK-03
+title: Bank payment file → core banking system
+industry: Banking & financial services
+group: Payment messages
+status: ready
+summary: Bulk payment CSV from a branch system posted to the core banking payment API (XML), with business-rule checks.
+source:
+  system: Payment CSV file
+  format: csv
+target:
+  system: Core banking payment instruction (XML)
+  format: xml
+shows:
+- business rules
+- account padding
+- scheme lookup
+- XML attributes
+test:
+  kind: transform
+  input: input.csv
+  integration: integration.yaml
+  expected: expected.xml

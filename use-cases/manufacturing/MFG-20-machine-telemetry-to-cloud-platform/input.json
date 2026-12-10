@@ -1,0 +1,3 @@
+{"machine": "CNC-05", "plant": "P100", "ts": "2026-12-10T10:00:00+08:00",
+ "state": "RUNNING", "spindle_rpm": 8200, "feed_rate": 1250, "temperature_c": 41.5, "parts_count": 1532, "alarm": null,
+ "oee": {"availability": 0.91, "performance": 0.88, "quality": 0.97}}

@@ -1,0 +1,20 @@
+id: MFG-15
+title: Production output → warehouse
+industry: Manufacturing
+group: Inventory
+status: ready
+summary: Finished pallets from the line announced to the warehouse for put-away.
+source:
+  system: Line output events (JSON)
+  format: json
+target:
+  system: WMS put-away request (CSV)
+  format: csv
+shows:
+- JSON to CSV
+- location prefix
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.csv

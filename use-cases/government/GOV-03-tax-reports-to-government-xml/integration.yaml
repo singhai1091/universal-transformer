@@ -1,0 +1,33 @@
+# Use case GOV-03: Tax reports → government XML
+# Fictional data. Import with Integrations → + New → Import, or run: python -m tools.usecases run GOV-03
+id: uc-gov-03
+name: GOV-03 Tax reports → government XML
+description: 'Parley use-case library: Corporate tax computation filed in the tax authority''s XML format (illustrative).'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: csv
+target:
+  format: xml
+mapping:
+  mode: explicit
+  fields:
+  - from: rows[0].company_uen
+    to: TaxReturn.@uen
+  - from: rows[0].ya
+    to: TaxReturn.@assessmentYear
+  - from: rows[0].revenue
+    to: TaxReturn.Revenue
+  - from: rows[0].taxable_income
+    to: TaxReturn.ChargeableIncome
+  - from: rows[0].tax_payable
+    to: TaxReturn.TaxPayable
+  - from: rows[0].filing_date
+    to: TaxReturn.FiledOn
+  - from: rows[0].preparer
+    to: TaxReturn.Preparer

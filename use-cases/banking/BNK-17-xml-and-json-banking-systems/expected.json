@@ -1,0 +1,21 @@
+{
+  "as_of": "2026-12-10",
+  "accounts": [
+    {
+      "number": "100200300",
+      "type": "current",
+      "currency": "SGD",
+      "balance": 152340.55,
+      "active": true,
+      "opened_on": "2019-03-11"
+    },
+    {
+      "number": "100200301",
+      "type": "fixed_deposit",
+      "currency": "USD",
+      "balance": 50000.0,
+      "active": true,
+      "opened_on": "2025-12-01"
+    }
+  ]
+}

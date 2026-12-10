@@ -1,0 +1,3 @@
+manifest,flight,origin,destination,awb,pieces,weight_kg,description,shipper,consignee
+MAN-2026-1210,DX118,SIN,KUL,123-45678901,3,48.5,Garments,Northwind Trading,Lim Supplies
+MAN-2026-1210,DX118,SIN,KUL,123-45678912,1,7.2,Ceramics,Northwind Trading,Tan Logistics

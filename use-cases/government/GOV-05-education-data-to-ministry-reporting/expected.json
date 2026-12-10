@@ -1,0 +1,30 @@
+{
+  "school": "SCH-0412",
+  "year": 2026,
+  "classes": [
+    {
+      "level": "P1",
+      "name": "1A",
+      "enrolment": 32,
+      "female": 15,
+      "male": 17,
+      "teachers": 2
+    },
+    {
+      "level": "P1",
+      "name": "1B",
+      "enrolment": 31,
+      "female": 16,
+      "male": 15,
+      "teachers": 2
+    },
+    {
+      "level": "P2",
+      "name": "2A",
+      "enrolment": 33,
+      "female": 17,
+      "male": 16,
+      "teachers": 2
+    }
+  ]
+}

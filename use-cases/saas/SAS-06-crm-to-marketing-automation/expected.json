@@ -1,0 +1,26 @@
+{
+  "members": [
+    {
+      "email_address": "priya.nair@example.com",
+      "merge_fields": {
+        "FNAME": "Priya",
+        "COUNTRY": "SG"
+      },
+      "status": "subscribed",
+      "tags": [
+        "enterprise"
+      ]
+    },
+    {
+      "email_address": "daniel.lim@example.com",
+      "merge_fields": {
+        "FNAME": "Daniel",
+        "COUNTRY": "MY"
+      },
+      "status": "subscribed",
+      "tags": [
+        "smb"
+      ]
+    }
+  ]
+}

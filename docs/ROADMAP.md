@@ -183,6 +183,7 @@ machine never connecting to the internet.
 Our vision (`docs/BRAND.md`) promises "any application, API, file, message, database or partner",
 AI-assisted mapping, enrichment and orchestration. These items close the gap between what we say
 and what Parley does today. Until each one is done, sales material describes it as "on the roadmap".
+The use-case library (`use-cases/COVERAGE.md`) shows which of the 130 use cases each item unlocks.
 
 ### 15. Database and ERP connectors ⬜
 **Why it matters:** many integrations start or end in a database table or an ERP, not an API or a file.
@@ -217,8 +218,21 @@ and what Parley does today. Until each one is done, sales material describes it 
 - [ ] Visual flow view built from the configuration, with each step's status in the message timeline
 - [ ] Compensation when a later step fails (e.g. send a cancellation)
 
+### 19. More formats and calculations ⬜
+**Why it matters:** found by the use-case library (`use-cases/`): these gaps block or limit 30 of the 130 use cases.
+- [ ] EDI codecs: ANSI X12 (850, 856, 810…) and UN/EDIFACT (ORDERS, DESADV, INVOIC, DELFOR…), syntax only; message definitions come from the customer's format directory
+- [ ] HL7 v2 codec (pipe-delimited segments, read and write), so ADT/ORU messages can be mapped to and from FHIR
+- [ ] Native Excel (.xlsx) files as message input, not only as mapping sheets
+- [ ] Calculation transforms: add, subtract, multiply, divide, round, sum/count over a group (tax, FX conversion, totals, minor units → major units)
+- [ ] EBCDIC encoding and COBOL copybooks (packed decimals) for mainframe files
+- [ ] Output shapes the mapping can't express today: element names taken from data (XBRL facts), a JSON list as the root (JSON Patch)
+- [ ] PDF and scanned documents as input: text extraction, then AI field extraction (with item 17), always with a person reviewing
+
+**Done when:** the use cases tagged "Roadmap 19" in `use-cases/COVERAGE.md` are moved to ready and pass.
+
 ---
 
 ### Working agreement
 - One item at a time, in the order we choose together.
 - Each item ends with tests, a short demo and an update to this file.
+- Each item also runs the use-case library (`python -m tools.usecases run`), moves the use cases it unlocks to "ready" and regenerates the client report (`python -m tools.usecases report`).

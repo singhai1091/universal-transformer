@@ -1,0 +1,20 @@
+id: HLT-10
+title: Specialist clinic → hospital
+industry: Healthcare
+group: Healthcare networks
+status: ready
+summary: Referral from a specialist clinic created as a FHIR ServiceRequest in the hospital.
+source:
+  system: Clinic referral (JSON)
+  format: json
+target:
+  system: FHIR ServiceRequest (JSON)
+  format: json
+shows:
+- priority mapping
+- FHIR references
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.json

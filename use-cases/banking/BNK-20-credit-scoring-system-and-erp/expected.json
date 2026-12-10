@@ -1,0 +1,19 @@
+{
+  "batch": "SCR-20261210-77",
+  "limits": [
+    {
+      "customer": "CRM-55120",
+      "credit_limit": 80000,
+      "risk_class": "A2",
+      "blocked": false,
+      "source_model": "RETAIL-PD-v4"
+    },
+    {
+      "customer": "CRM-55121",
+      "credit_limit": 0,
+      "risk_class": "C1",
+      "blocked": true,
+      "source_model": "RETAIL-PD-v4"
+    }
+  ]
+}

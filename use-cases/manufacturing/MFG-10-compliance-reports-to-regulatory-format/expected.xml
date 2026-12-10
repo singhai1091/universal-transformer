@@ -1,0 +1,16 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<EmissionsReturn site="P100" year="2026" period="Q4">
+  <Declarant>EHS-02</Declarant>
+  <Source name="Boiler-1">
+    <Pollutant>NOx</Pollutant>
+    <Quantity unit="kg">182.4</Quantity>
+  </Source>
+  <Source name="Boiler-1">
+    <Pollutant>SO2</Pollutant>
+    <Quantity unit="kg">40.1</Quantity>
+  </Source>
+  <Source name="Paint-Line">
+    <Pollutant>VOC</Pollutant>
+    <Quantity unit="kg">96.7</Quantity>
+  </Source>
+</EmissionsReturn>

@@ -1,0 +1,22 @@
+id: RET-20
+title: Retail customer data → marketing platform
+industry: Retail
+group: Customer data
+status: ready
+summary: Customers and consent flags synced to the marketing platform's contact import CSV.
+source:
+  system: CRM customers (JSON)
+  format: json
+target:
+  system: Marketing platform contact import (CSV)
+  format: csv
+shows:
+- JSON to CSV
+- consent flag mapping
+gaps:
+- Sending only opted-in customers (filtering rows) — orchestration, roadmap item 18; today the consent flag is passed on
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.csv

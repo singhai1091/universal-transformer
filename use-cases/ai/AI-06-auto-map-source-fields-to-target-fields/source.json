@@ -1,0 +1,34 @@
+{
+  "file": {
+    "fileRef": "LEGACY-20261210-0001",
+    "createdOn": "2026-12-10T09:30:00",
+    "payments": [
+      {
+        "reference": "INV-7781-PAYMENT-FOR-DECEMBER-SUPPLIES-2026",
+        "amount": 1250.5,
+        "currency": "sgd",
+        "payerName": "Demo Trading Pte Ltd",
+        "payerAccount": "100200300",
+        "payeeName": "Lim Supplies",
+        "payeeAccount": "900800700",
+        "payeeBank": "TESTSGSG",
+        "remarks": "Invoice 7781",
+        "category": "SUPPLIER",
+        "branchCode": "042"
+      },
+      {
+        "reference": "SAL-DEC-0002",
+        "amount": 3200,
+        "currency": "sgd",
+        "payerName": "Demo Trading Pte Ltd",
+        "payerAccount": "100200300",
+        "payeeName": "Ann Lee",
+        "payeeAccount": "500400300",
+        "payeeBank": "TESTSGSG",
+        "remarks": "Salary Dec",
+        "category": "SALARY",
+        "branchCode": "042"
+      }
+    ]
+  }
+}

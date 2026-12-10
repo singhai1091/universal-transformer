@@ -1,0 +1,21 @@
+id: RET-15
+title: Marketplace order → ERP sales order
+industry: Retail
+group: Order processing
+status: ready
+summary: Marketplace orders become ERP sales orders (XML), with marketplace codes translated to sales channels.
+source:
+  system: Marketplace order (JSON)
+  format: json
+target:
+  system: ERP sales order (XML)
+  format: xml
+shows:
+- JSON to XML
+- channel lookup
+- required fields
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.xml

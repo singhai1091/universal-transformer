@@ -1,0 +1,56 @@
+# Use case GOV-09: Legacy mainframe → API gateway
+# Fictional data. Import with Integrations → + New → Import, or run: python -m tools.usecases run GOV-09
+id: uc-gov-09
+name: GOV-09 Legacy mainframe → API gateway
+description: 'Parley use-case library: Licence records from the mainframe batch file exposed through the API gateway as JSON.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: txt
+  options:
+    mode: fixed_width
+    fields:
+    - name: id
+      start: 0
+      length: 9
+    - name: name
+      start: 9
+      length: 20
+    - name: country
+      start: 29
+      length: 2
+    - name: date
+      start: 31
+      length: 8
+    - name: type
+      start: 39
+      length: 9
+    - name: fee
+      start: 48
+      length: 7
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: rows[*].id
+    to: licences[*].id
+    transform: regex:^0*(\d+)$
+  - from: rows[*].name
+    to: licences[*].holder
+  - from: rows[*].country
+    to: licences[*].country
+  - from: rows[*].date
+    to: licences[*].issued
+    transform: date:%Y%m%d->%Y-%m-%d
+  - from: rows[*].type
+    to: licences[*].type
+    transform: lower
+  - from: rows[*].fee
+    to: licences[*].feeCents
+    transform: int

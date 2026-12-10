@@ -1,0 +1,39 @@
+# Use case MFG-08: Inspection report → quality system
+# Fictional data. Import with Integrations → + New → Import, or run: python -m tools.usecases run MFG-08
+id: uc-mfg-08
+name: MFG-08 Inspection report → quality system
+description: 'Parley use-case library: Inspection results from the shop-floor tablet recorded in the quality management system.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: json
+target:
+  format: xml
+mapping:
+  mode: explicit
+  fields:
+  - from: inspection.lot
+    to: InspectionResult.@lot
+  - from: inspection.material
+    to: InspectionResult.Material
+  - from: inspection.plan
+    to: InspectionResult.Plan
+  - from: inspection.inspector
+    to: InspectionResult.Inspector
+  - from: inspection.date
+    to: InspectionResult.Date
+  - from: inspection.characteristics[*].code
+    to: InspectionResult.Characteristic[*].@code
+  - from: inspection.characteristics[*].measured
+    to: InspectionResult.Characteristic[*].Value
+  - from: inspection.characteristics[*].result
+    to: InspectionResult.Characteristic[*].Valuation
+    lookup:
+      OK: A
+      NOK: R
+      '*': '?'

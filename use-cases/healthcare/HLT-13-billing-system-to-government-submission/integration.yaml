@@ -1,0 +1,38 @@
+# Use case HLT-13: Billing system → government submission
+# Fictional data. Import with Integrations → + New → Import, or run: python -m tools.usecases run HLT-13
+id: uc-hlt-13
+name: HLT-13 Billing system → government submission
+description: 'Parley use-case library: Subsidised visits from the billing system submitted to the government subsidy scheme (XML, illustrative).'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: csv
+target:
+  format: xml
+mapping:
+  mode: explicit
+  fields:
+  - from: rows[0].facility
+    to: SubsidyClaim.Header.Facility
+  - from: rows
+    to: SubsidyClaim.Header.Count
+    transform: count
+  - from: rows[*].invoice_no
+    to: SubsidyClaim.Visit[*].@invoice
+  - from: rows[*].patient_id
+    to: SubsidyClaim.Visit[*].Patient
+  - from: rows[*].service_date
+    to: SubsidyClaim.Visit[*].Date
+  - from: rows[*].service_code
+    to: SubsidyClaim.Visit[*].Service
+  - from: rows[*].amount
+    to: SubsidyClaim.Visit[*].Charge
+  - from: rows[*].subsidy_scheme
+    to: SubsidyClaim.Visit[*].Scheme
+    lookup:
+      NONE: N/A

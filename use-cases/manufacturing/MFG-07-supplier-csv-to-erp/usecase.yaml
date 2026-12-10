@@ -1,0 +1,20 @@
+id: MFG-07
+title: Supplier CSV → ERP
+industry: Manufacturing
+group: Suppliers
+status: ready
+summary: Supplier order confirmations (CSV) recorded against purchase order lines in the ERP.
+source:
+  system: Supplier order confirmation (CSV)
+  format: csv
+target:
+  system: ERP PO confirmation (XML)
+  format: xml
+shows:
+- European date format
+- empty remarks left out
+test:
+  kind: transform
+  input: input.csv
+  integration: integration.yaml
+  expected: expected.xml

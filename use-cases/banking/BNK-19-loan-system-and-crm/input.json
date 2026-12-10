@@ -1,0 +1,4 @@
+{"loans": [
+ {"loanNo": "LN-0045123", "customerId": "CRM-55120", "product": "HOME", "principal": "650000.00", "outstanding": "612450.32", "rate": "3.15", "nextDue": "2026-12-28", "dpd": "0", "status": "CURRENT"},
+ {"loanNo": "LN-0045188", "customerId": "CRM-55121", "product": "CAR", "principal": "90000.00", "outstanding": "41200.00", "rate": "2.78", "nextDue": "2026-12-15", "dpd": "35", "status": "OVERDUE"}
+]}

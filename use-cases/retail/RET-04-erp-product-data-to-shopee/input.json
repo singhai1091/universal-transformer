@@ -1,0 +1,10 @@
+{
+  "products": [
+    {"materialNo": "MAT-10001", "shortText": "Wireless Mouse M2", "longText": "2.4 GHz wireless mouse, 3 buttons",
+     "brand": "Contoso", "ean": "4006381333931", "listPrice": "29.90", "currency": "SGD", "qtyAvailable": "85",
+     "grossWeightKg": "0.09", "category": "Electronics/Accessories", "colour": "black"},
+    {"materialNo": "MAT-10002", "shortText": "USB-C Hub 6-in-1", "longText": "HDMI, 2x USB-A, SD, microSD, PD 100W",
+     "brand": "Contoso", "ean": "4006381333948", "listPrice": "59.00", "currency": "SGD", "qtyAvailable": "0",
+     "grossWeightKg": "0.12", "category": "Electronics/Accessories", "colour": "grey"}
+  ]
+}

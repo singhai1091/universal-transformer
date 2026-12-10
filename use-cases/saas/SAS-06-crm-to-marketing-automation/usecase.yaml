@@ -1,0 +1,20 @@
+id: SAS-06
+title: CRM → marketing automation
+industry: SaaS & technology
+group: Front to back office
+status: ready
+summary: CRM contacts and segments synced to the marketing automation platform.
+source:
+  system: CRM contacts (JSON)
+  format: json
+target:
+  system: Marketing platform bulk upsert (JSON)
+  format: json
+shows:
+- consent to status
+- segments to tags
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.json

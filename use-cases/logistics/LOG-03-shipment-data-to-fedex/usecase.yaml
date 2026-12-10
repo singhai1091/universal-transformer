@@ -1,0 +1,20 @@
+id: LOG-03
+title: Shipment data → FedEx
+industry: Logistics & supply chain
+group: Transportation
+status: ready
+summary: The same shipment shaped for a FedEx-style ship request (illustrative, simplified).
+source:
+  system: Shipping system shipment (JSON)
+  format: json
+target:
+  system: FedEx ship request (illustrative)
+  format: json
+shows:
+- fixed units on every package
+- service mapping
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.json

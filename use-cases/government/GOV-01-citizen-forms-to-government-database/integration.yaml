@@ -1,0 +1,40 @@
+# Use case GOV-01: Citizen forms → government database
+# Fictional data. Import with Integrations → + New → Import, or run: python -m tools.usecases run GOV-01
+id: uc-gov-01
+name: GOV-01 Citizen forms → government database
+description: 'Parley use-case library: Online permit applications prepared as records for the agency''s case database.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: json
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: application.ref
+    to: case.reference
+  - from: application.service
+    to: case.type
+    transform: upper
+  - from: application.submitted
+    to: case.received
+  - from: application.applicant.name
+    to: case.applicant.name
+  - from: application.applicant.email
+    to: case.applicant.email
+  - from: application.property.postcode
+    to: case.location.postcode
+  - from: application.property.type
+    to: case.location.propertyType
+  - from: application.works[*]
+    to: case.scope[*]
+  - from: application.start
+    to: case.proposedStart
+  - from: application.contractor_uen
+    to: case.contractor

@@ -1,0 +1,6 @@
+<ShipmentConfirmation wms="WMS-SG" site="SG-WH-01">
+  <Order ref="SO-100245" shipped="2026-12-10T16:40:00" carrier="DEMO-EXPRESS" tracking="DX123456789SG">
+    <Line sku="TSH-001" ordered="3" shipped="3"/>
+    <Line sku="CAP-207" ordered="1" shipped="0" reason="OOS"/>
+  </Order>
+</ShipmentConfirmation>

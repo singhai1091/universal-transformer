@@ -1,0 +1,20 @@
+<Document>
+  <FIToFICstmrCdtTrf>
+    <GrpHdr><MsgId>MX-20261211-0001</MsgId><CreDtTm>2026-12-11T10:00:00</CreDtTm><NbOfTxs>1</NbOfTxs>
+      <SttlmInf><SttlmMtd>INDA</SttlmMtd></SttlmInf>
+      <InstgAgt><FinInstnId><BICFI>TESTSGSGXXX</BICFI></FinInstnId></InstgAgt>
+      <InstdAgt><FinInstnId><BICFI>DEMOSGSG</BICFI></FinInstnId></InstdAgt></GrpHdr>
+    <CdtTrfTxInf>
+      <PmtId><InstrId>INSTR-88001</InstrId><EndToEndId>INV-5521</EndToEndId></PmtId>
+      <IntrBkSttlmAmt Ccy="SGD">1500.00</IntrBkSttlmAmt><IntrBkSttlmDt>2026-12-11</IntrBkSttlmDt>
+      <ChrgBr>SHAR</ChrgBr>
+      <Dbtr><Nm>ACME IMPORTS LTD</Nm><PstlAdr><AdrLine>2 HARBOUR ROAD</AdrLine></PstlAdr></Dbtr>
+      <DbtrAcct><Id><Othr><Id>700100200</Id></Othr></Id></DbtrAcct>
+      <DbtrAgt><FinInstnId><BICFI>TESTSGSGXXX</BICFI></FinInstnId></DbtrAgt>
+      <CdtrAgt><FinInstnId><BICFI>DEMOSGSG</BICFI></FinInstnId></CdtrAgt>
+      <Cdtr><Nm>DEMO TRADING PTE LTD</Nm></Cdtr>
+      <CdtrAcct><Id><Othr><Id>100200300</Id></Othr></Id></CdtrAcct>
+      <RmtInf><Ustrd>INVOICE 5521</Ustrd></RmtInf>
+    </CdtTrfTxInf>
+  </FIToFICstmrCdtTrf>
+</Document>

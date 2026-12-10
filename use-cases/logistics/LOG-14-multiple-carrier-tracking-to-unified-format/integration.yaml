@@ -1,0 +1,35 @@
+# Use case LOG-14: Multiple carrier tracking → unified format
+# Fictional data. Import with Integrations → + New → Import, or run: python -m tools.usecases run LOG-14
+id: uc-log-14
+name: LOG-14 Multiple carrier tracking → unified format
+description: 'Parley use-case library: Tracking events from each carrier translated into one unified event format.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: json
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: carrier
+    to: shipment.carrier
+  - from: tracking
+    to: shipment.trackingNo
+  - from: events[*].code
+    to: shipment.events[*].status
+    lookup:
+      PU: PICKED_UP
+      AF: IN_TRANSIT
+      OD: OUT_FOR_DELIVERY
+      OK: DELIVERED
+      '*': EXCEPTION
+  - from: events[*].time
+    to: shipment.events[*].at
+  - from: events[*].location
+    to: shipment.events[*].location

@@ -1,0 +1,7 @@
+{
+  "reportingEntity": "DEMOBANK-SG", "period": "2026-11",
+  "transactions": [
+    {"txnId": "T-90001", "bookingDate": "2026-11-03", "amount": "15000.00", "currency": "USD", "counterpartyCountry": "IN", "purpose": "trade", "customerType": "corporate"},
+    {"txnId": "T-90002", "bookingDate": "2026-11-17", "amount": "250000.00", "currency": "SGD", "counterpartyCountry": "SG", "purpose": "investment", "customerType": "individual"}
+  ]
+}

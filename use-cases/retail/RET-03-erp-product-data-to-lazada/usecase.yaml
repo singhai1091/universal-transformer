@@ -1,0 +1,20 @@
+id: RET-03
+title: ERP product data → Lazada
+industry: Retail
+group: Product catalogue management
+status: ready
+summary: Same ERP product master shaped for Lazada's product create request (illustrative).
+source:
+  system: ERP product master
+  format: json
+target:
+  system: Lazada product create (illustrative)
+  format: json
+shows:
+- category code lookup
+- nested target structure
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.json

@@ -1,0 +1,20 @@
+id: BNK-13
+title: Treasury data → ERP
+industry: Banking & financial services
+group: Treasury
+status: ready
+summary: Treasury deals posted to the ERP general ledger as journal lines (CSV import).
+source:
+  system: Treasury management system deals (JSON)
+  format: json
+target:
+  system: ERP journal import (CSV)
+  format: csv
+shows:
+- GL account derivation
+- JSON to CSV
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.csv

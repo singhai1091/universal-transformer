@@ -1,0 +1,35 @@
+# Use case BNK-06: Excel financial reports → regulator format
+# Fictional data. Import with Integrations → + New → Import, or run: python -m tools.usecases run BNK-06
+id: uc-bnk-06
+name: BNK-06 Excel financial reports → regulator format
+description: 'Parley use-case library: Finance team''s Excel return (saved as CSV) mapped to the regulator''s XML template.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: csv
+target:
+  format: xml
+mapping:
+  mode: explicit
+  fields:
+  - from: rows[0].entity
+    to: RegulatoryReturn.@reporter
+  - from: rows[0].period_end
+    to: RegulatoryReturn.@asAt
+  - from: rows[*].line_item
+    to: RegulatoryReturn.Line[*].@code
+    lookup:
+      CashAndCashEquivalents: BS-100
+      LoansAndAdvances: BS-200
+      CustomerDeposits: BS-500
+      '*': BS-999
+  - from: rows[*].amount
+    to: RegulatoryReturn.Line[*].Value
+    transform: int
+  - from: rows[*].currency
+    to: RegulatoryReturn.Line[*].@ccy

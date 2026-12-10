@@ -1,0 +1,5 @@
+{"declaration": {"ref": "DEC-2026-4410", "type": "export", "exporter": {"uen": "201912345K", "name": "Northwind Trading"},
+ "consignee": {"name": "Lim Supplies Sdn Bhd", "country": "MY"}, "port_of_exit": "SGSIN", "transport_mode": "sea",
+ "items": [{"hs": "610910", "desc": "Cotton t-shirts", "qty": 1200, "uom": "PCE", "value": 9800.00, "origin": "SG"},
+           {"hs": "691200", "desc": "Ceramic mugs", "qty": 480, "uom": "PCE", "value": 2880.00, "origin": "CN"}],
+ "currency": "SGD"}}

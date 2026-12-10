@@ -1,0 +1,4 @@
+{"opportunity": {"id": "OPP-2026-0991", "account": {"id": "ACC-77", "name": "Demo Retail Pte Ltd", "taxId": "201912345K"},
+ "closeDate": "2026-12-10", "currency": "SGD", "stage": "Closed Won",
+ "lines": [{"product": "PARLEY-BUS", "description": "Parley Business edition (annual)", "qty": 1, "unitPrice": 48000},
+           {"product": "PARLEY-ONB", "description": "Onboarding package", "qty": 1, "unitPrice": 12000}]}}

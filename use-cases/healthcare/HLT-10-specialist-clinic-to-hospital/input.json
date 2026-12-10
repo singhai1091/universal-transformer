@@ -1,0 +1,4 @@
+{"referral": {"id": "REF-30112", "from_clinic": "SPECIALIST-EYE-01", "to_facility": "HOSP-SG-01",
+ "patient": {"mrn": "MRN-778812", "name": "Tan Wei Ling"}, "urgency": "urgent",
+ "reason": "Suspected diabetic retinopathy", "requested_service": "OPHTH-CONSULT", "created": "2026-12-10T09:30:00+08:00",
+ "referring_doctor": "DR-0311"}}

@@ -1,0 +1,4 @@
+{"claim_form": {"form_no": "CF-88012", "member_no": "DI-99012345", "patient_name": "Meera Iyer",
+ "admission": "2026-12-01", "discharge": "2026-12-03", "diagnosis_codes": ["J18.9"],
+ "items": [{"code": "WARD-B1", "desc": "Ward B1 (2 nights)", "qty": 2, "amount": 640.00},
+           {"code": "LAB-CBC", "desc": "Full blood count", "qty": 1, "amount": 45.00}]}}

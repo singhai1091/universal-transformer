@@ -1,0 +1,27 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SalesOrder>
+  <Header>
+    <ExternalRef>MKT-7781-SG</ExternalRef>
+    <SalesChannel>MKT-SHP</SalesChannel>
+    <OrderDate>2026-12-10</OrderDate>
+    <Currency>SGD</Currency>
+    <OrderTotal>52.30</OrderTotal>
+  </Header>
+  <ShipTo>
+    <Name>Tan Wei Ling</Name>
+    <Street>10 Demo Road #05-01</Street>
+    <City>Singapore</City>
+    <PostalCode>123456</PostalCode>
+    <Country>SG</Country>
+  </ShipTo>
+  <Item>
+    <Material>TSH-001</Material>
+    <Quantity>2</Quantity>
+    <NetPrice>19.90</NetPrice>
+  </Item>
+  <Item>
+    <Material>MUG-014</Material>
+    <Quantity>1</Quantity>
+    <NetPrice>12.50</NetPrice>
+  </Item>
+</SalesOrder>

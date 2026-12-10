@@ -1,0 +1,16 @@
+id: HLT-01
+title: HL7 v2 → FHIR
+industry: Healthcare
+group: Clinical systems
+status: roadmap
+summary: HL7 v2 ADT admission messages converted to FHIR Patient and Encounter resources.
+source:
+  system: HL7 v2.5 ADT^A01
+  format: txt
+target:
+  system: FHIR R4 Patient + Encounter (JSON)
+  format: json
+gaps:
+- HL7 v2 (pipe-delimited segments) codec — roadmap item 19
+test:
+  kind: none

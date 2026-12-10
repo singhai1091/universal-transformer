@@ -1,0 +1,6 @@
+{"customers": [
+  {"id": "C-00981", "firstName": "Priya", "lastName": "Nair", "email": "PRIYA.NAIR@EXAMPLE.COM", "mobile": "+65 9000 1122",
+   "birthDate": "1990-04-21", "tier": "gold", "optInMarketing": "Y", "lifetimeValue": "2450.00"},
+  {"id": "C-01002", "firstName": "Daniel", "lastName": "Lim", "email": "daniel.lim@example.com", "mobile": "+65 9000 3344",
+   "birthDate": "1985-11-02", "tier": "silver", "optInMarketing": "N", "lifetimeValue": "310.40"}
+]}

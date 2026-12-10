@@ -1,0 +1,21 @@
+id: HLT-03
+title: EMR → hospital information system
+industry: Healthcare
+group: Clinical systems
+status: ready
+summary: Patient demographics from the EMR (FHIR) registered in the hospital information system's XML API.
+source:
+  system: EMR patient (FHIR R4 JSON)
+  format: json
+target:
+  system: HIS patient registration (XML)
+  format: xml
+shows:
+- FHIR JSON to XML
+- code lookup
+- indexed paths
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.xml

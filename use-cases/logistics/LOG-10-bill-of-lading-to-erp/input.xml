@@ -1,0 +1,6 @@
+<BillOfLading number="BL-SGKUL-2026-0331" issueDate="2026-12-09">
+  <Shipper>Northwind Trading</Shipper><Consignee>Lim Supplies Sdn Bhd</Consignee>
+  <Vessel name="DEMO STAR" voyage="V-118E"/><PortOfLoading>SGSIN</PortOfLoading><PortOfDischarge>MYPKG</PortOfDischarge>
+  <Container no="DEMU1234565" seal="SL-99812" type="22G1"><Packages>48</Packages><GrossKg>6200</GrossKg></Container>
+  <Container no="DEMU7654321" seal="SL-99813" type="45G1"><Packages>96</Packages><GrossKg>11800</GrossKg></Container>
+</BillOfLading>

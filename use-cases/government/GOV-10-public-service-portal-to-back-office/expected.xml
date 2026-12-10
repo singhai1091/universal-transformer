@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<Job externalRef="SR-2026-88123">
+  <Category>ROAD-REPAIR</Category>
+  <Reported>2026-12-10T08:44:00+08:00</Reported>
+  <Source>APP</Source>
+  <Location lat="1.3001" lon="103.8402">Near 12 Demo Road</Location>
+  <Description>Large pothole in left lane</Description>
+  <Attachment>https://files.example.gov/sr-88123-1.jpg</Attachment>
+  <Priority>P3</Priority>
+</Job>

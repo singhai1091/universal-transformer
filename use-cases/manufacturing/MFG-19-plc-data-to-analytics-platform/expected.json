@@ -1,0 +1,10 @@
+{
+  "source": "PLC-L1-07",
+  "time": "2026-12-10T10:00:01+08:00",
+  "metrics": {
+    "cycleTimeMs": 4280,
+    "good": 1532,
+    "bad": 12,
+    "state": "running"
+  }
+}

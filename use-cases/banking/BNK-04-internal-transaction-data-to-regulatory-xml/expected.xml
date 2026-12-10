@@ -1,0 +1,22 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<Return>
+  <Header>
+    <Reporter>DEMOBANK-SG</Reporter>
+    <Period>2026-11</Period>
+    <RecordCount>2</RecordCount>
+  </Header>
+  <Record id="T-90001">
+    <Date>2026-11-03</Date>
+    <Amount ccy="USD">15000.00</Amount>
+    <Country>IN</Country>
+    <PurposeCode>P01</PurposeCode>
+    <Sector>NFC</Sector>
+  </Record>
+  <Record id="T-90002">
+    <Date>2026-11-17</Date>
+    <Amount ccy="SGD">250000.00</Amount>
+    <Country>SG</Country>
+    <PurposeCode>P05</PurposeCode>
+    <Sector>HH</Sector>
+  </Record>
+</Return>

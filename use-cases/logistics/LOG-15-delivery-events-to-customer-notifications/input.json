@@ -1,0 +1,2 @@
+{"event": {"type": "OUT_FOR_DELIVERY", "order": "WEB-100245", "eta_from": "2026-12-11T14:00:00+08:00", "eta_to": "2026-12-11T16:00:00+08:00",
+ "customer": {"name": "Arjun Mehta", "phone": "+6590001234", "email": "arjun@example.com", "language": "en"}, "tracking_url": "https://track.example.com/DX123456789SG"}}

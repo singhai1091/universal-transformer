@@ -1,0 +1,22 @@
+{
+  "resourceType": "Patient",
+  "identifier": [
+    {
+      "system": "urn:demo:clinic01:mrn",
+      "value": "MRN-778812"
+    }
+  ],
+  "name": [
+    {
+      "family": "Tan",
+      "given": [
+        "Wei Ling"
+      ],
+      "prefix": [
+        "Ms"
+      ]
+    }
+  ],
+  "gender": "female",
+  "birthDate": "1990-04-21"
+}

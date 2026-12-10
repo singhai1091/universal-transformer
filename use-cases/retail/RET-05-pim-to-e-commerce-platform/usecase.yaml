@@ -1,0 +1,20 @@
+id: RET-05
+title: PIM → e-commerce platform
+industry: Retail
+group: Product catalogue management
+status: ready
+summary: Enriched product content from the PIM published to the web shop's product import format.
+source:
+  system: PIM export (XML)
+  format: xml
+target:
+  system: E-commerce product import (JSON)
+  format: json
+shows:
+- XML attributes
+- nested repeating groups
+test:
+  kind: transform
+  input: input.xml
+  integration: integration.yaml
+  expected: expected.json

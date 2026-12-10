@@ -1,0 +1,20 @@
+id: BNK-12
+title: AML alerts → investigation platform
+industry: Banking & financial services
+group: Fraud & risk
+status: ready
+summary: Alerts from the AML monitoring system opened as cases in the investigation platform.
+source:
+  system: AML monitoring alerts (CSV)
+  format: csv
+target:
+  system: Case management API (JSON)
+  format: json
+shows:
+- priority bands from scores
+- typology lookup
+test:
+  kind: transform
+  input: input.csv
+  integration: integration.yaml
+  expected: expected.json

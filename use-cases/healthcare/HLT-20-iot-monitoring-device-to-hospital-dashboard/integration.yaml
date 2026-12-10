@@ -1,0 +1,31 @@
+# Use case HLT-20: IoT monitoring device → hospital dashboard
+# Fictional data. Import with Integrations → + New → Import, or run: python -m tools.usecases run HLT-20
+id: uc-hlt-20
+name: HLT-20 IoT monitoring device → hospital dashboard
+description: 'Parley use-case library: Wearable and IoT monitor readings forwarded to the ward dashboard.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: json
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: device.ward
+    to: ward
+  - from: device.bed
+    to: bed
+  - from: readings[*].param
+    to: tiles[*].metric
+  - from: readings[*].value
+    to: tiles[*].value
+  - from: readings[*].unit
+    to: tiles[*].unit
+  - from: readings[*].t
+    to: tiles[*].at

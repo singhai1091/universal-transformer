@@ -1,0 +1,25 @@
+{
+  "profile": {
+    "source_form": "kyc-individual-v3",
+    "captured_at": "2026-12-09T16:40:12+08:00",
+    "name": "Meera Iyer",
+    "dob": "1988-07-12",
+    "employment": {
+      "occupation": "Engineer",
+      "employer": "Demo Tech Pte Ltd"
+    },
+    "source_of_funds": "SALARY",
+    "expected_volume": {
+      "min": 5000,
+      "max": 20000
+    },
+    "flags": {
+      "pep": false,
+      "fatca_us_person": false
+    },
+    "tax_residencies": [
+      "SG",
+      "IN"
+    ]
+  }
+}

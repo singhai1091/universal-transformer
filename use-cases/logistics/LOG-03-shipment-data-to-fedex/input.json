@@ -1,0 +1,6 @@
+{"shipment": {"ref": "SHP-2026-44120", "service": "express", "ship_date": "2026-12-11",
+  "shipper": {"name": "Northwind Trading", "street": "1 Sample Street", "city": "Singapore", "postcode": "018989", "country": "SG", "phone": "+6561230000"},
+  "consignee": {"name": "Lim Supplies Sdn Bhd", "street": "8 Jalan Demo", "city": "Kuala Lumpur", "postcode": "50450", "country": "MY", "phone": "+60312345678"},
+  "packages": [{"weight_kg": 2.4, "length_cm": 30, "width_cm": 20, "height_cm": 15, "ref": "CTN-1"},
+               {"weight_kg": 1.1, "length_cm": 20, "width_cm": 15, "height_cm": 10, "ref": "CTN-2"}],
+  "customs": {"value": 420.00, "currency": "SGD", "description": "Cotton t-shirts", "hs_code": "610910"}}}

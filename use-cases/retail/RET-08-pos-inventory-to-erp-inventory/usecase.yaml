@@ -1,0 +1,21 @@
+id: RET-08
+title: POS inventory → ERP inventory
+industry: Retail
+group: Inventory management
+status: ready
+summary: End-of-day store stock and sales from the POS posted to the ERP as an inventory IDoc-style XML.
+source:
+  system: POS end-of-day export
+  format: csv
+target:
+  system: ERP inventory posting (XML)
+  format: xml
+shows:
+- semicolon CSV
+- date reformat
+- header from first row
+test:
+  kind: transform
+  input: input.csv
+  integration: integration.yaml
+  expected: expected.xml

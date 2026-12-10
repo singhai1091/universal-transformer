@@ -1,0 +1,13 @@
+{
+  "sku": "TSH-001",
+  "prices": [
+    {
+      "currency": "SGD",
+      "amount": 19.9
+    },
+    {
+      "currency": "MYR",
+      "amount": 69.0
+    }
+  ]
+}

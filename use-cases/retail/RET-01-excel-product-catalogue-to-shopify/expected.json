@@ -1,0 +1,46 @@
+{
+  "products": [
+    {
+      "title": "Classic Cotton Tee",
+      "body_html": "Soft 100% cotton t-shirt",
+      "vendor": "Northwind",
+      "product_type": "T-Shirts",
+      "status": "active",
+      "variants": [
+        {
+          "sku": "TSH-001",
+          "price": "19.90",
+          "inventory_quantity": 120,
+          "weight": 0.2,
+          "weight_unit": "kg"
+        }
+      ],
+      "images": [
+        {
+          "src": "https://img.example.com/tsh-001.jpg"
+        }
+      ]
+    },
+    {
+      "title": "Ceramic Coffee Mug",
+      "body_html": "350 ml stoneware mug",
+      "vendor": "Northwind",
+      "product_type": "Kitchen",
+      "status": "draft",
+      "variants": [
+        {
+          "sku": "MUG-014",
+          "price": "12.50",
+          "inventory_quantity": 0,
+          "weight": 0.4,
+          "weight_unit": "kg"
+        }
+      ],
+      "images": [
+        {
+          "src": "https://img.example.com/mug-014.jpg"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "resourceType": "DiagnosticReport",
+  "status": "final",
+  "identifier": [
+    {
+      "value": "RAD-2026-8812"
+    }
+  ],
+  "category": [
+    {
+      "text": "CT"
+    }
+  ],
+  "code": {
+    "coding": [
+      {
+        "code": "CT-CHEST"
+      }
+    ],
+    "text": "CT chest without contrast"
+  },
+  "subject": {
+    "reference": "Patient/MRN-778812"
+  },
+  "effectiveDateTime": "2026-12-10T10:30:00",
+  "resultsInterpreter": [
+    {
+      "reference": "Practitioner/DR-0108"
+    }
+  ],
+  "conclusion": "Normal CT chest.",
+  "presentedForm": [
+    {
+      "data": "No focal consolidation. No pleural effusion.",
+      "contentType": "text/plain"
+    }
+  ]
+}

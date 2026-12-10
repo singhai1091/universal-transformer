@@ -1,0 +1,25 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<InventoryPosting>
+  <Header>
+    <Plant>ST-012</Plant>
+    <PostingDate>2026-12-10</PostingDate>
+  </Header>
+  <Item>
+    <Material>TSH-001</Material>
+    <Quantity>31</Quantity>
+    <SoldToday>4</SoldToday>
+    <Unit>EA</Unit>
+  </Item>
+  <Item>
+    <Material>MUG-014</Material>
+    <Quantity>9</Quantity>
+    <SoldToday>1</SoldToday>
+    <Unit>EA</Unit>
+  </Item>
+  <Item>
+    <Material>CAP-207</Material>
+    <Quantity>0</Quantity>
+    <SoldToday>2</SoldToday>
+    <Unit>EA</Unit>
+  </Item>
+</InventoryPosting>

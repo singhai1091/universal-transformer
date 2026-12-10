@@ -1,0 +1,4 @@
+{"form": "kyc-individual-v3", "submittedAt": "2026-12-09T16:40:12+08:00",
+ "answers": {"full_name": "Meera Iyer", "date_of_birth": "1988-07-12", "occupation": "Engineer", "employer": "Demo Tech Pte Ltd",
+   "source_of_funds": "salary", "expected_monthly_volume": "5000-20000", "pep": "no", "tax_residency": ["SG", "IN"],
+   "us_person": "no"}}

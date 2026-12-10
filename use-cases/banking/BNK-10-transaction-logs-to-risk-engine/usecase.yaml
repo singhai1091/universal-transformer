@@ -1,0 +1,22 @@
+id: BNK-10
+title: Transaction logs → risk engine
+industry: Banking & financial services
+group: Fraud & risk
+status: ready
+summary: Key-value transaction log events forwarded to the real-time risk engine's scoring API.
+source:
+  system: Channel transaction log (key=value)
+  format: txt
+target:
+  system: Risk engine score request (JSON)
+  format: json
+shows:
+- key=value text
+- JSON for scoring API
+gaps:
+- Streaming log sources (Kafka works today; syslog/file tailing connector — roadmap item 15)
+test:
+  kind: transform
+  input: input.txt
+  integration: integration.yaml
+  expected: expected.json

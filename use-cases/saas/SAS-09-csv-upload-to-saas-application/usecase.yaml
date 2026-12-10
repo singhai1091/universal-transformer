@@ -1,0 +1,20 @@
+id: SAS-09
+title: CSV upload → SaaS application
+industry: SaaS & technology
+group: Data services
+status: ready
+summary: Users onboarded from an HR spreadsheet upload into a SaaS application's user API.
+source:
+  system: HR upload (CSV)
+  format: csv
+target:
+  system: SaaS bulk user create (JSON)
+  format: json
+shows:
+- column names with spaces
+- invite flag on every user
+test:
+  kind: transform
+  input: input.csv
+  integration: integration.yaml
+  expected: expected.json

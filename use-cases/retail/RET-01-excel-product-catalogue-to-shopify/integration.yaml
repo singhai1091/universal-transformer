@@ -1,0 +1,52 @@
+# Use case RET-01: Excel product catalogue → Shopify
+# Fictional data. Import with Integrations → + New → Import, or run: python -m tools.usecases run RET-01
+id: uc-ret-01
+name: RET-01 Excel product catalogue → Shopify
+description: 'Parley use-case library: Merchandisers keep the catalogue in Excel; Parley turns each row into a Shopify product payload.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: csv
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: rows[*].title
+    to: products[*].title
+    required: true
+  - from: rows[*].description
+    to: products[*].body_html
+  - from: rows[*].brand
+    to: products[*].vendor
+  - from: rows[*].category
+    to: products[*].product_type
+    transform:
+    - regex:([^>]+)$
+    - trim
+  - from: rows[*].status
+    to: products[*].status
+    lookup:
+      active: active
+      draft: draft
+      '*': archived
+  - from: rows[*].sku
+    to: products[*].variants[0].sku
+    required: true
+  - from: rows[*].price
+    to: products[*].variants[0].price
+  - from: rows[*].stock
+    to: products[*].variants[0].inventory_quantity
+    transform: int
+  - from: rows[*].weight_kg
+    to: products[*].variants[0].weight
+    transform: float
+  - value: kg
+    to: products[*].variants[0].weight_unit
+  - from: rows[*].image_url
+    to: products[*].images[0].src

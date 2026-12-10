@@ -1,0 +1,1 @@
+(Insurance claim form PDF — policy number, claimant, incident date, description, amounts, signature)

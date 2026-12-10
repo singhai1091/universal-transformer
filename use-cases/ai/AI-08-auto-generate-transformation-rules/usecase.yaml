@@ -1,0 +1,16 @@
+id: AI-08
+title: Auto-generate transformation rules
+industry: AI-assisted (cross-industry)
+group: Semantic mapping
+status: roadmap
+summary: Propose transforms (date formats, code lookups, padding) from sample values and the target definition.
+source:
+  system: Sample source and target
+  format: json
+target:
+  system: Proposed mapping rules (YAML)
+  format: txt
+gaps:
+- Rule suggestions beyond today's upper-case and date hints — roadmap item 17
+test:
+  kind: none

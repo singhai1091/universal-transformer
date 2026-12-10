@@ -1,0 +1,16 @@
+id: RET-18
+title: PDF purchase order → structured JSON
+industry: Retail
+group: Order processing
+status: roadmap
+summary: Small buyers email PDF purchase orders; the data must be extracted into JSON.
+source:
+  system: PDF purchase order
+  format: txt
+target:
+  system: Purchase order (JSON)
+  format: json
+gaps:
+- Reading PDFs and scanned documents (document understanding) — roadmap items 17 and 19
+test:
+  kind: none

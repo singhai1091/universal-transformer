@@ -1,0 +1,5 @@
+<InventoryReport warehouse="SG-WH-01" asOf="2026-12-10T06:00:00">
+  <Item><Sku>TSH-001</Sku><OnHand>140</OnHand><Reserved>20</Reserved><Location>A-01-03</Location></Item>
+  <Item><Sku>MUG-014</Sku><OnHand>36</OnHand><Reserved>0</Reserved><Location>B-04-01</Location></Item>
+  <Item><Sku>CAP-207</Sku><OnHand>0</OnHand><Reserved>0</Reserved><Location>A-02-07</Location></Item>
+</InventoryReport>

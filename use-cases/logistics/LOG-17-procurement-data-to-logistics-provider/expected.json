@@ -1,0 +1,26 @@
+{
+  "booking": {
+    "po": "PO-55821",
+    "incoterm": "FCA",
+    "shipper": {
+      "name": "Northwind Trading",
+      "code": "SUP-0042"
+    },
+    "consignee": {
+      "site": "SG-WH-01",
+      "address": "Demo Retail DC, 2 Logistics Way, Singapore 628000"
+    },
+    "cargo": [
+      {
+        "sku": "TSH-001",
+        "quantity": 120,
+        "requiredBy": "2026-12-12"
+      },
+      {
+        "sku": "MUG-014",
+        "quantity": 48,
+        "requiredBy": "2026-12-12"
+      }
+    ]
+  }
+}

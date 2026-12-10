@@ -1,0 +1,40 @@
+# Use case MFG-01: MES → ERP
+# Fictional data. Import with Integrations → + New → Import, or run: python -m tools.usecases run MFG-01
+id: uc-mfg-01
+name: MFG-01 MES → ERP
+description: 'Parley use-case library: Production confirmations from the MES posted to the ERP (yield, scrap, activity times).'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: json
+target:
+  format: xml
+mapping:
+  mode: explicit
+  fields:
+  - from: confirmations[*].workOrder
+    to: Confirmations.Confirmation[*].Order
+  - from: confirmations[*].operation
+    to: Confirmations.Confirmation[*].Operation
+  - from: confirmations[*].workCenter
+    to: Confirmations.Confirmation[*].WorkCenter
+  - from: confirmations[*].yield
+    to: Confirmations.Confirmation[*].Yield
+  - from: confirmations[*].scrap
+    to: Confirmations.Confirmation[*].Scrap
+  - from: confirmations[*].reworkQty
+    to: Confirmations.Confirmation[*].Rework
+  - from: confirmations[*].start
+    to: Confirmations.Confirmation[*].Start
+  - from: confirmations[*].end
+    to: Confirmations.Confirmation[*].Finish
+  - from: confirmations[*].final
+    to: Confirmations.Confirmation[*].FinalConfirmation
+    lookup:
+      'True': X
+      '*': ''

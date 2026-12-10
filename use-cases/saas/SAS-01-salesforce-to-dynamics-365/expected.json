@@ -1,0 +1,24 @@
+{
+  "value": [
+    {
+      "name": "Lim Supplies Sdn Bhd",
+      "telephone1": "+60312345678",
+      "address1_line1": "8 Jalan Demo",
+      "address1_city": "Kuala Lumpur",
+      "address1_country": "Malaysia",
+      "revenue": 4200000,
+      "industrycode": 37,
+      "new_salesforceid": "001Dm00000A1bcD"
+    },
+    {
+      "name": "Northwind Trading",
+      "telephone1": "+6561230000",
+      "address1_line1": "1 Sample Street",
+      "address1_city": "Singapore",
+      "address1_country": "Singapore",
+      "revenue": 9800000,
+      "industrycode": 33,
+      "new_salesforceid": "001Dm00000A1bcE"
+    }
+  ]
+}

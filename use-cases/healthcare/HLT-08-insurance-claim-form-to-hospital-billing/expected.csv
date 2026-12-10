@@ -1,0 +1,3 @@
+claim_ref,member,charge_code,description,qty,amount,primary_dx
+CF-88012,DI-99012345,WARD-B1,Ward B1 (2 nights),2,640.00,J18.9
+CF-88012,DI-99012345,LAB-CBC,Full blood count,1,45.00,J18.9

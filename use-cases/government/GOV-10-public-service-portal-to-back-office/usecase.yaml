@@ -1,0 +1,20 @@
+id: GOV-10
+title: Public service portal → back office
+industry: Government & public sector
+group: Citizen services
+status: ready
+summary: Service requests from the citizen app routed to the municipal works back office.
+source:
+  system: Citizen app service request (JSON)
+  format: json
+target:
+  system: Works management job (XML)
+  format: xml
+shows:
+- category routing
+- attachments list
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.xml

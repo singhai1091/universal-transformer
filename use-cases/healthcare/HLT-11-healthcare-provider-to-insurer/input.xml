@@ -1,0 +1,6 @@
+<TreatmentRecord episode="EP-30021" patient="MRN-778812" facility="HOSP-SG-01">
+  <Diagnosis code="E11.9" system="ICD-10">Type 2 diabetes mellitus without complications</Diagnosis>
+  <Procedure code="P-DIAB-EDU" date="2026-12-10" provider="DR-0042">Diabetes education session</Procedure>
+  <Procedure code="P-HBA1C" date="2026-12-10" provider="DR-0042">HbA1c test</Procedure>
+  <Payer id="DEMO-INSURE" member="DI-99012345"/>
+</TreatmentRecord>

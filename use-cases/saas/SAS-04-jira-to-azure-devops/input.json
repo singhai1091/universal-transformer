@@ -1,0 +1,3 @@
+{"issue": {"key": "PARL-412", "fields": {"summary": "Format directory: support EDIFACT definitions", "issuetype": {"name": "Story"},
+ "priority": {"name": "Medium"}, "status": {"name": "To Do"}, "labels": ["format-directory", "edi"], "storyPoints": 8,
+ "assignee": {"displayName": "Ankit"}, "description": "As an analyst I want to upload EDIFACT message definitions."}}}

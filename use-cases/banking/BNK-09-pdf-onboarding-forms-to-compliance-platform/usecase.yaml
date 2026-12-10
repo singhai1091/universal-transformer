@@ -1,0 +1,16 @@
+id: BNK-09
+title: PDF onboarding forms → compliance platform
+industry: Banking & financial services
+group: Customer management
+status: roadmap
+summary: Scanned or PDF account-opening forms read and turned into structured compliance data.
+source:
+  system: PDF onboarding form
+  format: txt
+target:
+  system: Compliance profile (JSON)
+  format: json
+gaps:
+- Reading PDFs and scanned documents (document understanding) — roadmap items 17 and 19
+test:
+  kind: none

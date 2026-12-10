@@ -1,0 +1,21 @@
+id: RET-19
+title: CRM customer data → loyalty platform
+industry: Retail
+group: Customer data
+status: ready
+summary: CRM customers enrolled in the loyalty platform with tier mapping and normalised e-mails.
+source:
+  system: CRM customers (JSON)
+  format: json
+target:
+  system: Loyalty platform members (JSON)
+  format: json
+shows:
+- joining fields
+- normalising e-mail
+- tier lookup
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.json

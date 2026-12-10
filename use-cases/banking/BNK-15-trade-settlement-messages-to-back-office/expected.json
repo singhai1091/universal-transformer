@@ -1,0 +1,14 @@
+{
+  "settlement": {
+    "reference": "STL-77120",
+    "function": "NEWM",
+    "settlement_date": "2026-12-12",
+    "trade_date": "2026-12-10",
+    "isin": "SG1234567890",
+    "security_name": "DEMO REIT UNITS",
+    "quantity": 10000.0,
+    "safekeeping_account": "SAFE-001",
+    "amount": 12500.0,
+    "currency": "SGD"
+  }
+}

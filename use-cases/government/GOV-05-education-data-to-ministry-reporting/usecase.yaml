@@ -1,0 +1,21 @@
+id: GOV-05
+title: Education data → ministry reporting
+industry: Government & public sector
+group: Education
+status: ready
+summary: School enrolment returns submitted to the ministry's JSON reporting API.
+source:
+  system: School enrolment export (CSV)
+  format: csv
+target:
+  system: Ministry enrolment return (JSON)
+  format: json
+shows:
+- CSV to JSON with numbers
+gaps:
+- Totals per level (sums) — calculation transforms, roadmap item 19
+test:
+  kind: transform
+  input: input.csv
+  integration: integration.yaml
+  expected: expected.json

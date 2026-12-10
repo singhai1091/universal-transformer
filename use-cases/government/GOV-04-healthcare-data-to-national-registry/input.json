@@ -1,0 +1,3 @@
+{"notifications": [
+ {"case_id": "NOT-77120", "disease": "dengue", "onset": "2026-12-06", "diagnosed": "2026-12-09", "postcode": "238888", "age": 37, "sex": "F", "facility": "HOSP-SG-01", "lab_confirmed": true},
+ {"case_id": "NOT-77121", "disease": "influenza", "onset": "2026-12-08", "diagnosed": "2026-12-10", "postcode": "560123", "age": 6, "sex": "M", "facility": "CLINIC-22", "lab_confirmed": false}]}

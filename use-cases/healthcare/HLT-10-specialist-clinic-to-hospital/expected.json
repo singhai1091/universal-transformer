@@ -1,0 +1,35 @@
+{
+  "resourceType": "ServiceRequest",
+  "status": "active",
+  "intent": "order",
+  "identifier": [
+    {
+      "value": "REF-30112"
+    }
+  ],
+  "priority": "urgent",
+  "code": {
+    "coding": [
+      {
+        "code": "OPHTH-CONSULT"
+      }
+    ]
+  },
+  "reasonCode": [
+    {
+      "text": "Suspected diabetic retinopathy"
+    }
+  ],
+  "subject": {
+    "reference": "Patient/MRN-778812"
+  },
+  "authoredOn": "2026-12-10T09:30:00+08:00",
+  "requester": {
+    "reference": "Practitioner/DR-0311"
+  },
+  "performer": [
+    {
+      "reference": "Organization/HOSP-SG-01"
+    }
+  ]
+}

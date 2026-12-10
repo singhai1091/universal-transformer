@@ -1,0 +1,32 @@
+# Use case SAS-06: CRM → marketing automation
+# Fictional data. Import with Integrations → + New → Import, or run: python -m tools.usecases run SAS-06
+id: uc-sas-06
+name: SAS-06 CRM → marketing automation
+description: 'Parley use-case library: CRM contacts and segments synced to the marketing automation platform.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: json
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: contacts[*].email
+    to: members[*].email_address
+  - from: contacts[*].first
+    to: members[*].merge_fields.FNAME
+  - from: contacts[*].country
+    to: members[*].merge_fields.COUNTRY
+  - from: contacts[*].consent
+    to: members[*].status
+    lookup:
+      'True': subscribed
+      '*': unsubscribed
+  - from: contacts[*].segment
+    to: members[*].tags[0]

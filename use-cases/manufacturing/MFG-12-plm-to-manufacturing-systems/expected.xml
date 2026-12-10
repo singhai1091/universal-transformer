@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<ProductDefinition id="ASSY-900" version="C" state="ACTIVE">
+  <MaterialSpecification materialId="BRKT-220">
+    <Quantity>2</Quantity>
+    <Use>CONSUMED</Use>
+  </MaterialSpecification>
+  <MaterialSpecification materialId="BOLT-M8X30">
+    <Quantity>4</Quantity>
+    <Use>CONSUMED</Use>
+  </MaterialSpecification>
+  <MaterialSpecification materialId="NUT-M8">
+    <Quantity>4</Quantity>
+    <Use>CONSUMED</Use>
+  </MaterialSpecification>
+</ProductDefinition>

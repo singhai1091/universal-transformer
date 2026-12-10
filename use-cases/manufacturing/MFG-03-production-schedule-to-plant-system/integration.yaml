@@ -1,0 +1,41 @@
+# Use case MFG-03: Production schedule → plant system
+# Fictional data. Import with Integrations → + New → Import, or run: python -m tools.usecases run MFG-03
+id: uc-mfg-03
+name: MFG-03 Production schedule → plant system
+description: 'Parley use-case library: Shift-level production schedule from the planning tool loaded into the plant''s line system.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: csv
+target:
+  format: xml
+mapping:
+  mode: explicit
+  fields:
+  - from: rows[*].line
+    to: Schedule.Slot[*].@line
+  - from: rows[*].shift
+    to: Schedule.Slot[*].@shift
+  - from:
+    - rows[*].date
+    - from: rows[*].start
+    to: Schedule.Slot[*].Start
+    join: T
+    transform: suffix::00
+  - from:
+    - rows[*].date
+    - from: rows[*].end
+    to: Schedule.Slot[*].End
+    join: T
+    transform: suffix::00
+  - from: rows[*].order
+    to: Schedule.Slot[*].Order
+  - from: rows[*].material
+    to: Schedule.Slot[*].Product
+  - from: rows[*].qty
+    to: Schedule.Slot[*].PlannedQty

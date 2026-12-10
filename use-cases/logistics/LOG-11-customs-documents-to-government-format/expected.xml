@@ -1,0 +1,30 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<Declaration>
+  <Header>
+    <Reference>DEC-2026-4410</Reference>
+    <Type>EX</Type>
+  </Header>
+  <Exporter id="201912345K">Northwind Trading</Exporter>
+  <Consignee>
+    <Name>Lim Supplies Sdn Bhd</Name>
+    <Country>MY</Country>
+  </Consignee>
+  <Transport>
+    <Port>SGSIN</Port>
+    <Mode>1</Mode>
+  </Transport>
+  <Item>
+    <HSCode>610910</HSCode>
+    <Description>Cotton t-shirts</Description>
+    <Quantity unit="PCE">1200</Quantity>
+    <Value currency="SGD">9800.00</Value>
+    <Origin>SG</Origin>
+  </Item>
+  <Item>
+    <HSCode>691200</HSCode>
+    <Description>Ceramic mugs</Description>
+    <Quantity unit="PCE">480</Quantity>
+    <Value currency="SGD">2880.00</Value>
+    <Origin>CN</Origin>
+  </Item>
+</Declaration>

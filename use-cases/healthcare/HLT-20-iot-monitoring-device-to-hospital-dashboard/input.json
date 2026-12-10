@@ -1,0 +1,7 @@
+{"device": {"serial": "PM-4471", "type": "patient-monitor", "ward": "ICU-2", "bed": "04"},
+ "patient_mrn": "MRN-778812",
+ "readings": [
+   {"t": "2026-12-10T11:00:00+08:00", "param": "HR", "value": 88, "unit": "/min"},
+   {"t": "2026-12-10T11:00:00+08:00", "param": "SPO2", "value": 96, "unit": "%"},
+   {"t": "2026-12-10T11:00:00+08:00", "param": "TEMP", "value": 37.4, "unit": "Cel"}
+ ]}

@@ -1,0 +1,3 @@
+po_number,supplier_code,part_no,confirmed_qty,confirmed_date,unit_price,currency,remark
+PO-8800321,SUP-0107,BRG-6204,200,15.12.2026,3.20,SGD,
+PO-8800321,SUP-0107,SEAL-40X52,450,18.12.2026,0.45,SGD,Partial - balance in January

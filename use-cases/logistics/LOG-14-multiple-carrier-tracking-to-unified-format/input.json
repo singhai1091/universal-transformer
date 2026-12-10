@@ -1,0 +1,4 @@
+{"carrier": "DEMO-EXPRESS", "tracking": "DX123456789SG", "events": [
+ {"code": "PU", "time": "2026-12-10T17:05:00+08:00", "location": "Singapore"},
+ {"code": "AF", "time": "2026-12-11T02:40:00+08:00", "location": "Singapore Hub"},
+ {"code": "OD", "time": "2026-12-11T09:10:00+08:00", "location": "Kuala Lumpur"}]}

@@ -1,0 +1,6 @@
+<PurchaseOrder number="PO-55821" date="2026-12-08" incoterm="FCA" currency="SGD">
+  <Supplier id="SUP-0042">Northwind Trading</Supplier>
+  <DeliverTo site="SG-WH-01">Demo Retail DC, 2 Logistics Way, Singapore 628000</DeliverTo>
+  <Line no="1" sku="TSH-001" qty="120" uom="EA" price="8.50" need="2026-12-12"/>
+  <Line no="2" sku="MUG-014" qty="48" uom="EA" price="6.10" need="2026-12-12"/>
+</PurchaseOrder>

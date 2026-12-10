@@ -1,0 +1,21 @@
+{
+  "data": [
+    {
+      "id": 1001,
+      "customer": "Demo Retail",
+      "status": "open",
+      "amount": 1250.5,
+      "updatedAt": "2026-12-10T08:00:00"
+    },
+    {
+      "id": 1002,
+      "customer": "Lim Supplies",
+      "status": "paid",
+      "amount": 880.0,
+      "updatedAt": "2026-12-10T09:30:00"
+    }
+  ],
+  "meta": {
+    "count": 2
+  }
+}

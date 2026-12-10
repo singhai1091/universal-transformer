@@ -1,0 +1,19 @@
+id: RET-11
+title: ERP pricing → marketplace pricing
+industry: Retail
+group: Pricing
+status: ready
+summary: List prices from the ERP pushed as marketplace price updates.
+source:
+  system: ERP product master
+  format: json
+target:
+  system: Marketplace price update (illustrative)
+  format: json
+shows:
+- number formatting
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.json

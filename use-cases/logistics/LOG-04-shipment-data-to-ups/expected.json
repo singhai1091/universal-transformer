@@ -1,0 +1,53 @@
+{
+  "ShipmentRequest": {
+    "Shipment": {
+      "ReferenceNumber": {
+        "Value": "SHP-2026-44120"
+      },
+      "Shipper": {
+        "Name": "Northwind Trading",
+        "Address": {
+          "AddressLine": "1 Sample Street",
+          "City": "Singapore",
+          "PostalCode": "018989",
+          "CountryCode": "SG"
+        }
+      },
+      "ShipTo": {
+        "Name": "Lim Supplies Sdn Bhd",
+        "Address": {
+          "AddressLine": "8 Jalan Demo",
+          "City": "Kuala Lumpur",
+          "CountryCode": "MY"
+        }
+      },
+      "Service": {
+        "Code": "07"
+      },
+      "Package": [
+        {
+          "Packaging": {
+            "Code": "02"
+          },
+          "PackageWeight": {
+            "Weight": "2.4",
+            "UnitOfMeasurement": {
+              "Code": "KGS"
+            }
+          }
+        },
+        {
+          "Packaging": {
+            "Code": "02"
+          },
+          "PackageWeight": {
+            "Weight": "1.1",
+            "UnitOfMeasurement": {
+              "Code": "KGS"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

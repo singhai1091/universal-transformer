@@ -1,0 +1,23 @@
+id: BNK-15
+title: Trade settlement messages → back office
+industry: Banking & financial services
+group: Treasury
+status: ready
+summary: Securities settlement instructions (MT541) delivered to the back-office settlement system as JSON.
+source:
+  system: SWIFT MT541 (tag:value text)
+  format: txt
+target:
+  system: Back-office settlement record (JSON)
+  format: json
+shows:
+- SWIFT MT codec
+- qualifier extraction with regex
+- repeated tags
+gaps:
+- Confirm field use against your own MT usage guidelines (format directory)
+test:
+  kind: transform
+  input: input.txt
+  integration: integration.yaml
+  expected: expected.json

@@ -1,0 +1,20 @@
+id: RET-14
+title: Promotional pricing synchronisation
+industry: Retail
+group: Pricing
+status: ready
+summary: Campaign prices with start/end dates sent to the online shop as sale-price schedules.
+source:
+  system: Promotion plan
+  format: csv
+target:
+  system: Shop sale-price schedule (JSON)
+  format: json
+shows:
+- date to timestamp
+- upper case
+test:
+  kind: transform
+  input: input.csv
+  integration: integration.yaml
+  expected: expected.json

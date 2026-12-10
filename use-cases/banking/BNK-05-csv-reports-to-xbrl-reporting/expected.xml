@@ -1,0 +1,17 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<xbrl>
+  <context id="c1">
+    <entity>
+      <identifier>DEMOBANK-SG</identifier>
+    </entity>
+    <period>
+      <instant>2026-11-30</instant>
+    </period>
+  </context>
+  <unit id="u1">
+    <measure>iso4217:SGD</measure>
+  </unit>
+  <fact concept="CashAndCashEquivalents" contextRef="c1" unitRef="u1" decimals="0">125000000</fact>
+  <fact concept="LoansAndAdvances" contextRef="c1" unitRef="u1" decimals="0">840000000</fact>
+  <fact concept="CustomerDeposits" contextRef="c1" unitRef="u1" decimals="0">910000000</fact>
+</xbrl>

@@ -1,0 +1,9 @@
+<WebOrder id="WEB-100245" placed="2026-12-10T14:02:11">
+  <Customer><Name>Arjun Mehta</Name><Email>arjun@example.com</Email></Customer>
+  <ShipTo><Street>22 Sample Lane</Street><City>Singapore</City><Zip>654321</Zip><Country>SG</Country></ShipTo>
+  <Delivery>express</Delivery>
+  <Lines>
+    <Line no="1"><Sku>TSH-001</Sku><Qty>3</Qty></Line>
+    <Line no="2"><Sku>CAP-207</Sku><Qty>1</Qty></Line>
+  </Lines>
+</WebOrder>

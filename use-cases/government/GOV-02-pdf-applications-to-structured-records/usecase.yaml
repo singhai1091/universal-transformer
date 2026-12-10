@@ -1,0 +1,16 @@
+id: GOV-02
+title: PDF applications → structured records
+industry: Government & public sector
+group: Citizen services
+status: roadmap
+summary: Paper and PDF applications digitised into structured case records.
+source:
+  system: Scanned PDF application
+  format: txt
+target:
+  system: Case database record (JSON)
+  format: json
+gaps:
+- Reading PDFs and scanned documents (document understanding) — roadmap items 17 and 19
+test:
+  kind: none

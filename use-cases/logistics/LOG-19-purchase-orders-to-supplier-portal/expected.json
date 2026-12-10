@@ -1,0 +1,26 @@
+{
+  "order": {
+    "number": "PO-55821",
+    "date": "2026-12-08",
+    "currency": "SGD",
+    "supplierId": "SUP-0042",
+    "lines": [
+      {
+        "line": 1,
+        "item": "TSH-001",
+        "quantity": 120,
+        "unit": "EA",
+        "unitPrice": 8.5,
+        "deliveryDate": "2026-12-12"
+      },
+      {
+        "line": 2,
+        "item": "MUG-014",
+        "quantity": 48,
+        "unit": "EA",
+        "unitPrice": 6.1,
+        "deliveryDate": "2026-12-12"
+      }
+    ]
+  }
+}

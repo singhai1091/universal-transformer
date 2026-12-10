@@ -1,0 +1,5 @@
+{"inspection": {"lot": "LOT-2611-0042", "material": "BRKT-220", "plan": "QP-BRKT-01", "inspector": "QA-07", "date": "2026-12-10",
+ "characteristics": [
+   {"code": "LEN", "name": "Length", "nominal": 120.0, "measured": 120.08, "tol": 0.1, "result": "OK"},
+   {"code": "HOLE", "name": "Hole diameter", "nominal": 8.0, "measured": 8.16, "tol": 0.1, "result": "NOK"},
+   {"code": "VIS", "name": "Visual", "nominal": null, "measured": null, "tol": null, "result": "OK"}]}}

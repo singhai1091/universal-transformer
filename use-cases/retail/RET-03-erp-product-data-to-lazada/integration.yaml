@@ -1,0 +1,41 @@
+# Use case RET-03: ERP product data → Lazada
+# Fictional data. Import with Integrations → + New → Import, or run: python -m tools.usecases run RET-03
+id: uc-ret-03
+name: RET-03 ERP product data → Lazada
+description: 'Parley use-case library: Same ERP product master shaped for Lazada''s product create request (illustrative).'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: json
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: products[*].category
+    to: Request.Product[*].PrimaryCategory
+    lookup:
+      Electronics/Accessories: '10100387'
+      '*': '0'
+  - from: products[*].shortText
+    to: Request.Product[*].Attributes.name
+  - from: products[*].longText
+    to: Request.Product[*].Attributes.short_description
+  - from: products[*].brand
+    to: Request.Product[*].Attributes.brand
+  - from: products[*].materialNo
+    to: Request.Product[*].Skus.Sku.SellerSku
+  - from: products[*].qtyAvailable
+    to: Request.Product[*].Skus.Sku.quantity
+    transform: int
+  - from: products[*].listPrice
+    to: Request.Product[*].Skus.Sku.price
+    transform: float
+  - from: products[*].grossWeightKg
+    to: Request.Product[*].Skus.Sku.package_weight
+    transform: float

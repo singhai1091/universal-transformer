@@ -1,0 +1,20 @@
+{
+  "goodsIssue": {
+    "salesOrder": "SO-100245",
+    "postingDate": "2026-12-10",
+    "plant": "SG-WH-01",
+    "carrier": "DEMO-EXPRESS",
+    "trackingNo": "DX123456789SG",
+    "items": [
+      {
+        "material": "TSH-001",
+        "quantity": 3
+      },
+      {
+        "material": "CAP-207",
+        "quantity": 0,
+        "shortReason": "Out of stock"
+      }
+    ]
+  }
+}

@@ -1,0 +1,3 @@
+{"report": {"site": "P100", "year": 2026, "quarter": "Q4", "submittedBy": "EHS-02",
+ "emissions": [{"source": "Boiler-1", "pollutant": "NOx", "kg": 182.4}, {"source": "Boiler-1", "pollutant": "SO2", "kg": 40.1},
+               {"source": "Paint-Line", "pollutant": "VOC", "kg": 96.7}]}}

@@ -1,0 +1,16 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<POConfirmation po="PO-8800321" vendor="SUP-0107">
+  <Item>
+    <Material>BRG-6204</Material>
+    <ConfirmedQty>200</ConfirmedQty>
+    <DeliveryDate>2026-12-15</DeliveryDate>
+    <Price>3.20</Price>
+  </Item>
+  <Item>
+    <Material>SEAL-40X52</Material>
+    <ConfirmedQty>450</ConfirmedQty>
+    <DeliveryDate>2026-12-18</DeliveryDate>
+    <Price>0.45</Price>
+    <Note>Partial - balance in January</Note>
+  </Item>
+</POConfirmation>

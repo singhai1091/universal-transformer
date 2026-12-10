@@ -1,0 +1,2 @@
+{"deliveries": [{"delivery": "80012345", "salesOrder": "SO-100246", "shipTo": "C-00981", "plannedGI": "2026-12-11", "priority": "1",
+  "items": [{"pos": "10", "material": "TSH-001", "qty": "2", "uom": "EA", "batch": ""}, {"pos": "20", "material": "MUG-014", "qty": "1", "uom": "EA", "batch": "B2611"}]}]}

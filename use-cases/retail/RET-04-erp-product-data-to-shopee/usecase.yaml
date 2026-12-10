@@ -1,0 +1,20 @@
+id: RET-04
+title: ERP product data → Shopee
+industry: Retail
+group: Product catalogue management
+status: ready
+summary: ERP product master to Shopee add-item payloads (illustrative).
+source:
+  system: ERP product master
+  format: json
+target:
+  system: Shopee add item (illustrative)
+  format: json
+shows:
+- status derived from stock
+- prepare before lookup
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.json

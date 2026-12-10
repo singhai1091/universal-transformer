@@ -1,0 +1,21 @@
+id: LOG-19
+title: Purchase orders → supplier portal
+industry: Logistics & supply chain
+group: Supply chain
+status: ready
+summary: Purchase orders published to the supplier portal's order API.
+source:
+  system: Purchase order (XML)
+  format: xml
+target:
+  system: Supplier portal order (JSON)
+  format: json
+shows:
+- XML attributes to JSON
+gaps:
+- EDI 850 / ORDERS purchase orders need the EDI codec — roadmap item 19
+test:
+  kind: transform
+  input: input.xml
+  integration: integration.yaml
+  expected: expected.json

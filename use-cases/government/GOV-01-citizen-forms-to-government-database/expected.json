@@ -1,0 +1,21 @@
+{
+  "case": {
+    "reference": "APP-2026-551200",
+    "type": "HOME-RENOVATION-PERMIT",
+    "received": "2026-12-10T10:12:00+08:00",
+    "applicant": {
+      "name": "Meera Iyer",
+      "email": "meera.iyer@example.com"
+    },
+    "location": {
+      "postcode": "238888",
+      "propertyType": "condominium"
+    },
+    "scope": [
+      "kitchen",
+      "flooring"
+    ],
+    "proposedStart": "2027-01-05",
+    "contractor": "201845678M"
+  }
+}

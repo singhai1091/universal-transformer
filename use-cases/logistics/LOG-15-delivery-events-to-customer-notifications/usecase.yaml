@@ -1,0 +1,21 @@
+id: LOG-15
+title: Delivery events → customer notifications
+industry: Logistics & supply chain
+group: Tracking
+status: ready
+summary: Out-for-delivery events turned into SMS and e-mail notification requests.
+source:
+  system: Delivery event (JSON)
+  format: json
+target:
+  system: Notification service request (JSON)
+  format: json
+shows:
+- template selection
+- first name extraction
+- time from timestamp
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.json

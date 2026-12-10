@@ -1,0 +1,19 @@
+id: LOG-17
+title: Procurement data → logistics provider
+industry: Logistics & supply chain
+group: Supply chain
+status: ready
+summary: Purchase orders shared with the freight forwarder so it can plan pick-ups.
+source:
+  system: Purchase order (XML)
+  format: xml
+target:
+  system: Forwarder booking request (JSON)
+  format: json
+shows:
+- XML attributes and text
+test:
+  kind: transform
+  input: input.xml
+  integration: integration.yaml
+  expected: expected.json

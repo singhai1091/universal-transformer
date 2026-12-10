@@ -1,0 +1,20 @@
+id: MFG-08
+title: Inspection report → quality system
+industry: Manufacturing
+group: Quality
+status: ready
+summary: Inspection results from the shop-floor tablet recorded in the quality management system.
+source:
+  system: Inspection app results (JSON)
+  format: json
+target:
+  system: QMS inspection lot result (XML)
+  format: xml
+shows:
+- accept/reject codes
+- null measurements left out
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.xml

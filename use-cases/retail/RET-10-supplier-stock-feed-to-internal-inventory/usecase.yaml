@@ -1,0 +1,20 @@
+id: RET-10
+title: Supplier stock feed → internal inventory
+industry: Retail
+group: Inventory management
+status: ready
+summary: A supplier's fixed-width stock file becomes internal JSON with expected restock dates.
+source:
+  system: Supplier fixed-width stock file
+  format: txt
+target:
+  system: Internal inventory (JSON)
+  format: json
+shows:
+- fixed-width text
+- date reformat
+test:
+  kind: transform
+  input: input.txt
+  integration: integration.yaml
+  expected: expected.json

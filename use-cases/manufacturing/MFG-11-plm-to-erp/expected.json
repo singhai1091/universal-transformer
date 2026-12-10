@@ -1,0 +1,29 @@
+{
+  "bom": {
+    "material": "ASSY-900",
+    "revision": "C",
+    "changeNumber": "ECN-2026-118",
+    "validFrom": "2026-12-15",
+    "text": "Mounting assembly, galvanised",
+    "items": [
+      {
+        "itemNo": "0010",
+        "component": "BRKT-220",
+        "quantity": 2.0,
+        "unit": "PC"
+      },
+      {
+        "itemNo": "0020",
+        "component": "BOLT-M8X30",
+        "quantity": 4.0,
+        "unit": "PC"
+      },
+      {
+        "itemNo": "0030",
+        "component": "NUT-M8",
+        "quantity": 4.0,
+        "unit": "PC"
+      }
+    ]
+  }
+}

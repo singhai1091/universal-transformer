@@ -1,0 +1,1 @@
+- {from: payment.amount.value, to: Amt.#text, transform: "fixed:2"}

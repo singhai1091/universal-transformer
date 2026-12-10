@@ -1,0 +1,4 @@
+code,description,ward
+LOC-DM2,Diabetes type 2,GEN-MED
+LOC-HTN,High blood pressure,GEN-MED
+LOC-ASTH,Asthma,RESP

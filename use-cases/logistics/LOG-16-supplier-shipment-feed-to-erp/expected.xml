@@ -1,0 +1,18 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<InboundDeliveries>
+  <Delivery asn="ASN-77120">
+    <Vendor>SUP-0042</Vendor>
+    <PurchaseOrder>PO-55821</PurchaseOrder>
+    <ExpectedDate>2026-12-12</ExpectedDate>
+    <Item>
+      <POItem>00001</POItem>
+      <Material>TSH-001</Material>
+      <Quantity>120</Quantity>
+    </Item>
+    <Item>
+      <POItem>00002</POItem>
+      <Material>MUG-014</Material>
+      <Quantity>48</Quantity>
+    </Item>
+  </Delivery>
+</InboundDeliveries>

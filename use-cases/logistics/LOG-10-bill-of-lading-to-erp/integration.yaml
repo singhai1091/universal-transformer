@@ -1,0 +1,48 @@
+# Use case LOG-10: Bill of lading → ERP
+# Fictional data. Import with Integrations → + New → Import, or run: python -m tools.usecases run LOG-10
+id: uc-log-10
+name: LOG-10 Bill of lading → ERP
+description: 'Parley use-case library: Electronic bill of lading data recorded against the purchase in the ERP.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: xml
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: BillOfLading.@number
+    to: inboundShipment.billOfLading
+  - from: BillOfLading.@issueDate
+    to: inboundShipment.issued
+  - from: BillOfLading.Vessel.@name
+    to: inboundShipment.vessel
+  - from: BillOfLading.Vessel.@voyage
+    to: inboundShipment.voyage
+  - from: BillOfLading.PortOfLoading
+    to: inboundShipment.loadPort
+  - from: BillOfLading.PortOfDischarge
+    to: inboundShipment.dischargePort
+  - from: BillOfLading.Container[*].@no
+    to: inboundShipment.containers[*].number
+  - from: BillOfLading.Container[*].@seal
+    to: inboundShipment.containers[*].seal
+  - from: BillOfLading.Container[*].@type
+    to: inboundShipment.containers[*].size
+    prepare: slice:0:1
+    lookup:
+      '2': 20ft
+      '4': 40ft
+      '*': other
+  - from: BillOfLading.Container[*].Packages
+    to: inboundShipment.containers[*].packages
+    transform: int
+  - from: BillOfLading.Container[*].GrossKg
+    to: inboundShipment.containers[*].grossKg
+    transform: int

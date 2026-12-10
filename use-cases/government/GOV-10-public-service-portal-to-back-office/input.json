@@ -1,0 +1,3 @@
+{"request": {"id": "SR-2026-88123", "type": "pothole", "channel": "app", "created": "2026-12-10T08:44:00+08:00",
+ "location": {"lat": 1.3001, "lon": 103.8402, "address": "Near 12 Demo Road"}, "description": "Large pothole in left lane",
+ "photos": ["https://files.example.gov/sr-88123-1.jpg"], "reporter": {"name": "Daniel Lim", "contact": "+6590003344"}}}

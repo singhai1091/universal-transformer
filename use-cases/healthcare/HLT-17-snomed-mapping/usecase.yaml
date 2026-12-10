@@ -1,0 +1,22 @@
+id: HLT-17
+title: SNOMED mapping
+industry: Healthcare
+group: Compliance
+status: partial
+summary: Local problem-list codes mapped to the hospital's SNOMED CT codes (customer-owned map; codes shown are placeholders).
+source:
+  system: Local problem list codes (CSV)
+  format: csv
+target:
+  system: Coded problem list (JSON)
+  format: json
+shows:
+- terminology mapping
+- fixed system URI on every item
+gaps:
+- SNOMED CT is licensed content the hospital holds; large maps belong in reference tables — roadmap item 16
+test:
+  kind: transform
+  input: input.csv
+  integration: integration.yaml
+  expected: expected.json

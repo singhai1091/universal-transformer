@@ -1,0 +1,44 @@
+# Use case BNK-10: Transaction logs → risk engine
+# Fictional data. Import with Integrations → + New → Import, or run: python -m tools.usecases run BNK-10
+id: uc-bnk-10
+name: BNK-10 Transaction logs → risk engine
+description: 'Parley use-case library: Key-value transaction log events forwarded to the real-time risk engine''s scoring API.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: txt
+  options:
+    mode: key_value
+    separator: '='
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: txn_id
+    to: event.id
+  - from: ts
+    to: event.timestamp
+  - from: channel
+    to: event.channel
+    transform: upper
+  - from: account
+    to: event.account
+  - from: amount
+    to: event.amount
+    transform: float
+  - from: currency
+    to: event.currency
+  - from: device_id
+    to: context.device
+  - from: ip
+    to: context.ip
+  - from: geo
+    to: context.country
+  - from: merchant_category
+    to: context.mcc

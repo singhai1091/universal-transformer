@@ -1,0 +1,5 @@
+{"diagnoses": [
+ {"episode": "EP-1001", "icd9": "250.00", "desc": "Diabetes mellitus without complication"},
+ {"episode": "EP-1002", "icd9": "401.9", "desc": "Essential hypertension"},
+ {"episode": "EP-1003", "icd9": "486", "desc": "Pneumonia, organism unspecified"}
+]}

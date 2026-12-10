@@ -1,0 +1,3 @@
+document,customer,amount,currency,action,payment_date
+CLM-2026-55120,DEMO-INSURE,685.00,SGD,CLEAR,2026-12-09
+CLM-2026-55121,DEMO-INSURE,0.00,SGD,DISPUTE,

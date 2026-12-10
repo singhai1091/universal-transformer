@@ -1,0 +1,11 @@
+{
+  "material": {
+    "number": "ASSY-900",
+    "revision": "C",
+    "description": "Mounting assembly",
+    "basicMaterial": "S275 galvanised",
+    "netWeight": 1.84,
+    "weightUnit": "KG",
+    "documentLink": "ASSY-900_C.step"
+  }
+}

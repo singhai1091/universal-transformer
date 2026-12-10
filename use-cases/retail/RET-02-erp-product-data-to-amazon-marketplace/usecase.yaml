@@ -1,0 +1,23 @@
+id: RET-02
+title: ERP product data → Amazon marketplace
+industry: Retail
+group: Product catalogue management
+status: ready
+summary: Product master from the ERP becomes Amazon listing items (illustrative listing payload).
+source:
+  system: ERP product master
+  format: json
+target:
+  system: Amazon listings payload (illustrative)
+  format: json
+shows:
+- JSON to JSON
+- fixed values
+- type conversion
+gaps:
+- Calling the marketplace API directly needs the REST connector template — roadmap item 15 (HTTP delivery works today)
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.json

@@ -1,0 +1,75 @@
+# Use case BNK-11: Card system data → fraud system
+# Fictional data. Import with Integrations → + New → Import, or run: python -m tools.usecases run BNK-11
+id: uc-bnk-11
+name: BNK-11 Card system data → fraud system
+description: 'Parley use-case library: Card authorisations from the card switch (fixed-width) sent to the fraud system with the card number masked.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: txt
+  options:
+    mode: fixed_width
+    fields:
+    - name: pan
+      start: 0
+      length: 16
+    - name: ts
+      start: 16
+      length: 14
+    - name: amount
+      start: 30
+      length: 7
+    - name: ccy
+      start: 37
+      length: 3
+    - name: mcc
+      start: 40
+      length: 4
+    - name: merchant
+      start: 44
+      length: 21
+    - name: country
+      start: 65
+      length: 2
+    - name: result
+      start: 67
+      length: 3
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: rows[*].pan
+    to: events[*].card
+    transform:
+    - slice:-4
+    - prefix:************
+  - from: rows[*].ts
+    to: events[*].time
+    transform: date:%Y%m%d%H%M%S->%Y-%m-%dT%H:%M:%S
+  - from: rows[*].amount
+    to: events[*].amount
+    transform:
+    - int
+    - str
+    - regex:^(\d+)$
+    - float
+  - from: rows[*].ccy
+    to: events[*].currency
+  - from: rows[*].mcc
+    to: events[*].mcc
+  - from: rows[*].merchant
+    to: events[*].merchant
+  - from: rows[*].country
+    to: events[*].merchant_country
+  - from: rows[*].result
+    to: events[*].auth_result
+    lookup:
+      APP: approved
+      DEC: declined
+      '*': unknown

@@ -1,0 +1,22 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SalesOrder>
+  <Header>
+    <ExternalRef>OPP-2026-0991</ExternalRef>
+    <SoldTo>ACC-77</SoldTo>
+    <TaxId>201912345K</TaxId>
+    <OrderDate>2026-12-10</OrderDate>
+    <Currency>SGD</Currency>
+  </Header>
+  <Item>
+    <Material>PARLEY-BUS</Material>
+    <Quantity>1</Quantity>
+    <Price>48000.00</Price>
+    <Text>Parley Business edition (annual)</Text>
+  </Item>
+  <Item>
+    <Material>PARLEY-ONB</Material>
+    <Quantity>1</Quantity>
+    <Price>12000.00</Price>
+    <Text>Onboarding package</Text>
+  </Item>
+</SalesOrder>

@@ -1,0 +1,19 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<InspectionResult lot="LOT-2611-0042">
+  <Material>BRKT-220</Material>
+  <Plan>QP-BRKT-01</Plan>
+  <Inspector>QA-07</Inspector>
+  <Date>2026-12-10</Date>
+  <Characteristic code="LEN">
+    <Value>120.08</Value>
+    <Valuation>A</Valuation>
+  </Characteristic>
+  <Characteristic code="HOLE">
+    <Value>8.16</Value>
+    <Valuation>R</Valuation>
+  </Characteristic>
+  <Characteristic code="VIS">
+    <Value></Value>
+    <Valuation>A</Valuation>
+  </Characteristic>
+</InspectionResult>

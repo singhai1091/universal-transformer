@@ -1,0 +1,27 @@
+{
+  "workItemType": "User Story",
+  "fields": {
+    "System": {
+      "Title": "Format directory: support EDIFACT definitions",
+      "Description": "As an analyst I want to upload EDIFACT message definitions.",
+      "State": "New"
+    },
+    "Microsoft": {
+      "VSTS": {
+        "Common": {
+          "Priority": 2
+        },
+        "Scheduling": {
+          "StoryPoints": 8
+        }
+      }
+    },
+    "Custom": {
+      "JiraKey": "PARL-412"
+    }
+  },
+  "tags": [
+    "format-directory",
+    "edi"
+  ]
+}

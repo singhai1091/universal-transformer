@@ -1,0 +1,21 @@
+id: HLT-18
+title: Clinical audit reports
+industry: Healthcare
+group: Compliance
+status: ready
+summary: Ward audit results exported as the quality department's CSV report.
+source:
+  system: Clinical audit results (JSON)
+  format: json
+target:
+  system: Quality report (CSV)
+  format: csv
+shows:
+- audit header on every row
+gaps:
+- Compliance percentage (compliant ÷ observed) — calculation transforms, roadmap item 19
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.csv

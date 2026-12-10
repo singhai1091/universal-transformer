@@ -122,3 +122,21 @@ def test_use_without_entry_and_spec_describes_join(client):
                     json={"integration_id": "acc-mt103", "name": "pacs.008 to MT103"}).json()
     html = client.get(f"/api/v1/specs/{u['spec_id']}/export?format=html", headers=TOK).text
     assert "Combine" in html and "Not yet checked" in html
+
+
+def test_fixed_and_header_values_fill_every_item_of_a_group():
+    data = {"hdr": {"store": "ST-1"}, "rows": [{"sku": "A"}, {"sku": "B"}, {"sku": "C"}],
+            "orders": [{"id": "O1", "lines": [{"n": 1}, {"n": 2}]}, {"id": "O2", "lines": [{"n": 1}]}]}
+    out = apply_mapping(data, {"fields": [
+        {"from": "rows[*].sku", "to": "items[*].sku"},
+        {"value": "EA", "to": "items[*].unit"},
+        {"from": "hdr.store", "to": "items[*].store"},
+        {"from": "orders[*].lines[*].n", "to": "o[*].l[*].line"},
+        {"from": "orders[*].id", "to": "o[*].l[*].order"}]})
+    assert [i["unit"] for i in out["items"]] == ["EA", "EA", "EA"]
+    assert [i["store"] for i in out["items"]] == ["ST-1"] * 3
+    assert list(out["items"][0]) == ["sku", "unit", "store"]          # rule order is kept
+    assert out["o"][0]["l"] == [{"line": 1, "order": "O1"}, {"line": 2, "order": "O1"}]
+    assert out["o"][1]["l"] == [{"line": 1, "order": "O2"}]
+    # nothing to broadcast onto: behaves as before (first item)
+    assert apply_mapping({}, {"fields": [{"value": "x", "to": "a[*].b"}]}) == {"a": [{"b": "x"}]}

@@ -1,0 +1,19 @@
+id: MFG-03
+title: Production schedule → plant system
+industry: Manufacturing
+group: Production
+status: ready
+summary: Shift-level production schedule from the planning tool loaded into the plant's line system.
+source:
+  system: Planning schedule (CSV)
+  format: csv
+target:
+  system: Line control schedule (XML)
+  format: xml
+shows:
+- date and time joined into timestamps
+test:
+  kind: transform
+  input: input.csv
+  integration: integration.yaml
+  expected: expected.xml

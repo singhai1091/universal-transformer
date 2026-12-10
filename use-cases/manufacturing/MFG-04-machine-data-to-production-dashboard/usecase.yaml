@@ -1,0 +1,22 @@
+id: MFG-04
+title: Machine data → production dashboard
+industry: Manufacturing
+group: Production
+status: ready
+summary: Machine status snapshot shown on the production dashboard.
+source:
+  system: Machine controller snapshot (JSON)
+  format: json
+target:
+  system: Dashboard tile feed (JSON)
+  format: json
+shows:
+- status colours
+- flattening
+gaps:
+- OEE = availability × performance × quality needs calculation transforms — roadmap item 19
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.json

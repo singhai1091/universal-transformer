@@ -1,0 +1,17 @@
+{
+  "tenant": "tenant-b",
+  "items": [
+    {
+      "legacyId": "001Dm00000A1bcD",
+      "name": "Lim Supplies Sdn Bhd",
+      "country": "Malaysia",
+      "owner": "user-17"
+    },
+    {
+      "legacyId": "001Dm00000A1bcE",
+      "name": "Northwind Trading",
+      "country": "Singapore",
+      "owner": "user-22"
+    }
+  ]
+}

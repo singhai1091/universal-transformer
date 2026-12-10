@@ -1,0 +1,5 @@
+{"records": [
+ {"attributes": {"type": "Account"}, "Id": "001Dm00000A1bcD", "Name": "Lim Supplies Sdn Bhd", "Industry": "Wholesale", "AnnualRevenue": 4200000,
+  "BillingStreet": "8 Jalan Demo", "BillingCity": "Kuala Lumpur", "BillingCountry": "Malaysia", "Phone": "+60312345678", "OwnerId": "005Dm00000XyZ1"},
+ {"attributes": {"type": "Account"}, "Id": "001Dm00000A1bcE", "Name": "Northwind Trading", "Industry": "Retail", "AnnualRevenue": 9800000,
+  "BillingStreet": "1 Sample Street", "BillingCity": "Singapore", "BillingCountry": "Singapore", "Phone": "+6561230000", "OwnerId": "005Dm00000XyZ2"}]}

@@ -1,0 +1,20 @@
+id: LOG-16
+title: Supplier shipment feed → ERP
+industry: Logistics & supply chain
+group: Supply chain
+status: ready
+summary: Supplier shipment notices recorded as inbound deliveries in the ERP (XML).
+source:
+  system: Supplier shipment feed (JSON)
+  format: json
+target:
+  system: ERP inbound delivery (XML)
+  format: xml
+shows:
+- PO line padding
+- nested lines
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.xml

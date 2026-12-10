@@ -1,0 +1,19 @@
+id: GOV-08
+title: Government ERP → regulatory system
+industry: Government & public sector
+group: Finance & audit
+status: ready
+summary: Monthly general-ledger extract from the agency ERP submitted to the central accountant-general system.
+source:
+  system: Agency ERP GL extract (XML)
+  format: xml
+target:
+  system: Central finance submission (JSON)
+  format: json
+shows:
+- debit/credit codes
+test:
+  kind: transform
+  input: input.xml
+  integration: integration.yaml
+  expected: expected.json

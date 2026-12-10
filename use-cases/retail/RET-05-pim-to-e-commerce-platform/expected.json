@@ -1,0 +1,41 @@
+{
+  "locale": "en-SG",
+  "products": [
+    {
+      "sku": "TSH-001",
+      "name": "Classic Cotton Tee",
+      "description": "Our best-selling tee, now in 6 colours.",
+      "attributes": [
+        {
+          "name": "material",
+          "value": "Cotton"
+        },
+        {
+          "name": "fit",
+          "value": "Regular"
+        }
+      ],
+      "image": "https://img.example.com/tsh-001.jpg",
+      "url_key": "classic-cotton-tee",
+      "meta_title": "Classic Cotton Tee | Northwind"
+    },
+    {
+      "sku": "MUG-014",
+      "name": "Ceramic Coffee Mug",
+      "description": "Stoneware mug that keeps coffee hot.",
+      "attributes": [
+        {
+          "name": "material",
+          "value": "Stoneware"
+        },
+        {
+          "name": "capacity",
+          "value": "350 ml"
+        }
+      ],
+      "image": "https://img.example.com/mug-014.jpg",
+      "url_key": "ceramic-coffee-mug",
+      "meta_title": "Ceramic Coffee Mug | Northwind"
+    }
+  ]
+}

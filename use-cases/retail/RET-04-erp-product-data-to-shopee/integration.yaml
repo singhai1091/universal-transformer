@@ -1,0 +1,43 @@
+# Use case RET-04: ERP product data → Shopee
+# Fictional data. Import with Integrations → + New → Import, or run: python -m tools.usecases run RET-04
+id: uc-ret-04
+name: RET-04 ERP product data → Shopee
+description: 'Parley use-case library: ERP product master to Shopee add-item payloads (illustrative).'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: json
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: products[*].shortText
+    to: items[*].item_name
+  - from: products[*].longText
+    to: items[*].description
+  - from: products[*].listPrice
+    to: items[*].original_price
+    transform: float
+  - from: products[*].qtyAvailable
+    to: items[*].seller_stock[0].stock
+    transform: int
+  - from: products[*].grossWeightKg
+    to: items[*].weight
+    transform: float
+  - from: products[*].materialNo
+    to: items[*].item_sku
+  - from: products[*].qtyAvailable
+    to: items[*].item_status
+    prepare: int
+    transform: str
+    lookup:
+      '0': UNLIST
+      '*': NORMAL
+  - from: products[*].brand
+    to: items[*].brand.original_brand_name

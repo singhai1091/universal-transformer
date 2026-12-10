@@ -1,0 +1,20 @@
+id: HLT-14
+title: Insurance claims → ERP
+industry: Healthcare
+group: Billing
+status: ready
+summary: Insurer claim decisions posted to the hospital ERP as receivable updates.
+source:
+  system: Insurer claim decisions (JSON)
+  format: json
+target:
+  system: ERP receivables update (CSV)
+  format: csv
+shows:
+- status to ERP action
+- empty dates left out
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.csv

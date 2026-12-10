@@ -1,0 +1,23 @@
+id: BNK-11
+title: Card system data → fraud system
+industry: Banking & financial services
+group: Fraud & risk
+status: ready
+summary: Card authorisations from the card switch (fixed-width) sent to the fraud system with the card number masked.
+source:
+  system: Card switch authorisation file (fixed width)
+  format: txt
+target:
+  system: Fraud system event (JSON)
+  format: json
+shows:
+- card number masking
+- fixed-width text
+- timestamp reformat
+gaps:
+- Amounts in minor units (cents) need division — calculation transforms, roadmap item 19; shown here in whole units
+test:
+  kind: transform
+  input: input.txt
+  integration: integration.yaml
+  expected: expected.json

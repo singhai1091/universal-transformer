@@ -1,0 +1,49 @@
+# Use case BNK-04: Internal transaction data → regulatory XML
+# Fictional data. Import with Integrations → + New → Import, or run: python -m tools.usecases run BNK-04
+id: uc-bnk-04
+name: BNK-04 Internal transaction data → regulatory XML
+description: 'Parley use-case library: Cross-border transactions reported to the regulator in its XML return format (illustrative).'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: json
+target:
+  format: xml
+mapping:
+  mode: explicit
+  fields:
+  - from: reportingEntity
+    to: Return.Header.Reporter
+  - from: period
+    to: Return.Header.Period
+  - from: transactions
+    to: Return.Header.RecordCount
+    transform: count
+  - from: transactions[*].txnId
+    to: Return.Record[*].@id
+  - from: transactions[*].bookingDate
+    to: Return.Record[*].Date
+  - from: transactions[*].amount
+    to: Return.Record[*].Amount.#text
+    transform: fixed:2
+  - from: transactions[*].currency
+    to: Return.Record[*].Amount.@ccy
+  - from: transactions[*].counterpartyCountry
+    to: Return.Record[*].Country
+  - from: transactions[*].purpose
+    to: Return.Record[*].PurposeCode
+    lookup:
+      trade: P01
+      investment: P05
+      '*': P99
+  - from: transactions[*].customerType
+    to: Return.Record[*].Sector
+    lookup:
+      corporate: NFC
+      individual: HH
+      '*': OTH

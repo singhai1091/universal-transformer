@@ -1,0 +1,36 @@
+# Use case RET-20: Retail customer data → marketing platform
+# Fictional data. Import with Integrations → + New → Import, or run: python -m tools.usecases run RET-20
+id: uc-ret-20
+name: RET-20 Retail customer data → marketing platform
+description: 'Parley use-case library: Customers and consent flags synced to the marketing platform''s contact import CSV.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: json
+target:
+  format: csv
+mapping:
+  mode: explicit
+  fields:
+  - from: customers[*].email
+    to: rows[*].Email
+    transform:
+    - trim
+    - lower
+  - from: customers[*].firstName
+    to: rows[*].First Name
+  - from: customers[*].lastName
+    to: rows[*].Last Name
+  - from: customers[*].optInMarketing
+    to: rows[*].Subscribed
+    lookup:
+      Y: 'true'
+      '*': 'false'
+  - from: customers[*].tier
+    to: rows[*].Segment
+    transform: upper

@@ -1,0 +1,19 @@
+id: BNK-14
+title: FX data → risk system
+industry: Banking & financial services
+group: Treasury
+status: ready
+summary: Daily FX rates from the market-data feed loaded into the market-risk system.
+source:
+  system: Market data FX rates (CSV)
+  format: csv
+target:
+  system: Risk system market data (JSON)
+  format: json
+shows:
+- joining fields into a pair code
+test:
+  kind: transform
+  input: input.csv
+  integration: integration.yaml
+  expected: expected.json

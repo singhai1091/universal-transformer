@@ -1,0 +1,22 @@
+id: MFG-19
+title: PLC data → analytics platform
+industry: Manufacturing
+group: Industry 4.0
+status: partial
+summary: PLC counters published to the analytics platform.
+source:
+  system: PLC gateway output (key=value)
+  format: txt
+target:
+  system: Analytics event (JSON)
+  format: json
+shows:
+- state codes
+- key=value text
+gaps:
+- Direct PLC protocols (Modbus, S7, OPC UA) — connector, roadmap item 15
+test:
+  kind: transform
+  input: input.txt
+  integration: integration.yaml
+  expected: expected.json

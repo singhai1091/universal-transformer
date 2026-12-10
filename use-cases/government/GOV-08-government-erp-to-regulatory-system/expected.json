@@ -1,0 +1,22 @@
+{
+  "submission": {
+    "entity": "AGY-ICT",
+    "period": "2026-11",
+    "lines": [
+      {
+        "account": "510100",
+        "fund": "GEN",
+        "amount": 420000.0,
+        "side": "debit",
+        "text": "IT services"
+      },
+      {
+        "account": "210000",
+        "fund": "GEN",
+        "amount": 420000.0,
+        "side": "credit",
+        "text": "Accounts payable"
+      }
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+id: LOG-10
+title: Bill of lading → ERP
+industry: Logistics & supply chain
+group: Shipping documents
+status: ready
+summary: Electronic bill of lading data recorded against the purchase in the ERP.
+source:
+  system: Electronic bill of lading (XML)
+  format: xml
+target:
+  system: ERP inbound shipment (JSON)
+  format: json
+shows:
+- ISO container type to size
+test:
+  kind: transform
+  input: input.xml
+  integration: integration.yaml
+  expected: expected.json

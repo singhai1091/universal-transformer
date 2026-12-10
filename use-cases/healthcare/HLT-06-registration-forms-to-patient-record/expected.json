@@ -1,0 +1,52 @@
+{
+  "resourceType": "Patient",
+  "name": [
+    {
+      "family": "Iyer",
+      "given": [
+        "Meera"
+      ]
+    }
+  ],
+  "gender": "female",
+  "birthDate": "1988-07-12",
+  "telecom": [
+    {
+      "system": "phone",
+      "value": "+65 8111 2233"
+    },
+    {
+      "system": "email",
+      "value": "meera.iyer@example.com"
+    }
+  ],
+  "address": [
+    {
+      "line": [
+        "5 Sample Avenue #12-03"
+      ],
+      "postalCode": "238888",
+      "country": "SG"
+    }
+  ],
+  "contact": [
+    {
+      "name": {
+        "text": "Arun Iyer"
+      },
+      "relationship": [
+        {
+          "text": "spouse"
+        }
+      ],
+      "telecom": [
+        {
+          "value": "+65 8111 4455"
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "source": "kiosk/REG-2026-12-10-0031"
+  }
+}

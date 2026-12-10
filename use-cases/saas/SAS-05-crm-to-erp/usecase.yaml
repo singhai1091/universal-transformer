@@ -1,0 +1,19 @@
+id: SAS-05
+title: CRM → ERP
+industry: SaaS & technology
+group: Front to back office
+status: ready
+summary: Won opportunities from the CRM created as sales orders in the ERP.
+source:
+  system: CRM won opportunity (JSON)
+  format: json
+target:
+  system: ERP sales order (XML)
+  format: xml
+shows:
+- opportunity to order
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.xml

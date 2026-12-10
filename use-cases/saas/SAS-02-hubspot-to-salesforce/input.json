@@ -1,0 +1,5 @@
+{"results": [
+ {"id": "51", "properties": {"firstname": "Priya", "lastname": "Nair", "email": "priya.nair@example.com", "company": "Demo Retail",
+   "lifecyclestage": "salesqualifiedlead", "hs_lead_status": "OPEN", "createdate": "2026-12-01T03:11:00Z"}},
+ {"id": "52", "properties": {"firstname": "Daniel", "lastname": "Lim", "email": "daniel.lim@example.com", "company": "Lim Supplies",
+   "lifecyclestage": "lead", "hs_lead_status": "NEW", "createdate": "2026-12-05T09:40:00Z"}}]}

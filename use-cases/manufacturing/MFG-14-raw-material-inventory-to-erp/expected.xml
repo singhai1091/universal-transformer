@@ -1,0 +1,17 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<PhysicalInventory plant="P100">
+  <Item>
+    <Material>STEEL-SHEET-2MM</Material>
+    <StorageLocation>RM01</StorageLocation>
+    <Batch>B-2611-07</Batch>
+    <Counted>4200</Counted>
+    <Unit>KG</Unit>
+  </Item>
+  <Item>
+    <Material>BOLT-M8X30</Material>
+    <StorageLocation>RM02</StorageLocation>
+    <Batch>B-2610-11</Batch>
+    <Counted>18000</Counted>
+    <Unit>PC</Unit>
+  </Item>
+</PhysicalInventory>

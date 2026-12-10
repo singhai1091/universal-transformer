@@ -1,0 +1,28 @@
+{
+  "feed": {
+    "items": [
+      {
+        "id": "TSH-001",
+        "title": "Classic Cotton Tee",
+        "price": {
+          "amount": 19.9,
+          "currency": "SGD"
+        },
+        "availability": "in_stock",
+        "brand": "Northwind",
+        "image_link": "https://img.example.com/tsh-001.jpg"
+      },
+      {
+        "id": "MUG-014",
+        "title": "Ceramic Coffee Mug",
+        "price": {
+          "amount": 12.5,
+          "currency": "SGD"
+        },
+        "availability": "out_of_stock",
+        "brand": "Northwind",
+        "image_link": "https://img.example.com/mug-014.jpg"
+      }
+    ]
+  }
+}

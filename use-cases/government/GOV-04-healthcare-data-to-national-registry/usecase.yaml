@@ -1,0 +1,20 @@
+id: GOV-04
+title: Healthcare data → national registry
+industry: Government & public sector
+group: Health
+status: ready
+summary: Notifiable disease cases reported to the national registry with only the data the law requires.
+source:
+  system: Hospital notifications (JSON)
+  format: json
+target:
+  system: National disease registry submission (XML, illustrative)
+  format: xml
+shows:
+- data minimisation (postal sector only)
+- flags
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.xml

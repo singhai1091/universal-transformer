@@ -1,0 +1,13 @@
+{
+  "location_id": "gid://shopify/Location/1001",
+  "levels": [
+    {
+      "sku": "MAT-10001",
+      "available": 85
+    },
+    {
+      "sku": "MAT-10002",
+      "available": 0
+    }
+  ]
+}

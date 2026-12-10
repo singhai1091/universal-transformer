@@ -1,0 +1,34 @@
+{
+  "cases": [
+    {
+      "external_id": "AML-3301",
+      "typology": "Structuring",
+      "priority": "P1",
+      "subject": {
+        "id": "C-00981",
+        "name": "Priya Nair"
+      },
+      "exposure": {
+        "amount": 48500.0,
+        "currency": "SGD",
+        "transactions": 6
+      },
+      "alerted_at": "2026-12-09T22:10:00"
+    },
+    {
+      "external_id": "AML-3302",
+      "typology": "High-risk geography",
+      "priority": "P2",
+      "subject": {
+        "id": "C-01002",
+        "name": "Daniel Lim"
+      },
+      "exposure": {
+        "amount": 12000.0,
+        "currency": "USD",
+        "transactions": 2
+      },
+      "alerted_at": "2026-12-10T01:05:00"
+    }
+  ]
+}

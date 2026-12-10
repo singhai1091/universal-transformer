@@ -1,0 +1,16 @@
+id: HLT-07
+title: PDF medical record → structured data
+industry: Healthcare
+group: Patient management
+status: roadmap
+summary: Scanned discharge summaries and referral letters turned into structured data.
+source:
+  system: Scanned PDF discharge summary
+  format: txt
+target:
+  system: FHIR Composition (JSON)
+  format: json
+gaps:
+- Reading PDFs and scanned documents (document understanding) — roadmap items 17 and 19
+test:
+  kind: none

@@ -1,0 +1,50 @@
+# Use case HLT-11: Healthcare provider → insurer
+# Fictional data. Import with Integrations → + New → Import, or run: python -m tools.usecases run HLT-11
+id: uc-hlt-11
+name: HLT-11 Healthcare provider → insurer
+description: 'Parley use-case library: Treatment episode submitted to the insurer as a claim (FHIR Claim).'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: xml
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - value: Claim
+    to: resourceType
+  - value: active
+    to: status
+  - value: institutional
+    to: type.coding[0].code
+  - from: TreatmentRecord.@episode
+    to: identifier[0].value
+  - from: TreatmentRecord.@patient
+    to: patient.reference
+    transform: prefix:Patient/
+  - from: TreatmentRecord.@facility
+    to: provider.reference
+    transform: prefix:Organization/
+  - from: TreatmentRecord.Payer.@id
+    to: insurer.reference
+    transform: prefix:Organization/
+  - from: TreatmentRecord.Payer.@member
+    to: insurance[0].identifier.value
+  - value: '1'
+    to: diagnosis[0].sequence
+  - from: TreatmentRecord.Diagnosis.@code
+    to: diagnosis[0].diagnosisCodeableConcept.coding[0].code
+  - value: http://hl7.org/fhir/sid/icd-10
+    to: diagnosis[0].diagnosisCodeableConcept.coding[0].system
+  - from: TreatmentRecord.Procedure[*].@code
+    to: item[*].productOrService.coding[0].code
+  - from: TreatmentRecord.Procedure[*].#text
+    to: item[*].productOrService.text
+  - from: TreatmentRecord.Procedure[*].@date
+    to: item[*].servicedDate

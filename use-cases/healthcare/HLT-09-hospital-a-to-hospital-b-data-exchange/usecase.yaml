@@ -1,0 +1,22 @@
+id: HLT-09
+title: Hospital A → Hospital B data exchange
+industry: Healthcare
+group: Healthcare networks
+status: ready
+summary: Patient summary shared between hospitals, with local identifiers re-keyed for the receiving hospital.
+source:
+  system: Hospital A FHIR Patient (JSON)
+  format: json
+target:
+  system: Hospital B FHIR Patient (JSON)
+  format: json
+shows:
+- FHIR to FHIR
+- identifier re-keying
+gaps:
+- Patient matching across hospitals (master patient index lookup) — enrichment, roadmap item 16
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.json

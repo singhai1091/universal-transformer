@@ -1,0 +1,19 @@
+id: MFG-10
+title: Compliance reports → regulatory format
+industry: Manufacturing
+group: Quality
+status: ready
+summary: Quarterly emissions data submitted in the environment agency's XML format (illustrative).
+source:
+  system: EHS emissions report (JSON)
+  format: json
+target:
+  system: Environmental return (XML, illustrative)
+  format: xml
+shows:
+- unit attribute on every entry
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.xml

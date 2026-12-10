@@ -1,0 +1,20 @@
+id: BNK-20
+title: Credit scoring system ↔ ERP
+industry: Banking & financial services
+group: General integration
+status: ready
+summary: Credit-scoring decisions returned to the ERP's customer credit limits.
+source:
+  system: Credit scoring response (XML)
+  format: xml
+target:
+  system: ERP credit limit update (JSON)
+  format: json
+shows:
+- XML attributes
+- model name on every row
+test:
+  kind: transform
+  input: input.xml
+  integration: integration.yaml
+  expected: expected.json

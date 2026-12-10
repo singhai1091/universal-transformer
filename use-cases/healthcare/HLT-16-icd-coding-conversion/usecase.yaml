@@ -1,0 +1,22 @@
+id: HLT-16
+title: ICD coding conversion
+industry: Healthcare
+group: Compliance
+status: partial
+summary: Historic ICD-9 diagnoses converted to ICD-10 for reporting (small fictional map shown).
+source:
+  system: Historic diagnoses (ICD-9)
+  format: json
+target:
+  system: Diagnoses (ICD-10)
+  format: json
+shows:
+- code conversion with lookup
+- unmapped codes flagged
+gaps:
+- Full code maps (tens of thousands of codes) belong in reference tables — enrichment, roadmap item 16
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.json

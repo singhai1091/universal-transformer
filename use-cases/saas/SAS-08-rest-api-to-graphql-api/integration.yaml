@@ -1,0 +1,33 @@
+# Use case SAS-08: REST API → GraphQL API
+# Fictional data. Import with Integrations → + New → Import, or run: python -m tools.usecases run SAS-08
+id: uc-sas-08
+name: SAS-08 REST API → GraphQL API
+description: 'Parley use-case library: A REST payload sent to a GraphQL API as a mutation with variables.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: json
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - value: 'mutation CreateOrder($input: OrderInput!) { createOrder(input: $input) { id status } }'
+    to: query
+  - from: opportunity.id
+    to: variables.input.externalId
+  - from: opportunity.account.id
+    to: variables.input.customerId
+  - from: opportunity.currency
+    to: variables.input.currency
+  - from: opportunity.lines[*].product
+    to: variables.input.lines[*].sku
+  - from: opportunity.lines[*].qty
+    to: variables.input.lines[*].quantity
+  - from: opportunity.lines[*].unitPrice
+    to: variables.input.lines[*].price

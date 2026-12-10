@@ -1,0 +1,22 @@
+id: HLT-13
+title: Billing system → government submission
+industry: Healthcare
+group: Billing
+status: ready
+summary: Subsidised visits from the billing system submitted to the government subsidy scheme (XML, illustrative).
+source:
+  system: Billing system export (CSV)
+  format: csv
+target:
+  system: Government subsidy submission (XML, illustrative)
+  format: xml
+shows:
+- CSV to XML
+- record count
+gaps:
+- Sending only subsidised visits (filtering rows) — orchestration, roadmap item 18
+test:
+  kind: transform
+  input: input.csv
+  integration: integration.yaml
+  expected: expected.xml

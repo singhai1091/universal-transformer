@@ -1,0 +1,20 @@
+id: LOG-01
+title: Transport order → carrier format
+industry: Logistics & supply chain
+group: Transportation
+status: ready
+summary: Transport orders from the TMS booked with a road carrier in its booking JSON (illustrative).
+source:
+  system: TMS transport order (XML)
+  format: xml
+target:
+  system: Carrier booking request (JSON)
+  format: json
+shows:
+- time windows split with regex
+- attributes
+test:
+  kind: transform
+  input: input.xml
+  integration: integration.yaml
+  expected: expected.json

@@ -1,0 +1,20 @@
+id: SAS-02
+title: HubSpot → Salesforce
+industry: SaaS & technology
+group: CRM to CRM
+status: ready
+summary: HubSpot contacts created as Salesforce leads.
+source:
+  system: HubSpot contacts (JSON)
+  format: json
+target:
+  system: Salesforce Lead composite request (JSON)
+  format: json
+shows:
+- status translation
+- fixed lead source on every record
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.json

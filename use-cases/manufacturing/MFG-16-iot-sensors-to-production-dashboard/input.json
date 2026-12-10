@@ -1,0 +1,3 @@
+{"gateway": "GW-P100-03", "line": "L1", "ts": "2026-12-10T10:00:00+08:00",
+ "values": [{"tag": "L1.PRESS02.TEMP", "v": 64.2, "q": "GOOD"}, {"tag": "L1.PRESS02.VIB_RMS", "v": 3.8, "q": "GOOD"},
+            {"tag": "L1.PRESS02.CURRENT", "v": 21.5, "q": "UNCERTAIN"}]}

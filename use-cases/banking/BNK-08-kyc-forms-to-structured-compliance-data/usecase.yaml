@@ -1,0 +1,21 @@
+id: BNK-08
+title: KYC forms → structured compliance data
+industry: Banking & financial services
+group: Customer management
+status: ready
+summary: Online KYC questionnaire answers turned into the compliance platform's risk-profile record.
+source:
+  system: Online KYC form submission (JSON)
+  format: json
+target:
+  system: Compliance profile (JSON)
+  format: json
+shows:
+- range splitting with regex
+- yes/no to boolean
+- arrays
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.json

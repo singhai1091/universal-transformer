@@ -1,0 +1,31 @@
+{
+  "plant": "P100",
+  "workOrders": [
+    {
+      "id": "WO-500124",
+      "product": "BRKT-220",
+      "quantity": 600,
+      "plannedStart": "2026-12-11",
+      "plannedEnd": "2026-12-12",
+      "steps": [
+        {
+          "sequence": 10,
+          "resource": "WC-CUT-01",
+          "setupMinutes": 30
+        },
+        {
+          "sequence": 20,
+          "resource": "WC-PRESS-02",
+          "setupMinutes": 45
+        }
+      ],
+      "materials": [
+        {
+          "item": "STEEL-SHEET-2MM",
+          "quantity": 120.0,
+          "unit": "KG"
+        }
+      ]
+    }
+  ]
+}

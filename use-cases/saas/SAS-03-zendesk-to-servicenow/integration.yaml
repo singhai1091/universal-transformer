@@ -1,0 +1,48 @@
+# Use case SAS-03: Zendesk → ServiceNow
+# Fictional data. Import with Integrations → + New → Import, or run: python -m tools.usecases run SAS-03
+id: uc-sas-03
+name: SAS-03 Zendesk → ServiceNow
+description: 'Parley use-case library: Customer tickets escalated from Zendesk into ServiceNow incidents.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: json
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: ticket.subject
+    to: short_description
+  - from: ticket.description
+    to: description
+  - from: ticket.priority
+    to: urgency
+    lookup:
+      urgent: '1'
+      high: '1'
+      normal: '2'
+      low: '3'
+      '*': '3'
+  - from: ticket.priority
+    to: impact
+    lookup:
+      urgent: '1'
+      high: '2'
+      '*': '3'
+  - from: ticket.requester.email
+    to: caller_id
+  - from: ticket.group
+    to: assignment_group
+  - from: ticket.id
+    to: correlation_id
+    transform:
+    - str
+    - prefix:ZD-
+  - value: Zendesk
+    to: contact_type

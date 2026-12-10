@@ -1,0 +1,19 @@
+{
+  "site": "SG-WH-01",
+  "positions": [
+    {
+      "item": "TSH-001",
+      "name": "Classic Cotton Tee",
+      "onHand": 140,
+      "allocated": 20,
+      "unit": "EA"
+    },
+    {
+      "item": "MUG-014",
+      "name": "Ceramic Coffee Mug",
+      "onHand": 36,
+      "allocated": 0,
+      "unit": "EA"
+    }
+  ]
+}

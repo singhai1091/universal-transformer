@@ -1,0 +1,16 @@
+id: AI-09
+title: Auto-fix broken integrations
+industry: AI-assisted (cross-industry)
+group: Semantic mapping
+status: roadmap
+summary: When messages start failing after a partner change, propose a corrected mapping for approval.
+source:
+  system: Failed messages and their errors
+  format: json
+target:
+  system: Proposed config change (maker-checker)
+  format: txt
+gaps:
+- Diagnosing failures and drafting a fix for approval — roadmap items 17 and 18
+test:
+  kind: none

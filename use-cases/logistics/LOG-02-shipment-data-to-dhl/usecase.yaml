@@ -1,0 +1,22 @@
+id: LOG-02
+title: Shipment data → DHL
+industry: Logistics & supply chain
+group: Transportation
+status: ready
+summary: Shipments booked with DHL Express in a DHL-style shipment request (illustrative, simplified).
+source:
+  system: Shipping system shipment (JSON)
+  format: json
+target:
+  system: DHL Express shipment request (illustrative)
+  format: json
+shows:
+- deeply nested target
+- service code lookup
+gaps:
+- Calling the carrier API and storing the label it returns — REST connector, roadmap item 15 (HTTP delivery works today)
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.json

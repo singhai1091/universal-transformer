@@ -1,0 +1,22 @@
+id: MFG-17
+title: IoT sensors → predictive maintenance platform
+industry: Manufacturing
+group: Industry 4.0
+status: partial
+summary: Vibration and temperature readings sent to the predictive-maintenance model's input format.
+source:
+  system: IoT gateway payload (JSON)
+  format: json
+target:
+  system: Predictive maintenance input (CSV)
+  format: csv
+shows:
+- long format for analytics
+- timestamp on every row
+gaps:
+- Continuous sensor streams (MQTT / OPC UA) connector — roadmap item 15
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.csv

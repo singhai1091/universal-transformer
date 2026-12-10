@@ -1,0 +1,23 @@
+id: HLT-04
+title: Laboratory results → EMR
+industry: Healthcare
+group: Clinical systems
+status: ready
+summary: Lab analyser results (CSV export) posted to the EMR as FHIR Observations.
+source:
+  system: Laboratory system results (CSV)
+  format: csv
+target:
+  system: FHIR Bundle of Observations (JSON)
+  format: json
+shows:
+- FHIR resources
+- fixed values on every entry
+- timestamp with time zone
+gaps:
+- Analysers that send HL7 v2 ORU^R01 instead of CSV need the HL7 v2 codec — roadmap item 19
+test:
+  kind: transform
+  input: input.csv
+  integration: integration.yaml
+  expected: expected.json

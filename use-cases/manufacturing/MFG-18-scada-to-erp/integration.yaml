@@ -1,0 +1,35 @@
+# Use case MFG-18: SCADA → ERP
+# Fictional data. Import with Integrations → + New → Import, or run: python -m tools.usecases run MFG-18
+id: uc-mfg-18
+name: MFG-18 SCADA → ERP
+description: 'Parley use-case library: Utility consumption from the SCADA historian posted to the ERP for cost allocation.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: csv
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: rows[0].timestamp
+    to: postingDate
+    transform: slice:0:10
+  - from: rows[*].tag
+    to: consumption[*].meter
+    transform: regex:^P100\.(.+)$
+  - from: rows[*].value
+    to: consumption[*].quantity
+    transform: float
+  - from: rows[*].unit
+    to: consumption[*].unit
+  - from: rows[*].quality
+    to: consumption[*].valid
+    lookup:
+      '192': true
+      '*': false

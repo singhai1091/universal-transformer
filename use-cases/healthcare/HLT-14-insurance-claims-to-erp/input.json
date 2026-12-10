@@ -1,0 +1,4 @@
+{"claims": [
+ {"claimNo": "CLM-2026-55120", "status": "APPROVED", "approvedAmount": "685.00", "currency": "SGD", "payer": "DEMO-INSURE", "provider": "HOSP-SG-01", "paidOn": "2026-12-09"},
+ {"claimNo": "CLM-2026-55121", "status": "REJECTED", "approvedAmount": "0.00", "currency": "SGD", "payer": "DEMO-INSURE", "provider": "HOSP-SG-01", "paidOn": ""}
+]}

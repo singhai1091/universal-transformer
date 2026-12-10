@@ -1,0 +1,24 @@
+id: RET-01
+title: Excel product catalogue → Shopify
+industry: Retail
+group: Product catalogue management
+status: partial
+summary: Merchandisers keep the catalogue in Excel; Parley turns each row into a Shopify product payload.
+source:
+  system: Excel catalogue (exported as CSV)
+  format: csv
+target:
+  system: Shopify product API (illustrative shape)
+  format: json
+shows:
+- CSV to JSON
+- lookup table
+- regex extract
+- fixed values in arrays
+gaps:
+- 'Native .xlsx files as message input (today: save as CSV) — roadmap item 19'
+test:
+  kind: transform
+  input: input.csv
+  integration: integration.yaml
+  expected: expected.json

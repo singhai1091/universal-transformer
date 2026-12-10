@@ -1,0 +1,17 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<PatientRegistration>
+  <MRN>MRN-778812</MRN>
+  <Name>
+    <Last>TAN</Last>
+    <First>WEI LING</First>
+    <Title>Ms</Title>
+  </Name>
+  <Sex>F</Sex>
+  <DOB>19900421</DOB>
+  <Phone>+6581234567</Phone>
+  <Address>
+    <Street>10 Demo Road</Street>
+    <PostCode>123456</PostCode>
+    <Country>SG</Country>
+  </Address>
+</PatientRegistration>

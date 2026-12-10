@@ -1,0 +1,66 @@
+# Use case BNK-07: CRM customer data → core banking
+# Fictional data. Import with Integrations → + New → Import, or run: python -m tools.usecases run BNK-07
+id: uc-bnk-07
+name: BNK-07 CRM customer data → core banking
+description: 'Parley use-case library: New customer from the CRM created in the core banking customer file (CIF) via its XML API.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: json
+target:
+  format: xml
+mapping:
+  mode: explicit
+  fields:
+  - from: customer.crmId
+    to: CIFCreate.ExternalRef
+  - from: customer.salutation
+    to: CIFCreate.Name.Title
+    transform: upper
+  - from: customer.firstName
+    to: CIFCreate.Name.Given
+  - from: customer.lastName
+    to: CIFCreate.Name.Family
+    transform: upper
+  - from: customer.dob
+    to: CIFCreate.BirthDate
+    transform: date:%d/%m/%Y->%Y-%m-%d
+  - from: customer.nationality
+    to: CIFCreate.Nationality
+  - from: customer.idType
+    to: CIFCreate.Identification.Type
+    lookup:
+      passport: PP
+      nric: NRIC
+      '*': OTH
+  - from: customer.idNumber
+    to: CIFCreate.Identification.Number
+  - from: customer.address.line1
+    to: CIFCreate.Address.Line1
+  - from: customer.address.city
+    to: CIFCreate.Address.City
+  - from: customer.address.postcode
+    to: CIFCreate.Address.PostCode
+  - from: customer.address.country
+    to: CIFCreate.Address.Country
+  - from: customer.email
+    to: CIFCreate.Contact.Email
+    transform: lower
+  - from: customer.mobile
+    to: CIFCreate.Contact.Mobile
+  - from: customer.segment
+    to: CIFCreate.Segment
+    lookup:
+      priority: PRI
+      mass: MAS
+      '*': STD
+  - from: customer.rm
+    to: CIFCreate.RelationshipManager
+mask_fields:
+- idNumber
+- dob

@@ -1,0 +1,16 @@
+id: AI-04
+title: Resume PDF → HR system
+industry: AI-assisted (cross-industry)
+group: Document understanding
+status: roadmap
+summary: Candidate CVs parsed into the HR system's candidate profile.
+source:
+  system: Candidate CV (PDF)
+  format: txt
+target:
+  system: HR candidate profile (JSON)
+  format: json
+gaps:
+- Reading PDFs (document understanding with an AI model) — roadmap items 17 and 19
+test:
+  kind: none

@@ -1,0 +1,22 @@
+id: SAS-07
+title: Database → REST API
+industry: SaaS & technology
+group: Data services
+status: partial
+summary: Rows from an operational database served as a REST API resource.
+source:
+  system: Database query result (CSV export)
+  format: csv
+target:
+  system: REST API resource (JSON)
+  format: json
+shows:
+- typed JSON
+- record count
+gaps:
+- Reading the database directly (query, polling) — database connector, roadmap item 15
+test:
+  kind: transform
+  input: input.csv
+  integration: integration.yaml
+  expected: expected.json

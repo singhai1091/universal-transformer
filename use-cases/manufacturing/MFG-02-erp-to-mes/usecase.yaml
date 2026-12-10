@@ -1,0 +1,19 @@
+id: MFG-02
+title: ERP → MES
+industry: Manufacturing
+group: Production
+status: ready
+summary: Released production orders sent from the ERP to the MES with routing and components.
+source:
+  system: ERP production orders (XML)
+  format: xml
+target:
+  system: MES work order (JSON)
+  format: json
+shows:
+- routing and components as nested lists
+test:
+  kind: transform
+  input: input.xml
+  integration: integration.yaml
+  expected: expected.json

@@ -1,0 +1,5 @@
+{"audit": {"id": "AUD-2026-Q4-07", "topic": "Hand hygiene compliance", "period": "2026-11",
+ "wards": [
+   {"ward": "WARD5", "observations": 120, "compliant": 112, "auditor": "N. Goh"},
+   {"ward": "ICU-2", "observations": 85, "compliant": 84, "auditor": "N. Goh"}
+ ]}}

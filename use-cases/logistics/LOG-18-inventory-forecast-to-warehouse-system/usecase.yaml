@@ -1,0 +1,19 @@
+id: LOG-18
+title: Inventory forecast → warehouse system
+industry: Logistics & supply chain
+group: Supply chain
+status: ready
+summary: Weekly demand forecast sent to the WMS for labour and space planning.
+source:
+  system: Demand planning forecast (CSV)
+  format: csv
+target:
+  system: WMS forecast import (XML)
+  format: xml
+shows:
+- CSV to XML
+test:
+  kind: transform
+  input: input.csv
+  integration: integration.yaml
+  expected: expected.xml

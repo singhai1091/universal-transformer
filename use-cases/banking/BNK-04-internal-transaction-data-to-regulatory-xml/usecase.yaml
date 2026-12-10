@@ -1,0 +1,22 @@
+id: BNK-04
+title: Internal transaction data → regulatory XML
+industry: Banking & financial services
+group: Regulatory reporting
+status: ready
+summary: Cross-border transactions reported to the regulator in its XML return format (illustrative).
+source:
+  system: Transaction data mart (JSON)
+  format: json
+target:
+  system: Regulatory return (XML, illustrative)
+  format: xml
+shows:
+- code lists via lookup
+- record count
+gaps:
+- Validate against the regulator's XSD by uploading it to the format directory (works today)
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.xml

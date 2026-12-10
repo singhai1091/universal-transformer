@@ -1,0 +1,20 @@
+{
+  "licences": [
+    {
+      "id": "45120",
+      "holder": "MEERA IYER",
+      "country": "SG",
+      "issued": "2026-12-10",
+      "type": "renewal",
+      "feeCents": 1250
+    },
+    {
+      "id": "45121",
+      "holder": "DANIEL LIM",
+      "country": "SG",
+      "issued": "2026-12-10",
+      "type": "new",
+      "feeCents": 800
+    }
+  ]
+}

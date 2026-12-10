@@ -1,0 +1,22 @@
+{
+  "query": "mutation CreateOrder($input: OrderInput!) { createOrder(input: $input) { id status } }",
+  "variables": {
+    "input": {
+      "externalId": "OPP-2026-0991",
+      "customerId": "ACC-77",
+      "currency": "SGD",
+      "lines": [
+        {
+          "sku": "PARLEY-BUS",
+          "quantity": 1,
+          "price": 48000
+        },
+        {
+          "sku": "PARLEY-ONB",
+          "quantity": 1,
+          "price": 12000
+        }
+      ]
+    }
+  }
+}

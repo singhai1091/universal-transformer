@@ -1,0 +1,17 @@
+id: RET-12
+title: Multi-currency price conversion
+industry: Retail
+group: Pricing
+status: roadmap
+summary: Publish SGD prices in MYR, THB and IDR using the day's FX rates.
+source:
+  system: ERP price list
+  format: csv
+target:
+  system: Regional price lists
+  format: json
+gaps:
+- Live FX-rate lookup (enrichment) — roadmap item 16
+- Multiplying and rounding amounts — roadmap item 19
+test:
+  kind: none

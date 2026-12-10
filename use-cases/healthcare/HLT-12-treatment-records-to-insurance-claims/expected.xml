@@ -1,0 +1,17 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<ClaimSubmission>
+  <ProviderRef>EP-30021</ProviderRef>
+  <MemberNo>DI-99012345</MemberNo>
+  <Facility>HOSP-SG-01</Facility>
+  <PrimaryDiagnosis icd10="E11.9">Type 2 diabetes mellitus without complications</PrimaryDiagnosis>
+  <Line>
+    <Service>P-DIAB-EDU</Service>
+    <Date>2026-12-10</Date>
+    <Doctor>DR-0042</Doctor>
+  </Line>
+  <Line>
+    <Service>P-HBA1C</Service>
+    <Date>2026-12-10</Date>
+    <Doctor>DR-0042</Doctor>
+  </Line>
+</ClaimSubmission>

@@ -1,0 +1,37 @@
+# Use case RET-05: PIM → e-commerce platform
+# Fictional data. Import with Integrations → + New → Import, or run: python -m tools.usecases run RET-05
+id: uc-ret-05
+name: RET-05 PIM → e-commerce platform
+description: 'Parley use-case library: Enriched product content from the PIM published to the web shop''s product import format.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: xml
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: PIMExport.@locale
+    to: locale
+  - from: PIMExport.Product[*].@id
+    to: products[*].sku
+  - from: PIMExport.Product[*].Name
+    to: products[*].name
+  - from: PIMExport.Product[*].Marketing
+    to: products[*].description
+  - from: PIMExport.Product[*].Attribute[*].@code
+    to: products[*].attributes[*].name
+  - from: PIMExport.Product[*].Attribute[*].#text
+    to: products[*].attributes[*].value
+  - from: PIMExport.Product[*].Asset.#text
+    to: products[*].image
+  - from: PIMExport.Product[*].SEO.Slug
+    to: products[*].url_key
+  - from: PIMExport.Product[*].SEO.MetaTitle
+    to: products[*].meta_title

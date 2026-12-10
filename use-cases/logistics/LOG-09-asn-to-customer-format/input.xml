@@ -1,0 +1,5 @@
+<ASN number="ASN-77120" shipDate="2026-12-10" carrier="DEMO-FREIGHT" trailer="TRL-0912">
+  <ShipFrom>Northwind Trading</ShipFrom><ShipTo>Demo Retail DC</ShipTo>
+  <Pallet sscc="009501010000000017"><Item sku="TSH-001" qty="120" lot="L2611"/><Item sku="MUG-014" qty="48" lot="L2609"/></Pallet>
+  <Pallet sscc="009501010000000024"><Item sku="CAP-207" qty="60" lot="L2612"/></Pallet>
+</ASN>

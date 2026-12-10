@@ -1,0 +1,38 @@
+{
+  "Request": {
+    "Product": [
+      {
+        "PrimaryCategory": "10100387",
+        "Attributes": {
+          "name": "Wireless Mouse M2",
+          "short_description": "2.4 GHz wireless mouse, 3 buttons",
+          "brand": "Contoso"
+        },
+        "Skus": {
+          "Sku": {
+            "SellerSku": "MAT-10001",
+            "quantity": 85,
+            "price": 29.9,
+            "package_weight": 0.09
+          }
+        }
+      },
+      {
+        "PrimaryCategory": "10100387",
+        "Attributes": {
+          "name": "USB-C Hub 6-in-1",
+          "short_description": "HDMI, 2x USB-A, SD, microSD, PD 100W",
+          "brand": "Contoso"
+        },
+        "Skus": {
+          "Sku": {
+            "SellerSku": "MAT-10002",
+            "quantity": 0,
+            "price": 59.0,
+            "package_weight": 0.12
+          }
+        }
+      }
+    ]
+  }
+}

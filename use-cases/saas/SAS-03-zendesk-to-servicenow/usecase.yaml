@@ -1,0 +1,20 @@
+id: SAS-03
+title: Zendesk → ServiceNow
+industry: SaaS & technology
+group: IT service management
+status: ready
+summary: Customer tickets escalated from Zendesk into ServiceNow incidents.
+source:
+  system: Zendesk ticket (JSON)
+  format: json
+target:
+  system: ServiceNow incident (JSON)
+  format: json
+shows:
+- priority to urgency/impact
+- correlation id
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.json

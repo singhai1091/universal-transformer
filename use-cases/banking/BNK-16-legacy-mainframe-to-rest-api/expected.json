@@ -1,0 +1,22 @@
+{
+  "customers": [
+    {
+      "id": "12345",
+      "name": "MEERA IYER",
+      "country": "SG",
+      "birth_date": "1988-07-12",
+      "type": "retail",
+      "balance_cents": 1250000,
+      "vip": true
+    },
+    {
+      "id": "67890",
+      "name": "DANIEL LIM",
+      "country": "SG",
+      "birth_date": "1985-11-02",
+      "type": "corporate",
+      "balance_cents": 31004,
+      "vip": false
+    }
+  ]
+}

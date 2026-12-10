@@ -1,0 +1,31 @@
+# Use case MFG-14: Raw material inventory → ERP
+# Fictional data. Import with Integrations → + New → Import, or run: python -m tools.usecases run MFG-14
+id: uc-mfg-14
+name: MFG-14 Raw material inventory → ERP
+description: 'Parley use-case library: Raw-material stock from a satellite store system reconciled into the ERP.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: csv
+target:
+  format: xml
+mapping:
+  mode: explicit
+  fields:
+  - from: rows[0].plant
+    to: PhysicalInventory.@plant
+  - from: rows[*].material
+    to: PhysicalInventory.Item[*].Material
+  - from: rows[*].storage_loc
+    to: PhysicalInventory.Item[*].StorageLocation
+  - from: rows[*].batch
+    to: PhysicalInventory.Item[*].Batch
+  - from: rows[*].qty
+    to: PhysicalInventory.Item[*].Counted
+  - from: rows[*].uom
+    to: PhysicalInventory.Item[*].Unit

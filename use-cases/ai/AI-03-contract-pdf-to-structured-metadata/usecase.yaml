@@ -1,0 +1,16 @@
+id: AI-03
+title: Contract PDF → structured metadata
+industry: AI-assisted (cross-industry)
+group: Document understanding
+status: roadmap
+summary: Key terms extracted from contracts into the contract repository.
+source:
+  system: Contract (PDF)
+  format: txt
+target:
+  system: Contract metadata (JSON)
+  format: json
+gaps:
+- Reading PDFs and extracting clauses (document understanding with an AI model) — roadmap items 17 and 19
+test:
+  kind: none
