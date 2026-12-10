@@ -54,6 +54,7 @@ class Message(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
     created_by: Mapped[str | None] = mapped_column(String(128))
+    payload_purged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     events: Mapped[list["MessageEvent"]] = relationship(
         back_populates="message", cascade="all, delete-orphan", order_by="MessageEvent.id")
@@ -255,11 +256,12 @@ class User(Base):
     totp_pending_secret: Mapped[str | None] = mapped_column(Text)
     totp_last_step: Mapped[int | None] = mapped_column(Integer)
     recovery_codes: Mapped[list | None] = mapped_column(JSON)          # sha256 hashes, removed when used
+    auth_source: Mapped[str | None] = mapped_column(String(16), default="local")   # local | sso
 
     def public(self) -> dict:
         return {"id": self.id, "username": self.username, "full_name": self.full_name, "email": self.email,
                 "role": self.role, "active": self.active, "must_change_password": self.must_change_password,
-                "totp_enabled": bool(self.totp_enabled),
+                "totp_enabled": bool(self.totp_enabled), "auth_source": self.auth_source or "local",
                 "created_at": self.created_at.isoformat() if self.created_at else None,
                 "last_login_at": self.last_login_at.isoformat() if self.last_login_at else None}
 

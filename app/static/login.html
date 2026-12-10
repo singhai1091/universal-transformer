@@ -37,6 +37,9 @@
   button:disabled{opacity:.6;cursor:wait}
   .msg{display:none;border-radius:8px;padding:10px 12px;margin-bottom:16px;font-size:13px;background:var(--bad-soft);color:var(--bad)}
   .hidden{display:none}
+  .sso{display:block;text-align:center;margin-top:10px;padding:11px;border:1px solid var(--line);border-radius:8px;color:var(--ink);text-decoration:none;font-weight:600}
+  .sso:hover{border-color:var(--accent);color:var(--accent)}
+  .sso.hidden{display:none}
   .note a{color:var(--accent);text-decoration:none}
   .note a:hover{text-decoration:underline}
   .msg.ok{background:var(--ok-soft);color:var(--ok)}
@@ -94,6 +97,7 @@
         <label for="p">Password</label>
         <input id="p" name="password" type="password" autocomplete="current-password" required>
         <button id="b" type="submit">Sign in</button>
+        <a id="sso" class="sso hidden" href="/auth/sso/login">Sign in with single sign-on</a>
         <p class="note">Forgot your password? Ask an administrator to reset it.</p>
       </form>
       <form id="f2" class="hidden" autocomplete="off">
@@ -144,6 +148,8 @@ function show(el, text, ok){ el.textContent=text; el.classList.toggle("ok", !!ok
 const reason=new URLSearchParams(location.search).get("reason");
 if(reason==="expired") show(msg, "Your session has ended. Please sign in again.");
 if(reason==="logout") show(msg, "You have signed out.", true);
+if(reason==="sso") show(msg, "Single sign-on failed: "+(new URLSearchParams(location.search).get("detail")||"unknown error"));
+fetch("/api/v1/auth/sso/config").then(r=>r.json()).then(c=>{ if(c.enabled){ $("sso").textContent=c.label; $("sso").classList.remove("hidden"); } }).catch(()=>{});
 async function post(url, body){
   const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify(body)});
   return [r, await r.json().catch(()=>({}))];

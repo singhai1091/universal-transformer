@@ -386,8 +386,9 @@ def session_principal(token: str | None) -> Principal | None:
             s.expires_at = _now() + timedelta(hours=settings.SESSION_HOURS)
             db.commit()
         username, role, uid, has_2fa = u.username, u.role, u.id, bool(u.totp_enabled)
+        is_sso = (u.auth_source or "local") == "sso"           # the identity provider handles MFA
     return Principal(username, role, "session", uid, role_permissions(role),
-                     needs_2fa_setup=(not has_2fa) and require_2fa_for_all())
+                     needs_2fa_setup=(not has_2fa) and not is_sso and require_2fa_for_all())
 
 
 def current_principal(request: Request, ut_session: Optional[str] = Cookie(default=None),

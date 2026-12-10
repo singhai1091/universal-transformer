@@ -140,6 +140,7 @@
     <button data-tab="integrations" data-perm="integrations.view">Integrations</button>
     <button data-tab="playground" data-perm="integrations.view">Playground</button>
     <button data-tab="approvals" data-perm="integrations.view">Approvals<span class="count hidden" id="pending-count"></span></button>
+    <button data-tab="audit" data-perm="audit.view">Audit</button>
     <button data-tab="users" data-perm="users.manage">Users &amp; roles</button>
   </nav>
   <div class="user">
@@ -245,6 +246,29 @@
     </div>
   </section>
 
+  <!-- AUDIT LOG -->
+  <section id="tab-audit" class="hidden">
+    <div class="toolbar">
+      <input id="au-actor" placeholder="Person" style="width:150px">
+      <select id="au-action"><option value="">Any action</option><option value="login">Sign-ins</option><option value="2fa">2FA</option>
+        <option value="user">Users</option><option value="role">Roles</option><option value="settings">Settings</option>
+        <option value="change">Config changes</option><option value="spec">Specifications</option><option value="repair">Message repairs</option>
+        <option value="message">Resends</option><option value="format">Format directory</option><option value="retention">Retention</option><option value="audit">Audit</option></select>
+      <input id="au-target" placeholder="Integration or user" style="width:180px">
+      <select id="au-since"><option value="24">Last 24 h</option><option value="168" selected>Last 7 days</option><option value="720">Last 30 days</option><option value="">All time</option></select>
+      <button class="btn" id="au-go">Search</button>
+      <span style="margin-left:auto"></span>
+      <button class="btn" id="au-verify">Verify chain</button>
+      <a class="btn" id="au-csv" href="/api/v1/audit/export?format=csv" download>Export CSV</a>
+      <a class="btn" id="au-jsonl" href="/api/v1/audit/export?format=jsonl" download>Export JSONL</a>
+    </div>
+    <div id="au-msg"></div>
+    <p class="muted" style="margin-top:0">Every security and configuration event is recorded. Each entry is chained to the previous one with a fingerprint, so any change or deletion is detected by <b>Verify chain</b>.</p>
+    <div class="panel"><table><thead><tr><th>Time</th><th>Person</th><th>Action</th><th>Target</th><th>Details</th><th>IP</th></tr></thead>
+      <tbody id="au-rows"></tbody></table>
+      <div class="pager"><span class="muted" id="au-count"></span><button class="btn" id="au-prev">‹ Prev</button><button class="btn" id="au-next">Next ›</button></div></div>
+  </section>
+
   <!-- USERS & ROLES -->
   <section id="tab-users" class="hidden">
     <div class="toolbar"><b style="font-size:15px">Users</b><span style="margin-left:auto"></span>
@@ -266,6 +290,13 @@
     <div class="panel" style="padding:14px 16px;margin-top:10px" data-perm="roles.manage">
       <div class="switch"><input type="checkbox" id="s-repair"><label for="s-repair"><b>Edited messages need a second person's approval before resend (all integrations)</b></label>
         <span class="muted">Can also be set per integration with <span class="mono">require_repair_approval: true</span>.</span></div>
+    </div>
+
+    <div class="panel" style="padding:14px 16px;margin-top:10px" data-perm="roles.manage">
+      <b>Data retention (default for all integrations)</b>
+      <p class="muted" style="margin:4px 0 8px;font-size:12.5px">Leave empty to keep forever. An integration can override this with <span class="mono">retention: {payload_days: 30, message_days: 365}</span>. Purges run hourly and are recorded in the audit log.</p>
+      <div class="toolbar" style="margin:0">Delete stored payloads after <input type="number" id="rt-p" min="1" style="width:90px"> days, delete whole messages after <input type="number" id="rt-m" min="1" style="width:90px"> days
+        <button class="btn" id="rt-save">Save</button><button class="btn" id="rt-run">Run now</button></div>
     </div>
 
     <div class="toolbar" style="margin-top:22px" data-perm="roles.manage"><b style="font-size:15px">Roles and permissions</b><span style="margin-left:auto"></span>
@@ -321,8 +352,9 @@ function fmtTime(iso){ if(!iso) return ""; const d=new Date(iso); return d.toLoc
 /* ---------- tabs ---------- */
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x===b));
-  ["messages","integrations","playground","approvals","users"].forEach(t=>$("#tab-"+t).classList.toggle("hidden",t!==b.dataset.tab));
-  if(b.dataset.tab==="users") { loadUsers(); if(can("roles.manage")) loadRoles(); }
+  ["messages","integrations","playground","approvals","audit","users"].forEach(t=>$("#tab-"+t).classList.toggle("hidden",t!==b.dataset.tab));
+  if(b.dataset.tab==="users") { loadUsers(); if(can("roles.manage")) { loadRoles(); loadRetention(); } }
+  if(b.dataset.tab==="audit") { auOffset=0; loadAudit(); }
   if(b.dataset.tab==="approvals") (aview==="changes"?loadChanges():loadSpecInbox());
 });
 function showTab(t){ document.querySelector(`nav button[data-tab="${t}"]`).click(); }
@@ -931,6 +963,37 @@ async function loadRoles(){
     });
   }catch(e){ $("#r-table").innerHTML=`<tr><td><div class="alert">${esc(e.message)}</div></td></tr>`; }
 }
+/* ---------- audit log ---------- */
+let auOffset=0;
+function auQuery(){ const p=new URLSearchParams();
+  if($("#au-actor").value.trim()) p.set("actor",$("#au-actor").value.trim().toLowerCase());
+  if($("#au-action").value) p.set("action",$("#au-action").value);
+  if($("#au-target").value.trim()) p.set("target",$("#au-target").value.trim());
+  if($("#au-since").value) p.set("since_hours",$("#au-since").value); return p; }
+async function loadAudit(){
+  const p=auQuery(); $("#au-csv").href="/api/v1/audit/export?format=csv&"+p; $("#au-jsonl").href="/api/v1/audit/export?format=jsonl&"+p;
+  p.set("limit",50); p.set("offset",auOffset);
+  try{ const r=await api("/api/v1/audit?"+p);
+    $("#au-rows").innerHTML=r.items.map(e=>`<tr style="cursor:default"><td>${fmtTime(e.at)}</td><td>${esc(e.actor)}</td><td class="mono">${esc(e.action)}</td>
+      <td>${esc(e.target||"")}</td><td class="mono" style="white-space:normal;max-width:420px;font-size:11.5px">${esc(Object.entries(e.detail||{}).map(([k,v])=>k+"="+(typeof v==="object"?JSON.stringify(v):v)).join(", "))}</td><td class="mono muted">${esc(e.ip||"")}</td></tr>`).join("")
+      || '<tr><td colspan="6" class="muted" style="padding:24px;text-align:center">No events match.</td></tr>';
+    $("#au-count").textContent=r.total?`${auOffset+1}–${auOffset+r.items.length} of ${r.total}`:"";
+    $("#au-prev").disabled=auOffset===0; $("#au-next").disabled=auOffset+r.items.length>=r.total;
+  }catch(e){ $("#au-rows").innerHTML=`<tr><td colspan="6"><div class="alert">${esc(e.message)}</div></td></tr>`; }
+}
+$("#au-go").onclick=()=>{ auOffset=0; loadAudit(); };
+$("#au-prev").onclick=()=>{ auOffset=Math.max(0,auOffset-50); loadAudit(); };
+$("#au-next").onclick=()=>{ auOffset+=50; loadAudit(); };
+$("#au-verify").onclick=async()=>{ try{ const r=await api("/api/v1/audit/verify");
+  $("#au-msg").innerHTML = r.ok ? `<div class="alert ok">Audit chain intact: ${r.checked} events checked, nothing changed or removed.</div>`
+    : `<div class="alert"><b>${esc(r.message)}</b> (${r.checked} events checked)</div>`; }catch(e){ toast(e.message); } };
+
+/* ---------- retention ---------- */
+async function loadRetention(){ try{ const r=await api("/api/v1/retention"); $("#rt-p").value=r.payload_days||""; $("#rt-m").value=r.message_days||""; }catch(e){} }
+$("#rt-save").onclick=async()=>{ try{ await api("/api/v1/retention",{method:"PUT",body:JSON.stringify({payload_days:+$("#rt-p").value||null,message_days:+$("#rt-m").value||null})}); toast("Retention saved"); }catch(e){ toast(e.message); } };
+$("#rt-run").onclick=async()=>{ if(!confirm("Purge payloads and messages older than the retention periods now? This can't be undone.")) return;
+  try{ const r=await api("/api/v1/retention/run",{method:"POST"}); toast(`Purged ${r.payloads_purged} payloads, deleted ${r.messages_deleted} messages`); }catch(e){ toast(e.message); } };
+
 $("#s-repair").onchange=async e=>{
   const on=e.target.checked;
   try{ await api("/api/v1/settings",{method:"PUT",body:JSON.stringify({require_repair_approval:on})});
@@ -1046,9 +1109,9 @@ async function loadUsers(){
       <td>${esc(u.full_name||"")}</td>
       <td><select data-act="role" ${u.username===state.me.username?"disabled":""}>${roleNames.map(r=>`<option ${r===u.role?"selected":""}>${r}</option>`).join("")}</select></td>
       <td>${u.active?'<span class="badge s-delivered">active</span>':'<span class="badge s-failed">disabled</span>'}${u.must_change_password?' <span class="chip">temp password</span>':''}</td>
-      <td>${u.totp_enabled?'<span class="badge s-delivered">on</span>':'<span class="chip">off</span>'}</td>
+      <td>${u.auth_source==="sso"?'<span class="chip">via SSO</span>':u.totp_enabled?'<span class="badge s-delivered">on</span>':'<span class="chip">off</span>'}</td>
       <td>${u.last_login_at?fmtTime(u.last_login_at):'<span class="muted">never</span>'}</td>
-      <td style="text-align:right">${u.totp_enabled?'<button class="btn" data-act="reset2fa">Reset 2FA</button> ':''}<button class="btn" data-act="reset">Reset password</button>
+      <td style="text-align:right">${u.totp_enabled?'<button class="btn" data-act="reset2fa">Reset 2FA</button> ':''}${u.auth_source==="sso"?"":'<button class="btn" data-act="reset">Reset password</button>'}
         ${u.username===state.me.username?"":`<button class="btn ${u.active?"danger":""}" data-act="toggle">${u.active?"Disable":"Enable"}</button>`}</td></tr>`).join("");
     document.querySelectorAll("#u-rows tr").forEach(tr=>{
       const id=tr.dataset.id, u=users.find(x=>String(x.id)===id);
@@ -1056,7 +1119,7 @@ async function loadUsers(){
       const sel=tr.querySelector('[data-act="role"]'); if(sel) sel.onchange=()=>patch({role:sel.value},`${u.username} is now ${sel.value}`);
       const r2=tr.querySelector('[data-act="reset2fa"]'); if(r2) r2.onclick=()=>{ if(confirm(`Reset two-factor authentication for ${u.username}? They will be signed out and must set it up again.`)) patch({reset_2fa:true},"2FA reset"); };
       const tg=tr.querySelector('[data-act="toggle"]'); if(tg) tg.onclick=()=>{ if(!u.active||confirm(`Disable ${u.username}? They will be signed out.`)) patch({active:!u.active}, u.active?"User disabled":"User enabled"); };
-      tr.querySelector('[data-act="reset"]').onclick=()=>{
+      const rsb=tr.querySelector('[data-act="reset"]'); if(rsb) rsb.onclick=()=>{
         const m=modal(`<h3>Reset password for ${esc(u.username)}</h3><p class="muted" style="margin:0">They must choose a new one at next sign-in.</p>
           <div id="rp-err"></div><label>Temporary password</label><input id="rp-pw" type="text" autocomplete="off">
           <div class="actions"><button class="btn" id="rp-c">Cancel</button><button class="btn primary" id="rp-s">Reset</button></div>`);
@@ -1089,7 +1152,9 @@ async function loadMe(){
   const name = state.me.full_name || state.me.username;
   $("#user-name").textContent=name; $("#user-avatar").textContent=name.slice(0,1).toUpperCase();
   $("#user-role").textContent=state.me.role; $("#menu-name").textContent=name;
-  $("#menu-sub").textContent=`${state.me.username} · ${state.me.role} · 2FA ${state.me.totp_enabled?"on":"off"}`;
+  const sso=state.me.auth_source==="sso";
+  $("#menu-sub").textContent=`${state.me.username} · ${state.me.role} · ${sso?"single sign-on":"2FA "+(state.me.totp_enabled?"on":"off")}`;
+  $("#m-password").style.display = sso ? "none" : ""; $("#m-2fa").style.display = sso ? "none" : "";
   applyRoles();
   if(state.me.needs_2fa_setup) { setup2fa(true); return false; }
   if(state.me.must_change_password) passwordDialog(true);

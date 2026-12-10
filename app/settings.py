@@ -40,3 +40,18 @@ SECRET_KEY = os.getenv("UT_SECRET_KEY", "")
 REQUIRE_2FA = os.getenv("UT_REQUIRE_2FA", "false").lower() in ("1", "true", "yes")
 # Name shown in authenticator apps
 TOTP_ISSUER = os.getenv("UT_TOTP_ISSUER", "Parley")
+
+# ---- Single sign-on (OpenID Connect) with the organisation's identity provider
+# (Microsoft Entra ID / AD FS, Okta, Keycloak, Ping...). Leave UT_OIDC_ISSUER empty to disable.
+OIDC_ISSUER = os.getenv("UT_OIDC_ISSUER", "").rstrip("/")
+OIDC_CLIENT_ID = os.getenv("UT_OIDC_CLIENT_ID", "")
+OIDC_CLIENT_SECRET = os.getenv("UT_OIDC_CLIENT_SECRET", "")
+OIDC_REDIRECT_URL = os.getenv("UT_OIDC_REDIRECT_URL", "")      # default: <this server>/auth/sso/callback
+OIDC_SCOPES = os.getenv("UT_OIDC_SCOPES", "openid profile email")
+OIDC_USERNAME_CLAIM = os.getenv("UT_OIDC_USERNAME_CLAIM", "preferred_username")
+OIDC_ROLE_CLAIM = os.getenv("UT_OIDC_ROLE_CLAIM", "groups")
+# JSON object: identity-provider group -> Parley role, checked in order, e.g.
+# {"Parley-Admins": "admin", "Parley-Approvers": "approver", "Payments-Ops": "operator"}
+OIDC_ROLE_MAP = os.getenv("UT_OIDC_ROLE_MAP", "{}")
+OIDC_DEFAULT_ROLE = os.getenv("UT_OIDC_DEFAULT_ROLE", "")      # empty = people with no mapped group are refused
+OIDC_LABEL = os.getenv("UT_OIDC_LABEL", "Sign in with single sign-on")

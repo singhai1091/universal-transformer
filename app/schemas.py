@@ -94,6 +94,11 @@ class ResponseSpec(BaseModel):
     xslt: XsltSpec = XsltSpec()
 
 
+class Retention(BaseModel):
+    payload_days: Optional[int] = Field(default=None, ge=1)   # delete stored payloads after N days (keep metadata)
+    message_days: Optional[int] = Field(default=None, ge=1)   # delete whole messages after N days
+
+
 class Integration(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -112,6 +117,7 @@ class Integration(BaseModel):
     store_payloads: bool = True
     mask_fields: list[str] = []    # keys whose values are masked in the stored copy (PII)
     require_repair_approval: bool = False   # edited messages need a second person's approval before resend
+    retention: Retention = Retention()      # overrides the global retention defaults
 
     @field_validator("mapping")
     @classmethod

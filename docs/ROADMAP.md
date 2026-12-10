@@ -38,10 +38,11 @@ signed, approved and deployed exactly what is running.
 
 **Done when:** an operator's edited payment cannot leave Parley without a second person's approval.
 
-### 3. Compliance basics ⬜
-- [ ] Tamper-evident audit log (hash-chained) of every security and config event, exportable
-- [ ] Data retention per integration (e.g. delete payloads after 90 days, keep metadata)
-- [ ] Single sign-on (SAML / OpenID Connect) with role mapping from the bank's directory
+### 3. Compliance basics ✅ (SAML left for later)
+- [x] Tamper-evident audit log (hash-chained) of every security and config event, with search, chain verification and CSV/JSONL export
+- [x] Data retention per integration or as a default (delete payloads after N days and keep metadata; delete whole messages after M days)
+- [x] Single sign-on with OpenID Connect (Microsoft Entra ID / AD FS, Okta, Keycloak, Ping), roles mapped from directory groups on every sign-in
+- [ ] SAML 2.0 single sign-on (left for later: the identity providers banks use support OpenID Connect)
 
 ---
 

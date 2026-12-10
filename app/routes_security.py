@@ -44,12 +44,49 @@ def _secure_cookie(request: Request) -> bool:
     return request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"
 
 
+@router.get("/api/v1/auth/sso/config")
+def sso_config():
+    from . import sso
+    return {"enabled": sso.enabled(), "label": settings.OIDC_LABEL}
+
+
+@router.get("/auth/sso/login")
+def sso_login(request: Request):
+    from fastapi.responses import RedirectResponse
+    from . import sso
+    if not sso.enabled():
+        raise HTTPException(404, "Single sign-on is not configured")
+    url, cookie = sso.start(request)
+    resp = RedirectResponse(url, status_code=302)
+    resp.set_cookie(sso.STATE_COOKIE, cookie, httponly=True, samesite="lax", secure=_secure_cookie(request),
+                    max_age=600, path="/auth/sso")
+    return resp
+
+
+@router.get("/auth/sso/callback")
+def sso_callback(request: Request, code: str = "", state: str = "", error: str = ""):
+    from fastapi.responses import RedirectResponse
+    from urllib.parse import quote
+    from . import sso
+    if error or not code:
+        return RedirectResponse(f"/login?reason=sso&detail={quote(error or 'no code')}", status_code=303)
+    try:
+        user = sso.finish(request, code, state, request.cookies.get(sso.STATE_COOKIE))
+    except HTTPException as e:
+        return RedirectResponse(f"/login?reason=sso&detail={quote(str(e.detail))}", status_code=303)
+    resp = RedirectResponse("/", status_code=303)
+    _start_session(user, request, resp)
+    resp.delete_cookie(sso.STATE_COOKIE, path="/auth/sso")
+    return resp
+
+
 def _start_session(user: User, request: Request, response: Response) -> dict:
     token = create_session(user, _client_ip(request), request.headers.get("user-agent"))
     response.set_cookie(COOKIE, token, httponly=True, samesite="strict", secure=_secure_cookie(request),
                         max_age=int(settings.SESSION_HOURS * 3600), path="/")
     return {"username": user.username, "role": user.role, "must_change_password": user.must_change_password,
-            "needs_2fa_setup": (not user.totp_enabled) and require_2fa_for_all()}
+            "needs_2fa_setup": (not user.totp_enabled) and (user.auth_source or "local") != "sso"
+            and require_2fa_for_all()}
 
 
 # ------------------------------------------------------------------ sign-in
@@ -139,6 +176,7 @@ def me(p: Principal = Depends(signed_in)):
         with SessionLocal() as db:
             u = db.get(User, p.user_id)
             out.update({"full_name": u.full_name, "must_change_password": u.must_change_password,
+                        "auth_source": u.auth_source or "local",
                         "totp_enabled": bool(u.totp_enabled), "recovery_codes_left": len(u.recovery_codes or [])})
     return out
 
