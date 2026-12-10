@@ -1,12 +1,15 @@
 {
-  "name": "TestData - SAP vendors vs CRM suppliers",
-  "left_key": "vendor_id",
-  "right_key": "supplier_no",
+  "name": "TestData - Core banking customers vs CRM contacts",
+  "left_file": "customers-core-banking.csv",
+  "right_file": "customers-crm.csv",
+  "left_key": "cif",
+  "right_key": "contact_id",
   "auto": 90,
   "review": 70,
   "fields": [
-    {"left": "name", "right": "supplier_name", "weight": 3},
-    {"left": "postcode", "right": "zip", "weight": 1, "method": "exact"},
-    {"left": "phone", "right": "tel", "weight": 1, "method": "phone"}
+    {"left": "name", "right": "full_name", "weight": 3},
+    {"left": "dob", "right": "birth_date", "weight": 2, "method": "date"},
+    {"left": "phone", "right": "mobile", "weight": 1, "method": "phone"},
+    {"left": "email", "right": "email", "weight": 1, "method": "email"}
   ]
 }

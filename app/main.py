@@ -400,5 +400,5 @@ def stats(since_hours: float = 24, _: Principal = Depends(can_view_messages)):
         d = out.setdefault(integ, {"total": 0, "avg_ms": 0.0})
         d[status] = n
         d["total"] += n
-        d["avg_ms"] = round(avg or 0, 2) if status in ("delivered", "transformed") else d["avg_ms"]
+        d["avg_ms"] = round(avg or 0, 2) if status in ("delivered", "transformed", "routed") else d["avg_ms"]
     return out

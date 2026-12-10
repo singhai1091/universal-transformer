@@ -1687,7 +1687,7 @@ async function dmSelect(id){
     }
     if(can("messages.view")){
       h+=`<h4 class="muted" style="margin:14px 0 4px">RECENT MESSAGES${r.integrations.length?` <a href="#" id="dm-msgs" style="font-weight:400;text-transform:none;letter-spacing:0">open in Messages</a>`:""}</h4>`+
-        (r.recent_messages.length?`<table style="font-size:12.5px">${r.recent_messages.map(m=>`<tr data-mid="${esc(m.id)}"><td>${fmtTime(m.created_at)}</td><td class="mono" style="font-size:11px">${esc(m.integration_id)}</td><td>${badge(m.status)}</td></tr>`).join("")}</table>`
+        (r.recent_messages.length?`<table style="font-size:12.5px;width:100%;table-layout:fixed">${r.recent_messages.map(m=>`<tr data-mid="${esc(m.id)}"><td style="width:118px">${fmtTime(m.created_at)}</td><td class="mono" style="font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(m.integration_id)}">${esc(m.integration_id)}</td><td style="width:96px;text-align:right">${badge(m.status)}</td></tr>`).join("")}</table>`
           :'<p class="muted">None in this period.</p>');
     }
     box.innerHTML=h;

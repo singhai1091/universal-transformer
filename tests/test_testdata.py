@@ -1,4 +1,4 @@
-"""TestData stays usable: every integration loads (templates resolved) and every message transforms."""
+"""TestData (banking) stays usable: every integration loads (templates resolved) and every message transforms."""
 import shutil
 from pathlib import Path
 
@@ -25,8 +25,9 @@ def reg(tmp_path_factory):
 
 def test_integrations_load(reg):
     loaded = reg.all()
-    assert len(loaded) == 8 and all(err is None for _, _, err in loaded), [e for _, _, e in loaded if e]
-    assert reg.get("td-retailer-fairmart").params == {"channel": "FAIRMART-SG"}
+    assert len(loaded) == 9 and all(err is None for _, _, err in loaded), [e for _, _, e in loaded if e]
+    assert reg.get("td-client-sunrise").params["client_id"] == "CORP-1002"
+    assert reg.get("td-client-sunrise").source.options == {"delimiter": ";"}
 
 
 def test_every_message_transforms(reg):
@@ -39,9 +40,7 @@ def test_every_message_transforms(reg):
         for f in files:
             raw = f.read_bytes() if f.suffix == ".pdf" else f.read_text()
             spec = integ.request_spec()
-            spec["reference_tables"] = {**spec.get("reference_tables", {}),
-                                        "td-plants": {"key": ["country"], "rows": [{"country": "SG", "plant": "SG01"}]}}
-            if "number" in f.stem:            # the deliberately broken ones (no invoice number)
+            if "no-reference" in f.stem:      # the deliberately broken MT103 (no :20: reference)
                 with pytest.raises(TransformError):
                     transform(raw, spec, d)
             else:

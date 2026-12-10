@@ -167,3 +167,14 @@ def test_routing_loop_is_stopped(client):
     assert r.status_code == 502
     m = client.get("/api/v1/messages?q=deeper", headers=TOK)
     assert m.status_code == 200
+
+
+def test_duplicate_check_counts_routed_messages(client):
+    """A batch that was routed on (status 'routed') must still block a repeat of the same batch."""
+    apply_change(client, "dup-child", "id: dup-child\nname: Dup child\nsource: {format: json}\ntarget: {format: json}\n"
+                 "mapping: {mode: passthrough}\n")
+    apply_change(client, "dup-router", "id: dup-router\nname: Dup router\nsource: {format: json}\ntarget: {format: json}\n"
+                 "duplicates: {fields: [batch.id]}\nrouting: {routes: [{to: dup-child}]}\nmapping: {mode: passthrough}\n")
+    assert client.post("/api/v1/ingest/dup-router", json={"batch": {"id": "B-1"}}).status_code == 200
+    r = client.post("/api/v1/ingest/dup-router", json={"batch": {"id": "B-1"}})
+    assert r.status_code == 409 and "Duplicate" in r.text

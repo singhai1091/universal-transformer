@@ -1,0 +1,32 @@
+{
+  "batch": {
+    "id": "IB-2026-12-04",
+    "debtor": "Demo Treasury Pte Ltd",
+    "debit_account": "0012-000111-009",
+    "branch": "001",
+    "value_date": "2026-12-13",
+    "payments": [
+      {
+        "ref": "IB-2026-12-04-1",
+        "beneficiary": "Acme Industries Pte Ltd",
+        "account": "SG34ACME0007654321",
+        "amount": 42002.0,
+        "currency": "SGD"
+      },
+      {
+        "ref": "IB-2026-12-04-2",
+        "beneficiary": "Example Analytics Pvt Ltd",
+        "account": "IN56EXAN0003216549",
+        "amount": 81504.0,
+        "currency": "SGD"
+      },
+      {
+        "ref": "IB-2026-12-04-3",
+        "beneficiary": "Lion City Properties Pte Ltd",
+        "account": "SG90LCPR0005556667",
+        "amount": 121006.0,
+        "currency": "SGD"
+      }
+    ]
+  }
+}

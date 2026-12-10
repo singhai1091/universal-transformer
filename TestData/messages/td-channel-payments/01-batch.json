@@ -1,0 +1,32 @@
+{
+  "batch": {
+    "id": "IB-2026-12-01",
+    "debtor": "Demo Treasury Pte Ltd",
+    "debit_account": "0012-000111-009",
+    "branch": "001",
+    "value_date": "2026-12-10",
+    "payments": [
+      {
+        "ref": "IB-2026-12-01-1",
+        "beneficiary": "Harbour Engineering Pte Ltd",
+        "account": "SG12HBEN0001234567",
+        "amount": 12375.5,
+        "currency": "SGD"
+      },
+      {
+        "ref": "IB-2026-12-01-2",
+        "beneficiary": "Sunrise Foods Co Ltd",
+        "account": "MY45SUNF0009876543",
+        "amount": 22251.0,
+        "currency": "SGD"
+      },
+      {
+        "ref": "IB-2026-12-01-3",
+        "beneficiary": "Global Logistics Sdn Bhd",
+        "account": "MY78GLOB0004561230",
+        "amount": 32126.5,
+        "currency": "USD"
+      }
+    ]
+  }
+}

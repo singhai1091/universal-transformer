@@ -134,7 +134,7 @@ def retry_now(message_id: str, user: str, ip: str | None) -> Message:
 
 
 # ------------------------------------------------------------------ dashboards
-STATUS_GROUPS = {"passed": ("delivered", "transformed"), "failed_all": ("failed", "dead"),
+STATUS_GROUPS = {"passed": ("delivered", "transformed", "routed"), "failed_all": ("failed", "dead"),
                  "in_progress": ("received", "retry_scheduled", "retrying")}
 STAGE_LABELS = {"validation": "Input schema", "rules": "Business rules", "duplicate": "Duplicate",
                 "parse": "Unreadable input", "mapping": "Mapping", "serialize": "Output format", "xslt": "XSLT",
@@ -212,9 +212,9 @@ def dashboard(hours: float = 24) -> dict:
     for i in range(0, buckets, step):
         b0, b1 = start + timedelta(hours=i), start + timedelta(hours=i + step)
         items = [r for r in rows if b0 <= _aware(r.created_at) < b1]
-        series.append({"at": b0.isoformat(), "ok": sum(1 for r in items if r.status in ("delivered", "transformed")),
+        series.append({"at": b0.isoformat(), "ok": sum(1 for r in items if r.status in STATUS_GROUPS["passed"]),
                        "failed": sum(1 for r in items if r.status in ("failed", "dead")),
-                       "other": sum(1 for r in items if r.status not in ("delivered", "transformed", "failed", "dead"))})
+                       "other": sum(1 for r in items if r.status not in STATUS_GROUPS["passed"] + ("failed", "dead"))})
     outcome = {"passed": sum(1 for r in rows if r.status in STATUS_GROUPS["passed"]),
                "failed": sum(1 for r in rows if r.status == "failed"),
                "dead": sum(1 for r in rows if r.status == "dead"),

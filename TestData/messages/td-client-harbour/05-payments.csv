@@ -1,0 +1,4 @@
+PayeeName,PayeeAccount,PayeeBank,Amount,Currency,Reference
+Example Analytics Pvt Ltd,IN56EXAN0003216549,exaninbbxxx,8952.75,INR,HBR-261205-1
+Lion City Properties Pte Ltd,SG90LCPR0005556667,lcprsgsgxxx,16055.25,SGD,HBR-261205-2
+Harbour Engineering Pte Ltd,SG12HBEN0001234567,hbensgsgxxx,23157.75,USD,HBR-261205-3

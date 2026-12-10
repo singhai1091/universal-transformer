@@ -1,0 +1,21 @@
+# Receives each payment routed from td-channel-payments and writes the core-banking posting.
+# The branch BIC comes from the td-branch-bic reference table.
+id: td-core-banking-posting
+name: TestData - Core banking posting
+tenant: testdata
+inbound: {type: http}
+outbound: {type: none, system: Core banking (T24)}   # set type: http and a url to really deliver
+source: {format: json}
+target: {format: xml, options: {root: Posting}}
+mask_fields: [DebitAccount, CreditAccount]
+mapping:
+  fields:
+    - {from: batch.id, to: BatchRef}
+    - {from: "batch.payments[0].ref", to: TxnRef, required: true}
+    - {from: batch.debit_account, to: DebitAccount}
+    - {from: batch.branch, to: BranchBIC, lookup_table: {table: td-branch-bic, column: bic, on_missing: reject}}
+    - {from: "batch.payments[0].account", to: CreditAccount}
+    - {from: "batch.payments[0].beneficiary", to: CreditName}
+    - {from: "batch.payments[0].amount", to: Amount, transform: "fixed:2"}
+    - {from: "batch.payments[0].currency", to: Currency}
+    - {from: batch.value_date, to: ValueDate}

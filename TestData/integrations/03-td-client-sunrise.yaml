@@ -1,0 +1,19 @@
+# Corporate client 2: semicolon file with its own column names; only those rules are overridden.
+id: td-client-sunrise
+name: TestData - Sunrise Foods payment file
+tenant: testdata
+extends: td-corporate-template
+params: {client_id: CORP-1002, debit_account: "0012-778899-002"}
+inbound: {type: http, system: Sunrise Foods ERP}
+outbound: {type: none, system: Payment hub}
+source: {format: csv, options: {delimiter: ";"}}
+metrics:
+  - {kind: Corporate payments, items: "rows[*]", amount: Amt, currency: Ccy, side: input}
+mapping:
+  fields:
+    - {from: "rows[*].Beneficiary", to: "payments[*].creditor.name", required: true, transform: trim}
+    - {from: "rows[*].BeneficiaryAcct", to: "payments[*].creditor.account", required: true}
+    - {from: "rows[*].SwiftCode", to: "payments[*].creditor.bic", transform: upper}
+    - {from: "rows[*].Amt", to: "payments[*].amount", transform: "fixed:2"}
+    - {from: "rows[*].Ccy", to: "payments[*].currency", transform: upper}
+    - {from: "rows[*].Ref", to: "payments[*].endToEndId"}

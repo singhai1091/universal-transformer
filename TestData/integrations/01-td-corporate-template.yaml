@@ -1,0 +1,20 @@
+# Partner template: corporate clients upload payment files (CSV) through the bank's host-to-host
+# channel. Every client's file becomes the bank's internal payment instruction. Clients (02, 03)
+# extend this template and change only what differs in their file.
+id: td-corporate-template
+name: TestData - Corporate payment file (template)
+tenant: testdata
+template: true
+source: {format: csv}
+target: {format: json}
+mask_fields: [account]
+mapping:
+  fields:
+    - {from: "$params.client_id", to: client.id}
+    - {from: "$params.debit_account", to: client.debitAccount}
+    - {from: "rows[*].PayeeName", to: "payments[*].creditor.name", required: true, transform: trim}
+    - {from: "rows[*].PayeeAccount", to: "payments[*].creditor.account", required: true}
+    - {from: "rows[*].PayeeBank", to: "payments[*].creditor.bic", transform: upper}
+    - {from: "rows[*].Amount", to: "payments[*].amount", transform: "fixed:2"}
+    - {from: "rows[*].Currency", to: "payments[*].currency", transform: upper}
+    - {from: "rows[*].Reference", to: "payments[*].endToEndId"}

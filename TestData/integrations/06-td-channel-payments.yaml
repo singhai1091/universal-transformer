@@ -1,0 +1,23 @@
+# Internet-banking bulk payments. Each payment is split off and routed: every payment to core banking,
+# payments above 50,000 also to sanctions screening. Counted as Payments on the business dashboard.
+id: td-channel-payments
+name: TestData - Internet banking payments
+tenant: testdata
+inbound: {type: http, system: Internet banking}
+source: {format: json}
+target: {format: json}
+mask_fields: [account]
+metrics:
+  - {kind: Payments, items: "batch.payments[*]", amount: amount, currency: currency, side: input}
+validation:
+  rules:
+    - {field: "batch.payments[*].amount", check: positive}
+    - {field: "batch.payments[*].currency", check: iso_currency}
+    - {field: batch.debit_account, check: required}
+duplicates: {fields: [batch.id], window_minutes: 1440}
+routing:
+  split: "batch.payments[*]"
+  routes:
+    - {to: td-core-banking-posting, name: Core banking}
+    - {to: td-sanctions-screening, name: High value, when: "{batch.payments[0].amount} > 50000"}
+mapping: {mode: passthrough}

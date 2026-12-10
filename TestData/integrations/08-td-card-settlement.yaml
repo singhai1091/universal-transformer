@@ -1,0 +1,29 @@
+# Daily card settlement file (fixed width, amounts in cents) from the card switch to fraud monitoring.
+# Only the last 4 card digits are in the file. Counted as Card transactions.
+id: td-card-settlement
+name: TestData - Card settlement file
+tenant: testdata
+inbound: {type: http, system: Card switch}
+outbound: {type: none, system: Fraud monitoring}
+source:
+  format: txt
+  options:
+    mode: fixed_width
+    fields:
+      - {name: date, start: 0, length: 8}
+      - {name: card, start: 8, length: 4}
+      - {name: merchant, start: 12, length: 20}
+      - {name: mcc, start: 32, length: 4}
+      - {name: amount, start: 36, length: 12}
+      - {name: currency, start: 48, length: 3}
+target: {format: json}
+metrics:
+  - {kind: Card transactions, items: "transactions[*]", amount: amount, currency: currency}
+mapping:
+  fields:
+    - {from: "rows[*].date", to: "transactions[*].settlementDate", transform: "date:%Y%m%d->%Y-%m-%d"}
+    - {from: "rows[*].card", to: "transactions[*].cardLast4"}
+    - {from: "rows[*].merchant", to: "transactions[*].merchant"}
+    - {from: "rows[*].mcc", to: "transactions[*].mcc"}
+    - {to: "transactions[*].amount", calc: "{rows[*].amount} / 100"}
+    - {from: "rows[*].currency", to: "transactions[*].currency"}

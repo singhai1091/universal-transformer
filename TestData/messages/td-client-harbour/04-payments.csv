@@ -1,0 +1,4 @@
+PayeeName,PayeeAccount,PayeeBank,Amount,Currency,Reference
+Acme Industries Pte Ltd,SG34ACME0007654321,acmesgsgxxx,7532.25,SGD,HBR-261204-1
+Example Analytics Pvt Ltd,IN56EXAN0003216549,exaninbbxxx,13214.25,SGD,HBR-261204-2
+Lion City Properties Pte Ltd,SG90LCPR0005556667,lcprsgsgxxx,18896.25,SGD,HBR-261204-3

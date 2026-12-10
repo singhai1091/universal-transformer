@@ -1,0 +1,10 @@
+# Corporate client 1: uses the template's column names as they are.
+id: td-client-harbour
+name: TestData - Harbour Engineering payment file
+tenant: testdata
+extends: td-corporate-template
+params: {client_id: CORP-1001, debit_account: "0012-345678-001"}
+inbound: {type: http, system: Harbour Engineering ERP}
+outbound: {type: none, system: Payment hub}
+metrics:
+  - {kind: Corporate payments, items: "rows[*]", amount: Amount, currency: Currency, side: input}

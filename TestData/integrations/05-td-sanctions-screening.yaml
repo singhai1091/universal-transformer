@@ -1,0 +1,17 @@
+# Receives only payments above SGD 50,000 (see the route in td-channel-payments) for screening.
+id: td-sanctions-screening
+name: TestData - Sanctions screening
+tenant: testdata
+inbound: {type: http}
+outbound: {type: none, system: Sanctions screening}
+source: {format: json}
+target: {format: json}
+mapping:
+  fields:
+    - {from: "batch.payments[0].ref", to: screening.reference, required: true}
+    - {from: "batch.payments[0].beneficiary", to: "screening.parties[0].name"}
+    - {value: CREDITOR, to: "screening.parties[0].role"}
+    - {from: batch.debtor, to: "screening.parties[1].name"}
+    - {value: DEBTOR, to: "screening.parties[1].role"}
+    - {from: "batch.payments[0].amount", to: screening.amount}
+    - {from: "batch.payments[0].currency", to: screening.currency}

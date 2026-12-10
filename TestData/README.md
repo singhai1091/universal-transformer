@@ -1,25 +1,38 @@
 # TestData
 
-Sample data to load into a running Parley (local or Render) and see every feature working with real
-records. Everything here is fictional. Edit any file and load again.
+Banking sample data to load into a running Parley (local or Render) and see every feature working
+with real records. Everything here is fictional: names, accounts, BICs and amounts. Edit any file and load again.
 
 | Folder | What is in it |
 |---|---|
-| `integrations/` | 8 integrations (ids start with `td-`): a retailer **partner template** and 2 partners, shop orders **routed** to SAP, bulk payments, supplier invoices, **PDF** invoices. They name their systems (`inbound.system`, `outbound.system`) and declare business **metrics**. |
-| `reference-tables/` | `fx-rates.csv` (reporting-currency rates for the business dashboard) and `td-plants.csv` (country → SAP plant, used by `td-orders-sap`). |
+| `integrations/` | 9 banking integrations (ids start with `td-`), described below. They name their systems (`inbound.system`, `outbound.system`) and declare business **metrics**. |
+| `reference-tables/` | `fx-rates.csv` (rates into SGD for the business dashboard) and `td-branch-bic.csv` (branch code → BIC, used by core-banking posting). |
 | `messages/<integration id>/` | 5 or 6 messages per integration, sent in file-name order. |
-| `matching/` | Two supplier lists (SAP vendors and CRM suppliers, 6 each) and the matching set-up. |
+| `matching/` | Core-banking customers and CRM contacts (6 each) and the matching set-up. |
 | `tools/make_messages.py` | Regenerates `messages/` (including the PDFs). You can also edit the files directly. |
 | `load.py` | Loads everything through Parley's API. |
+
+## The banking flows
+
+| Integration | From → to | Shows |
+|---|---|---|
+| `td-corporate-template` | Corporate payment file (CSV) → bank payment instruction | Partner template |
+| `td-client-harbour`, `td-client-sunrise` | Each client's own file layout | Partners extending the template; Sunrise uses `;` and its own column names |
+| `td-channel-payments` | Internet banking bulk payments | Validation, duplicate check, masking, **split and route** each payment |
+| `td-core-banking-posting` | Every routed payment → Core banking (T24) posting (XML) | Reference-table lookup (branch BIC) |
+| `td-sanctions-screening` | Routed payments above 50,000 → Sanctions screening | Content-based routing |
+| `td-swift-mt103` | SWIFT MT103 → ISO 20022 pacs.008 | SWIFT MT reading, the MT103 → pacs.008 mapping |
+| `td-card-settlement` | Card switch fixed-width file (cents) → Fraud monitoring | Fixed width, calculation (cents → dollars) |
+| `td-kyc-onboarding` | Account-opening forms (PDF) → Compliance platform | PDF reading, document review, ID masked to last 4 |
 
 ## Messages that fail on purpose
 
 | Message | What happens | Where to see it |
 |---|---|---|
-| `td-shop-orders/06-orders-invalid.json` | A negative order total: rejected by a business rule | Messages (failed), Dashboard |
-| `td-bulk-payments/06-batch-duplicate.json` | Repeats batch `PAY-2026-12-01`: rejected as a duplicate | Messages |
-| `td-supplier-invoices/06-invoice-no-number.json` | No invoice number: rejected | Messages |
-| `td-pdf-invoices/05-invoice-missing-number.pdf` | No invoice number on the PDF: waits for a person | Admin › Approvals › Documents |
+| `td-channel-payments/05-batch-invalid-currency.json` | Currency `SGX`: rejected by a business rule | Messages (failed), Dashboard |
+| `td-channel-payments/06-batch-duplicate.json` | Repeats batch `IB-2026-12-01`: rejected as a duplicate | Messages |
+| `td-swift-mt103/06-mt103-no-reference.txt` | No `:20:` reference: rejected | Messages |
+| `td-kyc-onboarding/05-form-missing-passport.pdf` | No passport number on the form: waits for a person | Admin › Approvals › Documents |
 
 ## Load it
 
@@ -40,20 +53,21 @@ then run it again with `--skip-tables`. `PARLEY_TOKEN` (the server's `UT_ADMIN_T
 of the admin password. A user with two-factor sign-in can't be used by the script.
 
 Options: `--skip-tables`, `--skip-integrations`, `--skip-messages`, `--skip-matching`,
-`--only td-shop-orders td-bulk-payments` (send messages for some integrations only).
+`--only td-channel-payments td-swift-mt103` (send messages for some integrations only).
 
 Running it again skips integrations and tables that are already live and unchanged. Messages are sent
-again each time (so counts on the dashboard grow); the duplicate check rejects repeated payment batches
-and order batches within 24 hours.
+again each time (so counts on the dashboard grow); the duplicate check rejects repeated internet-banking
+batches within 24 hours.
 
 ## What to look at afterwards
 
-- **Dashboard:** Business row (admin only): value in SGD, Payments, Orders, Invoices; operations numbers below.
-- **Map:** Shopify → Shop orders → Orders to SAP → SAP S/4HANA, the retailer template and its partners,
-  the `td-plants` table. Click SAP S/4HANA, or search where `customer_name` is used.
-- **Admin › Approvals › Documents:** the PDF without an invoice number; correct it and approve.
-- **Matching:** SAP vendors vs CRM suppliers, with a review queue for the uncertain pairs.
-- **Impact analysis:** edit `td-shop-orders` (e.g. remove a rule) and submit: the dialog shows what changes.
+- **Dashboard:** Business row (admin only): value in SGD, Payments, Corporate payments, SWIFT transfers,
+  Card transactions, KYC applications; operations numbers below.
+- **Map:** Internet banking → payments → Core banking (T24) and Sanctions screening; the corporate template
+  and its two clients; the `td-branch-bic` table. Click "Core banking (T24)", or search where `amount` is used.
+- **Admin › Approvals › Documents:** the KYC form without a passport number; correct it and approve.
+- **Matching:** core-banking customers vs CRM contacts, with a review queue for the uncertain pairs.
+- **Impact analysis:** edit `td-core-banking-posting` (e.g. rename `TxnRef`) and submit: the dialog shows what changes.
 
 ## Change the data
 

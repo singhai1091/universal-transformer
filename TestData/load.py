@@ -150,8 +150,9 @@ def load_messages(maker, only=None):
 def load_matching(maker):
     say("Matching")
     cfg = json.loads((HERE / "matching" / "matching.json").read_text())
-    body = {**cfg, "left": {"name": "suppliers-sap.csv", "content": (HERE / "matching/suppliers-sap.csv").read_text()},
-            "right": {"name": "suppliers-crm.csv", "content": (HERE / "matching/suppliers-crm.csv").read_text()}}
+    left, right = cfg.pop("left_file"), cfg.pop("right_file")
+    body = {**cfg, "left": {"name": left, "content": (HERE / "matching" / left).read_text()},
+            "right": {"name": right, "content": (HERE / "matching" / right).read_text()}}
     r = maker.req("POST", "/api/v1/matching/jobs", json=body)
     say(f"  {cfg['name']}: {r.status_code} {'' if r.status_code < 300 else r.text[:200]}")
 

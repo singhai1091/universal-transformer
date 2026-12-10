@@ -1,9 +1,0 @@
-{
-  "invoice": {
-    "number": "INV-88101",
-    "supplier": "Acme Industries Pte Ltd",
-    "date": "03/12/2026",
-    "total": 3710.75,
-    "currency": "SGD"
-  }
-}

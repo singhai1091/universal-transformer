@@ -301,7 +301,7 @@ def find_fuzzy_duplicate(db, integ: Integration, text: str, exclude_id: str | No
     return best
 
 
-COUNTED_STATUSES = ("received", "transformed", "delivered", "retry_scheduled", "retrying")
+COUNTED_STATUSES = ("received", "transformed", "delivered", "routed", "retry_scheduled", "retrying")
 
 
 def find_duplicate(db, integ: Integration, key: str, exclude_id: str | None = None):
