@@ -92,10 +92,11 @@ def test_csrf_header_required_for_cookie_writes(client):
 
 def test_ui_config_edits_survive_restart(client, admin, integrations_dir):
     from app.main import _restore_configs_from_db
+    from tests.conftest import apply_change
     text = client.get("/api/v1/integrations/kyc-customers-csv", headers=admin).json()["content"]
     edited = text.replace("risk: riskRating", "risk: riskLevel")
-    client.put("/api/v1/integrations/kyc-customers-csv", json={"content": edited}, headers=admin)
+    apply_change(client, "kyc-customers-csv", edited)
     (integrations_dir / "kyc-customers-csv.yaml").write_text(text)     # simulate a wiped disk / fresh deploy
     _restore_configs_from_db()
     assert "riskLevel" in client.get("/api/v1/integrations/kyc-customers-csv", headers=admin).json()["content"]
-    client.put("/api/v1/integrations/kyc-customers-csv", json={"content": text}, headers=admin)
+    apply_change(client, "kyc-customers-csv", text)

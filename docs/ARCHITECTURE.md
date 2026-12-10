@@ -106,6 +106,9 @@ evidence is never overwritten. Edits record who made them and an optional note.
 * **Database**: PostgreSQL with indexes on integration, status, created_at and
   correlation_id. For high volume, partition `messages` by month and move old
   payloads to object storage (S3/Blob) with a retention policy per tenant.
+* **Access control**: password + optional/mandatory TOTP two-factor authentication,
+  permission-based roles, and maker–checker approval for every integration change
+  (`app/security.py`, `app/changes.py`, `app/routes_security.py`).
 * **Security**: XSLT runs with all file and network access denied, XML parsing
   doesn't resolve external entities, credentials are redacted from stored headers,
   PII fields are masked, and the admin API is token-protected.

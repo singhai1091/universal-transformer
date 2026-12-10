@@ -32,3 +32,11 @@ MAX_STORED_PAYLOAD = int(os.getenv("UT_MAX_STORED_PAYLOAD", 5 * 1024 * 1024))
 HTTP_TIMEOUT = float(os.getenv("UT_HTTP_TIMEOUT", "30"))
 # Retries for outbound delivery
 DELIVERY_RETRIES = int(os.getenv("UT_DELIVERY_RETRIES", "2"))
+
+# Key used to encrypt 2FA secrets and sign short-lived sign-in tokens.
+# Set a long random value in production. If empty, one is generated and kept in the DB.
+SECRET_KEY = os.getenv("UT_SECRET_KEY", "")
+# Force every user to set up two-factor authentication (can also be switched on in the UI).
+REQUIRE_2FA = os.getenv("UT_REQUIRE_2FA", "false").lower() in ("1", "true", "yes")
+# Name shown in authenticator apps
+TOTP_ISSUER = os.getenv("UT_TOTP_ISSUER", "Universal Transformer")

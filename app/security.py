@@ -1,13 +1,21 @@
-"""UI / management-API users, sessions and roles.
+"""People, sessions, permissions and two-factor authentication.
 
-Roles (each includes the rights of the ones before it):
-    viewer    see messages, integrations, stats, run previews
-    operator  + resend messages (original or edited)
-    admin     + create / edit / delete integrations, manage users
+Permissions (what a person may do) are grouped into roles. Built-in roles:
 
-Sessions are random tokens in an HttpOnly cookie; only their SHA-256 hash is
-stored. Passwords are hashed with scrypt. A machine API token (UT_ADMIN_TOKEN,
-header X-Admin-Token) is still accepted for automation and acts as admin.
+    viewer    messages.view, integrations.view
+    operator  + messages.resend
+    approver  messages.view, integrations.view, integrations.approve      (the "checker")
+    admin     everything; the only role that may change integrations, users and roles (the "maker")
+
+Admins can create custom roles from the permissions in ASSIGNABLE. The
+admin-only permissions in RESERVED cannot be given to custom roles.
+
+Integration changes follow maker-checker: an admin proposes, a different person
+with integrations.approve approves. See changes.py.
+
+Two-factor authentication uses TOTP (RFC 6238; Google/Microsoft Authenticator,
+Authy, 1Password...). Secrets are encrypted at rest. Ten one-time recovery codes
+are issued on enrolment and only their hashes are stored.
 """
 from __future__ import annotations
 
@@ -15,32 +23,212 @@ import base64
 import hashlib
 import hmac
 import logging
+import os
 import secrets
+import struct
 import threading
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from typing import Optional
+from urllib.parse import quote
 
+import jwt
+from cryptography.fernet import Fernet, InvalidToken
 from fastapi import Cookie, Header, HTTPException, Request
 from sqlalchemy import select
 
 from . import settings
-from .db import SessionLocal, User, UserSession
+from .db import AppSetting, Role, SessionLocal, User, UserSession
 
 log = logging.getLogger("ut.security")
 
-ROLES = ("viewer", "operator", "admin")
 COOKIE = "ut_session"
 CSRF_HEADER = "x-ut-csrf"
 
+# ------------------------------------------------------------ permissions & roles
+PERMISSIONS: dict[str, str] = {
+    "messages.view": "See messages, payloads and statistics",
+    "messages.resend": "Resend messages, original or edited",
+    "integrations.view": "See integration configs and run previews",
+    "integrations.approve": "Approve or reject integration changes (checker)",
+    "integrations.edit": "Propose new, changed or deleted integrations (maker)",
+    "users.manage": "Add users, change roles, reset passwords and 2FA",
+    "roles.manage": "Create and edit roles and security settings",
+}
+RESERVED = {"integrations.edit", "users.manage", "roles.manage"}      # admin role only
+ASSIGNABLE = [p for p in PERMISSIONS if p not in RESERVED]
 
-def _now() -> datetime:
-    return datetime.now(timezone.utc)
+BUILTIN_ROLES = {
+    "viewer": ("Read-only access to messages and integrations", ["messages.view", "integrations.view"]),
+    "operator": ("Support team: can also resend messages", ["messages.view", "integrations.view", "messages.resend"]),
+    "approver": ("Checker: reviews and approves integration changes",
+                 ["messages.view", "integrations.view", "integrations.approve"]),
+    "admin": ("Full access; the only role that can change integrations, users and roles", list(PERMISSIONS)),
+}
 
 
-def _aware(dt: datetime) -> datetime:
-    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+def ensure_builtin_roles() -> None:
+    with SessionLocal() as db:
+        for name, (desc, perms) in BUILTIN_ROLES.items():
+            r = db.get(Role, name)
+            if r is None:
+                db.add(Role(name=name, description=desc, permissions=perms, builtin=True, locked=name == "admin"))
+            elif name == "admin":
+                r.permissions, r.locked, r.builtin = list(PERMISSIONS), True, True   # admin always has everything
+        db.commit()
+
+
+def role_permissions(role: str) -> set[str]:
+    with SessionLocal() as db:
+        r = db.get(Role, role)
+        perms = set(r.permissions or []) if r else set()
+    if role != "admin":
+        perms -= RESERVED
+    return perms
+
+
+# ------------------------------------------------------------ app settings
+def get_setting(key: str, default: str | None = None) -> str | None:
+    with SessionLocal() as db:
+        s = db.get(AppSetting, key)
+        return s.value if s else default
+
+
+def set_setting(key: str, value: str) -> None:
+    with SessionLocal() as db:
+        s = db.get(AppSetting, key)
+        if s:
+            s.value = value
+        else:
+            db.add(AppSetting(key=key, value=value))
+        db.commit()
+
+
+def require_2fa_for_all() -> bool:
+    if settings.REQUIRE_2FA:
+        return True
+    return get_setting("require_2fa", "false") == "true"
+
+
+# ------------------------------------------------------------ encryption key
+_fernet: Fernet | None = None
+_fernet_lock = threading.Lock()
+
+
+def _key_material() -> bytes:
+    if settings.SECRET_KEY:
+        return settings.SECRET_KEY.encode()
+    stored = get_setting("secret_key")
+    if not stored:
+        stored = secrets.token_urlsafe(48)
+        set_setting("secret_key", stored)
+        log.warning("UT_SECRET_KEY is not set; generated one and stored it in the database. "
+                    "Set UT_SECRET_KEY in production so 2FA secrets are not protected by a key kept next to them.")
+    return stored.encode()
+
+
+def fernet() -> Fernet:
+    global _fernet
+    with _fernet_lock:
+        if _fernet is None:
+            _fernet = Fernet(base64.urlsafe_b64encode(hashlib.sha256(b"ut-fernet|" + _key_material()).digest()))
+        return _fernet
+
+
+def signing_key() -> str:
+    return hashlib.sha256(b"ut-jwt|" + _key_material()).hexdigest()
+
+
+def encrypt(value: str) -> str:
+    return fernet().encrypt(value.encode()).decode()
+
+
+def decrypt(value: str) -> str:
+    return fernet().decrypt(value.encode()).decode()
+
+
+# ------------------------------------------------------------ TOTP (RFC 6238)
+TOTP_STEP, TOTP_DIGITS = 30, 6
+
+
+def new_totp_secret() -> str:
+    return base64.b32encode(secrets.token_bytes(20)).decode().rstrip("=")
+
+
+def _hotp(secret_b32: str, counter: int) -> str:
+    key = base64.b32decode(secret_b32 + "=" * (-len(secret_b32) % 8), casefold=True)
+    digest = hmac.new(key, struct.pack(">Q", counter), hashlib.sha1).digest()
+    offset = digest[-1] & 0x0F
+    code = (struct.unpack(">I", digest[offset:offset + 4])[0] & 0x7FFFFFFF) % 10 ** TOTP_DIGITS
+    return str(code).zfill(TOTP_DIGITS)
+
+
+def totp_now(secret_b32: str, at: float | None = None) -> str:
+    return _hotp(secret_b32, int((at or time.time()) // TOTP_STEP))
+
+
+def verify_totp(secret_b32: str, code: str, last_step: int | None) -> int | None:
+    """Returns the matched time step (to block replays) or None. Accepts ±1 step of clock drift."""
+    code = "".join(ch for ch in str(code) if ch.isdigit())
+    if len(code) != TOTP_DIGITS:
+        return None
+    now = int(time.time() // TOTP_STEP)
+    for step in (now - 1, now, now + 1):
+        if last_step is not None and step <= last_step:
+            continue
+        if hmac.compare_digest(_hotp(secret_b32, step), code):
+            return step
+    return None
+
+
+def otpauth_uri(username: str, secret_b32: str) -> str:
+    issuer = settings.TOTP_ISSUER
+    return (f"otpauth://totp/{quote(issuer)}:{quote(username)}?secret={secret_b32}"
+            f"&issuer={quote(issuer)}&algorithm=SHA1&digits={TOTP_DIGITS}&period={TOTP_STEP}")
+
+
+def qr_svg(data: str) -> str:
+    import io
+
+    import qrcode
+    import qrcode.image.svg
+    img = qrcode.make(data, image_factory=qrcode.image.svg.SvgPathImage, box_size=8, border=2)
+    buf = io.BytesIO()
+    img.save(buf)
+    return buf.getvalue().decode()
+
+
+def new_recovery_codes(n: int = 10) -> tuple[list[str], list[str]]:
+    codes = [f"{secrets.token_hex(2)}-{secrets.token_hex(2)}-{secrets.token_hex(2)}" for _ in range(n)]
+    return codes, [hashlib.sha256(c.encode()).hexdigest() for c in codes]
+
+
+def use_recovery_code(user: User, code: str) -> bool:
+    h = hashlib.sha256(code.strip().lower().encode()).hexdigest()
+    remaining = list(user.recovery_codes or [])
+    if h in remaining:
+        remaining.remove(h)
+        user.recovery_codes = remaining
+        return True
+    return False
+
+
+# ------------------------------------------------------------ MFA challenge token
+def mfa_challenge(user_id: int) -> str:
+    """Short-lived signed token proving the password step passed; exchanged for a session with a 2FA code."""
+    return jwt.encode({"sub": str(user_id), "purpose": "mfa", "exp": int(time.time()) + 300,
+                       "jti": secrets.token_hex(8)}, signing_key(), algorithm="HS256")
+
+
+def read_mfa_challenge(token: str) -> int:
+    try:
+        claims = jwt.decode(token, signing_key(), algorithms=["HS256"])
+    except jwt.PyJWTError as e:
+        raise HTTPException(401, "Sign-in step expired. Enter your password again.") from e
+    if claims.get("purpose") != "mfa":
+        raise HTTPException(401, "Invalid sign-in step")
+    return int(claims["sub"])
 
 
 # ------------------------------------------------------------ passwords
@@ -72,7 +260,7 @@ def check_password_policy(password: str) -> None:
 
 # ------------------------------------------------------------ brute-force guard
 class _Throttle:
-    """Locks a username or IP for LOCK_SECONDS after MAX_FAILS failed logins."""
+    """Locks a key (username, IP) for LOCK_SECONDS after MAX_FAILS failures."""
     MAX_FAILS, WINDOW, LOCK_SECONDS = 5, 600, 300
 
     def __init__(self):
@@ -108,11 +296,21 @@ throttle = _Throttle()
 class Principal:
     username: str
     role: str
-    via: str            # session | token | dev
+    via: str                                   # session | token
     user_id: Optional[int] = None
+    permissions: set[str] = field(default_factory=set)
+    needs_2fa_setup: bool = False
 
-    def can(self, role: str) -> bool:
-        return ROLES.index(self.role) >= ROLES.index(role)
+    def can(self, perm: str) -> bool:
+        return perm in self.permissions
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _aware(dt: datetime) -> datetime:
+    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
 
 
 def _token_hash(token: str) -> str:
@@ -161,40 +359,42 @@ def session_principal(token: str | None) -> Principal | None:
         u = db.get(User, s.user_id)
         if not u or not u.active:
             return None
-        # sliding expiry: extend when more than half the lifetime is used
         if _aware(s.expires_at) - _now() < timedelta(hours=settings.SESSION_HOURS / 2):
             s.expires_at = _now() + timedelta(hours=settings.SESSION_HOURS)
             db.commit()
-        return Principal(u.username, u.role, "session", u.id)
+        username, role, uid, has_2fa = u.username, u.role, u.id, bool(u.totp_enabled)
+    return Principal(username, role, "session", uid, role_permissions(role),
+                     needs_2fa_setup=(not has_2fa) and require_2fa_for_all())
 
 
 def current_principal(request: Request, ut_session: Optional[str] = Cookie(default=None),
                       x_admin_token: Optional[str] = Header(default=None)) -> Principal:
     if x_admin_token and settings.ADMIN_TOKEN and hmac.compare_digest(x_admin_token, settings.ADMIN_TOKEN):
-        return Principal("api-token", "admin", "token")
+        # automation token: may propose changes, but never approve them (approval needs a person)
+        return Principal("api-token", "admin", "token", None, set(PERMISSIONS) - {"integrations.approve"})
     p = session_principal(ut_session)
     if p is None:
         raise HTTPException(401, "Login required")
-    # CSRF: state-changing calls made with the cookie must carry the custom header,
-    # which a cross-site form or image cannot set.
     if request.method not in ("GET", "HEAD", "OPTIONS") and request.headers.get(CSRF_HEADER) != "1":
         raise HTTPException(403, "Missing CSRF header")
     return p
 
 
-def require(role: str):
+def require(permission: str | None = None, allow_without_2fa: bool = False):
+    """FastAPI dependency: signed in (session or token) and holding `permission`."""
     def dep(request: Request, ut_session: Optional[str] = Cookie(default=None),
             x_admin_token: Optional[str] = Header(default=None)) -> Principal:
         p = current_principal(request, ut_session, x_admin_token)
-        if not p.can(role):
-            raise HTTPException(403, f"Requires role '{role}'")
+        if p.needs_2fa_setup and not allow_without_2fa:
+            raise HTTPException(403, "Two-factor authentication must be set up first")
+        if permission and not p.can(permission):
+            raise HTTPException(403, f"You don't have permission: {permission}")
         return p
     return dep
 
 
 # ------------------------------------------------------------ bootstrap
 def ensure_initial_admin() -> None:
-    """Create the first admin if no users exist yet."""
     with SessionLocal() as db:
         if db.scalar(select(User.id).limit(1)) is not None:
             return

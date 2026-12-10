@@ -1,0 +1,476 @@
+"""Sign-in (password + optional 2FA), 2FA enrolment, users, roles and
+permissions, security settings, and maker-checker approvals."""
+from __future__ import annotations
+
+import logging
+import re
+from typing import Optional
+
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
+from pydantic import BaseModel
+from sqlalchemy import func, select
+
+from . import changes as changes_mod
+from . import settings
+from .db import ChangeRequest, Role, SessionLocal, User
+from .security import (ASSIGNABLE, COOKIE, PERMISSIONS, RESERVED, Principal, check_password_policy,
+                       create_session, decrypt, encrypt, end_all_sessions, end_session, hash_password,
+                       mfa_challenge, new_recovery_codes, new_totp_secret, otpauth_uri, qr_svg, read_mfa_challenge,
+                       require, require_2fa_for_all, role_permissions, set_setting, throttle, use_recovery_code,
+                       verify_password, verify_totp)
+
+router = APIRouter()
+log = logging.getLogger("ut.security")
+
+signed_in = require(None, allow_without_2fa=True)       # any signed-in person, even before 2FA setup
+can_manage_users = require("users.manage")
+can_manage_roles = require("roles.manage")
+can_view_integrations = require("integrations.view")
+can_edit = require("integrations.edit")
+can_approve = require("integrations.approve")
+
+
+def _client_ip(request: Request) -> str:
+    fwd = request.headers.get("x-forwarded-for")
+    return (fwd.split(",")[0].strip() if fwd else (request.client.host if request.client else "")) or "?"
+
+
+def _secure_cookie(request: Request) -> bool:
+    if settings.COOKIE_SECURE in ("1", "true", "yes"):
+        return True
+    if settings.COOKIE_SECURE in ("0", "false", "no"):
+        return False
+    return request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"
+
+
+def _start_session(user: User, request: Request, response: Response) -> dict:
+    token = create_session(user, _client_ip(request), request.headers.get("user-agent"))
+    response.set_cookie(COOKIE, token, httponly=True, samesite="strict", secure=_secure_cookie(request),
+                        max_age=int(settings.SESSION_HOURS * 3600), path="/")
+    return {"username": user.username, "role": user.role, "must_change_password": user.must_change_password,
+            "needs_2fa_setup": (not user.totp_enabled) and require_2fa_for_all()}
+
+
+# ------------------------------------------------------------------ sign-in
+class LoginBody(BaseModel):
+    username: str
+    password: str
+
+
+@router.post("/api/v1/auth/login")
+def login(body: LoginBody, request: Request, response: Response):
+    username = body.username.strip().lower()
+    ip = _client_ip(request)
+    keys = (f"user:{username}", f"ip:{ip}")
+    if throttle.blocked(*keys):
+        raise HTTPException(429, "Too many failed attempts. Try again in a few minutes.")
+    with SessionLocal() as db:
+        user = db.scalar(select(User).where(User.username == username))
+    if not user or not user.active or not verify_password(body.password, user.password_hash):
+        throttle.fail(*keys)
+        log.warning("failed login for '%s' from %s", username, ip)
+        raise HTTPException(401, "Invalid username or password")
+    if user.totp_enabled:
+        # password is right; a session is only created after the 2FA code (see /login/2fa)
+        return {"mfa_required": True, "mfa_token": mfa_challenge(user.id)}
+    throttle.reset(*keys)
+    return _start_session(user, request, response)
+
+
+class MfaLoginBody(BaseModel):
+    mfa_token: str
+    code: str
+
+
+@router.post("/api/v1/auth/login/2fa")
+def login_2fa(body: MfaLoginBody, request: Request, response: Response):
+    user_id = read_mfa_challenge(body.mfa_token)
+    ip = _client_ip(request)
+    keys = (f"mfa:{user_id}", f"ip:{ip}")
+    if throttle.blocked(*keys):
+        raise HTTPException(429, "Too many wrong codes. Try again in a few minutes.")
+    with SessionLocal() as db:
+        user = db.get(User, user_id)
+        if not user or not user.active or not user.totp_enabled:
+            raise HTTPException(401, "Sign-in step expired. Enter your password again.")
+        code = body.code.strip()
+        ok = False
+        if re.fullmatch(r"\d{6}", code.replace(" ", "")):
+            step = verify_totp(decrypt(user.totp_secret), code, user.totp_last_step)
+            if step is not None:
+                user.totp_last_step, ok = step, True
+        elif use_recovery_code(user, code):
+            ok = True
+            log.warning("user '%s' signed in with a recovery code (%d left)", user.username,
+                        len(user.recovery_codes or []))
+        if not ok:
+            throttle.fail(*keys)
+            raise HTTPException(401, "That code is not valid. Check your authenticator app and try again.")
+        db.commit()
+        db.refresh(user)
+    throttle.reset(*keys, f"user:{user.username}")
+    out = _start_session(user, request, response)
+    out["recovery_codes_left"] = len(user.recovery_codes or [])
+    return out
+
+
+@router.post("/api/v1/auth/logout")
+def logout(response: Response, ut_session: Optional[str] = Cookie(default=None)):
+    end_session(ut_session)
+    response.delete_cookie(COOKIE, path="/")
+    return {"logged_out": True}
+
+
+@router.get("/api/v1/auth/me")
+def me(p: Principal = Depends(signed_in)):
+    out = {"username": p.username, "role": p.role, "via": p.via, "permissions": sorted(p.permissions),
+           "must_change_password": False, "totp_enabled": False, "needs_2fa_setup": p.needs_2fa_setup,
+           "require_2fa": require_2fa_for_all()}
+    if p.user_id:
+        with SessionLocal() as db:
+            u = db.get(User, p.user_id)
+            out.update({"full_name": u.full_name, "must_change_password": u.must_change_password,
+                        "totp_enabled": bool(u.totp_enabled), "recovery_codes_left": len(u.recovery_codes or [])})
+    return out
+
+
+class PasswordBody(BaseModel):
+    current_password: str
+    new_password: str
+
+
+@router.post("/api/v1/auth/password")
+def change_password(body: PasswordBody, p: Principal = Depends(signed_in)):
+    if not p.user_id:
+        raise HTTPException(400, "Only user accounts have passwords")
+    check_password_policy(body.new_password)
+    with SessionLocal() as db:
+        u = db.get(User, p.user_id)
+        if not verify_password(body.current_password, u.password_hash):
+            raise HTTPException(400, "Current password is wrong")
+        u.password_hash = hash_password(body.new_password)
+        u.must_change_password = False
+        db.commit()
+    return {"changed": True}
+
+
+# ------------------------------------------------------------------ 2FA enrolment
+@router.post("/api/v1/auth/2fa/setup")
+def setup_2fa(p: Principal = Depends(signed_in)):
+    if not p.user_id:
+        raise HTTPException(400, "Only user accounts can use 2FA")
+    secret = new_totp_secret()
+    with SessionLocal() as db:
+        u = db.get(User, p.user_id)
+        if u.totp_enabled:
+            raise HTTPException(409, "Two-factor authentication is already on")
+        u.totp_pending_secret = encrypt(secret)
+        db.commit()
+    uri = otpauth_uri(p.username, secret)
+    return {"secret": " ".join(secret[i:i + 4] for i in range(0, len(secret), 4)), "otpauth_uri": uri,
+            "qr_svg": qr_svg(uri)}
+
+
+class CodeBody(BaseModel):
+    code: str
+
+
+@router.post("/api/v1/auth/2fa/enable")
+def enable_2fa(body: CodeBody, p: Principal = Depends(signed_in)):
+    with SessionLocal() as db:
+        u = db.get(User, p.user_id)
+        if not u or not u.totp_pending_secret:
+            raise HTTPException(400, "Start the setup first")
+        secret = decrypt(u.totp_pending_secret)
+        step = verify_totp(secret, body.code, None)
+        if step is None:
+            raise HTTPException(400, "That code doesn't match. Check the time on your phone and try the newest code.")
+        codes, hashes = new_recovery_codes()
+        u.totp_secret, u.totp_pending_secret, u.totp_enabled = encrypt(secret), None, True
+        u.totp_last_step, u.recovery_codes = step, hashes
+        db.commit()
+    log.info("2FA enabled for '%s'", p.username)
+    return {"enabled": True, "recovery_codes": codes}
+
+
+class Disable2faBody(BaseModel):
+    password: str
+    code: str
+
+
+@router.post("/api/v1/auth/2fa/disable")
+def disable_2fa(body: Disable2faBody, p: Principal = Depends(signed_in)):
+    if require_2fa_for_all():
+        raise HTTPException(403, "Two-factor authentication is required for everyone and can't be turned off")
+    with SessionLocal() as db:
+        u = db.get(User, p.user_id)
+        if not u or not u.totp_enabled:
+            raise HTTPException(400, "Two-factor authentication is not on")
+        if not verify_password(body.password, u.password_hash):
+            raise HTTPException(400, "Password is wrong")
+        if verify_totp(decrypt(u.totp_secret), body.code, u.totp_last_step) is None and not use_recovery_code(u, body.code):
+            raise HTTPException(400, "Code is not valid")
+        u.totp_enabled, u.totp_secret, u.recovery_codes, u.totp_last_step = False, None, None, None
+        db.commit()
+    log.warning("2FA disabled by '%s'", p.username)
+    return {"enabled": False}
+
+
+@router.post("/api/v1/auth/2fa/recovery-codes")
+def regenerate_codes(body: CodeBody, p: Principal = Depends(signed_in)):
+    with SessionLocal() as db:
+        u = db.get(User, p.user_id)
+        if not u or not u.totp_enabled:
+            raise HTTPException(400, "Two-factor authentication is not on")
+        step = verify_totp(decrypt(u.totp_secret), body.code, u.totp_last_step)
+        if step is None:
+            raise HTTPException(400, "Code is not valid")
+        codes, hashes = new_recovery_codes()
+        u.recovery_codes, u.totp_last_step = hashes, step
+        db.commit()
+    return {"recovery_codes": codes}
+
+
+# ------------------------------------------------------------------ users
+class NewUser(BaseModel):
+    username: str
+    password: str
+    role: str = "viewer"
+    full_name: Optional[str] = None
+    email: Optional[str] = None
+
+
+class UserPatch(BaseModel):
+    role: Optional[str] = None
+    active: Optional[bool] = None
+    full_name: Optional[str] = None
+    email: Optional[str] = None
+    password: Optional[str] = None
+    reset_2fa: Optional[bool] = None
+
+
+def _role_exists(name: str) -> bool:
+    with SessionLocal() as db:
+        return db.get(Role, name) is not None
+
+
+@router.get("/api/v1/users")
+def list_users(_: Principal = Depends(can_manage_users)):
+    with SessionLocal() as db:
+        return [u.public() for u in db.scalars(select(User).order_by(User.username)).all()]
+
+
+@router.post("/api/v1/users", status_code=201)
+def create_user(body: NewUser, _: Principal = Depends(can_manage_users)):
+    username = body.username.strip().lower()
+    if not re.fullmatch(r"[a-z0-9._\-]{3,64}", username):
+        raise HTTPException(422, "Username: 3-64 chars, letters, digits, . _ -")
+    if not _role_exists(body.role):
+        raise HTTPException(422, f"Role '{body.role}' does not exist")
+    check_password_policy(body.password)
+    with SessionLocal() as db:
+        if db.scalar(select(User.id).where(User.username == username)):
+            raise HTTPException(409, "Username already exists")
+        u = User(username=username, password_hash=hash_password(body.password), role=body.role,
+                 full_name=body.full_name, email=body.email, must_change_password=True)
+        db.add(u)
+        db.commit()
+        return u.public()
+
+
+@router.patch("/api/v1/users/{user_id}")
+def update_user(user_id: int, body: UserPatch, p: Principal = Depends(can_manage_users)):
+    with SessionLocal() as db:
+        u = db.get(User, user_id)
+        if not u:
+            raise HTTPException(404, "User not found")
+        if u.id == p.user_id and ((body.role and body.role != "admin") or body.active is False):
+            raise HTTPException(400, "You cannot remove your own admin access")
+        if body.role is not None:
+            if not _role_exists(body.role):
+                raise HTTPException(422, f"Role '{body.role}' does not exist")
+            if u.role == "admin" and body.role != "admin":
+                admins = db.scalar(select(func.count()).select_from(User).where(User.role == "admin", User.active))
+                if admins <= 1:
+                    raise HTTPException(400, "Keep at least one active admin")
+            u.role = body.role
+        if body.active is not None:
+            u.active = body.active
+        if body.full_name is not None:
+            u.full_name = body.full_name
+        if body.email is not None:
+            u.email = body.email
+        if body.password:
+            check_password_policy(body.password)
+            u.password_hash = hash_password(body.password)
+            u.must_change_password = True
+        if body.reset_2fa:
+            u.totp_enabled, u.totp_secret, u.totp_pending_secret = False, None, None
+            u.recovery_codes, u.totp_last_step = None, None
+        db.commit()
+        out = u.public()
+    if body.active is False or body.password or body.reset_2fa:
+        end_all_sessions(user_id)
+    return out
+
+
+# ------------------------------------------------------------------ roles & permissions
+class RoleBody(BaseModel):
+    name: Optional[str] = None
+    description: Optional[str] = None
+    permissions: list[str]
+
+
+@router.get("/api/v1/roles")
+def list_roles(_: Principal = Depends(signed_in)):
+    with SessionLocal() as db:
+        counts = dict(db.execute(select(User.role, func.count()).group_by(User.role)).all())
+        roles = db.scalars(select(Role).order_by(Role.builtin.desc(), Role.name)).all()
+        return {"permissions": [{"id": k, "description": v, "reserved": k in RESERVED} for k, v in PERMISSIONS.items()],
+                "roles": [{"name": r.name, "description": r.description, "builtin": r.builtin, "locked": r.locked,
+                           "permissions": sorted(role_permissions(r.name)), "users": counts.get(r.name, 0)}
+                          for r in roles]}
+
+
+def _clean_perms(perms: list[str]) -> list[str]:
+    bad = [x for x in perms if x not in PERMISSIONS]
+    if bad:
+        raise HTTPException(422, f"Unknown permissions: {bad}")
+    reserved = [x for x in perms if x in RESERVED]
+    if reserved:
+        raise HTTPException(422, f"These permissions are reserved for the admin role: {reserved}")
+    return sorted(set(perms))
+
+
+@router.post("/api/v1/roles", status_code=201)
+def create_role(body: RoleBody, _: Principal = Depends(can_manage_roles)):
+    name = (body.name or "").strip().lower()
+    if not re.fullmatch(r"[a-z][a-z0-9_\-]{1,31}", name):
+        raise HTTPException(422, "Role name: 2-32 chars, lowercase letters, digits, _ -")
+    with SessionLocal() as db:
+        if db.get(Role, name):
+            raise HTTPException(409, "Role already exists")
+        db.add(Role(name=name, description=body.description, permissions=_clean_perms(body.permissions)))
+        db.commit()
+    return {"name": name}
+
+
+@router.put("/api/v1/roles/{name}")
+def update_role(name: str, body: RoleBody, _: Principal = Depends(can_manage_roles)):
+    with SessionLocal() as db:
+        r = db.get(Role, name)
+        if not r:
+            raise HTTPException(404, "Role not found")
+        if r.locked:
+            raise HTTPException(400, "The admin role always has every permission")
+        r.permissions = _clean_perms(body.permissions)
+        if body.description is not None:
+            r.description = body.description
+        db.commit()
+    return {"name": name}
+
+
+@router.delete("/api/v1/roles/{name}")
+def delete_role(name: str, _: Principal = Depends(can_manage_roles)):
+    with SessionLocal() as db:
+        r = db.get(Role, name)
+        if not r:
+            raise HTTPException(404, "Role not found")
+        if r.builtin:
+            raise HTTPException(400, "Built-in roles can't be deleted")
+        if db.scalar(select(func.count()).select_from(User).where(User.role == name)):
+            raise HTTPException(400, "Move the users in this role to another role first")
+        db.delete(r)
+        db.commit()
+    return {"deleted": True}
+
+
+# ------------------------------------------------------------------ security settings
+class SettingsBody(BaseModel):
+    require_2fa: bool
+
+
+@router.get("/api/v1/settings")
+def get_settings(_: Principal = Depends(signed_in)):
+    return {"require_2fa": require_2fa_for_all(), "require_2fa_forced_by_env": settings.REQUIRE_2FA}
+
+
+@router.put("/api/v1/settings")
+def put_settings(body: SettingsBody, p: Principal = Depends(can_manage_roles)):
+    if body.require_2fa and p.user_id:
+        with SessionLocal() as db:
+            if not db.get(User, p.user_id).totp_enabled:
+                raise HTTPException(400, "Turn on two-factor authentication for your own account first")
+    set_setting("require_2fa", "true" if body.require_2fa else "false")
+    log.warning("require_2fa set to %s by %s", body.require_2fa, p.username)
+    return {"require_2fa": require_2fa_for_all(), "require_2fa_forced_by_env": settings.REQUIRE_2FA}
+
+
+# ------------------------------------------------------------------ maker-checker
+class ProposeBody(BaseModel):
+    content: str
+    comment: Optional[str] = None
+
+
+class DecisionBody(BaseModel):
+    comment: Optional[str] = None
+
+
+@router.put("/api/v1/integrations/{integration_id}", status_code=202)
+def propose_save(integration_id: str, body: ProposeBody, p: Principal = Depends(can_edit)):
+    cr = changes_mod.propose(integration_id, "update", body.content, p.username, body.comment)
+    return {"change_id": cr.id, "status": cr.status, "action": cr.action,
+            "message": "Submitted for approval. Another person must approve it before it goes live."}
+
+
+class DeleteBody(BaseModel):
+    comment: Optional[str] = None
+
+
+@router.delete("/api/v1/integrations/{integration_id}", status_code=202)
+def propose_delete(integration_id: str, body: Optional[DeleteBody] = None, p: Principal = Depends(can_edit)):
+    cr = changes_mod.propose(integration_id, "delete", None, p.username, body.comment if body else None)
+    return {"change_id": cr.id, "status": cr.status, "action": cr.action,
+            "message": "Deletion submitted for approval."}
+
+
+@router.get("/api/v1/changes")
+def list_changes(status: Optional[str] = None, integration: Optional[str] = None, limit: int = 100,
+                 _: Principal = Depends(can_view_integrations)):
+    with SessionLocal() as db:
+        stmt = select(ChangeRequest)
+        if status:
+            stmt = stmt.where(ChangeRequest.status == status)
+        if integration:
+            stmt = stmt.where(ChangeRequest.integration_id == integration)
+        rows = db.scalars(stmt.order_by(ChangeRequest.id.desc()).limit(max(1, min(limit, 500)))).all()
+        pending = db.scalar(select(func.count()).select_from(ChangeRequest).where(ChangeRequest.status == "pending"))
+        return {"pending": pending, "items": [r.public() for r in rows]}
+
+
+@router.get("/api/v1/changes/{change_id}")
+def get_change(change_id: int, p: Principal = Depends(can_view_integrations)):
+    with SessionLocal() as db:
+        cr = db.get(ChangeRequest, change_id)
+        if not cr:
+            raise HTTPException(404, "Change request not found")
+        d = cr.public(with_content=True)
+        d["diff"] = changes_mod.diff(cr)
+        d["can_approve"] = cr.status == "pending" and p.can("integrations.approve") and p.username != cr.maker
+        d["can_withdraw"] = cr.status == "pending" and p.username == cr.maker
+        return d
+
+
+@router.post("/api/v1/changes/{change_id}/approve")
+def approve_change(change_id: int, body: DecisionBody, p: Principal = Depends(can_approve)):
+    return changes_mod.approve(change_id, p.username, body.comment).public()
+
+
+@router.post("/api/v1/changes/{change_id}/reject")
+def reject_change(change_id: int, body: DecisionBody, p: Principal = Depends(can_approve)):
+    return changes_mod.reject(change_id, p.username, body.comment).public()
+
+
+@router.post("/api/v1/changes/{change_id}/withdraw")
+def withdraw_change(change_id: int, p: Principal = Depends(require(None))):
+    return changes_mod.withdraw(change_id, p.username).public()

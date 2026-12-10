@@ -33,3 +33,33 @@ def admin():
 @pytest.fixture
 def integrations_dir():
     return _tmp / "integrations"
+
+
+CSRF = {"X-UT-CSRF": "1"}
+_checker = {}
+
+
+def checker_client(client):
+    """A signed-in person with the approver role (the 'checker')."""
+    if "c" not in _checker:
+        client.post("/api/v1/users", json={"username": "checker", "password": "Check#2026", "role": "approver"},
+                    headers={"X-Admin-Token": "admin-secret"})
+        c = TestClient(app)
+        r = c.post("/api/v1/auth/login", json={"username": "checker", "password": "Check#2026"})
+        assert r.status_code == 200, r.text
+        _checker["c"] = c
+    return _checker["c"]
+
+
+def apply_change(client, integration_id, content=None, delete=False):
+    """Propose a change with the automation token (maker) and approve it as the checker."""
+    tok = {"X-Admin-Token": "admin-secret"}
+    if delete:
+        r = client.delete(f"/api/v1/integrations/{integration_id}", headers=tok)
+    else:
+        r = client.put(f"/api/v1/integrations/{integration_id}", json={"content": content}, headers=tok)
+    assert r.status_code == 202, r.text
+    cid = r.json()["change_id"]
+    a = checker_client(client).post(f"/api/v1/changes/{cid}/approve", json={"comment": "ok"}, headers=CSRF)
+    assert a.status_code == 200, a.text
+    return cid

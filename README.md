@@ -27,21 +27,50 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design.
 Free-plan notes: the app sleeps after 15 minutes without traffic, and the next visit takes about a
 minute to wake it. Users, messages and config edits are kept in the PostgreSQL database.
 
-## Sign-in and roles
+## Sign-in, two-factor authentication and permissions
 
-People sign in with a username and password. Sessions use an HttpOnly cookie that expires
-after 8 hours. Five failed attempts lock the account or IP for 5 minutes.
+**Sign-in.** People sign in with a username and password. Sessions use an HttpOnly cookie
+that expires after 8 hours. Five failed attempts lock the account or IP for 5 minutes.
 
-| Role | Can |
-|---|---|
-| viewer | see messages, integrations and stats, run previews |
-| operator | + resend messages, original or edited |
-| admin | + create, edit and delete integrations, manage users |
+**Two-factor authentication (2FA).** Anyone can turn on 2FA from the menu under their name:
+scan the QR code with an authenticator app (Google Authenticator, Microsoft Authenticator,
+Authy, 1Password) and enter the 6-digit code. They get 10 one-time recovery codes for a lost
+phone. Admins can **require 2FA for everyone** (Users and roles tab, or `UT_REQUIRE_2FA=true`)
+and can reset a person's 2FA. 2FA secrets are encrypted with `UT_SECRET_KEY`.
+
+**Permissions.** What a person can do comes from the permissions of their role:
+
+| Permission | Meaning | viewer | operator | approver | admin |
+|---|---|:-:|:-:|:-:|:-:|
+| `messages.view` | See messages, payloads and stats | ✓ | ✓ | ✓ | ✓ |
+| `messages.resend` | Resend messages, original or edited | | ✓ | | ✓ |
+| `integrations.view` | See configs, run previews | ✓ | ✓ | ✓ | ✓ |
+| `integrations.approve` | Approve or reject integration changes (checker) | | | ✓ | ✓ |
+| `integrations.edit` | Propose new, changed or deleted integrations (maker) | | | | ✓ |
+| `users.manage` | Manage users, reset passwords and 2FA | | | | ✓ |
+| `roles.manage` | Manage roles and security settings | | | | ✓ |
+
+Admins can create custom roles from the first four permissions. The last three are reserved
+for the admin role, so **only admins can add or change integration files and formats**.
+
+**Maker–checker for integration changes.** Saving or deleting an integration doesn't change
+anything straight away. It creates a change request. A *different* person with
+`integrations.approve` reviews the diff in the **Approvals** tab and approves (it goes live
+at once) or rejects it with a reason. The maker can withdraw it. Rules:
+
+- Nobody can approve their own change, and the automation token can propose but never approve.
+- One pending change per integration at a time.
+- If the live config changed after the proposal, approval is refused (marked *conflict*),
+  so nobody approves an outdated diff.
+- Every approved version records who made it and who approved it.
+
+> With a single admin you can't change integrations: create a second user with the
+> `approver` role first.
 
 The first `admin` account is created on first start from `UT_INITIAL_ADMIN_PASSWORD`. If that
 is not set, a random password is printed in the server log. New users get a temporary password
 and must change it at first sign-in. For automation, the `X-Admin-Token` header
-(`UT_ADMIN_TOKEN`) still works and acts as admin.
+(`UT_ADMIN_TOKEN`) works as an admin that can propose but not approve changes.
 
 ## Quick start (local)
 
@@ -112,12 +141,20 @@ mapping:
 | GET | `/api/v1/messages/{id}` | viewer |
 | POST | `/api/v1/messages/{id}/resend` `{payload?, note?}` | operator |
 | GET | `/api/v1/integrations/{id}` | viewer |
-| PUT/DELETE | `/api/v1/integrations/{id}` | admin |
+| PUT/DELETE | `/api/v1/integrations/{id}` → creates a change request (202) | admin (maker) |
 | GET | `/api/v1/integrations/{id}/versions` | viewer |
 | POST | `/api/v1/transform/preview` | viewer |
 | GET | `/api/v1/stats` | viewer |
 
 Management calls use the sign-in session cookie (with header `X-UT-CSRF: 1` on changes) or the
-`X-Admin-Token` header. Auth endpoints: `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`,
-`GET /api/v1/auth/me`, `POST /api/v1/auth/password`; users: `GET/POST /api/v1/users`,
-`PATCH /api/v1/users/{id}` (admin). Interactive docs are at `/docs`.
+`X-Admin-Token` header. Other endpoints:
+
+- **Sign-in:** `POST /api/v1/auth/login` (returns `mfa_required` + `mfa_token` when 2FA is on),
+  `POST /api/v1/auth/login/2fa`, `POST /api/v1/auth/logout`, `GET /api/v1/auth/me`, `POST /api/v1/auth/password`
+- **2FA:** `POST /api/v1/auth/2fa/setup | enable | disable | recovery-codes`
+- **Users:** `GET/POST /api/v1/users`, `PATCH /api/v1/users/{id}` (incl. `reset_2fa`)
+- **Roles:** `GET/POST /api/v1/roles`, `PUT/DELETE /api/v1/roles/{name}`; `GET/PUT /api/v1/settings`
+- **Approvals:** `GET /api/v1/changes`, `GET /api/v1/changes/{id}` (with diff),
+  `POST /api/v1/changes/{id}/approve | reject | withdraw`
+
+Interactive docs are at `/docs`.

@@ -5,6 +5,7 @@ import httpx
 import jwt
 
 import app.connectors.http as http_conn
+from tests.conftest import apply_change
 
 PAYMENT = {"batch": {
     "id": "BATCH-1", "createdAt": "2026-12-10T09:15:00", "executionDate": "2026-12-11",
@@ -85,15 +86,15 @@ def test_edit_config_renames_tag_without_code_change(client, admin):
     text = client.get("/api/v1/integrations/payment-initiation", headers=admin).json()["content"]
     new = text.replace("  rename: {}", "  rename: {Ustrd: Unstructured}")
     assert new != text
-    assert client.put("/api/v1/integrations/payment-initiation", json={"content": new}, headers=admin).status_code == 200
+    apply_change(client, "payment-initiation", new)
     r = client.post("/api/v1/ingest/payment-initiation", content=json.dumps(PAYMENT), headers=auth())
     assert "<Unstructured>Invoice 7781</Unstructured>" in r.text and "<Ustrd>" not in r.text
     v = client.get("/api/v1/integrations/payment-initiation/versions", headers=admin).json()
-    assert v[0]["action"] == "save"
+    assert v[0]["action"] == "save" and v[0]["changed_by"] == "api-token" and v[0]["approved_by"] == "checker"
     bad = client.put("/api/v1/integrations/payment-initiation",
                      json={"content": "id: payment-initiation\nsource: {format: pdf}"}, headers=admin)
     assert bad.status_code == 422
-    client.put("/api/v1/integrations/payment-initiation", json={"content": text}, headers=admin)
+    apply_change(client, "payment-initiation", text)
 
 
 def test_preview_csv_and_response_mapping(client, admin):
@@ -146,10 +147,10 @@ response:
   target: {format: json}
   mapping: {mode: passthrough, rename: {PaymentId: paymentId}}
 """
-    assert client.put("/api/v1/integrations/hub-live", json={"content": cfg}, headers=admin).status_code == 200
+    apply_change(client, "hub-live", cfg)
     r = client.post("/api/v1/ingest/hub-live", content='{"id": 1}')
     assert r.status_code == 201, r.text
     assert json.loads(r.text) == {"Ack": {"paymentId": "PH-123"}}
     m = client.get(f"/api/v1/messages/{r.headers['X-Message-Id']}", headers=admin).json()
     assert m["status"] == "delivered" and m["attempts"] == 2 and m["target_status"] == 201
-    client.delete("/api/v1/integrations/hub-live", headers=admin)
+    apply_change(client, "hub-live", delete=True)

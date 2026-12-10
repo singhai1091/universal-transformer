@@ -1,0 +1,143 @@
+"""Maker-checker (four-eyes) workflow for integration configs.
+
+1. A maker (permission integrations.edit, admins only) proposes a create, update
+   or delete. Nothing changes in the live system yet.
+2. A checker (permission integrations.approve) who is NOT the maker approves or
+   rejects it, with a comment. Approval applies the change and records a version
+   with both names. Automation tokens can propose but never approve.
+3. The maker can withdraw a pending change.
+
+Only one pending change per integration is allowed. If the live config changed
+after the proposal (e.g. another change was approved first), approval is refused
+and the request is marked as a conflict, so nobody approves a stale diff.
+"""
+from __future__ import annotations
+
+import difflib
+import hashlib
+from datetime import datetime, timezone
+
+from fastapi import HTTPException
+from sqlalchemy import select
+
+from .db import ChangeRequest, IntegrationVersion, SessionLocal
+from .registry import ConfigError, Registry, registry
+
+
+def _hash(text: str | None) -> str:
+    return hashlib.sha256((text or "").encode()).hexdigest()
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def pending_for(integration_id: str) -> ChangeRequest | None:
+    with SessionLocal() as db:
+        return db.scalar(select(ChangeRequest).where(ChangeRequest.integration_id == integration_id,
+                                                     ChangeRequest.status == "pending"))
+
+
+def propose(integration_id: str, action: str, content: str | None, maker: str, comment: str | None) -> ChangeRequest:
+    live = registry.raw_text(integration_id)
+    if action in ("create", "update"):
+        try:
+            integ = Registry.parse_text(content or "")
+        except ConfigError as e:
+            raise HTTPException(422, str(e)) from e
+        if integ.id != integration_id:
+            raise HTTPException(422, f"id in config ('{integ.id}') does not match ('{integration_id}')")
+        action = "update" if live is not None else "create"
+        if live is not None and live == content:
+            raise HTTPException(400, "No changes compared to the live version")
+    elif action == "delete":
+        if live is None:
+            raise HTTPException(404, "Integration not found")
+    else:
+        raise HTTPException(400, f"Unknown action {action}")
+
+    existing = pending_for(integration_id)
+    if existing:
+        raise HTTPException(409, f"Change #{existing.id} for '{integration_id}' is already waiting for approval. "
+                                 "Withdraw it or wait for a decision first.")
+    with SessionLocal() as db:
+        cr = ChangeRequest(integration_id=integration_id, action=action,
+                           content=content if action != "delete" else None,
+                           base_content=live, base_hash=_hash(live), maker=maker,
+                           maker_comment=(comment or "").strip() or None)
+        db.add(cr)
+        db.commit()
+        db.refresh(cr)
+        return cr
+
+
+def _get(db, change_id: int) -> ChangeRequest:
+    cr = db.get(ChangeRequest, change_id)
+    if not cr:
+        raise HTTPException(404, "Change request not found")
+    return cr
+
+
+def approve(change_id: int, checker: str, comment: str | None) -> ChangeRequest:
+    with SessionLocal() as db:
+        cr = _get(db, change_id)
+        if cr.status != "pending":
+            raise HTTPException(409, f"Change is already {cr.status}")
+        if cr.maker == checker:
+            raise HTTPException(403, "You cannot approve your own change. Another person must check it.")
+        live = registry.raw_text(cr.integration_id)
+        if _hash(live) != cr.base_hash:
+            cr.status, cr.checker, cr.decided_at = "conflict", checker, _now()
+            cr.checker_comment = "Live config changed after this was proposed. Please propose again."
+            db.commit()
+            raise HTTPException(409, cr.checker_comment)
+        try:
+            if cr.action == "delete":
+                registry.delete(cr.integration_id)
+            else:
+                registry.save(cr.content, expected_id=cr.integration_id)
+        except ConfigError as e:
+            raise HTTPException(422, f"Config is no longer valid: {e}") from e
+        cr.status, cr.checker, cr.decided_at = "approved", checker, _now()
+        cr.checker_comment = (comment or "").strip() or None
+        db.add(IntegrationVersion(integration_id=cr.integration_id,
+                                  content=cr.content if cr.action != "delete" else (cr.base_content or ""),
+                                  action="delete" if cr.action == "delete" else "save",
+                                  changed_by=cr.maker, approved_by=checker, change_id=cr.id))
+        db.commit()
+        db.refresh(cr)
+        return cr
+
+
+def reject(change_id: int, checker: str, comment: str | None) -> ChangeRequest:
+    if not (comment or "").strip():
+        raise HTTPException(422, "Give a reason when rejecting a change")
+    with SessionLocal() as db:
+        cr = _get(db, change_id)
+        if cr.status != "pending":
+            raise HTTPException(409, f"Change is already {cr.status}")
+        if cr.maker == checker:
+            raise HTTPException(403, "Withdraw your own change instead of rejecting it")
+        cr.status, cr.checker, cr.decided_at, cr.checker_comment = "rejected", checker, _now(), comment.strip()
+        db.commit()
+        db.refresh(cr)
+        return cr
+
+
+def withdraw(change_id: int, user: str) -> ChangeRequest:
+    with SessionLocal() as db:
+        cr = _get(db, change_id)
+        if cr.status != "pending":
+            raise HTTPException(409, f"Change is already {cr.status}")
+        if cr.maker != user:
+            raise HTTPException(403, "Only the person who proposed a change can withdraw it")
+        cr.status, cr.decided_at = "withdrawn", _now()
+        db.commit()
+        db.refresh(cr)
+        return cr
+
+
+def diff(cr: ChangeRequest) -> str:
+    before = (cr.base_content or "").splitlines()
+    after = (cr.content or "").splitlines() if cr.action != "delete" else []
+    return "\n".join(difflib.unified_diff(before, after, fromfile="live", tofile="proposed", lineterm="", n=3))

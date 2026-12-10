@@ -5,8 +5,10 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timezone
 
+import logging
+
 from sqlalchemy import (JSON, Boolean, DateTime, Float, ForeignKey, Integer, String, Text,
-                        create_engine, event)
+                        create_engine, event, inspect, text)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
 
 from . import settings
@@ -99,8 +101,57 @@ class IntegrationVersion(Base):
     integration_id: Mapped[str] = mapped_column(String(64), index=True)
     content: Mapped[str] = mapped_column(Text)
     action: Mapped[str] = mapped_column(String(16), default="save")
-    changed_by: Mapped[str | None] = mapped_column(String(128))
+    changed_by: Mapped[str | None] = mapped_column(String(128))       # maker
     changed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    approved_by: Mapped[str | None] = mapped_column(String(128))      # checker
+    change_id: Mapped[int | None] = mapped_column(Integer)
+
+
+class ChangeRequest(Base):
+    """Maker-checker: a proposed integration change that a second person must approve."""
+    __tablename__ = "change_requests"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    integration_id: Mapped[str] = mapped_column(String(64), index=True)
+    action: Mapped[str] = mapped_column(String(16))                    # create | update | delete
+    content: Mapped[str | None] = mapped_column(Text)                  # proposed YAML (None for delete)
+    base_content: Mapped[str | None] = mapped_column(Text)             # live YAML when proposed
+    base_hash: Mapped[str] = mapped_column(String(64), default="")
+    status: Mapped[str] = mapped_column(String(16), index=True, default="pending")
+    # pending | approved | rejected | withdrawn | conflict
+    maker: Mapped[str] = mapped_column(String(128))
+    maker_comment: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
+    checker: Mapped[str | None] = mapped_column(String(128))
+    checker_comment: Mapped[str | None] = mapped_column(Text)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    def public(self, with_content: bool = False) -> dict:
+        d = {"id": self.id, "integration_id": self.integration_id, "action": self.action, "status": self.status,
+             "maker": self.maker, "maker_comment": self.maker_comment,
+             "created_at": self.created_at.isoformat() if self.created_at else None,
+             "checker": self.checker, "checker_comment": self.checker_comment,
+             "decided_at": self.decided_at.isoformat() if self.decided_at else None}
+        if with_content:
+            d.update({"content": self.content, "base_content": self.base_content})
+        return d
+
+
+class Role(Base):
+    __tablename__ = "roles"
+
+    name: Mapped[str] = mapped_column(String(32), primary_key=True)
+    description: Mapped[str | None] = mapped_column(String(256))
+    permissions: Mapped[list] = mapped_column(JSON, default=list)
+    builtin: Mapped[bool] = mapped_column(Boolean, default=False)
+    locked: Mapped[bool] = mapped_column(Boolean, default=False)   # permissions cannot be edited
+
+
+class AppSetting(Base):
+    __tablename__ = "app_settings"
+
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value: Mapped[str | None] = mapped_column(Text)
 
 
 class User(Base):
@@ -117,10 +168,17 @@ class User(Base):
     must_change_password: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # two-factor authentication (TOTP); secrets are encrypted at rest
+    totp_enabled: Mapped[bool | None] = mapped_column(Boolean, default=False)
+    totp_secret: Mapped[str | None] = mapped_column(Text)
+    totp_pending_secret: Mapped[str | None] = mapped_column(Text)
+    totp_last_step: Mapped[int | None] = mapped_column(Integer)
+    recovery_codes: Mapped[list | None] = mapped_column(JSON)          # sha256 hashes, removed when used
 
     def public(self) -> dict:
         return {"id": self.id, "username": self.username, "full_name": self.full_name, "email": self.email,
                 "role": self.role, "active": self.active, "must_change_password": self.must_change_password,
+                "totp_enabled": bool(self.totp_enabled),
                 "created_at": self.created_at.isoformat() if self.created_at else None,
                 "last_login_at": self.last_login_at.isoformat() if self.last_login_at else None}
 
@@ -153,5 +211,26 @@ if settings.DATABASE_URL.startswith("sqlite"):
 SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
 
 
+def _auto_migrate() -> None:
+    """Add columns that newer versions introduced to tables that already exist.
+    Only ever ADDs nullable columns, so it is safe to run on every start.
+    (A proper migration tool such as Alembic/Flyway is planned for later.)"""
+    log = logging.getLogger("ut.db")
+    insp = inspect(engine)
+    existing_tables = set(insp.get_table_names())
+    with engine.begin() as conn:
+        for table in Base.metadata.sorted_tables:
+            if table.name not in existing_tables:
+                continue
+            have = {c["name"] for c in insp.get_columns(table.name)}
+            for col in table.columns:
+                if col.name in have:
+                    continue
+                ddl_type = col.type.compile(dialect=engine.dialect)
+                conn.execute(text(f'ALTER TABLE {table.name} ADD COLUMN {col.name} {ddl_type}'))
+                log.info("added column %s.%s", table.name, col.name)
+
+
 def init_db() -> None:
     Base.metadata.create_all(engine)
+    _auto_migrate()

@@ -87,6 +87,18 @@
   .ilist .item b{display:block}
   .chip{display:inline-block;font-size:11px;padding:1px 7px;border-radius:4px;background:#eeeae0;color:#4a5a5b;margin-right:4px}
   .hidden{display:none!important}
+  .count{display:inline-block;min-width:18px;padding:0 6px;margin-left:6px;border-radius:999px;background:var(--brass);color:#3d2b05;font-size:11px;font-weight:700;line-height:18px;text-align:center}
+  .diff{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 0;font:12.5px/1.55 var(--mono);overflow:auto;max-height:460px}
+  .diff div{padding:0 12px;white-space:pre}
+  .diff .add{background:#e3f1e6;color:#1e6b34}.diff .del{background:#f9e3e1;color:#a3261c}.diff .hunk{color:#7fa0a1;background:#f3f7f5}
+  .banner{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:8px;background:#fbf0dc;color:#8a5a00;margin-bottom:12px;font-size:13px}
+  .banner a{color:#0a5f5e;font-weight:600}
+  .s-pending{background:#fbf0dc;color:#8a5a00}.s-approved{background:#e3f1e6;color:#1e6b34}
+  .s-rejected{background:#f9e3e1;color:#a3261c}.s-withdrawn{background:#eeeae0;color:#4a5a5b}.s-conflict{background:#f9e3e1;color:#a3261c}
+  .perm-grid td,.perm-grid th{text-align:center}.perm-grid td:first-child,.perm-grid th:first-child{text-align:left}
+  .codes{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;font:14px var(--mono);background:#f6f4ef;border-radius:8px;padding:12px 16px;margin:10px 0}
+  .qr{display:flex;gap:18px;align-items:center;margin:12px 0}.qr svg{width:170px;height:170px;flex:none;border:1px solid var(--line);border-radius:8px}
+  .switch{display:flex;gap:10px;align-items:center}
   #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#0b2f35;color:#fff;padding:10px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
   #toast.show{opacity:1}
   @media (max-width:900px){.grid2,.grid3,.split{grid-template-columns:1fr}}
@@ -96,16 +108,18 @@
 <header>
   <h1>Universal <span>Transformer</span></h1>
   <nav>
-    <button data-tab="messages" class="active">Messages</button>
-    <button data-tab="integrations">Integrations</button>
-    <button data-tab="playground">Playground</button>
-    <button data-tab="users" data-role="admin">Users</button>
+    <button data-tab="messages" class="active" data-perm="messages.view">Messages</button>
+    <button data-tab="integrations" data-perm="integrations.view">Integrations</button>
+    <button data-tab="playground" data-perm="integrations.view">Playground</button>
+    <button data-tab="approvals" data-perm="integrations.approve|integrations.edit">Approvals<span class="count hidden" id="pending-count"></span></button>
+    <button data-tab="users" data-perm="users.manage">Users &amp; roles</button>
   </nav>
   <div class="user">
     <button id="user-btn" aria-haspopup="true"><span class="avatar" id="user-avatar">?</span><span id="user-name">…</span><span class="role" id="user-role"></span></button>
     <div class="menu hidden" id="user-menu">
       <div class="who"><b id="menu-name"></b><br><small id="menu-sub"></small></div>
       <button id="m-password">Change password</button>
+      <button id="m-2fa">Two-factor authentication</button>
       <button id="m-logout" class="out">Sign out</button>
     </div>
   </div>
@@ -145,7 +159,7 @@
     <div class="split">
       <div class="panel ilist">
         <div style="padding:12px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center">
-          <b>Integrations</b><button class="btn" id="new-int" data-role="admin">+ New</button>
+          <b>Integrations</b><button class="btn" id="new-int" data-perm="integrations.edit">+ New</button>
         </div>
         <div id="ilist"></div>
       </div>
@@ -155,12 +169,12 @@
           <span style="margin-left:auto"></span>
           <button class="btn" id="i-history">History</button>
           <button class="btn" id="i-test">Test in Playground</button>
-          <button class="btn danger" id="i-delete" data-role="admin">Delete</button>
-          <button class="btn primary" id="i-save" data-role="admin">Save</button>
+          <button class="btn danger" id="i-delete" data-perm="integrations.edit">Request deletion</button>
+          <button class="btn primary" id="i-save" data-perm="integrations.edit">Submit for approval</button>
         </div>
         <div id="i-msg"></div>
-        <p class="muted" style="margin-top:0">Edit the YAML to change source/target formats, field mapping, tag renames, auth or queues.
-          Saving validates the config, applies it at once (no redeploy) and keeps a version in the history.</p>
+        <p class="muted" style="margin-top:0" id="i-help">Edit the YAML to change source/target formats, field mapping, tag renames, auth or queues.
+          Changes go live only after a second person approves them (maker–checker). Every approved version is kept in the history.</p>
         <textarea id="i-editor" rows="30" spellcheck="false"></textarea>
         <div id="i-versions" class="hidden" style="margin-top:14px"></div>
       </div>
@@ -181,15 +195,37 @@
       <div class="box"><h4>Output <span id="p-time"></span></h4><pre id="p-output" style="max-height:none;min-height:420px"></pre></div>
     </div>
   </section>
-  <!-- USERS (admin) -->
+  <!-- APPROVALS (maker-checker) -->
+  <section id="tab-approvals" class="hidden">
+    <div class="toolbar"><b style="font-size:15px">Integration changes</b>
+      <select id="a-status"><option value="pending" selected>Waiting for approval</option><option value="">All</option>
+        <option value="approved">Approved</option><option value="rejected">Rejected</option>
+        <option value="withdrawn">Withdrawn</option><option value="conflict">Conflict</option></select>
+      <span class="muted">An admin proposes a change; a different person with approval rights checks and approves it.</span></div>
+    <div class="split">
+      <div class="panel ilist"><div id="a-list"></div></div>
+      <div class="panel" style="padding:16px" id="a-detail"><p class="muted">Select a change to review it.</p></div>
+    </div>
+  </section>
+
+  <!-- USERS & ROLES -->
   <section id="tab-users" class="hidden">
     <div class="toolbar"><b style="font-size:15px">Users</b><span style="margin-left:auto"></span>
       <button class="btn primary" id="u-new">+ Add user</button></div>
-    <p class="muted" style="margin-top:0"><b>Viewer</b> can see messages and configs. <b>Operator</b> can also resend messages.
-      <b>Admin</b> can also change integrations and manage users.</p>
     <div class="panel"><table>
-      <thead><tr><th>Username</th><th>Name</th><th>Role</th><th>Status</th><th>Last sign-in</th><th></th></tr></thead>
+      <thead><tr><th>Username</th><th>Name</th><th>Role</th><th>Status</th><th>2FA</th><th>Last sign-in</th><th></th></tr></thead>
       <tbody id="u-rows"></tbody></table></div>
+
+    <div class="panel" style="padding:14px 16px;margin-top:16px" data-perm="roles.manage">
+      <div class="switch"><input type="checkbox" id="s-2fa"><label for="s-2fa"><b>Require two-factor authentication for everyone</b></label>
+        <span class="muted" id="s-2fa-note">People without 2FA must set it up at their next sign-in.</span></div>
+    </div>
+
+    <div class="toolbar" style="margin-top:22px" data-perm="roles.manage"><b style="font-size:15px">Roles and permissions</b><span style="margin-left:auto"></span>
+      <button class="btn" id="r-new">+ Add role</button></div>
+    <p class="muted" style="margin-top:0" data-perm="roles.manage">Only the <b>admin</b> role can change integrations, users and roles.
+      Integration changes need approval from someone else with <span class="mono">integrations.approve</span>.</p>
+    <div class="panel" data-perm="roles.manage" style="overflow:auto"><table class="perm-grid" id="r-table"></table></div>
   </section>
 </main>
 <div id="modal-root"></div>
@@ -199,8 +235,8 @@
   <div class="head">
     <b id="d-title">Message</b><span id="d-status"></span>
     <span style="margin-left:auto"></span>
-    <button class="btn" id="d-edit" data-role="operator">Edit &amp; resend</button>
-    <button class="btn primary" id="d-resend" data-role="operator">Resend original</button>
+    <button class="btn" id="d-edit" data-perm="messages.resend">Edit &amp; resend</button>
+    <button class="btn primary" id="d-resend" data-perm="messages.resend">Resend original</button>
     <button class="btn" id="d-close">✕</button>
   </div>
   <div class="body" id="d-body"></div>
@@ -238,8 +274,9 @@ function fmtTime(iso){ if(!iso) return ""; const d=new Date(iso); return d.toLoc
 /* ---------- tabs ---------- */
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x===b));
-  ["messages","integrations","playground","users"].forEach(t=>$("#tab-"+t).classList.toggle("hidden",t!==b.dataset.tab));
-  if(b.dataset.tab==="users") loadUsers();
+  ["messages","integrations","playground","approvals","users"].forEach(t=>$("#tab-"+t).classList.toggle("hidden",t!==b.dataset.tab));
+  if(b.dataset.tab==="users") { loadUsers(); if(can("roles.manage")) loadRoles(); }
+  if(b.dataset.tab==="approvals") loadChanges();
 });
 function showTab(t){ document.querySelector(`nav button[data-tab="${t}"]`).click(); }
 
@@ -368,41 +405,62 @@ async function loadIntegrations(){
   }catch(e){ $("#ilist").innerHTML=`<div class="alert" style="margin:10px">${esc(e.message)}</div>`; return; }
   $("#ilist").innerHTML = state.integrations.map(i=>`<div class="item" data-id="${esc(i.id)}">
      <b>${esc(i.name)}</b>
-     ${i.error?`<span class="badge s-failed">invalid</span>`:`<span class="chip">${esc(i.inbound)} → ${esc(i.outbound)}</span><span class="chip">${esc(i.source)} → ${esc(i.target)}</span>${i.enabled?"":'<span class="chip">disabled</span>'}`}
+     ${i.proposed?`<span class="badge s-pending">new · waiting for approval</span>`:
+       i.error?`<span class="badge s-failed">invalid</span>`:`<span class="chip">${esc(i.inbound)} → ${esc(i.outbound)}</span><span class="chip">${esc(i.source)} → ${esc(i.target)}</span>${i.enabled?"":'<span class="chip">disabled</span>'}`}
+     ${i.pending_change&&!i.proposed?`<span class="badge s-pending">change #${i.pending_change} pending</span>`:""}
      <div class="muted mono" style="font-size:11.5px">${esc(i.id)} · ${esc(i.tenant||"")}</div></div>`).join("");
   document.querySelectorAll("#ilist .item").forEach(el=>el.onclick=()=>openIntegration(el.dataset.id));
-  const opts = state.integrations.filter(i=>!i.error).map(i=>`<option value="${esc(i.id)}">${esc(i.name)}</option>`).join("");
+  const opts = state.integrations.filter(i=>!i.error&&!i.proposed).map(i=>`<option value="${esc(i.id)}">${esc(i.name)}</option>`).join("");
   const cur=$("#f-integration").value;
   $("#f-integration").innerHTML = `<option value="">All integrations</option>`+opts; $("#f-integration").value=cur;
   const pc=$("#p-integration").value; $("#p-integration").innerHTML=opts; if(pc) $("#p-integration").value=pc;
 }
 let selectedInt=null;
+function pendingBanner(i){
+  return i&&i.pending_change ? `<div class="banner">Change #${i.pending_change} for this integration is waiting for approval.
+    <a href="#" data-open-change="${i.pending_change}">Review it</a></div>` : "";
+}
+function wireBanner(){ document.querySelectorAll("[data-open-change]").forEach(a=>a.onclick=e=>{e.preventDefault(); showTab("approvals"); openChange(+a.dataset.openChange);}); }
 async function openIntegration(id){
   selectedInt=id; $("#i-msg").innerHTML=""; $("#i-versions").classList.add("hidden");
   document.querySelectorAll("#ilist .item").forEach(el=>el.classList.toggle("sel",el.dataset.id===id));
-  try{ const r=await api("/api/v1/integrations/"+encodeURIComponent(id)); $("#i-editor").value=r.content; $("#i-title").textContent=id; }
+  const meta=state.integrations.find(x=>x.id===id);
+  if(meta&&meta.proposed){ showTab("approvals"); openChange(meta.pending_change); return; }
+  try{ const r=await api("/api/v1/integrations/"+encodeURIComponent(id)); $("#i-editor").value=r.content; $("#i-title").textContent=id;
+       $("#i-msg").innerHTML=pendingBanner(meta); wireBanner(); }
   catch(e){ $("#i-msg").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
 }
+function commentDialog(title, text, okLabel, onOk){
+  const m=modal(`<h3>${esc(title)}</h3><p class="muted" style="margin:0">${esc(text)}</p><div id="cd-err"></div>
+    <label>Comment for the approver</label><textarea id="cd-c" rows="3" style="font-family:inherit" placeholder="What changed and why"></textarea>
+    <div class="actions"><button class="btn" id="cd-x">Cancel</button><button class="btn primary" id="cd-ok">${esc(okLabel)}</button></div>`);
+  m.querySelector("#cd-x").onclick=closeModal;
+  m.querySelector("#cd-ok").onclick=async()=>{ try{ await onOk($("#cd-c").value); closeModal(); }catch(e){ $("#cd-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
+}
 $("#new-int").onclick=()=>{ selectedInt=null; $("#i-title").textContent="New integration"; $("#i-editor").value=TEMPLATE; $("#i-msg").innerHTML=""; };
-$("#i-save").onclick=async()=>{
+$("#i-save").onclick=()=>{
   const text=$("#i-editor").value; const m=text.match(/^id:\s*["']?([\w\-]+)/m);
   if(!m){ $("#i-msg").innerHTML=`<div class="alert">Config needs an "id:" line</div>`; return; }
-  try{ await api("/api/v1/integrations/"+m[1],{method:"PUT",body:JSON.stringify({content:text})});
-       $("#i-msg").innerHTML=`<div class="alert ok">Saved and live.</div>`; await loadIntegrations(); openIntegration(m[1]); }
-  catch(e){ $("#i-msg").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
+  commentDialog("Submit for approval", `Your change to "${m[1]}" goes live only after another person approves it.`, "Submit", async c=>{
+    const r=await api("/api/v1/integrations/"+m[1],{method:"PUT",body:JSON.stringify({content:text,comment:c||null})});
+    $("#i-msg").innerHTML=`<div class="alert ok">Submitted as change #${r.change_id}. It goes live after approval.</div>`;
+    toast("Submitted for approval"); await loadIntegrations(); refreshPending();
+  });
 };
-$("#i-delete").onclick=async()=>{
-  if(!selectedInt||!confirm(`Delete integration "${selectedInt}"? A copy stays in the history.`)) return;
-  try{ await api("/api/v1/integrations/"+selectedInt,{method:"DELETE"}); toast("Deleted"); $("#i-editor").value=""; loadIntegrations(); }
-  catch(e){ toast(e.message); }
+$("#i-delete").onclick=()=>{
+  if(!selectedInt) return;
+  commentDialog("Request deletion", `"${selectedInt}" will be deleted only after another person approves it.`, "Request deletion", async c=>{
+    const r=await api("/api/v1/integrations/"+selectedInt,{method:"DELETE",body:JSON.stringify({comment:c||null})});
+    toast(`Deletion submitted as change #${r.change_id}`); await loadIntegrations(); refreshPending(); openIntegration(selectedInt);
+  });
 };
 $("#i-history").onclick=async()=>{
   if(!selectedInt) return; const box=$("#i-versions");
   try{ const v=await api(`/api/v1/integrations/${selectedInt}/versions`);
-    box.innerHTML = `<h4 class="muted">CHANGE HISTORY</h4>` + (v.length? `<table><tr><th>When</th><th>Action</th><th>By</th><th></th></tr>`+
-      v.map((x,i)=>`<tr><td>${fmtTime(x.changed_at)}</td><td>${esc(x.action)}</td><td>${esc(x.changed_by||"")}</td><td><button class="btn" data-v="${i}">Load into editor</button></td></tr>`).join("")+`</table>` : `<p class="muted">No changes saved through the UI yet.</p>`);
+    box.innerHTML = `<h4 class="muted">APPROVED VERSIONS</h4>` + (v.length? `<table><tr><th>When</th><th>Action</th><th>Made by</th><th>Approved by</th><th></th></tr>`+
+      v.map((x,i)=>`<tr><td>${fmtTime(x.changed_at)}</td><td>${esc(x.action)}</td><td>${esc(x.changed_by||"")}</td><td>${esc(x.approved_by||"–")}</td><td>${can("integrations.edit")?`<button class="btn" data-v="${i}">Load into editor</button>`:""}</td></tr>`).join("")+`</table>` : `<p class="muted">No approved changes yet.</p>`);
     box.classList.remove("hidden");
-    box.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{ $("#i-editor").value=v[+b.dataset.v].content; toast("Loaded — press Save to restore"); });
+    box.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{ $("#i-editor").value=v[+b.dataset.v].content; toast("Loaded. Submit it for approval to restore this version."); });
   }catch(e){ toast(e.message); }
 };
 $("#i-test").onclick=()=>{ if(selectedInt){ $("#p-integration").value=selectedInt; loadSample(); } showTab("playground"); };
@@ -434,12 +492,152 @@ $("#p-run").onclick=async()=>{
 };
 
 /* ---------- session, roles, users ---------- */
-const ROLE_RANK={viewer:0,operator:1,admin:2};
-function can(role){ return state.me && ROLE_RANK[state.me.role]>=ROLE_RANK[role]; }
+function can(perm){ return !!(state.me && (state.me.permissions||[]).includes(perm)); }
+function canAny(spec){ return spec.split("|").some(can); }
 function applyRoles(){
-  document.querySelectorAll("[data-role]").forEach(el=>el.classList.toggle("hidden",!can(el.dataset.role)));
-  $("#i-editor").readOnly = !can("admin");
+  document.querySelectorAll("[data-perm]").forEach(el=>el.classList.toggle("hidden",!canAny(el.dataset.perm)));
+  $("#i-editor").readOnly = !can("integrations.edit");
+  const first=document.querySelector("nav button:not(.hidden)");
+  if(first && document.querySelector("nav button.active.hidden")) first.click();
 }
+/* ---------- approvals (maker-checker) ---------- */
+async function refreshPending(){
+  if(!canAny("integrations.approve|integrations.edit")) return;
+  try{ const r=await api("/api/v1/changes?status=pending&limit=1"); const el=$("#pending-count");
+       el.textContent=r.pending; el.classList.toggle("hidden",!r.pending); }catch(e){}
+}
+async function loadChanges(){
+  try{
+    const st=$("#a-status").value; const r=await api("/api/v1/changes"+(st?`?status=${st}`:""));
+    $("#a-list").innerHTML = r.items.map(c=>`<div class="item" data-cid="${c.id}"><b>#${c.id} · ${esc(c.integration_id)}</b>
+      <span class="badge s-${esc(c.status)}">${esc(c.status)}</span> <span class="chip">${esc(c.action)}</span>
+      <div class="muted" style="font-size:12px">by ${esc(c.maker)} · ${fmtTime(c.created_at)}</div></div>`).join("")
+      || `<p class="muted" style="padding:14px">${st==="pending"?"Nothing is waiting for approval.":"No changes."}</p>`;
+    document.querySelectorAll("#a-list .item").forEach(el=>el.onclick=()=>openChange(+el.dataset.cid));
+    refreshPending();
+  }catch(e){ $("#a-list").innerHTML=`<div class="alert" style="margin:10px">${esc(e.message)}</div>`; }
+}
+$("#a-status").onchange=loadChanges;
+function renderDiff(d){
+  if(!d) return '<p class="muted">No differences.</p>';
+  return '<div class="diff">'+d.split("\n").map(l=>`<div class="${l.startsWith("@@")?"hunk":l.startsWith("+")&&!l.startsWith("+++")?"add":l.startsWith("-")&&!l.startsWith("---")?"del":""}">${esc(l)||" "}</div>`).join("")+'</div>';
+}
+async function openChange(id){
+  document.querySelectorAll("#a-list .item").forEach(el=>el.classList.toggle("sel",+el.dataset.cid===id));
+  const box=$("#a-detail");
+  try{
+    const c=await api("/api/v1/changes/"+id);
+    const verb={create:"Create",update:"Update",delete:"Delete"}[c.action];
+    box.innerHTML=`<div class="toolbar"><b style="font-size:15px">#${c.id} · ${verb} ${esc(c.integration_id)}</b> <span class="badge s-${esc(c.status)}">${esc(c.status)}</span></div>
+      <div class="meta">
+        <div><span>Proposed by (maker)</span>${esc(c.maker)}</div><div><span>Proposed</span>${fmtTime(c.created_at)}</div>
+        <div><span>Decided by (checker)</span>${esc(c.checker||"–")}</div><div><span>Decided</span>${c.decided_at?fmtTime(c.decided_at):"–"}</div>
+      </div>
+      ${c.maker_comment?`<p><b>Maker's comment:</b> ${esc(c.maker_comment)}</p>`:""}
+      ${c.checker_comment?`<p><b>Checker's comment:</b> ${esc(c.checker_comment)}</p>`:""}
+      <h4 class="muted" style="margin:14px 0 6px">CHANGES (red = removed, green = added)</h4>${renderDiff(c.diff)}
+      ${c.can_approve||c.can_withdraw?`<div id="cx-err" style="margin-top:12px"></div>`:""}
+      ${c.can_approve?`<label style="display:block;margin:14px 0 6px;font-weight:600">Your comment</label>
+        <textarea id="cx-c" rows="2" style="font-family:inherit" placeholder="Required when rejecting"></textarea>
+        <div class="toolbar" style="margin-top:10px;justify-content:flex-end"><button class="btn danger" id="cx-rej">Reject</button><button class="btn primary" id="cx-ok">Approve and apply</button></div>`:""}
+      ${c.status==="pending"&&!c.can_approve&&c.maker===state.me.username?`<p class="muted">You proposed this change, so someone else must approve it.</p>`:""}
+      ${c.can_withdraw?`<div class="toolbar" style="justify-content:flex-end"><button class="btn" id="cx-wd">Withdraw my change</button></div>`:""}`;
+    const act=async(path,body,msg)=>{ try{ await api(`/api/v1/changes/${id}/${path}`,{method:"POST",body:JSON.stringify(body||{})}); toast(msg); loadChanges(); openChange(id); loadIntegrations(); }
+      catch(e){ $("#cx-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; openChange(id); } };
+    if(c.can_approve){ $("#cx-ok").onclick=()=>act("approve",{comment:$("#cx-c").value},"Approved and live");
+                       $("#cx-rej").onclick=()=>act("reject",{comment:$("#cx-c").value},"Rejected"); }
+    if(c.can_withdraw) $("#cx-wd").onclick=()=>act("withdraw",null,"Withdrawn");
+  }catch(e){ box.innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
+}
+
+/* ---------- roles & permissions ---------- */
+async function loadRoles(){
+  try{
+    const [r, st] = await Promise.all([api("/api/v1/roles"), api("/api/v1/settings")]);
+    $("#s-2fa").checked=st.require_2fa; $("#s-2fa").disabled=st.require_2fa_forced_by_env;
+    if(st.require_2fa_forced_by_env) $("#s-2fa-note").textContent="Turned on by the server setting UT_REQUIRE_2FA.";
+    const perms=r.permissions;
+    $("#r-table").innerHTML=`<thead><tr><th>Role</th>${perms.map(p=>`<th title="${esc(p.description)}" class="mono" style="font-size:11.5px">${esc(p.id)}${p.reserved?" *":""}</th>`).join("")}<th>Users</th><th></th></tr></thead><tbody>`+
+      r.roles.map(role=>`<tr data-role-name="${esc(role.name)}"><td><b>${esc(role.name)}</b>${role.builtin?' <span class="chip">built-in</span>':''}<div class="muted" style="font-size:12px;white-space:normal;max-width:240px">${esc(role.description||"")}</div></td>
+        ${perms.map(p=>`<td><input type="checkbox" data-p="${esc(p.id)}" ${role.permissions.includes(p.id)?"checked":""} ${role.locked||p.reserved?"disabled":""}></td>`).join("")}
+        <td>${role.users}</td><td style="text-align:right">${role.locked?'<span class="muted">locked</span>':`<button class="btn" data-save>Save</button>${role.builtin?"":` <button class="btn danger" data-del>Delete</button>`}`}</td></tr>`).join("")+`</tbody>
+      <tfoot><tr><td colspan="${perms.length+3}" class="muted" style="font-size:12px;white-space:normal">* Admin-only permissions. Hover a column for its meaning.</td></tr></tfoot>`;
+    document.querySelectorAll("#r-table tr[data-role-name]").forEach(tr=>{
+      const name=tr.dataset.roleName;
+      const sv=tr.querySelector("[data-save]"); if(sv) sv.onclick=async()=>{
+        const list=[...tr.querySelectorAll("input[data-p]:checked:not(:disabled)")].map(x=>x.dataset.p);
+        try{ await api(`/api/v1/roles/${name}`,{method:"PUT",body:JSON.stringify({permissions:list})}); toast(`Role ${name} saved`); loadRoles(); }catch(e){ toast(e.message); } };
+      const dl=tr.querySelector("[data-del]"); if(dl) dl.onclick=async()=>{ if(!confirm(`Delete role ${name}?`)) return;
+        try{ await api(`/api/v1/roles/${name}`,{method:"DELETE"}); toast("Role deleted"); loadRoles(); }catch(e){ toast(e.message); } };
+    });
+  }catch(e){ $("#r-table").innerHTML=`<tr><td><div class="alert">${esc(e.message)}</div></td></tr>`; }
+}
+$("#s-2fa").onchange=async e=>{
+  const on=e.target.checked;
+  if(on && !confirm("Require two-factor authentication for everyone? People without it must set it up at their next sign-in.")){ e.target.checked=false; return; }
+  try{ await api("/api/v1/settings",{method:"PUT",body:JSON.stringify({require_2fa:on})}); toast(on?"2FA is now required for everyone":"2FA is now optional"); }
+  catch(err){ e.target.checked=!on; toast(err.message); }
+};
+$("#r-new").onclick=async()=>{
+  const {permissions}=await api("/api/v1/roles");
+  const m=modal(`<h3>Add role</h3><div id="nr-err"></div>
+    <label>Name</label><input id="nr-n" placeholder="ops-lead" autocomplete="off">
+    <label>Description</label><input id="nr-d" placeholder="What this role is for" autocomplete="off">
+    <label>Permissions</label>${permissions.filter(p=>!p.reserved).map(p=>`<div class="switch" style="margin:4px 0"><input type="checkbox" id="np-${p.id}" data-p="${p.id}"><label for="np-${p.id}"><span class="mono">${p.id}</span> <span class="muted">${esc(p.description)}</span></label></div>`).join("")}
+    <div class="actions"><button class="btn" id="nr-x">Cancel</button><button class="btn primary" id="nr-s">Create role</button></div>`);
+  m.querySelector("#nr-x").onclick=closeModal;
+  m.querySelector("#nr-s").onclick=async()=>{
+    const list=[...m.querySelectorAll("input[data-p]:checked")].map(x=>x.dataset.p);
+    try{ await api("/api/v1/roles",{method:"POST",body:JSON.stringify({name:$("#nr-n").value,description:$("#nr-d").value||null,permissions:list})});
+         closeModal(); toast("Role created"); loadRoles(); loadUsers(); }
+    catch(e){ $("#nr-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
+  };
+};
+
+/* ---------- two-factor authentication ---------- */
+function showRecoveryCodes(codes, after){
+  const m=modal(`<h3>Save your recovery codes</h3>
+    <p class="muted" style="margin:0">If you lose your phone, each of these codes lets you sign in once. Store them somewhere safe, such as a password manager. They won't be shown again.</p>
+    <div class="codes">${codes.map(c=>`<span>${esc(c)}</span>`).join("")}</div>
+    <div class="actions"><button class="btn" id="rc-copy">Copy</button><button class="btn" id="rc-dl">Download</button><button class="btn primary" id="rc-ok">I've saved them</button></div>`);
+  const text="Universal Transformer recovery codes for "+state.me.username+"\n\n"+codes.join("\n")+"\n";
+  m.querySelector("#rc-copy").onclick=()=>navigator.clipboard.writeText(text).then(()=>toast("Copied"));
+  m.querySelector("#rc-dl").onclick=()=>{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([text],{type:"text/plain"})); a.download="ut-recovery-codes.txt"; a.click(); };
+  m.querySelector("#rc-ok").onclick=()=>{ closeModal(); if(after) after(); };
+}
+async function setup2fa(forced){
+  let s;
+  try{ s=await api("/api/v1/auth/2fa/setup",{method:"POST"}); }catch(e){ toast(e.message); return; }
+  const m=modal(`<h3>${forced?"Set up two-factor authentication":"Turn on two-factor authentication"}</h3>
+    <p class="muted" style="margin:0">${forced?"Your organisation requires a second step when you sign in. ":""}Scan this code with an authenticator app (Google Authenticator, Microsoft Authenticator, Authy or 1Password), then enter the 6-digit code it shows.</p>
+    <div class="qr">${s.qr_svg}<div><div class="muted" style="font-size:12px">Can't scan? Enter this key in the app:</div><div class="mono" style="font-size:14px;margin-top:4px;word-break:break-all">${esc(s.secret)}</div></div></div>
+    <div id="tf-err"></div><label>6-digit code</label><input id="tf-c" inputmode="numeric" autocomplete="one-time-code" maxlength="7" style="font-size:20px;letter-spacing:5px">
+    <div class="actions">${forced?"":'<button class="btn" id="tf-x">Cancel</button>'}<button class="btn primary" id="tf-ok">Turn on</button></div>`);
+  if(!forced) m.querySelector("#tf-x").onclick=closeModal;
+  m.querySelector("#tf-c").focus();
+  m.querySelector("#tf-ok").onclick=async()=>{
+    try{ const r=await api("/api/v1/auth/2fa/enable",{method:"POST",body:JSON.stringify({code:$("#tf-c").value})});
+         toast("Two-factor authentication is on");
+         showRecoveryCodes(r.recovery_codes, ()=>{ if(forced) location.reload(); else loadMe(); }); }
+    catch(e){ $("#tf-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
+  };
+}
+function manage2fa(){
+  if(!state.me.totp_enabled) return setup2fa(false);
+  const m=modal(`<h3>Two-factor authentication is on</h3>
+    <p class="muted" style="margin:0">You have ${state.me.recovery_codes_left??"–"} unused recovery codes.</p><div id="mf-err"></div>
+    <label>Code from your authenticator app</label><input id="mf-c" inputmode="numeric" autocomplete="one-time-code">
+    ${state.me.require_2fa?"":'<label>Password (to turn 2FA off)</label><input id="mf-p" type="password" autocomplete="current-password">'}
+    <div class="actions"><button class="btn" id="mf-x">Close</button><button class="btn" id="mf-rc">New recovery codes</button>
+      ${state.me.require_2fa?"":'<button class="btn danger" id="mf-off">Turn off</button>'}</div>`);
+  m.querySelector("#mf-x").onclick=closeModal;
+  m.querySelector("#mf-rc").onclick=async()=>{ try{ const r=await api("/api/v1/auth/2fa/recovery-codes",{method:"POST",body:JSON.stringify({code:$("#mf-c").value})}); showRecoveryCodes(r.recovery_codes, loadMe); }
+    catch(e){ $("#mf-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
+  const off=m.querySelector("#mf-off"); if(off) off.onclick=async()=>{ try{ await api("/api/v1/auth/2fa/disable",{method:"POST",body:JSON.stringify({code:$("#mf-c").value,password:$("#mf-p").value})}); closeModal(); toast("Two-factor authentication is off"); loadMe(); }
+    catch(e){ $("#mf-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
+}
+$("#m-2fa").onclick=()=>manage2fa();
+
 $("#user-btn").onclick=e=>{ e.stopPropagation(); $("#user-menu").classList.toggle("hidden"); };
 document.addEventListener("click",()=>$("#user-menu").classList.add("hidden"));
 $("#m-logout").onclick=async()=>{
@@ -467,21 +665,25 @@ function passwordDialog(forced){
 }
 $("#m-password").onclick=()=>passwordDialog(false);
 
+let roleNames=["viewer","operator","approver","admin"];
 async function loadUsers(){
   try{
+    try{ roleNames=(await api("/api/v1/roles")).roles.map(r=>r.name); }catch(e){}
     const users=await api("/api/v1/users");
     $("#u-rows").innerHTML=users.map(u=>`<tr data-id="${u.id}" style="cursor:default">
       <td><b>${esc(u.username)}</b>${u.username===state.me.username?' <span class="chip">you</span>':''}</td>
       <td>${esc(u.full_name||"")}</td>
-      <td><select data-act="role" ${u.username===state.me.username?"disabled":""}>${["viewer","operator","admin"].map(r=>`<option ${r===u.role?"selected":""}>${r}</option>`).join("")}</select></td>
+      <td><select data-act="role" ${u.username===state.me.username?"disabled":""}>${roleNames.map(r=>`<option ${r===u.role?"selected":""}>${r}</option>`).join("")}</select></td>
       <td>${u.active?'<span class="badge s-delivered">active</span>':'<span class="badge s-failed">disabled</span>'}${u.must_change_password?' <span class="chip">temp password</span>':''}</td>
+      <td>${u.totp_enabled?'<span class="badge s-delivered">on</span>':'<span class="chip">off</span>'}</td>
       <td>${u.last_login_at?fmtTime(u.last_login_at):'<span class="muted">never</span>'}</td>
-      <td style="text-align:right"><button class="btn" data-act="reset">Reset password</button>
+      <td style="text-align:right">${u.totp_enabled?'<button class="btn" data-act="reset2fa">Reset 2FA</button> ':''}<button class="btn" data-act="reset">Reset password</button>
         ${u.username===state.me.username?"":`<button class="btn ${u.active?"danger":""}" data-act="toggle">${u.active?"Disable":"Enable"}</button>`}</td></tr>`).join("");
     document.querySelectorAll("#u-rows tr").forEach(tr=>{
       const id=tr.dataset.id, u=users.find(x=>String(x.id)===id);
       const patch=async(body,msg)=>{ try{ await api(`/api/v1/users/${id}`,{method:"PATCH",body:JSON.stringify(body)}); toast(msg); loadUsers(); }catch(e){ toast(e.message); loadUsers(); } };
       const sel=tr.querySelector('[data-act="role"]'); if(sel) sel.onchange=()=>patch({role:sel.value},`${u.username} is now ${sel.value}`);
+      const r2=tr.querySelector('[data-act="reset2fa"]'); if(r2) r2.onclick=()=>{ if(confirm(`Reset two-factor authentication for ${u.username}? They will be signed out and must set it up again.`)) patch({reset_2fa:true},"2FA reset"); };
       const tg=tr.querySelector('[data-act="toggle"]'); if(tg) tg.onclick=()=>{ if(!u.active||confirm(`Disable ${u.username}? They will be signed out.`)) patch({active:!u.active}, u.active?"User disabled":"User enabled"); };
       tr.querySelector('[data-act="reset"]').onclick=()=>{
         const m=modal(`<h3>Reset password for ${esc(u.username)}</h3><p class="muted" style="margin:0">They must choose a new one at next sign-in.</p>
@@ -499,7 +701,7 @@ $("#u-new").onclick=()=>{
     <label>Username</label><input id="nu-u" autocomplete="off">
     <label>Full name</label><input id="nu-n" autocomplete="off">
     <label>Email</label><input id="nu-e" type="email" autocomplete="off">
-    <label>Role</label><select id="nu-r"><option>viewer</option><option>operator</option><option>admin</option></select>
+    <label>Role</label><select id="nu-r">${roleNames.map(r=>`<option>${r}</option>`).join("")}</select>
     <label>Temporary password</label><input id="nu-p" type="text" autocomplete="off">
     <p class="muted" style="font-size:12.5px">They will be asked to change it at first sign-in.</p>
     <div class="actions"><button class="btn" id="nu-c">Cancel</button><button class="btn primary" id="nu-s">Create user</button></div>`);
@@ -516,12 +718,17 @@ async function loadMe(){
   const name = state.me.full_name || state.me.username;
   $("#user-name").textContent=name; $("#user-avatar").textContent=name.slice(0,1).toUpperCase();
   $("#user-role").textContent=state.me.role; $("#menu-name").textContent=name;
-  $("#menu-sub").textContent=`${state.me.username} · ${state.me.role}`;
+  $("#menu-sub").textContent=`${state.me.username} · ${state.me.role} · 2FA ${state.me.totp_enabled?"on":"off"}`;
   applyRoles();
+  if(state.me.needs_2fa_setup) { setup2fa(true); return false; }
   if(state.me.must_change_password) passwordDialog(true);
+  return true;
 }
 
-async function loadAll(){ await loadMe(); await loadIntegrations(); loadStats(); loadMessages();
+async function loadAll(){ if(!(await loadMe())) return;
+  if(can("integrations.view")) await loadIntegrations();
+  if(can("messages.view")) { loadStats(); loadMessages(); }
+  refreshPending();
   if(!$("#p-input").value){ const s=SAMPLES[$("#p-integration").value]; if(s) $("#p-input").value=s; } }
 loadAll();
 </script>

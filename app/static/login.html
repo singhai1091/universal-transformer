@@ -34,6 +34,9 @@
   button:hover{background:var(--accent-hover)}
   button:disabled{opacity:.6;cursor:wait}
   .msg{display:none;border-radius:8px;padding:10px 12px;margin-bottom:16px;font-size:13px;background:var(--bad-soft);color:var(--bad)}
+  .hidden{display:none}
+  .note a{color:var(--accent);text-decoration:none}
+  .note a:hover{text-decoration:underline}
   .msg.ok{background:var(--ok-soft);color:var(--ok)}
   .note{color:var(--muted);font-size:12.5px;margin:16px 0 0;text-align:center}
   .why{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;width:100%;max-width:1080px;margin:40px 0 0}
@@ -90,6 +93,16 @@
         <button id="b" type="submit">Sign in</button>
         <p class="note">Forgot your password? Ask an administrator to reset it.</p>
       </form>
+      <form id="f2" class="hidden" autocomplete="off">
+        <h2>Two-step verification</h2>
+        <p class="sub">Enter the 6-digit code from your authenticator app.</p>
+        <div class="msg" id="msg2" role="alert"></div>
+        <label for="c">Verification code</label>
+        <input id="c" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="20" required
+               style="font-size:22px;letter-spacing:6px;text-align:center" placeholder="123456">
+        <button id="b2" type="submit">Verify</button>
+        <p class="note"><a href="#" id="use-recovery">Use a recovery code instead</a> · <a href="#" id="back">Back</a></p>
+      </form>
     </main>
 
     <div class="flow" aria-label="Example flow"><span>JSON</span><i>→</i><span>map · rename · XSLT</span><i>→</i><span>ISO 20022 XML</span></div>
@@ -121,22 +134,43 @@
   </div>
 
 <script>
-const f=document.getElementById("f"), msg=document.getElementById("msg"), b=document.getElementById("b");
-function show(text, ok){ msg.textContent=text; msg.classList.toggle("ok", !!ok); msg.style.display="block"; }
+const $=id=>document.getElementById(id);
+const f=$("f"), f2=$("f2"), msg=$("msg"), msg2=$("msg2"), b=$("b"), b2=$("b2");
+let mfaToken=null, recovery=false;
+function show(el, text, ok){ el.textContent=text; el.classList.toggle("ok", !!ok); el.style.display="block"; }
 const reason=new URLSearchParams(location.search).get("reason");
-if(reason==="expired") show("Your session has ended. Please sign in again.");
-if(reason==="logout") show("You have signed out.", true);
+if(reason==="expired") show(msg, "Your session has ended. Please sign in again.");
+if(reason==="logout") show(msg, "You have signed out.", true);
+async function post(url, body){
+  const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify(body)});
+  return [r, await r.json().catch(()=>({}))];
+}
 f.addEventListener("submit", async e=>{
   e.preventDefault(); msg.style.display="none"; b.disabled=true; b.textContent="Signing in…";
   try{
-    const r=await fetch("/api/v1/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",
-      body:JSON.stringify({username:document.getElementById("u").value,password:document.getElementById("p").value})});
-    if(r.ok){ location.replace("/"); return; }
-    const j=await r.json().catch(()=>({}));
-    show(j.detail||"Sign-in failed");
-  }catch(x){ show("Cannot reach the server"); }
+    const [r,j]=await post("/api/v1/auth/login",{username:$("u").value,password:$("p").value});
+    if(r.ok && j.mfa_required){ mfaToken=j.mfa_token; f.classList.add("hidden"); f2.classList.remove("hidden"); $("c").focus(); }
+    else if(r.ok){ location.replace("/"); return; }
+    else show(msg, j.detail||"Sign-in failed");
+  }catch(x){ show(msg, "Cannot reach the server"); }
   b.disabled=false; b.textContent="Sign in";
 });
+f2.addEventListener("submit", async e=>{
+  e.preventDefault(); msg2.style.display="none"; b2.disabled=true; b2.textContent="Checking…";
+  try{
+    const [r,j]=await post("/api/v1/auth/login/2fa",{mfa_token:mfaToken,code:$("c").value});
+    if(r.ok){ location.replace("/"); return; }
+    show(msg2, j.detail||"Verification failed");
+    if(r.status===401 && /expired|again/i.test(j.detail||"")) setTimeout(()=>$("back").click(), 1500);
+  }catch(x){ show(msg2, "Cannot reach the server"); }
+  b2.disabled=false; b2.textContent="Verify"; $("c").select();
+});
+$("use-recovery").onclick=e=>{ e.preventDefault(); recovery=!recovery;
+  $("c").placeholder = recovery ? "xxxx-xxxx-xxxx" : "123456";
+  $("c").style.letterSpacing = recovery ? "1px" : "6px";
+  f2.querySelector(".sub").textContent = recovery ? "Enter one of the recovery codes you saved when you set up 2FA. Each code works once." : "Enter the 6-digit code from your authenticator app.";
+  e.target.textContent = recovery ? "Use authenticator code instead" : "Use a recovery code instead"; $("c").value=""; $("c").focus(); };
+$("back").onclick=e=>{ e.preventDefault(); mfaToken=null; f2.classList.add("hidden"); f.classList.remove("hidden"); $("p").value=""; $("p").focus(); };
 </script>
 </body>
 </html>
