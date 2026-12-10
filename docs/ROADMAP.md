@@ -86,18 +86,51 @@ signed, approved and deployed exactly what is running.
 - [ ] Singapore: FAST and MEPS+ message templates
 - [ ] India: NEFT / RTGS (ISO 20022) and common UPI-related formats
 - [ ] Each pack ships with sample files, a ready mapping and a pre-written spec
+- [ ] Packs feed the format directory (item 9)
+
+### 9. Format directory with gap analysis, fully offline ⬜
+**Why it stands out:** banks juggle many standards (ISO 20022, CBPR+, MEPS+, FAST, SWIFT MT,
+NEFT/RTGS, NACHA…). Parley keeps them in one local library, shows how the bank's own format differs
+from each standard, and writes the spec for the gap. Nothing leaves the bank's environment.
+
+- [ ] **Format directory**: a browsable library of message formats inside Parley. Each entry has the
+      message type and version, every field with its path, data type, length, whether it's mandatory,
+      allowed codes and a description. Searchable by standard, message type and field
+- [ ] **Bundled starter content** shipped with the installer (for example the ISO 20022 base messages:
+      pain.001, pacs.008, pacs.002, camt.053), stored locally
+- [ ] **Bring your own standards**: import the definitions a bank already holds or is licensed for
+      (XSD files, usage-guideline exports such as CBPR+ or MEPS+ specs, MT field specs, or a spreadsheet),
+      so the directory grows with the bank's own library
+- [ ] **Compare**: the user uploads their existing format (sample file, XSD or mapping sheet) and picks a
+      directory format. Parley shows a side-by-side gap report:
+      - fields that match (with the suggested mapping)
+      - mandatory standard fields the bank's format is missing
+      - fields the bank sends that the standard has no place for
+      - type, length and code-list conflicts (e.g. name longer than 140 characters, currency not ISO 4217)
+- [ ] **Generate a spec** from the comparison: gap analysis, proposed mapping, open points; it goes through
+      the existing sign-off flow and exports to PDF/Word
+- [ ] **One click to an integration**: turn the proposed mapping into a config (then normal maker–checker)
+- [ ] **Offline by design**: no calls to the internet at any point; directory updates come as signed
+      offline packages the bank imports itself; versioned so older formats stay available
+- [ ] **Licensing check** before shipping content: confirm which standards we may bundle (ISO 20022
+      base schemas are published openly by ISO; SWIFT MT/CBPR+ usage guidelines and scheme specs such
+      as MEPS+ may need the bank's own licence or membership, in which case the bank imports them)
+
+**Done when:** a bank analyst can upload their legacy payment file, compare it against, say,
+CBPR+ pacs.008 from the local directory, and get a signed-off gap-analysis spec and a draft
+integration, without the machine ever connecting to the internet.
 
 ---
 
 ## E. Run anywhere, simple price
 
-### 9. Deployment options ⬜
+### 10. Deployment options ⬜
 - [ ] Helm chart for Kubernetes and an on-premise installation guide
 - [ ] Air-gapped install (no internet needed)
 - [ ] Oracle Database support (alongside PostgreSQL)
 - [ ] Data-residency note for regulated customers
 
-### 10. Packaging and licensing ⬜
+### 11. Packaging and licensing ⬜
 - [ ] Editions (e.g. Starter, Business, Enterprise) with a flat price per environment
 - [ ] Licence key and usage reporting
 - [ ] Published benchmark: messages per second per instance (Python now, Java later)
@@ -106,19 +139,19 @@ signed, approved and deployed exactly what is running.
 
 ## F. Platform
 
-### 11. Move to Spring Boot ⬜ (agreed: after the product is complete in Python)
+### 12. Move to Spring Boot ⬜ (agreed: after the product is complete in Python)
 - [ ] Java 21 + Spring Boot 3, same YAML configs, REST API, UI and database tables
 - [ ] Pass the existing API tests against the Java version
 - [ ] IBM MQ connector (JMS), Saxon for XSLT
 
-### 12. Multi-tenancy ⬜
+### 13. Multi-tenancy ⬜
 - [ ] Separate customers or business units: users, integrations and messages per tenant
 
 ---
 
 ## G. Go to market
 
-### 13. Brand and pitch ⬜
+### 14. Brand and pitch ⬜
 - [x] Name: **Parley**, tagline "Where every system meets."
 - [ ] Logo and favicon
 - [ ] One-page website and a 2-minute demo video
