@@ -1,0 +1,8 @@
+{
+  "event": {
+    "asset": "CNC-05",
+    "code": "SPINDLE_OVERTEMP",
+    "temperature": 78.5,
+    "at": "2026-12-10T10:15:00"
+  }
+}

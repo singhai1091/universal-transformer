@@ -1,0 +1,18 @@
+id: FMT-EDIFACT
+name: UN/EDIFACT
+family: EDI
+reads: true
+writes: true
+content_type: application/EDIFACT
+summary: 'International B2B EDI: ORDERS, DESADV, INVOIC, DELFOR and others, including automotive and retail subsets.'
+options:
+- name: loops
+  meaning: 'segment groups, e.g. {LIN: [QTY, PRI, DTM]}'
+- name: una
+  meaning: 'writing: include the UNA service string (default true)'
+- name: component_separator / element_separator / release_character / segment_terminator
+  meaning: 'writing (defaults : + ? '')'
+notes:
+- Release character (?) handled both ways; UNT and UNZ counts written automatically.
+- 'Composite elements are objects: QTY01.2 is the quantity.'
+format: edifact

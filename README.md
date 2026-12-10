@@ -218,6 +218,11 @@ across retail, banking, healthcare, logistics, manufacturing, government, SaaS a
 fictional sample data and, where Parley runs it today, an importable integration config and the exact
 expected output, plus the framework that runs them. The engine suite runs with `pytest`; the client
 report comes from `python test-automation/run.py report` (`test-automation/reports/`).
+
+**Format catalogue:** `test-automation/formats/` has one folder per file format Parley reads or writes
+(JSON, XML, CSV, YAML, Excel, fixed width, key=value, SWIFT MT, X12, EDIFACT, TRADACOMS, HL7 v2,
+COBOL/EBCDIC), each with runnable worked examples. `python test-automation/run.py formats report` writes
+the client document `test-automation/reports/client/Parley format catalogue.pdf` (and Word).
 Coverage: [test-automation/reports/COVERAGE.md](test-automation/reports/COVERAGE.md).
 
 ## Quick start (local)

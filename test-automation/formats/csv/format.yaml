@@ -1,0 +1,20 @@
+id: FMT-CSV
+name: CSV and delimited text
+family: Data formats
+reads: true
+writes: true
+content_type: text/csv
+summary: Spreadsheet exports, bank and ERP extracts, partner feeds. Any delimiter, header or no header, any character
+  set.
+options:
+- name: delimiter
+  meaning: separator, e.g. ; or | or tab (default ,)
+- name: header
+  meaning: first line holds the column names (default true)
+- name: columns
+  meaning: 'column names when there is no header line; writing: column order'
+- name: encoding
+  meaning: 'reading: character set, e.g. cp1252, iso-8859-1, utf-16 (UTF-8 and UTF-16 are detected)'
+notes:
+- Rows are read as rows[*].<column>.
+format: csv

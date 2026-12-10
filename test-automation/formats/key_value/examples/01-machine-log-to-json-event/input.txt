@@ -1,0 +1,4 @@
+machine=CNC-05
+alarm=SPINDLE_OVERTEMP
+temp_c=78.5
+ts=20261210T101500

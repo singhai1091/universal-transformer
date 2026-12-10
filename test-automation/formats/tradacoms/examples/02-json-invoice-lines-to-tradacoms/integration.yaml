@@ -1,0 +1,52 @@
+# Format catalogue FMT-TRADACOMS-02: TRADACOMS write
+# Fictional data. Run: python test-automation/run.py formats run FMT-TRADACOMS-02
+id: fmt-fmt-tradacoms-02
+name: FMT-TRADACOMS-02 TRADACOMS write
+tenant: format-catalogue
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: json
+target:
+  format: tradacoms
+mapping:
+  mode: explicit
+  fields:
+  - value:
+      '1': ANA
+      '2': '1'
+    to: STX.STX01
+  - value:
+      '1': '5000000000000'
+      '2': SUPPLIER LTD
+    to: STX.STX02
+  - value:
+      '1': '5010000000000'
+      '2': RETAILER PLC
+    to: STX.STX03
+  - value:
+      '1': '261211'
+      '2': 090000
+    to: STX.STX04
+  - from: ref
+    to: STX.STX05
+  - value: '1'
+    to: messages[0].MHD.MHD01
+  - value:
+      '1': INVOIC
+      '2': '9'
+    to: messages[0].MHD.MHD02
+  - from: invoice
+    to: messages[0].IRF.IRF01
+  - from: lines[*].line
+    to: messages[0].ILD[*].ILD01
+  - from: lines[*].gtin
+    to: messages[0].ILD[*].ILD02
+  - from: lines[*].qty
+    to: messages[0].ILD[*].ILD05
+  - to: messages[0].ILD[*].ILD08
+    calc: round({lines[*].price} * 100)

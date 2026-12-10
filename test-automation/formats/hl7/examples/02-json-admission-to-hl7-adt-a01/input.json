@@ -1,0 +1,11 @@
+{
+  "mrn": "MRN-778812",
+  "family": "O'Neil",
+  "given": "Mary",
+  "dob": "1990-04-21",
+  "sex": "female",
+  "ward": "WARD5",
+  "bed": "12",
+  "msgId": "MSG0043",
+  "note": "Allergy: penicillin | latex"
+}

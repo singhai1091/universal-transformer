@@ -1,0 +1,48 @@
+# Format catalogue FMT-COBOL-01: COBOL read
+# Fictional data. Run: python test-automation/run.py formats run FMT-COBOL-01
+id: fmt-fmt-cobol-01
+name: FMT-COBOL-01 COBOL read
+tenant: format-catalogue
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: cobol
+  options:
+    encoding: cp037
+    copybook: "      * Account record (fictional layout)\n       01 ACCOUNT-REC.\n          05 ACC-NO          \
+      \ PIC 9(10).\n          05 ACC-NAME         PIC X(20).\n          05 BRANCH           PIC X(4).\n        \
+      \  05 BALANCE          PIC S9(9)V99 COMP-3.\n          05 OPENED           PIC 9(8).\n          05 TXN-COUNT\
+      \        PIC S9(4) COMP.\n          05 STATUS-CODE      PIC X.\n             88 ACTIVE        VALUE 'A'.\n"
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: records[*].ACC-NO
+    to: accounts[*].number
+    transform:
+    - str
+    - pad:10:0
+  - from: records[*].ACC-NAME
+    to: accounts[*].holder
+  - from: records[*].BRANCH
+    to: accounts[*].branch
+  - from: records[*].BALANCE
+    to: accounts[*].balance
+  - from: records[*].OPENED
+    to: accounts[*].opened
+    transform:
+    - str
+    - date:%Y%m%d->%Y-%m-%d
+  - from: records[*].TXN-COUNT
+    to: accounts[*].transactions
+  - from: records[*].STATUS-CODE
+    to: accounts[*].status
+    lookup:
+      A: active
+      C: closed
+      '*': other

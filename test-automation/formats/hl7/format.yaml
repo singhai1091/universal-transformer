@@ -1,0 +1,17 @@
+id: FMT-HL7
+name: HL7 v2
+family: Healthcare
+reads: true
+writes: true
+content_type: x-application/hl7-v2+er7
+summary: Hospital messages (ADT admissions, ORU lab results, ORM orders…) exchanged with FHIR systems, labs and
+  insurers.
+options:
+- name: loops
+  meaning: 'segment groups, e.g. {OBR: [OBX, NTE]}'
+- name: segment_terminator
+  meaning: writing (default carriage return)
+notes:
+- Fields are named PID_5; components PID_5.1; repetitions are lists; escape sequences handled both ways.
+- FHIR is JSON or XML and works with those formats.
+format: hl7

@@ -1,0 +1,36 @@
+# Format catalogue FMT-XML-01: XML to JSON
+# Fictional data. Run: python test-automation/run.py formats run FMT-XML-01
+id: fmt-fmt-xml-01
+name: FMT-XML-01 XML to JSON
+tenant: format-catalogue
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: xml
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: Delivery.@number
+    to: delivery
+  - from: Delivery.@date
+    to: date
+  - from: Delivery.ShipTo.@code
+    to: shipTo.code
+  - from: Delivery.ShipTo.#text
+    to: shipTo.name
+  - from: Delivery.Item[*].@line
+    to: items[*].line
+    transform: int
+  - from: Delivery.Item[*].Material
+    to: items[*].sku
+  - from: Delivery.Item[*].Qty.#text
+    to: items[*].qty
+    transform: int
+  - from: Delivery.Item[*].Qty.@unit
+    to: items[*].unit

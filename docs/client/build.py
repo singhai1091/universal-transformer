@@ -6,6 +6,7 @@
 Writes:
   docs/client/INDUSTRY_PROBLEMS.md                               internal review (with roadmap items)
   docs/client/Parley industry problems and solutions.pdf / .docx client document (no internal numbers)
+  docs/client/Parley open items and plan.pdf / .docx            the not-yet-solved items: today, workaround, plan
 """
 from __future__ import annotations
 
@@ -54,6 +55,10 @@ def markdown(data: dict) -> str:
             if p.get("gap"):
                 out += ["", f"**Still missing:** {p['gap']}" +
                         (f" → roadmap item {', '.join(str(x) for x in p['roadmap'])}" if p.get("roadmap") else "")]
+            if p.get("workaround"):
+                out += ["", f"**How customers handle it today:** {p['workaround']}"]
+            if p.get("plan"):
+                out += ["", "**What is coming:**"] + [f"- {x}" for x in p["plan"]]
             if p.get("proof"):
                 out += ["", f"**Shown in use cases:** {', '.join(p['proof'])}"]
     by_item: dict[int, list[str]] = {}
@@ -88,7 +93,11 @@ def client_doc(data: dict) -> list[dict]:
         for p in s["problems"]:
             rows = [["Status", STATUS[p["status"]][1]], ["The problem", p["pain"]], ["How Parley solves it today", p["today"]]]
             if p.get("gap"):
-                rows.append(["Coming next" if p["status"] != "out_of_scope" else "Note", p["gap"]])
+                rows.append(["Still to come" if p["status"] != "out_of_scope" else "Note", p["gap"]])
+            if p.get("workaround"):
+                rows.append(["How customers handle it today", p["workaround"]])
+            if p.get("plan"):
+                rows.append(["What is coming", " • ".join(p["plan"])])
             if p.get("proof"):
                 rows.append(["Demonstrated in", ", ".join(p["proof"]) + " (Parley use-case library)"])
             doc += [{"type": "h3", "text": p["problem"]}, {"type": "kv", "rows": rows}]
@@ -102,6 +111,53 @@ def client_doc(data: dict) -> list[dict]:
     return doc
 
 
+OPEN_NAME = "Parley open items and plan"
+
+
+def open_items_doc(data: dict) -> list[dict]:
+    """Client document about what is not fully solved yet: what works, how to handle it today, what is coming."""
+    ps = all_problems(data)
+    n = counts(ps)
+    items = [p for p in ps if p["status"] != "solved"]
+    order = {"partial": 0, "planned": 1, "out_of_scope": 2}
+    items.sort(key=lambda p: order[p["status"]])
+    doc: list[dict] = [
+        {"type": "title", "text": "Open items and plan"},
+        {"type": "p", "text": "Parley · Enterprise Data Interoperability Platform · Where every system meets."},
+        {"type": "p", "text": f"Of the {len(ps)} common integration problems we assessed, Parley solves {n['solved']} today. "
+                              "This document covers the rest openly: what already works for each one, how customers "
+                              "handle the remaining part today, and what is coming. Planned capabilities are not "
+                              "available yet; we agree timing with each customer and do not sell what is not built."},
+        {"type": "kv", "rows": [["Assessed", data["assessed"]]] + [[STATUS[k][1], str(n[k])] for k in STATUS if n[k]]},
+        {"type": "h2", "text": "Summary"},
+        {"type": "table", "header": ["Problem", "Status", "Still to come"],
+         "rows": [[p["problem"], STATUS[p["status"]][1], (p.get("gap") or "").split(". ")[-1].rstrip(".") if p["status"] == "partial"
+                   else (p.get("gap") or "")] for p in items], "widths": [28, 16, 56]},
+    ]
+    themes = {}
+    for p in items:
+        if p.get("plan") and p["status"] != "out_of_scope":
+            themes.setdefault(tuple(p["plan"]), []).append(p["problem"])
+    for p in items:
+        doc += [{"type": "h2", "text": p["problem"]},
+                {"type": "kv", "rows": [["Status", STATUS[p["status"]][1]], ["The problem", p["pain"]],
+                                        ["What works today", p["today"]]] +
+                 ([["Still to come" if p["status"] != "out_of_scope" else "Note", p["gap"]]] if p.get("gap") else []) +
+                 ([["How customers handle it today", p["workaround"]]] if p.get("workaround") else []) +
+                 ([["Related use cases", ", ".join(p["proof"]) + " (Parley use-case library)"]] if p.get("proof") else [])}]
+        if p.get("plan"):
+            doc += [{"type": "h3", "text": "What is coming"}, {"type": "bullets", "items": p["plan"]}]
+    if themes:
+        doc += [{"type": "h2", "text": "One capability closes most of these"},
+                {"type": "p", "text": "Reading PDF and scanned documents closes " +
+                 ", ".join(f"\u201c{x}\u201d" for t, xs in themes.items() for x in xs if "PDF" in " ".join(t)) +
+                 ". Processing very large files record by record closes the large-file item. Contract conversion stays "
+                              "with document-management tools; extracting contract terms comes with the same document reading."}]
+    doc.append({"type": "p", "text": "Everything listed as working today can be demonstrated with the use cases named, "
+                                     "which run automatically on every Parley release."})
+    return doc
+
+
 def main() -> int:
     from app import specs
     data = load()
@@ -109,8 +165,11 @@ def main() -> int:
     doc = client_doc(data)
     (HERE / f"{CLIENT_NAME}.pdf").write_bytes(specs.render_pdf(doc))
     (HERE / f"{CLIENT_NAME}.docx").write_bytes(specs.render_docx(doc))
+    od = open_items_doc(data)
+    (HERE / f"{OPEN_NAME}.pdf").write_bytes(specs.render_pdf(od))
+    (HERE / f"{OPEN_NAME}.docx").write_bytes(specs.render_docx(od))
     n = counts(all_problems(data))
-    print("wrote docs/client/INDUSTRY_PROBLEMS.md and the client PDF / Word:",
+    print("wrote docs/client/INDUSTRY_PROBLEMS.md, the client PDF / Word and the open-items PDF / Word:",
           ", ".join(f"{n[k]} {STATUS[k][1].lower()}" for k in STATUS))
     return 0
 

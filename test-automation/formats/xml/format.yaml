@@ -1,0 +1,21 @@
+id: FMT-XML
+name: XML
+family: Data formats
+reads: true
+writes: true
+content_type: application/xml
+summary: ISO 20022, government and regulatory returns, ERP IDoc-XML, e-invoices. Attributes, namespaces, XSD validation
+  and XSLT.
+options:
+- name: namespace
+  meaning: default namespace of the output (e.g. an ISO 20022 message)
+- name: namespaces
+  meaning: 'prefixes for the output, e.g. {xbrli: http://www.xbrl.org/2003/instance}'
+- name: root
+  meaning: root element name when the mapping doesn't give one
+- name: strip_namespaces
+  meaning: 'reading: drop namespaces so paths stay short (default true)'
+notes:
+- 'Attributes are written @name, text with mixed content #text.'
+- XSD validation of input and output; XSLT before or after the mapping.
+format: xml

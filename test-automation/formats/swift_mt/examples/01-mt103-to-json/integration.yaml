@@ -1,0 +1,54 @@
+# Format catalogue FMT-MT-01: MT103 read
+# Fictional data. Run: python test-automation/run.py formats run FMT-MT-01
+id: fmt-fmt-mt-01
+name: FMT-MT-01 MT103 read
+tenant: format-catalogue
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: txt
+  options:
+    mode: swift_mt
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: block4.20
+    to: reference
+  - from: block4.32A
+    to: valueDate
+    transform:
+    - slice:0:6
+    - date:%y%m%d->%Y-%m-%d
+  - from: block4.32A
+    to: currency
+    transform: slice:6:9
+  - from: block4.32A
+    to: amount
+    transform:
+    - slice:9
+    - decimal_comma
+    - float
+  - from: block4.50K
+    to: debtor.account
+    transform:
+    - line:0
+    - strip:/
+  - from: block4.50K
+    to: debtor.name
+    transform: line:1
+  - from: block4.59
+    to: creditor.account
+    transform:
+    - line:0
+    - strip:/
+  - from: block4.59
+    to: creditor.name
+    transform: line:1
+  - from: block4.71A
+    to: charges

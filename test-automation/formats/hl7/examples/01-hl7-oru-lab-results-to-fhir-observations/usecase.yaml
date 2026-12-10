@@ -1,0 +1,18 @@
+id: FMT-HL7-01
+title: HL7 ORU lab results to FHIR Observations
+format: hl7
+direction: read
+summary: Lab results grouped by order (OBR with its OBX) become FHIR Observations.
+source:
+  format: hl7
+target:
+  format: json
+shows:
+- OBR/OBX loops
+- components
+- FHIR output
+test:
+  kind: transform
+  input: input.hl7
+  integration: integration.yaml
+  expected: expected.json

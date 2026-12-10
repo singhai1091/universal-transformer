@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<xbrli:xbrl xmlns:xbrli="http://www.xbrl.org/2003/instance" xmlns:demo="urn:demo:taxonomy:2026">
+  <demo:Revenue contextRef="FY2026" unitRef="SGD">5000000</demo:Revenue>
+  <demo:Revenue contextRef="FY2025" unitRef="SGD">4200000</demo:Revenue>
+  <demo:Assets contextRef="FY2026" unitRef="SGD">9000000</demo:Assets>
+</xbrli:xbrl>

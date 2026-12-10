@@ -1,0 +1,16 @@
+id: FMT-CSV-02
+title: Windows-1252 CSV with accented names
+format: csv
+direction: read
+summary: An older system's export in the Windows character set keeps names like Müller and Gómez intact.
+source:
+  format: csv
+target:
+  format: json
+shows:
+- character sets other than UTF-8
+test:
+  kind: transform
+  input: input.csv
+  integration: integration.yaml
+  expected: expected.json

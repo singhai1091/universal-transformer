@@ -1,0 +1,26 @@
+# Format catalogue FMT-CSV-02: Windows-1252 CSV
+# Fictional data. Run: python test-automation/run.py formats run FMT-CSV-02
+id: fmt-fmt-csv-02
+name: FMT-CSV-02 Windows-1252 CSV
+tenant: format-catalogue
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: csv
+  options:
+    encoding: cp1252
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: rows[*].id
+    to: customers[*].id
+  - from: rows[*].name
+    to: customers[*].name
+  - from: rows[*].city
+    to: customers[*].city

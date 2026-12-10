@@ -1,0 +1,18 @@
+id: FMT-X12-02
+title: JSON shipment to X12 856 ship notice
+format: x12
+direction: write
+summary: A shipment becomes an 856 with hierarchical levels; trailers and counts are added.
+source:
+  format: json
+target:
+  format: x12
+shows:
+- envelope written from the mapping
+- SE/GE/IEA counts added
+- line loops
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.edi

@@ -1,0 +1,28 @@
+# Format catalogue FMT-KV-02: Key=value write
+# Fictional data. Run: python test-automation/run.py formats run FMT-KV-02
+id: fmt-fmt-kv-02
+name: FMT-KV-02 Key=value write
+tenant: format-catalogue
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: json
+target:
+  format: txt
+  options:
+    mode: key_value
+mapping:
+  mode: explicit
+  fields:
+  - from: partner.id
+    to: PARTNER_ID
+  - from: partner.host
+    to: HOST
+  - from: partner.port
+    to: PORT
+  - from: partner.folder
+    to: REMOTE_DIR

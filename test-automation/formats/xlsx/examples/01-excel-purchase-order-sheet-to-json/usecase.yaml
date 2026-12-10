@@ -1,0 +1,18 @@
+id: FMT-XLSX-01
+title: Excel purchase order sheet to JSON
+format: xlsx
+direction: read
+summary: A supplier's order sheet becomes JSON order lines with line values.
+source:
+  format: xlsx
+target:
+  format: json
+shows:
+- named sheet
+- dates and numbers
+- calculation
+test:
+  kind: transform
+  input: input.xlsx
+  integration: integration.yaml
+  expected: expected.json

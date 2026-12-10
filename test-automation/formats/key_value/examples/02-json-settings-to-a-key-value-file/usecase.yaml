@@ -1,0 +1,16 @@
+id: FMT-KV-02
+title: JSON settings to a key=value file
+format: key_value
+direction: write
+summary: Connection settings for an older system are written as name=value lines.
+source:
+  format: json
+target:
+  format: txt
+shows:
+- name=value lines written
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.txt

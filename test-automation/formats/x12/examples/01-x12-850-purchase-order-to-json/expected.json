@@ -1,0 +1,21 @@
+{
+  "po": "PO-55821",
+  "date": "2026-12-10",
+  "shipTo": {
+    "code": "ST-012",
+    "street": "1 Orchard Road"
+  },
+  "lines": [
+    {
+      "sku": "TSH-001",
+      "qty": 24,
+      "price": 8.5,
+      "description": "Classic Cotton Tee"
+    },
+    {
+      "sku": "MUG-014",
+      "qty": 12,
+      "price": 6.1
+    }
+  ]
+}

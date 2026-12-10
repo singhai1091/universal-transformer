@@ -1,0 +1,34 @@
+# Format catalogue FMT-JSON-02: JSON Patch
+# Fictional data. Run: python test-automation/run.py formats run FMT-JSON-02
+id: fmt-fmt-json-02
+name: FMT-JSON-02 JSON Patch
+tenant: format-catalogue
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: json
+target:
+  format: json
+mapping:
+  mode: explicit
+  unwrap: ops
+  fields:
+  - value: add
+    to: ops[0].op
+  - value: /fields/System.Title
+    to: ops[0].path
+  - from: title
+    to: ops[0].value
+  - value: add
+    to: ops[1].op
+  - value: /fields/System.State
+    to: ops[1].path
+  - from: state
+    to: ops[1].value
+    lookup:
+      To Do: New
+      '*': Active

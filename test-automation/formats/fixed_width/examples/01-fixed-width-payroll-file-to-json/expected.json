@@ -1,0 +1,16 @@
+{
+  "payments": [
+    {
+      "account": "0012345678",
+      "name": "TAN WEI LING",
+      "amount": 4500,
+      "currency": "SGD"
+    },
+    {
+      "account": "0098765432",
+      "name": "DANIEL LIM",
+      "amount": 3825.5,
+      "currency": "SGD"
+    }
+  ]
+}

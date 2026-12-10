@@ -1,0 +1,46 @@
+# Format catalogue FMT-X12-01: X12 read
+# Fictional data. Run: python test-automation/run.py formats run FMT-X12-01
+id: fmt-fmt-x12-01
+name: FMT-X12-01 X12 read
+tenant: format-catalogue
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: x12
+  options:
+    loops:
+      N1:
+      - N2
+      - N3
+      - N4
+      PO1:
+      - PID
+      - PO4
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: transactions[0].BEG.BEG03
+    to: po
+  - from: transactions[0].BEG.BEG05
+    to: date
+    transform: date:%Y%m%d->%Y-%m-%d
+  - from: transactions[0].N1_loop[0].N1.N104
+    to: shipTo.code
+  - from: transactions[0].N1_loop[0].N3.N301
+    to: shipTo.street
+  - from: transactions[0].PO1_loop[*].PO1.PO107
+    to: lines[*].sku
+  - from: transactions[0].PO1_loop[*].PO1.PO102
+    to: lines[*].qty
+    transform: int
+  - from: transactions[0].PO1_loop[*].PO1.PO104
+    to: lines[*].price
+    transform: float
+  - from: transactions[0].PO1_loop[*].PID.PID05
+    to: lines[*].description

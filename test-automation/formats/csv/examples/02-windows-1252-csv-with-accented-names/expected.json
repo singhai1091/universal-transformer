@@ -1,0 +1,14 @@
+{
+  "customers": [
+    {
+      "id": "1",
+      "name": "Müller GmbH",
+      "city": "München"
+    },
+    {
+      "id": "2",
+      "name": "José Gómez",
+      "city": "São Paulo"
+    }
+  ]
+}

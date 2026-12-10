@@ -1,0 +1,17 @@
+id: FMT-MT
+name: SWIFT MT (FIN tag:value)
+family: Banking
+reads: true
+writes: true
+content_type: text/plain
+summary: SWIFT MT messages (MT103, MT940, MT541…) read and written as generic tag:value syntax; field meanings come
+  from your own definitions.
+options:
+- name: mode
+  meaning: swift_mt (format txt)
+- name: crlf
+  meaning: 'writing: CR LF line ends'
+notes:
+- 'Parley ships no SWIFT standards content: confirm field use against your own usage guidelines.'
+- Ready-made MT103 ↔ pacs.008 and MT940 → camt.053 accelerators.
+format: swift_mt

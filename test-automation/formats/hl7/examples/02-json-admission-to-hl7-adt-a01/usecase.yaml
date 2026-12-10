@@ -1,0 +1,18 @@
+id: FMT-HL7-02
+title: JSON admission to HL7 ADT^A01
+format: hl7
+direction: write
+summary: An admission from a booking system becomes an HL7 ADT message with escaping.
+source:
+  format: json
+target:
+  format: hl7
+shows:
+- MSH written from the mapping
+- components
+- escape sequences (\F\)
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.hl7

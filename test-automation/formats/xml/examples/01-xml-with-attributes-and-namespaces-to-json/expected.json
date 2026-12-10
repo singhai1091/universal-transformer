@@ -1,0 +1,22 @@
+{
+  "delivery": "80001234",
+  "date": "2026-12-10",
+  "shipTo": {
+    "code": "ST-012",
+    "name": "Northwind Store 12"
+  },
+  "items": [
+    {
+      "line": 10,
+      "sku": "TSH-001",
+      "qty": 24,
+      "unit": "PC"
+    },
+    {
+      "line": 20,
+      "sku": "MUG-014",
+      "qty": 6,
+      "unit": "PC"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+id: FMT-TRADACOMS-01
+title: TRADACOMS ORDERS to JSON
+format: tradacoms
+direction: read
+summary: A UK retailer's order becomes JSON; prices in pence become pounds.
+source:
+  format: tradacoms
+target:
+  format: json
+shows:
+- STX envelope
+- repeated segments
+- pence to pounds
+test:
+  kind: transform
+  input: input.edi
+  integration: integration.yaml
+  expected: expected.json

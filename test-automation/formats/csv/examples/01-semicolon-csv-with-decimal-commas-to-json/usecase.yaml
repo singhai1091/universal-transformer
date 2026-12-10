@@ -1,0 +1,17 @@
+id: FMT-CSV-01
+title: Semicolon CSV with decimal commas to JSON
+format: csv
+direction: read
+summary: A European-style export (semicolons, decimal commas) becomes JSON with real numbers.
+source:
+  format: csv
+target:
+  format: json
+shows:
+- any delimiter
+- decimal comma
+test:
+  kind: transform
+  input: input.csv
+  integration: integration.yaml
+  expected: expected.json

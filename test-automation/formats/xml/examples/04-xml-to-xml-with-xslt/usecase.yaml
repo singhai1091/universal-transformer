@@ -1,0 +1,16 @@
+id: FMT-XML-04
+title: XML to XML with XSLT
+format: xml
+direction: read+write
+summary: A stylesheet you already have summarises orders; Parley runs it as part of the integration.
+source:
+  format: xml
+target:
+  format: xml
+shows:
+- existing XSLT stylesheets reused
+test:
+  kind: transform
+  input: input.xml
+  integration: integration.yaml
+  expected: expected.xml

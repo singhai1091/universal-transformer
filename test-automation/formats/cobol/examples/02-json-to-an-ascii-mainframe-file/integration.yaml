@@ -1,0 +1,43 @@
+# Format catalogue FMT-COBOL-02: COBOL write
+# Fictional data. Run: python test-automation/run.py formats run FMT-COBOL-02
+id: fmt-fmt-cobol-02
+name: FMT-COBOL-02 COBOL write
+tenant: format-catalogue
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: json
+target:
+  format: cobol
+  options:
+    copybook: "      * Account record (fictional layout)\n       01 ACCOUNT-REC.\n          05 ACC-NO          \
+      \ PIC 9(10).\n          05 ACC-NAME         PIC X(20).\n          05 BRANCH           PIC X(4).\n        \
+      \  05 BALANCE          PIC S9(9)V99 SIGN LEADING SEPARATE.\n          05 OPENED           PIC 9(8).\n    \
+      \      05 TXN-COUNT        PIC 9(4).\n          05 STATUS-CODE      PIC X.\n             88 ACTIVE       \
+      \ VALUE 'A'.\n"
+    encoding: ascii
+    line_sequential: true
+mapping:
+  mode: explicit
+  fields:
+  - from: accounts[*].number
+    to: records[*].ACC-NO
+    transform: int
+  - from: accounts[*].holder
+    to: records[*].ACC-NAME
+    transform: upper
+  - from: accounts[*].branch
+    to: records[*].BRANCH
+  - from: accounts[*].balance
+    to: records[*].BALANCE
+  - from: accounts[*].opened
+    to: records[*].OPENED
+    transform: int
+  - from: accounts[*].transactions
+    to: records[*].TXN-COUNT
+  - from: accounts[*].status
+    to: records[*].STATUS-CODE

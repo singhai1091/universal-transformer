@@ -1,0 +1,17 @@
+# Format catalogue FMT-XML-04: XSLT
+# Fictional data. Run: python test-automation/run.py formats run FMT-XML-04
+id: fmt-fmt-xml-04
+name: FMT-XML-04 XSLT
+tenant: format-catalogue
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: xml
+target:
+  format: xml
+xslt:
+  pre: summary.xslt

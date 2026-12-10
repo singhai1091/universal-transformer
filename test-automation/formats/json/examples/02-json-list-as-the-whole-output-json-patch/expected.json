@@ -1,0 +1,12 @@
+[
+  {
+    "op": "add",
+    "path": "/fields/System.Title",
+    "value": "Upload EDIFACT definitions"
+  },
+  {
+    "op": "add",
+    "path": "/fields/System.State",
+    "value": "New"
+  }
+]

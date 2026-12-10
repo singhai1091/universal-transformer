@@ -1,0 +1,17 @@
+id: FMT-XML-03
+title: XBRL instance with element names from data
+format: xml
+direction: write
+summary: Finance figures become XBRL facts named by taxonomy concept (fictional taxonomy).
+source:
+  format: csv
+target:
+  format: xml
+shows:
+- element names from data (name_from)
+- namespace prefixes
+test:
+  kind: transform
+  input: input.csv
+  integration: integration.yaml
+  expected: expected.xml

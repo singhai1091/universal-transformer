@@ -1,0 +1,19 @@
+id: FMT-EDIFACT-01
+title: EDIFACT ORDERS to JSON
+format: edifact
+direction: read
+summary: A customer's ORDERS message becomes JSON order lines.
+source:
+  format: edifact
+target:
+  format: json
+shows:
+- UNA service string
+- release character (?')
+- composites
+- loops
+test:
+  kind: transform
+  input: input.edi
+  integration: integration.yaml
+  expected: expected.json

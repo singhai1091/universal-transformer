@@ -1,0 +1,18 @@
+id: FMT-JSON-01
+title: Reshape a JSON order for another API
+format: json
+direction: read+write
+summary: A nested order is renamed and reshaped for a different API, with a calculated total.
+source:
+  format: json
+target:
+  format: json
+shows:
+- renaming and nesting
+- repeating items
+- calculated amounts
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.json

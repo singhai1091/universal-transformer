@@ -1,0 +1,13 @@
+id: FMT-JSON
+name: JSON
+family: Data formats
+reads: true
+writes: true
+content_type: application/json
+summary: APIs, web services and modern applications. Any JSON shape in, any JSON shape out, including a list as
+  the whole document.
+options: []
+notes:
+- Objects, lists, numbers, true/false and null are kept as they are.
+- '`unwrap` makes a list the whole output (e.g. JSON Patch); `name_from` builds keys from data.'
+format: json

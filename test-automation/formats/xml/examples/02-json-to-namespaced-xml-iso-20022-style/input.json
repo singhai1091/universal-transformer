@@ -1,0 +1,11 @@
+{
+  "msgId": "MSG-20261210-01",
+  "payments": [
+    {
+      "id": "E2E-1",
+      "amount": "1250.5",
+      "ccy": "SGD",
+      "creditor": "Demo Supplies Pte Ltd"
+    }
+  ]
+}

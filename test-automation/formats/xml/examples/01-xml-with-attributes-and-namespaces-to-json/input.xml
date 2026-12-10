@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<dlv:Delivery xmlns:dlv="urn:demo:erp:delivery" number="80001234" date="2026-12-10">
+  <dlv:ShipTo code="ST-012">Northwind Store 12</dlv:ShipTo>
+  <dlv:Item line="10"><dlv:Material>TSH-001</dlv:Material><dlv:Qty unit="PC">24</dlv:Qty></dlv:Item>
+  <dlv:Item line="20"><dlv:Material>MUG-014</dlv:Material><dlv:Qty unit="PC">6</dlv:Qty></dlv:Item>
+</dlv:Delivery>

@@ -58,7 +58,10 @@ enterprise. Industry-neutral product, banking-first go-to-market.
   release. Client document: `test-automation/reports/client/Parley use-case library.pdf` (regenerate before sending).
 - **27 common industry problems assessed** (`docs/client/INDUSTRY_PROBLEMS.md`): 21 solved today, 3 partly,
   2 planned, 1 out of scope. Client document: `docs/client/Parley industry problems and solutions.pdf`
-  (regenerate with `python docs/client/build.py`).
+  (regenerate with `python docs/client/build.py`). The open items have their own client document,
+  `docs/client/Parley open items and plan.pdf`: what works today, how customers handle the rest today, what is coming.
+- **13 formats, 27 worked examples** in the format catalogue (`test-automation/formats/`), all re-tested on each
+  release. Client document: `test-automation/reports/client/Parley format catalogue.pdf`.
 
 ## Claims check: what we can say today
 

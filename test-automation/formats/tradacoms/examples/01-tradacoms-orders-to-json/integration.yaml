@@ -1,0 +1,31 @@
+# Format catalogue FMT-TRADACOMS-01: TRADACOMS read
+# Fictional data. Run: python test-automation/run.py formats run FMT-TRADACOMS-01
+id: fmt-fmt-tradacoms-01
+name: FMT-TRADACOMS-01 TRADACOMS read
+tenant: format-catalogue
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: tradacoms
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: messages[0].ORD.ORD01.1
+    to: po
+  - from: messages[0].CLO.CLO01.1
+    to: store.gln
+  - from: messages[0].CLO.CLO02
+    to: store.name
+  - from: messages[0].OLD[*].OLD02
+    to: lines[*].gtin
+  - from: messages[0].OLD[*].OLD05
+    to: lines[*].qty
+    transform: int
+  - to: lines[*].price
+    calc: '{messages[0].OLD[*].OLD08} / 100'

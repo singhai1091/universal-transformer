@@ -1,0 +1,18 @@
+id: FMT-TRADACOMS-02
+title: JSON invoice lines to TRADACOMS
+format: tradacoms
+direction: write
+summary: Invoice lines become a TRADACOMS transmission; MTR and END counts are added.
+source:
+  format: json
+target:
+  format: tradacoms
+shows:
+- STX envelope written
+- pounds to pence
+- MTR/END counts
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.edi

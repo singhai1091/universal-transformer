@@ -1,0 +1,30 @@
+# Format catalogue FMT-CSV-01: Semicolon CSV
+# Fictional data. Run: python test-automation/run.py formats run FMT-CSV-01
+id: fmt-fmt-csv-01
+name: FMT-CSV-01 Semicolon CSV
+tenant: format-catalogue
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: csv
+  options:
+    delimiter: ;
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: rows[*].artikel
+    to: items[*].sku
+  - from: rows[*].menge
+    to: items[*].qty
+    transform: int
+  - from: rows[*].preis
+    to: items[*].price
+    transform:
+    - decimal_comma
+    - float

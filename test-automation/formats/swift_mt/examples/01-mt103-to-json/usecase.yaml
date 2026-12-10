@@ -1,0 +1,18 @@
+id: FMT-MT-01
+title: MT103 to JSON
+format: swift_mt
+direction: read
+summary: A customer credit transfer becomes JSON; amount and date are split from field 32A.
+source:
+  format: txt
+target:
+  format: json
+shows:
+- blocks 1, 2 and 4
+- multi-line fields
+- composite field 32A
+test:
+  kind: transform
+  input: input.txt
+  integration: integration.yaml
+  expected: expected.json

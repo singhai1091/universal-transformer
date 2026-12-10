@@ -1,0 +1,84 @@
+# Format catalogue FMT-X12-02: X12 write
+# Fictional data. Run: python test-automation/run.py formats run FMT-X12-02
+id: fmt-fmt-x12-02
+name: FMT-X12-02 X12 write
+tenant: format-catalogue
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: json
+target:
+  format: x12
+  options:
+    line_breaks: true
+mapping:
+  mode: explicit
+  fields:
+  - value: '00'
+    to: ISA.ISA01
+  - value: '00'
+    to: ISA.ISA03
+  - value: ZZ
+    to: ISA.ISA05
+  - value: NORTHWIND
+    to: ISA.ISA06
+  - value: ZZ
+    to: ISA.ISA07
+  - value: BUYERCO
+    to: ISA.ISA08
+  - value: '261211'
+    to: ISA.ISA09
+  - value: 0800
+    to: ISA.ISA10
+  - value: '00501'
+    to: ISA.ISA12
+  - value: '202'
+    to: ISA.ISA13
+  - value: '0'
+    to: ISA.ISA14
+  - value: P
+    to: ISA.ISA15
+  - value: SH
+    to: GS.GS01
+  - value: NORTHWIND
+    to: GS.GS02
+  - value: BUYERCO
+    to: GS.GS03
+  - value: '20261211'
+    to: GS.GS04
+  - value: 0800
+    to: GS.GS05
+  - value: '202'
+    to: GS.GS06
+  - value: X
+    to: GS.GS07
+  - value: '005010'
+    to: GS.GS08
+  - value: '856'
+    to: transactions[0].ST.ST01
+  - value: '0001'
+    to: transactions[0].ST.ST02
+  - value: '00'
+    to: transactions[0].BSN.BSN01
+  - from: shipment
+    to: transactions[0].BSN.BSN02
+  - from: date
+    to: transactions[0].BSN.BSN03
+  - value: '1'
+    to: transactions[0].HL.HL01
+  - value: S
+    to: transactions[0].HL.HL03
+  - from: po
+    to: transactions[0].PRF.PRF01
+  - from: items[*].sku
+    to: transactions[0].LIN_loop[*].LIN.LIN03
+  - value: VP
+    to: transactions[0].LIN_loop[*].LIN.LIN02
+  - from: items[*].qty
+    to: transactions[0].LIN_loop[*].SN1.SN102
+  - value: EA
+    to: transactions[0].LIN_loop[*].SN1.SN103

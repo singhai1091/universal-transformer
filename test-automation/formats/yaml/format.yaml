@@ -1,0 +1,11 @@
+id: FMT-YAML
+name: YAML
+family: Data formats
+reads: true
+writes: true
+content_type: application/yaml
+summary: Configuration and DevOps files (Kubernetes, CI pipelines, application settings).
+options: []
+notes:
+- Read and written like JSON.
+format: yaml

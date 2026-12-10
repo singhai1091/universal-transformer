@@ -1,0 +1,30 @@
+# Format catalogue FMT-KV-01: Key=value
+# Fictional data. Run: python test-automation/run.py formats run FMT-KV-01
+id: fmt-fmt-kv-01
+name: FMT-KV-01 Key=value
+tenant: format-catalogue
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: txt
+  options:
+    mode: key_value
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: machine
+    to: event.asset
+  - from: alarm
+    to: event.code
+  - from: temp_c
+    to: event.temperature
+    transform: float
+  - from: ts
+    to: event.at
+    transform: date:%Y%m%dT%H%M%S->%Y-%m-%dT%H:%M:%S

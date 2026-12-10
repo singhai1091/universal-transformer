@@ -1,0 +1,18 @@
+id: FMT-XML-02
+title: JSON to namespaced XML (ISO 20022 style)
+format: xml
+direction: write
+summary: A payment request becomes XML in the target namespace.
+source:
+  format: json
+target:
+  format: xml
+shows:
+- default namespace
+- attributes
+- fixed decimals
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.xml

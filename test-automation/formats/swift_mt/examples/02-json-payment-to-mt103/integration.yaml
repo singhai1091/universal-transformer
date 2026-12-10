@@ -1,0 +1,56 @@
+# Format catalogue FMT-MT-02: MT103 write
+# Fictional data. Run: python test-automation/run.py formats run FMT-MT-02
+id: fmt-fmt-mt-02
+name: FMT-MT-02 MT103 write
+tenant: format-catalogue
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: json
+target:
+  format: txt
+  options:
+    mode: swift_mt
+mapping:
+  mode: explicit
+  fields:
+  - value: F01DEMOSGSGAXXX0000000000
+    to: block1
+  - value: I103DEMODEFFXXXXN
+    to: block2
+  - from: ref
+    to: block4.20
+  - value: CRED
+    to: block4.23B
+  - from:
+    - from: date
+      transform: date:%Y-%m-%d->%y%m%d
+    - ccy
+    - from: amount
+      transform: comma_decimal:2
+    join: ''
+    to: block4.32A
+  - from:
+    - value: /
+    - debtor.account
+    - value: '
+
+        '
+    - debtor.name
+    join: ''
+    to: block4.50K
+  - from:
+    - value: /
+    - creditor.account
+    - value: '
+
+        '
+    - creditor.name
+    join: ''
+    to: block4.59
+  - value: SHA
+    to: block4.71A

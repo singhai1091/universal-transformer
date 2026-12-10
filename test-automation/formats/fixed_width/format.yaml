@@ -1,0 +1,16 @@
+id: FMT-FIXED
+name: Fixed-width flat files
+family: Text formats
+reads: true
+writes: true
+content_type: text/plain
+summary: Bank, payroll and legacy system files where each field sits at a fixed position.
+options:
+- name: mode
+  meaning: fixed_width (format txt)
+- name: fields
+  meaning: list of {name, start, length}; writing also align (left/right) and pad
+notes:
+- Values are trimmed when read and padded when written.
+- 'Mainframe files with packed decimals: see COBOL copybook.'
+format: fixed_width

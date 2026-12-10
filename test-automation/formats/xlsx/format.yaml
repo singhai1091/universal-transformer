@@ -1,0 +1,18 @@
+id: FMT-XLSX
+name: Excel workbook (.xlsx)
+family: Office
+reads: true
+writes: false
+content_type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+summary: Supplier order sheets, finance returns and catalogues kept in Excel, read directly without saving as CSV.
+options:
+- name: sheet
+  meaning: sheet name or number (default the first)
+- name: header_row
+  meaning: row with the column names (default 1)
+- name: all_sheets
+  meaning: 'read every sheet: sheets.<name>[*]'
+notes:
+- Formulas give their saved results; dates become ISO text.
+- 'Writing Excel: use CSV, or the mapping-sheet export for specifications.'
+format: xlsx

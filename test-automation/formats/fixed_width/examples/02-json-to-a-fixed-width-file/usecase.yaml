@@ -1,0 +1,16 @@
+id: FMT-FIXED-02
+title: JSON to a fixed-width file
+format: fixed_width
+direction: write
+summary: Payments become a fixed-width file for a legacy bank system, numbers right-aligned with zeros.
+source:
+  format: json
+target:
+  format: txt
+shows:
+- padding and alignment
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.txt

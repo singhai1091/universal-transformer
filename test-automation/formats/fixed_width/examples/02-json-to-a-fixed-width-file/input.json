@@ -1,0 +1,14 @@
+{
+  "payments": [
+    {
+      "account": "0012345678",
+      "name": "Tan Wei Ling",
+      "amount": 4500
+    },
+    {
+      "account": "98765432",
+      "name": "Daniel Lim",
+      "amount": 3825.5
+    }
+  ]
+}

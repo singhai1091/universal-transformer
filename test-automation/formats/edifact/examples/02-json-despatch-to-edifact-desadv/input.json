@@ -1,0 +1,14 @@
+{
+  "despatch": "DN-5501",
+  "date": "20261211",
+  "lines": [
+    {
+      "item": "BRKT-220",
+      "qty": 600
+    },
+    {
+      "item": "BOLT-M8",
+      "qty": 2000
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "order": {
+    "id": "SO-1001",
+    "date": "2026-12-10",
+    "customer": {
+      "id": "C-77",
+      "name": "Northwind Store 12"
+    },
+    "lines": [
+      {
+        "sku": "TSH-001",
+        "qty": 3,
+        "price": "9.95"
+      },
+      {
+        "sku": "MUG-014",
+        "qty": 1,
+        "price": "12.50"
+      }
+    ]
+  }
+}

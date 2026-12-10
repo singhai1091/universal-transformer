@@ -1,0 +1,18 @@
+id: FMT-MT-02
+title: JSON payment to MT103
+format: swift_mt
+direction: write
+summary: A payment from a treasury system becomes an MT103 with field 32A built from date, currency and amount.
+source:
+  format: json
+target:
+  format: txt
+shows:
+- blocks written
+- 32A built from three fields
+- decimal comma
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.txt

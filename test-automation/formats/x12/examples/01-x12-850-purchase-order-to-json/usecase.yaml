@@ -1,0 +1,18 @@
+id: FMT-X12-01
+title: X12 850 purchase order to JSON
+format: x12
+direction: read
+summary: A retailer's 850 becomes a JSON order with ship-to and line items.
+source:
+  format: x12
+target:
+  format: json
+shows:
+- envelope (ISA/GS/ST)
+- loops
+- optional segments
+test:
+  kind: transform
+  input: input.edi
+  integration: integration.yaml
+  expected: expected.json

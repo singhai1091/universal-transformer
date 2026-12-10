@@ -1,0 +1,14 @@
+{
+  "ref": "REF-20261211-07",
+  "date": "2026-12-11",
+  "ccy": "EUR",
+  "amount": 980.5,
+  "debtor": {
+    "account": "0012345678",
+    "name": "DEMO TRADING PTE LTD"
+  },
+  "creditor": {
+    "account": "DE00123456780000",
+    "name": "MUSTER GMBH"
+  }
+}

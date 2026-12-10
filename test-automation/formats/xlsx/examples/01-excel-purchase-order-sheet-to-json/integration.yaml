@@ -1,0 +1,32 @@
+# Format catalogue FMT-XLSX-01: Excel read
+# Fictional data. Run: python test-automation/run.py formats run FMT-XLSX-01
+id: fmt-fmt-xlsx-01
+name: FMT-XLSX-01 Excel read
+tenant: format-catalogue
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: xlsx
+  options:
+    sheet: Orders
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: rows[0].PO
+    to: order.po
+  - from: rows[0].Supplier
+    to: order.supplier
+  - from: rows[*].Item
+    to: order.lines[*].item
+  - from: rows[*].Qty
+    to: order.lines[*].qty
+  - to: order.lines[*].value
+    calc: round({rows[*].Qty} * {rows[*].Unit price}, 2)
+  - from: rows[*].Due
+    to: order.lines[*].due

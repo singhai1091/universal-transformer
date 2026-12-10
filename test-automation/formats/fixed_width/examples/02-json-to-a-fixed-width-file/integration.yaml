@@ -1,0 +1,46 @@
+# Format catalogue FMT-FIXED-02: Fixed width write
+# Fictional data. Run: python test-automation/run.py formats run FMT-FIXED-02
+id: fmt-fmt-fixed-02
+name: FMT-FIXED-02 Fixed width write
+tenant: format-catalogue
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: json
+target:
+  format: txt
+  options:
+    mode: fixed_width
+    fields:
+    - name: acct
+      start: 0
+      length: 10
+      align: right
+      pad: '0'
+    - name: name
+      start: 10
+      length: 20
+    - name: amount
+      start: 30
+      length: 12
+      align: right
+      pad: '0'
+    - name: ccy
+      start: 42
+      length: 3
+mapping:
+  mode: explicit
+  fields:
+  - from: payments[*].account
+    to: rows[*].acct
+  - from: payments[*].name
+    to: rows[*].name
+    transform: upper
+  - to: rows[*].amount
+    calc: round({payments[*].amount} * 100)
+  - value: SGD
+    to: rows[*].ccy

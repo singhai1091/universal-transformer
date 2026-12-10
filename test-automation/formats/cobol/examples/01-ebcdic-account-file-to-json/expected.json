@@ -1,0 +1,22 @@
+{
+  "accounts": [
+    {
+      "number": "0012345678",
+      "holder": "TAN WEI LING",
+      "branch": "SG01",
+      "balance": 15250.75,
+      "opened": "2019-03-05",
+      "transactions": 42,
+      "status": "active"
+    },
+    {
+      "number": "0098765432",
+      "holder": "DANIEL LIM",
+      "branch": "SG02",
+      "balance": -310.04,
+      "opened": "2021-11-20",
+      "transactions": 7,
+      "status": "closed"
+    }
+  ]
+}

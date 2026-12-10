@@ -42,7 +42,15 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **Parley today:** Parley converts between JSON, XML, CSV (any delimiter), YAML, EDI (X12, EDIFACT, TRADACOMS), HL7 v2, fixed-width flat files, key=value text and SWIFT MT, with XSLT for complex XML. Any source can become any target through one configurable mapping, without code. Excel workbooks are read directly, both as messages and as mapping sheets.
 
-**Still missing:** PDF documents and scanned images (see "Data trapped in PDFs"). → roadmap item 19, 17
+**Still missing:** Every structured format is covered. The one thing still to come is reading PDF documents and scanned images directly. → roadmap item 19, 17
+
+**How customers handle it today:** Most organisations already have a capture or OCR tool, or can ask the sender for the same data as an e-document. Parley takes that output (CSV, Excel, XML, JSON or EDI), validates it, maps it and delivers it with full audit, so the manual keying stops even before Parley reads PDFs itself.
+
+**What is coming:**
+- Read text-based PDFs (invoices, orders, statements, forms) directly.
+- Read scanned documents and photos through OCR.
+- Extract fields with an AI model where the layout differs by sender; the model runs where you approve (on your own servers if needed), and a person confirms the fields before the message continues.
+- Extraction set-ups are versioned and approved like any integration, with the same audit trail.
 
 **Shown in use cases:** RET-01, RET-06, RET-10, BNK-02, BNK-17, MFG-09
 
@@ -78,7 +86,15 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **Parley today:** Once data is extracted, Parley validates, maps and delivers it like any other message.
 
-**Still missing:** Reading PDFs and scanned images (text extraction and AI field extraction, always reviewed by a person). → roadmap item 19, 17
+**Still missing:** Reading PDFs and scanned images directly (text extraction, OCR and AI field extraction, always reviewed by a person). → roadmap item 19, 17
+
+**How customers handle it today:** Most organisations already have a capture or OCR tool, or can ask the sender for the same data as an e-document. Parley takes that output (CSV, Excel, XML, JSON or EDI), validates it, maps it and delivers it with full audit, so the manual keying stops even before Parley reads PDFs itself.
+
+**What is coming:**
+- Read text-based PDFs (invoices, orders, statements, forms) directly.
+- Read scanned documents and photos through OCR.
+- Extract fields with an AI model where the layout differs by sender; the model runs where you approve (on your own servers if needed), and a person confirms the fields before the message continues.
+- Extraction set-ups are versioned and approved like any integration, with the same audit trail.
 
 **Shown in use cases:** AI-01, AI-02, RET-18
 
@@ -132,6 +148,11 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **Still missing:** Extracting key contract terms into structured data is planned with document understanding. → roadmap item 17, 19
 
+**How customers handle it today:** Keep converting contracts with your document-management or e-signature tools. Where key terms are captured in a contract system, Parley moves them between systems like any other data.
+
+**What is coming:**
+- Extract key terms (parties, dates, amounts, renewal and notice periods) from contract PDFs with the same document reading, reviewed by a person.
+
 **Shown in use cases:** AI-03
 
 ### D02 · Invoice processing — 🟡 Partly solved
@@ -140,7 +161,15 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **Parley today:** Structured e-invoices (XML, EDI, CSV, Excel) are validated and posted to the ERP, including invoices that arrive as e-mail attachments from approved senders.
 
-**Still missing:** Reading PDF and scanned invoices. → roadmap item 17, 19
+**Still missing:** Every electronic invoice is handled today. Invoices that arrive only as PDF or paper scans still need a capture step before Parley. → roadmap item 17, 19
+
+**How customers handle it today:** Ask suppliers to send e-invoices (Parley onboards them in bulk), or use your existing capture tool. Most organisations already have a capture or OCR tool, or can ask the sender for the same data as an e-document. Parley takes that output (CSV, Excel, XML, JSON or EDI), validates it, maps it and delivers it with full audit, so the manual keying stops even before Parley reads PDFs itself.
+
+**What is coming:**
+- Read text-based PDFs (invoices, orders, statements, forms) directly.
+- Read scanned documents and photos through OCR.
+- Extract fields with an AI model where the layout differs by sender; the model runs where you approve (on your own servers if needed), and a person confirms the fields before the message continues.
+- Extraction set-ups are versioned and approved like any integration, with the same audit trail.
 
 **Shown in use cases:** MFG-06, AI-01
 
@@ -150,7 +179,15 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **Parley today:** XML, JSON, CSV and Excel purchase orders are mapped into ERP sales orders with validation, duplicate checks and calculated line and order totals. EDI orders (X12 850, EDIFACT ORDERS, TRADACOMS ORDERS) are read and mapped the same way.
 
-**Still missing:** PDF orders. → roadmap item 19, 17
+**Still missing:** Orders in EDI, XML, JSON, CSV and Excel are handled today. Orders that arrive only as PDF still need a capture step before Parley. → roadmap item 19, 17
+
+**How customers handle it today:** Most organisations already have a capture or OCR tool, or can ask the sender for the same data as an e-document. Parley takes that output (CSV, Excel, XML, JSON or EDI), validates it, maps it and delivers it with full audit, so the manual keying stops even before Parley reads PDFs itself.
+
+**What is coming:**
+- Read text-based PDFs (invoices, orders, statements, forms) directly.
+- Read scanned documents and photos through OCR.
+- Extract fields with an AI model where the layout differs by sender; the model runs where you approve (on your own servers if needed), and a person confirms the fields before the message continues.
+- Extraction set-ups are versioned and approved like any integration, with the same audit trail.
 
 **Shown in use cases:** RET-15, RET-17, SAS-05, RET-18
 
@@ -258,9 +295,17 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **The problem:** Transformation engines run out of memory or time on very large files.
 
-**Parley today:** Parley handles typical message and batch sizes; very large files are not yet streamed.
+**Parley today:** Parley handles everyday message and batch sizes, with retries, repair and audit for every message. Database sources read new rows by watermark, so large tables are moved in manageable runs.
 
-**Still missing:** Streaming record-by-record processing, chunking with restart, and payload storage outside the database. → roadmap item 20
+**Still missing:** Files of several gigabytes are not yet processed record by record. → roadmap item 20
+
+**How customers handle it today:** Split very large files where they are produced or transferred (for example one file per day, region or branch), or move large tables through the database connector in runs. Each part is then a normal, fully tracked message.
+
+**What is coming:**
+- Process CSV, fixed-width, JSON-lines and repeating-XML files record by record, so memory stays flat whatever the size.
+- Restart a failed large file from the last good chunk instead of from the start.
+- Keep large payloads in object storage, with only a reference in the database.
+- Publish measured throughput for 5, 20 and 100 GB files.
 
 ### T06 · Duplicate records — ✅ Solved today
 

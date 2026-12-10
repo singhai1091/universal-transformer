@@ -22,6 +22,10 @@ test-automation/
         integration.yaml   a real Parley configuration (Integrations → + New → Import)
         expected.xml       the exact output Parley must produce
         target-example.*   (roadmap cases) what the output will look like once supported
+  formats/             format catalogue: one folder per file format Parley reads or writes
+    x12/  edifact/  hl7/  cobol/  csv/  xml/ …
+      format.yaml          what the format is, read / write, options, notes (client wording)
+      examples/01-…/       a worked example: usecase.yaml, input.*, integration.yaml, expected.*
   framework/           the runner and shared helpers
   suites/
     engine/            ✅ in-process transformation checks (fast; run with every pytest run)
@@ -30,7 +34,8 @@ test-automation/
     performance/       ⬜ throughput benchmark (roadmap item 11)
   reports/
     COVERAGE.md        generated coverage table
-    client/            generated client document (PDF and Word)
+    FORMATS.md         generated format catalogue
+    client/            generated client documents (PDF and Word): use-case library, format catalogue
 ```
 
 ## Commands (from the repository root)
@@ -41,6 +46,9 @@ python test-automation/run.py run banking         # one industry: retail, bankin
 python test-automation/run.py run RET-15          #   manufacturing, government, saas, ai; or one use case
 python test-automation/run.py update RET-15       # refresh an expected output after an intended change (review the diff!)
 python test-automation/run.py report              # regenerate reports/COVERAGE.md and reports/client/*.pdf|docx
+python test-automation/run.py formats run         # the format catalogue (or: formats run x12, formats run FMT-HL7-01)
+python test-automation/run.py formats update      # refresh expected outputs of format examples (review the diff!)
+python test-automation/run.py formats report      # reports/FORMATS.md and reports/client/Parley format catalogue.pdf|docx
 python test-automation/run.py test                # every automated suite with pytest
 pytest                                            # developer tests + the engine suite (see pytest.ini)
 ```
@@ -72,3 +80,11 @@ actual specification, held in the customer's own format directory.
 Move the use cases it unlocks from `roadmap` / `partial` to `ready`, add their configs and expected
 outputs, and regenerate the report. The "What the roadmap unlocks" table shows which use cases each
 roadmap item opens up.
+
+## Adding a format (or a new example)
+
+Every format Parley supports must have a folder under `formats/` with at least one read example and,
+if Parley writes it, one write example; the engine suite fails otherwise. Add the folder with
+`format.yaml` and `examples/NN-name/` (usecase.yaml, input, integration.yaml), run
+`python test-automation/run.py formats update <ID>`, check the expected output by hand, then
+`formats report` and commit.

@@ -1,0 +1,34 @@
+# Format catalogue FMT-XML-03: XBRL
+# Fictional data. Run: python test-automation/run.py formats run FMT-XML-03
+id: fmt-fmt-xml-03
+name: FMT-XML-03 XBRL
+tenant: format-catalogue
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: csv
+target:
+  format: xml
+  options:
+    namespaces:
+      xbrli: http://www.xbrl.org/2003/instance
+      demo: urn:demo:taxonomy:2026
+mapping:
+  mode: explicit
+  name_from:
+  - items: xbrli:xbrl.fact
+    key: concept
+  fields:
+  - from: rows[*].concept
+    to: xbrli:xbrl.fact[*].concept
+    transform: 'prefix:demo:'
+  - from: rows[*].context
+    to: xbrli:xbrl.fact[*].@contextRef
+  - value: SGD
+    to: xbrli:xbrl.fact[*].@unitRef
+  - from: rows[*].value
+    to: xbrli:xbrl.fact[*].#text

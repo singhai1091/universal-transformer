@@ -1,0 +1,43 @@
+# Format catalogue FMT-HL7-01: HL7 read
+# Fictional data. Run: python test-automation/run.py formats run FMT-HL7-01
+id: fmt-fmt-hl7-01
+name: FMT-HL7-01 HL7 read
+tenant: format-catalogue
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: hl7
+  options:
+    loops:
+      OBR:
+      - OBX
+      - NTE
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - value: Bundle
+    to: resourceType
+  - value: collection
+    to: type
+  - value: Observation
+    to: entry[*].resource.resourceType
+  - from: OBR_loop[*].OBX.OBX_3.1
+    to: entry[*].resource.code.coding[0].code
+  - from: OBR_loop[*].OBX.OBX_3.2
+    to: entry[*].resource.code.text
+  - from: OBR_loop[*].OBX.OBX_5
+    to: entry[*].resource.valueQuantity.value
+    transform: float
+  - from: OBR_loop[*].OBX.OBX_6
+    to: entry[*].resource.valueQuantity.unit
+  - from: OBR_loop[*].OBX.OBX_8
+    to: entry[*].resource.interpretation[0].coding[0].code
+  - from: PID.PID_3.1
+    to: entry[*].resource.subject.reference
+    transform: prefix:Patient/

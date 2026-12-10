@@ -1,0 +1,75 @@
+# Format catalogue FMT-HL7-02: HL7 write
+# Fictional data. Run: python test-automation/run.py formats run FMT-HL7-02
+id: fmt-fmt-hl7-02
+name: FMT-HL7-02 HL7 write
+tenant: format-catalogue
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: json
+target:
+  format: hl7
+mapping:
+  mode: explicit
+  fields:
+  - value: '|'
+    to: MSH.MSH_1
+  - value: ^~\&
+    to: MSH.MSH_2
+  - value: BOOKING
+    to: MSH.MSH_3
+  - value: HOSP-SG-01
+    to: MSH.MSH_4
+  - value: HIS
+    to: MSH.MSH_5
+  - value: '20261210110000'
+    to: MSH.MSH_7
+  - value: ADT
+    to: MSH.MSH_9.1
+  - value: A01
+    to: MSH.MSH_9.2
+  - from: msgId
+    to: MSH.MSH_10
+  - value: P
+    to: MSH.MSH_11
+  - value: '2.5'
+    to: MSH.MSH_12
+  - value: A01
+    to: EVN.EVN_1
+  - value: '1'
+    to: PID.PID_1
+  - from: mrn
+    to: PID.PID_3.1
+  - value: MR
+    to: PID.PID_3.5
+  - from: family
+    to: PID.PID_5.1
+    transform: upper
+  - from: given
+    to: PID.PID_5.2
+    transform: upper
+  - from: dob
+    to: PID.PID_7
+    transform: date:%Y-%m-%d->%Y%m%d
+  - from: sex
+    to: PID.PID_8
+    lookup:
+      female: F
+      male: M
+      '*': U
+  - value: '1'
+    to: PV1.PV1_1
+  - value: I
+    to: PV1.PV1_2
+  - from: ward
+    to: PV1.PV1_3.1
+  - from: bed
+    to: PV1.PV1_3.3
+  - value: '1'
+    to: NTE.NTE_1
+  - from: note
+    to: NTE.NTE_3

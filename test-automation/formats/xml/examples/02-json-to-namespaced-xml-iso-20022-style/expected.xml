@@ -1,0 +1,21 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pain.001.001.09">
+  <CstmrCdtTrfInitn>
+    <GrpHdr>
+      <MsgId>MSG-20261210-01</MsgId>
+    </GrpHdr>
+    <PmtInf>
+      <CdtTrfTxInf>
+        <PmtId>
+          <EndToEndId>E2E-1</EndToEndId>
+        </PmtId>
+        <Amt>
+          <InstdAmt Ccy="SGD">1250.50</InstdAmt>
+        </Amt>
+        <Cdtr>
+          <Nm>Demo Supplies Pte Ltd</Nm>
+        </Cdtr>
+      </CdtTrfTxInf>
+    </PmtInf>
+  </CstmrCdtTrfInitn>
+</Document>

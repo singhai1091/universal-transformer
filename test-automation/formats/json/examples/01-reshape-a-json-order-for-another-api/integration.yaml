@@ -1,0 +1,30 @@
+# Format catalogue FMT-JSON-01: Reshape JSON
+# Fictional data. Run: python test-automation/run.py formats run FMT-JSON-01
+id: fmt-fmt-json-01
+name: FMT-JSON-01 Reshape JSON
+tenant: format-catalogue
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: json
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: order.id
+    to: reference
+  - from: order.customer.id
+    to: buyer.code
+  - from: order.lines[*].sku
+    to: items[*].product
+  - from: order.lines[*].qty
+    to: items[*].quantity
+  - to: items[*].amount
+    calc: round({order.lines[*].qty} * {order.lines[*].price}, 2)
+  - to: lineCount
+    calc: count({order.lines[*].sku})

@@ -1,0 +1,15 @@
+id: FMT-KV
+name: Key=value text and logs
+family: Text formats
+reads: true
+writes: true
+content_type: text/plain
+summary: Configuration-style files, machine and application logs written as name=value lines.
+options:
+- name: mode
+  meaning: key_value (format txt); lines reads each line as text
+- name: separator
+  meaning: between name and value (default =)
+notes:
+- Use mode lines to keep each line as text (e.g. for regex extraction).
+format: key_value

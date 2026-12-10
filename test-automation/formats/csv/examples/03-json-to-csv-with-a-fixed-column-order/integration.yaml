@@ -1,0 +1,29 @@
+# Format catalogue FMT-CSV-03: JSON to CSV
+# Fictional data. Run: python test-automation/run.py formats run FMT-CSV-03
+id: fmt-fmt-csv-03
+name: FMT-CSV-03 JSON to CSV
+tenant: format-catalogue
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: json
+target:
+  format: csv
+  options:
+    columns:
+    - order
+    - sku
+    - quantity
+mapping:
+  mode: explicit
+  fields:
+  - from: order.id
+    to: rows[*].order
+  - from: order.lines[*].sku
+    to: rows[*].sku
+  - from: order.lines[*].qty
+    to: rows[*].quantity

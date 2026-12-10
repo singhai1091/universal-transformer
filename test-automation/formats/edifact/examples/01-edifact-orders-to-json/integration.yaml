@@ -1,0 +1,39 @@
+# Format catalogue FMT-EDIFACT-01: EDIFACT read
+# Fictional data. Run: python test-automation/run.py formats run FMT-EDIFACT-01
+id: fmt-fmt-edifact-01
+name: FMT-EDIFACT-01 EDIFACT read
+tenant: format-catalogue
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: edifact
+  options:
+    loops:
+      LIN:
+      - QTY
+      - PRI
+      - DTM
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: messages[0].BGM.BGM02
+    to: po
+  - from: messages[0].DTM.DTM01.2
+    to: date
+    transform: date:%Y%m%d->%Y-%m-%d
+  - from: messages[0].NAD.NAD04
+    to: buyer
+  - from: messages[0].LIN_loop[*].LIN.LIN03.1
+    to: lines[*].item
+  - from: messages[0].LIN_loop[*].QTY.QTY01.2
+    to: lines[*].qty
+    transform: int
+  - from: messages[0].LIN_loop[*].PRI.PRI01.2
+    to: lines[*].price
+    transform: float

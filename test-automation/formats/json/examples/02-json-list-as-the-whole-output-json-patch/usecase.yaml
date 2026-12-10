@@ -1,0 +1,16 @@
+id: FMT-JSON-02
+title: JSON list as the whole output (JSON Patch)
+format: json
+direction: write
+summary: An issue becomes the JSON Patch list an API expects.
+source:
+  format: json
+target:
+  format: json
+shows:
+- a list as the root (unwrap)
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.json

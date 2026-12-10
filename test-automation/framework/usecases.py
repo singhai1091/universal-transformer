@@ -82,7 +82,8 @@ def run_case(uc: dict) -> Result:
             integ = Registry.parse_text((d / test["integration"]).read_text(encoding="utf-8"))
             inp = d / test["input"]
             from app.transform.formats import BINARY
-            raw = inp.read_bytes() if integ.source.format in BINARY else inp.read_text(encoding="utf-8")
+            binary = integ.source.format in BINARY or (integ.source.options or {}).get("encoding")
+            raw = inp.read_bytes() if binary else inp.read_text(encoding="utf-8")
             if validation.active(integ):
                 tree = validation.parse_input(integ, raw)
                 s_err, r_err = validation.check_input(integ, raw, tree)

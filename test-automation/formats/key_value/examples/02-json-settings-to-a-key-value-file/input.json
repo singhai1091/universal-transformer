@@ -1,0 +1,8 @@
+{
+  "partner": {
+    "id": "ACME01",
+    "host": "sftp.acme.example",
+    "port": 22,
+    "folder": "/inbound/orders"
+  }
+}

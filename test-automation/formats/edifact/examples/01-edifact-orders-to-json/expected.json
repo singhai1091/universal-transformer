@@ -1,0 +1,17 @@
+{
+  "po": "PO-7781",
+  "date": "2026-12-10",
+  "buyer": "Demo Manufacturing's Plant 2",
+  "lines": [
+    {
+      "item": "BRKT-220",
+      "qty": 600,
+      "price": 1.25
+    },
+    {
+      "item": "BOLT-M8",
+      "qty": 2000,
+      "price": 0.04
+    }
+  ]
+}

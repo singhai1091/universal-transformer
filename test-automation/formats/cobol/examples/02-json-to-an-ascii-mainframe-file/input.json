@@ -1,0 +1,13 @@
+{
+  "accounts": [
+    {
+      "number": "12345678",
+      "holder": "Tan Wei Ling",
+      "branch": "SG01",
+      "balance": 15250.75,
+      "opened": "20190305",
+      "transactions": 43,
+      "status": "A"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "reference": "SO-1001",
+  "buyer": {
+    "code": "C-77"
+  },
+  "items": [
+    {
+      "product": "TSH-001",
+      "quantity": 3,
+      "amount": 29.85
+    },
+    {
+      "product": "MUG-014",
+      "quantity": 1,
+      "amount": 12.5
+    }
+  ],
+  "lineCount": 2
+}

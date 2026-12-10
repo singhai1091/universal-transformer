@@ -1,0 +1,27 @@
+# Format catalogue FMT-YAML-01: YAML
+# Fictional data. Run: python test-automation/run.py formats run FMT-YAML-01
+id: fmt-fmt-yaml-01
+name: FMT-YAML-01 YAML
+tenant: format-catalogue
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: yaml
+target:
+  format: yaml
+mapping:
+  mode: explicit
+  fields:
+  - from: service
+    to: app.name
+  - from: replicas
+    to: app.instances
+    transform: int
+  - from: env[*].name
+    to: app.settings[*].key
+  - from: env[*].value
+    to: app.settings[*].value

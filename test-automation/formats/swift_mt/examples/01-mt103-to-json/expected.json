@@ -1,0 +1,15 @@
+{
+  "reference": "REF-20261210-01",
+  "valueDate": "2026-12-10",
+  "currency": "USD",
+  "amount": 12500.0,
+  "debtor": {
+    "account": "0012345678",
+    "name": "DEMO TRADING PTE LTD"
+  },
+  "creditor": {
+    "account": "987654321",
+    "name": "NORTHWIND SUPPLIES INC"
+  },
+  "charges": "SHA"
+}

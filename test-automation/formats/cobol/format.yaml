@@ -1,0 +1,20 @@
+id: FMT-COBOL
+name: Mainframe files (EBCDIC, COBOL copybook)
+family: Mainframe
+reads: true
+writes: true
+content_type: application/octet-stream
+summary: Mainframe record files described by a COBOL copybook, in EBCDIC or ASCII, with packed and binary numbers.
+options:
+- name: copybook
+  meaning: the COBOL record layout (kept in the integration, approved with it)
+- name: encoding
+  meaning: cp037 (default), cp500, cp1140… or ascii / latin-1
+- name: line_sequential
+  meaning: one record per line (ASCII files with line breaks)
+- name: numbers
+  meaning: number (default) or string for exact decimal text
+notes:
+- PIC X/9 with S and V, COMP-3, COMP/BINARY, zoned signs, OCCURS (DEPENDING ON), REDEFINES, FILLER.
+- Binary files are stored, resent and delivered as bytes.
+format: cobol

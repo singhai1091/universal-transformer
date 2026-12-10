@@ -1,0 +1,31 @@
+# Format catalogue FMT-XML-02: JSON to XML
+# Fictional data. Run: python test-automation/run.py formats run FMT-XML-02
+id: fmt-fmt-xml-02
+name: FMT-XML-02 JSON to XML
+tenant: format-catalogue
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: json
+target:
+  format: xml
+  options:
+    namespace: urn:iso:std:iso:20022:tech:xsd:pain.001.001.09
+mapping:
+  mode: explicit
+  fields:
+  - from: msgId
+    to: Document.CstmrCdtTrfInitn.GrpHdr.MsgId
+  - from: payments[*].id
+    to: Document.CstmrCdtTrfInitn.PmtInf.CdtTrfTxInf[*].PmtId.EndToEndId
+  - from: payments[*].amount
+    to: Document.CstmrCdtTrfInitn.PmtInf.CdtTrfTxInf[*].Amt.InstdAmt.#text
+    transform: fixed:2
+  - from: payments[*].ccy
+    to: Document.CstmrCdtTrfInitn.PmtInf.CdtTrfTxInf[*].Amt.InstdAmt.@Ccy
+  - from: payments[*].creditor
+    to: Document.CstmrCdtTrfInitn.PmtInf.CdtTrfTxInf[*].Cdtr.Nm

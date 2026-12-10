@@ -1,0 +1,8 @@
+app:
+  name: payments-api
+  instances: 2
+  settings:
+  - key: REGION
+    value: sg
+  - key: TIMEOUT
+    value: '30'

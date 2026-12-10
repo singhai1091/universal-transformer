@@ -1,0 +1,4 @@
+PARTNER_ID=ACME01
+HOST=sftp.acme.example
+PORT=22
+REMOTE_DIR=/inbound/orders

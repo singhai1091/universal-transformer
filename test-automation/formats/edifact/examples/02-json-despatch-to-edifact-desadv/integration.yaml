@@ -1,0 +1,64 @@
+# Format catalogue FMT-EDIFACT-02: EDIFACT write
+# Fictional data. Run: python test-automation/run.py formats run FMT-EDIFACT-02
+id: fmt-fmt-edifact-02
+name: FMT-EDIFACT-02 EDIFACT write
+tenant: format-catalogue
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: json
+target:
+  format: edifact
+mapping:
+  mode: explicit
+  fields:
+  - value:
+      '1': UNOC
+      '2': '3'
+    to: UNB.UNB01
+  - value:
+      '1': SUPPLIER01
+      '2': '14'
+    to: UNB.UNB02
+  - value:
+      '1': BUYER01
+      '2': '14'
+    to: UNB.UNB03
+  - value:
+      '1': '261211'
+      '2': 0800
+    to: UNB.UNB04
+  - value: '00043'
+    to: UNB.UNB05
+  - value: '1'
+    to: messages[0].UNH.UNH01
+  - value:
+      '1': DESADV
+      '2': D
+      '3': 96A
+      '4': UN
+    to: messages[0].UNH.UNH02
+  - value: '351'
+    to: messages[0].BGM.BGM01
+  - from: despatch
+    to: messages[0].BGM.BGM02
+  - value: '9'
+    to: messages[0].BGM.BGM03
+  - value: '11'
+    to: messages[0].DTM.DTM01.1
+  - from: date
+    to: messages[0].DTM.DTM01.2
+  - value: '102'
+    to: messages[0].DTM.DTM01.3
+  - from: lines[*].item
+    to: messages[0].LIN_loop[*].LIN.LIN03.1
+  - value: IN
+    to: messages[0].LIN_loop[*].LIN.LIN03.2
+  - value: '12'
+    to: messages[0].LIN_loop[*].QTY.QTY01.1
+  - from: lines[*].qty
+    to: messages[0].LIN_loop[*].QTY.QTY01.2

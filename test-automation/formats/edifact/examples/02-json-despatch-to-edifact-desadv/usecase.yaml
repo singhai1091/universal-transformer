@@ -1,0 +1,17 @@
+id: FMT-EDIFACT-02
+title: JSON despatch to EDIFACT DESADV
+format: edifact
+direction: write
+summary: A despatch becomes DESADV; UNA, UNT and UNZ are written for you.
+source:
+  format: json
+target:
+  format: edifact
+shows:
+- composites written from the mapping
+- UNT/UNZ counts
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.edi

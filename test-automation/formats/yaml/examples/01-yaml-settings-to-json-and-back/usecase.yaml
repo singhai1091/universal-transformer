@@ -1,0 +1,16 @@
+id: FMT-YAML-01
+title: YAML settings to JSON and back
+format: yaml
+direction: read+write
+summary: Application settings in YAML are read, adjusted and written as YAML.
+source:
+  format: yaml
+target:
+  format: yaml
+shows:
+- lists and nested objects
+test:
+  kind: transform
+  input: input.yaml
+  integration: integration.yaml
+  expected: expected.yaml

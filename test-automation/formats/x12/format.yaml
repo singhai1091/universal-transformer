@@ -1,0 +1,18 @@
+id: FMT-X12
+name: ANSI X12 EDI
+family: EDI
+reads: true
+writes: true
+content_type: application/EDI-X12
+summary: 'North American B2B EDI: purchase orders (850), ship notices (856), invoices (810) and more.'
+options:
+- name: loops
+  meaning: 'segment groups, e.g. {PO1: [PID, PO4], N1: [N3, N4]}'
+- name: element_separator / segment_terminator / component_separator
+  meaning: writing (defaults * ~ >)
+- name: line_breaks
+  meaning: 'writing: a line break after each segment (default true)'
+notes:
+- Elements are named by position (BEG03); trailers SE, GE, IEA and their counts are written automatically.
+- Message definitions (which segments a partner uses) are yours, kept in the format directory.
+format: x12

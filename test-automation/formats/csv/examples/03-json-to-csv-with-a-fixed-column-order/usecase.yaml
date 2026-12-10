@@ -1,0 +1,17 @@
+id: FMT-CSV-03
+title: JSON to CSV with a fixed column order
+format: csv
+direction: write
+summary: Order lines become a CSV import file for a warehouse system.
+source:
+  format: json
+target:
+  format: csv
+shows:
+- header values repeated on every row
+- column order
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.csv

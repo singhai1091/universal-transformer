@@ -1,0 +1,17 @@
+id: FMT-KV-01
+title: Machine log to JSON event
+format: key_value
+direction: read
+summary: A machine's key=value alarm record becomes a JSON event.
+source:
+  format: txt
+target:
+  format: json
+shows:
+- name=value lines
+- date and number conversion
+test:
+  kind: transform
+  input: input.txt
+  integration: integration.yaml
+  expected: expected.json

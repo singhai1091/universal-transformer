@@ -1,0 +1,19 @@
+id: FMT-COBOL-01
+title: EBCDIC account file to JSON
+format: cobol
+direction: read
+summary: Mainframe account records (packed balance, binary counter) become JSON for an API.
+source:
+  format: cobol
+target:
+  format: json
+shows:
+- EBCDIC (cp037)
+- packed decimal (COMP-3)
+- binary (COMP)
+- 88 levels ignored
+test:
+  kind: transform
+  input: input.dat
+  integration: integration.yaml
+  expected: expected.json

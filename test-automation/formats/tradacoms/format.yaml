@@ -1,0 +1,14 @@
+id: FMT-TRADACOMS
+name: TRADACOMS
+family: EDI
+reads: true
+writes: true
+content_type: text/plain
+summary: 'UK retail EDI used by grocery and high-street retailers: orders, invoices, delivery notifications.'
+options:
+- name: loops
+  meaning: segment groups if needed
+notes:
+- MTR and END counts written automatically.
+- Prices in pence are converted with a calculation.
+format: tradacoms

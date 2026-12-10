@@ -1,0 +1,17 @@
+id: FMT-FIXED-01
+title: Fixed-width payroll file to JSON
+format: fixed_width
+direction: read
+summary: Salary lines at fixed positions become JSON payments.
+source:
+  format: txt
+target:
+  format: json
+shows:
+- fields by position
+- amounts in cents converted
+test:
+  kind: transform
+  input: input.txt
+  integration: integration.yaml
+  expected: expected.json

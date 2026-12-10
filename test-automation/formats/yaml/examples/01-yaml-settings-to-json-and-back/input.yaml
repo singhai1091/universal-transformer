@@ -1,0 +1,7 @@
+service: payments-api
+replicas: 2
+env:
+  - name: REGION
+    value: sg
+  - name: TIMEOUT
+    value: '30'
