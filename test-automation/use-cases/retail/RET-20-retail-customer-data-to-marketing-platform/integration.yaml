@@ -16,6 +16,9 @@ target:
   format: csv
 mapping:
   mode: explicit
+  filter:
+  - items: customers
+    keep_if: '{optInMarketing} == ''Y'''
   fields:
   - from: customers[*].email
     to: rows[*].Email

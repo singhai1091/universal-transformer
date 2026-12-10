@@ -2,7 +2,7 @@
 <SubsidyClaim>
   <Header>
     <Facility>HOSP-SG-01</Facility>
-    <Count>2</Count>
+    <Count>1</Count>
   </Header>
   <Visit invoice="INV-77001">
     <Patient>MRN-778812</Patient>
@@ -10,12 +10,5 @@
     <Service>CONSULT-GP</Service>
     <Charge>38.00</Charge>
     <Scheme>CHAS-BLUE</Scheme>
-  </Visit>
-  <Visit invoice="INV-77002">
-    <Patient>MRN-778813</Patient>
-    <Date>2026-12-10</Date>
-    <Service>LAB-HBA1C</Service>
-    <Charge>25.00</Charge>
-    <Scheme>N/A</Scheme>
   </Visit>
 </SubsidyClaim>

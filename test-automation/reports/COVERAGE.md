@@ -2,14 +2,14 @@
 
 Generated 2026-12-10 by `python test-automation/run.py report`. Do not edit by hand.
 
-**130 use cases** across 8 industries: ✅ 99 ready · 🟡 18 ready with gaps · ⬜ 13 on the roadmap. Automated checks: **116 passed**, 0 failed.
+**130 use cases** across 8 industries: ✅ 100 ready · 🟡 17 ready with gaps · ⬜ 13 on the roadmap. Automated checks: **116 passed**, 0 failed.
 
 | Industry | Ready | Ready with gaps | Roadmap | Total |
 |---|---:|---:|---:|---:|
 | Retail | 19 | 0 | 1 | 20 |
 | Banking & financial services | 17 | 2 | 1 | 20 |
 | Healthcare | 18 | 1 | 1 | 20 |
-| Logistics & supply chain | 16 | 3 | 1 | 20 |
+| Logistics & supply chain | 17 | 2 | 1 | 20 |
 | Manufacturing | 15 | 5 | 0 | 20 |
 | Government & public sector | 6 | 3 | 1 | 10 |
 | SaaS & technology | 8 | 2 | 0 | 10 |
@@ -40,7 +40,7 @@ Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (t
 | [RET-17](../use-cases/retail/RET-17-edi-purchase-order-to-internal-erp/usecase.yaml) | EDI purchase order → internal ERP | ✅ Ready | EDI X12 850 purchase order → ERP sales order (XML) | ✔ passed | — |
 | [RET-18](../use-cases/retail/RET-18-pdf-purchase-order-to-structured-json/usecase.yaml) | PDF purchase order → structured JSON | ⬜ Roadmap | PDF purchase order → Purchase order (JSON) | — | Reading PDFs and scanned documents (document understanding) — roadmap items 17 and 19 |
 | [RET-19](../use-cases/retail/RET-19-crm-customer-data-to-loyalty-platform/usecase.yaml) | CRM customer data → loyalty platform | ✅ Ready | CRM customers (JSON) → Loyalty platform members (JSON) | ✔ passed | — |
-| [RET-20](../use-cases/retail/RET-20-retail-customer-data-to-marketing-platform/usecase.yaml) | Retail customer data → marketing platform | ✅ Ready | CRM customers (JSON) → Marketing platform contact import (CSV) | ✔ passed | Sending only opted-in customers (filtering rows) — orchestration, roadmap item 18; today the consent flag is passed on |
+| [RET-20](../use-cases/retail/RET-20-retail-customer-data-to-marketing-platform/usecase.yaml) | Retail customer data → marketing platform | ✅ Ready | CRM customers (JSON) → Marketing platform contact import (CSV) | ✔ passed | — |
 
 ## Banking & financial services
 
@@ -83,7 +83,7 @@ Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (t
 | [HLT-10](../use-cases/healthcare/HLT-10-specialist-clinic-to-hospital/usecase.yaml) | Specialist clinic → hospital | ✅ Ready | Clinic referral (JSON) → FHIR ServiceRequest (JSON) | ✔ passed | — |
 | [HLT-11](../use-cases/healthcare/HLT-11-healthcare-provider-to-insurer/usecase.yaml) | Healthcare provider → insurer | ✅ Ready | Treatment record (XML) → FHIR Claim (JSON) | ✔ passed | — |
 | [HLT-12](../use-cases/healthcare/HLT-12-treatment-records-to-insurance-claims/usecase.yaml) | Treatment records → insurance claims | ✅ Ready | Treatment record (XML) → Insurer claim submission (XML) | ✔ passed | — |
-| [HLT-13](../use-cases/healthcare/HLT-13-billing-system-to-government-submission/usecase.yaml) | Billing system → government submission | ✅ Ready | Billing system export (CSV) → Government subsidy submission (XML, illustrative) | ✔ passed | Sending only subsidised visits (filtering rows) — orchestration, roadmap item 18 |
+| [HLT-13](../use-cases/healthcare/HLT-13-billing-system-to-government-submission/usecase.yaml) | Billing system → government submission | ✅ Ready | Billing system export (CSV) → Government subsidy submission (XML, illustrative) | ✔ passed | — |
 | [HLT-14](../use-cases/healthcare/HLT-14-insurance-claims-to-erp/usecase.yaml) | Insurance claims → ERP | ✅ Ready | Insurer claim decisions (JSON) → ERP receivables update (CSV) | ✔ passed | — |
 | [HLT-15](../use-cases/healthcare/HLT-15-hl7-validation/usecase.yaml) | HL7 validation | ✅ Ready | FHIR Patient (JSON) → Validated FHIR Patient (JSON) | ✔ passed | — |
 | [HLT-16](../use-cases/healthcare/HLT-16-icd-coding-conversion/usecase.yaml) | ICD coding conversion | ✅ Ready | Historic diagnoses (ICD-9) → Diagnoses (ICD-10) | ✔ passed | — |
@@ -109,7 +109,7 @@ Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (t
 | [LOG-11](../use-cases/logistics/LOG-11-customs-documents-to-government-format/usecase.yaml) | Customs documents → government format | ✅ Ready | Export declaration (JSON) → Customs declaration (XML, illustrative) | ✔ passed | — |
 | [LOG-12](../use-cases/logistics/LOG-12-shipping-manifest-to-carrier-format/usecase.yaml) | Shipping manifest → carrier format | ✅ Ready | Manifest (CSV) → Airline cargo manifest (XML, illustrative) | ✔ passed | — |
 | [LOG-13](../use-cases/logistics/LOG-13-gps-data-to-logistics-dashboard/usecase.yaml) | GPS data → logistics dashboard | 🟡 Ready with gaps | Telematics GPS export (CSV) → Fleet dashboard feed (GeoJSON) | ✔ passed | Continuous telematics streams (MQTT) connector — roadmap item 15 |
-| [LOG-14](../use-cases/logistics/LOG-14-multiple-carrier-tracking-to-unified-format/usecase.yaml) | Multiple carrier tracking → unified format | 🟡 Ready with gaps | Carrier tracking events (JSON) → Unified tracking events (JSON) | ✔ passed | One integration per carrier today; routing every carrier through one flow — orchestration, roadmap item 18 |
+| [LOG-14](../use-cases/logistics/LOG-14-multiple-carrier-tracking-to-unified-format/usecase.yaml) | Multiple carrier tracking → unified format | ✅ Ready | Carrier tracking events (JSON) → Unified tracking events (JSON) | ✔ passed | — |
 | [LOG-15](../use-cases/logistics/LOG-15-delivery-events-to-customer-notifications/usecase.yaml) | Delivery events → customer notifications | ✅ Ready | Delivery event (JSON) → Notification service request (JSON) | ✔ passed | — |
 | [LOG-16](../use-cases/logistics/LOG-16-supplier-shipment-feed-to-erp/usecase.yaml) | Supplier shipment feed → ERP | ✅ Ready | Supplier shipment feed (JSON) → ERP inbound delivery (XML) | ✔ passed | — |
 | [LOG-17](../use-cases/logistics/LOG-17-procurement-data-to-logistics-provider/usecase.yaml) | Procurement data → logistics provider | ✅ Ready | Purchase order (XML) → Forwarder booking request (JSON) | ✔ passed | — |
@@ -194,5 +194,5 @@ Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (t
 | Roadmap 15 · Database, ERP, marketplace and IoT connectors | 15: RET-02, BNK-10, HLT-20, LOG-02, LOG-08, LOG-13, MFG-16, MFG-17, MFG-18, MFG-19, MFG-20, GOV-01, GOV-06, SAS-01, SAS-07 |
 | Roadmap 16 · Enrichment (reference tables, live lookups) | 3: HLT-09, MFG-06, SAS-10 |
 | Roadmap 17 · AI-assisted mapping and document understanding | 14: RET-18, BNK-09, HLT-07, GOV-02, AI-01, AI-02, AI-03, AI-04, AI-05, AI-06, AI-07, AI-08, AI-09, AI-10 |
-| Roadmap 18 · Orchestration (filtering, routing, merging, batching) | 6: RET-20, HLT-13, LOG-14, LOG-20, SAS-10, AI-09 |
+| Roadmap 18 · Orchestration (filtering, routing, merging, batching) | 3: LOG-20, SAS-10, AI-09 |
 | Roadmap 19 · More formats and calculations (EDI, HL7 v2, Excel, PDF, EBCDIC, arithmetic) | 13: RET-18, BNK-05, BNK-09, BNK-16, HLT-07, GOV-02, GOV-09, SAS-04, AI-01, AI-02, AI-03, AI-04, AI-05 |

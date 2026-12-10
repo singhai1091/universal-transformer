@@ -2,7 +2,8 @@
 # Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run HLT-13
 id: uc-hlt-13
 name: HLT-13 Billing system → government submission
-description: 'Parley use-case library: Subsidised visits from the billing system submitted to the government subsidy scheme (XML, illustrative).'
+description: 'Parley use-case library: Subsidised visits from the billing system submitted to the government subsidy scheme
+  (XML, illustrative).'
 tenant: use-cases
 inbound:
   type: http
@@ -16,6 +17,9 @@ target:
   format: xml
 mapping:
   mode: explicit
+  filter:
+  - items: rows
+    keep_if: '{subsidy_scheme} != ''NONE'''
   fields:
   - from: rows[0].facility
     to: SubsidyClaim.Header.Facility

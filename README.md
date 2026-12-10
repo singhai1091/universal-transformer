@@ -299,6 +299,20 @@ be repaired), `default`, `keep` or `skip`. Small tables can also be written inli
 (`reference_tables: {name: {rows: [...]}}`), or kept as `reference/<name>.csv` next to the integrations.
 Parley ships no reference content: rates and codes are yours.
 
+**Filtering:** `mapping.filter: [{items: customers, keep_if: "{optInMarketing} == 'Y'"}]` keeps only the
+items where the condition holds (nested lists too: `orders[*].lines`).
+
+**Routing and one-to-many:** an integration with `routing:` hands each message (or each item, with
+`split: orders[*]`) to other integrations: `routes: [{to: shop-a, when: "{orders[0].channel} == 'a'"}, {to: wms}]`,
+`mode: all | first`, `on_no_route: reject | ignore`. Routed messages are linked to the original, keep its
+correlation id, and are delivered, retried and repaired on their own.
+
+**Partner templates:** mark a base integration `template: true` and create partners with
+`extends: <template>`, their own `params` (used as `$params.name` in the mapping) and any overrides; rules
+with the same `to:` replace the template's, `remove_fields` drops some. **Integrations → Partners…**
+onboards a whole list (CSV/Excel: `id`, `name`, settings like `outbound.url`, parameters) as one change
+request per partner.
+
 **EDI and HL7 v2:** formats `x12`, `edifact`, `tradacoms` and `hl7` read and write the syntax. Segments that
 occur once are objects, repeated ones lists; elements are named by position (`BEG03`, `NAD02.1` for a
 component, HL7 `PID_5.1`). Declare loops so line items stay together:
@@ -328,6 +342,8 @@ dates become ISO text.
 | POST | `/api/v1/reference-tables` (upload, 202), `/{name}/retire` | formats.manage (maker) |
 | POST | `/api/v1/reference-tables/changes/{id}/approve` · `/reject` | formats.approve (checker) |
 | POST | `/api/v1/reference-tables/{name}/test` `{keys, column?, as_of?}` | viewer |
+| GET | `/api/v1/partners/templates` | viewer |
+| POST | `/api/v1/partners/bulk` `{template, file, dry_run?}` | integrations.edit (maker) |
 
 Management calls use the sign-in session cookie (with header `X-UT-CSRF: 1` on changes) or the
 `X-Admin-Token` header. Other endpoints:

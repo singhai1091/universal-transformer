@@ -58,8 +58,12 @@ def _event(db, msg: Message, event: str, detail: str | None = None) -> None:
 
 
 def process(integ: Integration, raw: str | bytes, *, headers: dict | None = None, channel: str = "http",
-            parent_id: str | None = None, user: str | None = None, correlation_id: str | None = None) -> Outcome:
+            parent_id: str | None = None, user: str | None = None, correlation_id: str | None = None,
+            _depth: int = 0) -> Outcome:
     headers = headers or {}
+    if integ.template:
+        return Outcome("", False, 409, f"'{integ.id}' is a partner template; send messages to an integration "
+                                       "that extends it", "text/plain")
     if integ.source.format == "xlsx":   # binary: stored (and resent) as base64
         import base64
         text = base64.b64encode(raw).decode() if isinstance(raw, bytes) else raw
@@ -86,7 +90,8 @@ def process(integ: Integration, raw: str | bytes, *, headers: dict | None = None
             request_headers=_clean_headers(headers),
         )
         db.add(msg)
-        _event(db, msg, "received", f"via {channel}" + (f", resend of {parent_id}" if parent_id else ""))
+        _event(db, msg, "received", f"via {channel}" + (
+            (f", routed from {parent_id}" if channel == "route" else f", resend of {parent_id}") if parent_id else ""))
         db.commit()
 
         def fail(stage: str, err: str, http_status: int) -> Outcome:
@@ -130,6 +135,37 @@ def process(integ: Integration, raw: str | bytes, *, headers: dict | None = None
                         else:
                             _event(db, msg, "duplicate_warning", info)
             db.commit()
+
+        def do_routing(prefix_body: str | None = None) -> Outcome:
+            from . import routing
+            try:
+                ro = routing.route(integ, raw, parent_id=msg.id, correlation_id=correlation_id, headers=headers,
+                                   user=user, depth=_depth)
+            except routing.RoutingError as e:
+                return fail("routing", str(e), 422)
+            for r in ro.results:
+                where = f" (item {r.item})" if r.item is not None else ""
+                _event(db, msg, "routed" if r.ok else "route_failed",
+                       f"{r.route} → {r.integration or '-'}{where}: " +
+                       (f"message {r.message_id}" if r.message_id else "") + (f" {r.detail}" if r.detail else ""))
+            body = ro.summary()
+            if not ro.ok:
+                bad = [r for r in ro.results if not r.ok]
+                msg.response_payload = _clip(body)
+                return fail("routing", f"{len(bad)} of {len(ro.results)} routes failed: " +
+                            "; ".join(f"{r.integration or r.route}: {r.detail}" for r in bad[:3]) +
+                            ". Repair the routed messages (not this one) to avoid sending twice.", 502)
+            msg.status = "routed"
+            if prefix_body is None:
+                msg.response_payload = _clip(body)
+            msg.duration_ms = round((time.perf_counter() - started) * 1000, 2)
+            db.commit()
+            return Outcome(msg.id, True, 200, prefix_body if prefix_body is not None else body, "application/json"
+                           if prefix_body is None else "text/plain")
+
+        routes = bool(integ.routing and integ.routing.routes)
+        if routes and not integ.mapping and integ.outbound.type == "none" and not integ.xslt.pre:
+            return do_routing()          # a pure router
 
         # 1. transform request
         try:
@@ -206,4 +242,10 @@ def process(integ: Integration, raw: str | bytes, *, headers: dict | None = None
         msg.response_payload = _clip(mask(body, integ.mask_fields)) if store else None
         msg.duration_ms = round((time.perf_counter() - started) * 1000, 2)
         db.commit()
+        if routes:                       # delivered here, and also handed on
+            r = do_routing(body)
+            if not r.ok:
+                return r
+            msg.status = "delivered" if delivery is not None else "routed"
+            db.commit()
         return Outcome(msg.id, True, (delivery.status if delivery and delivery.status else 200), body, ctype)

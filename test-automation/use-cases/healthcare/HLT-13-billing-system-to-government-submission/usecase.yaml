@@ -13,8 +13,7 @@ target:
 shows:
 - CSV to XML
 - record count
-gaps:
-- Sending only subsidised visits (filtering rows) — orchestration, roadmap item 18
+- only subsidised visits are sent (filter); count follows
 test:
   kind: transform
   input: input.csv

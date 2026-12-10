@@ -2,7 +2,7 @@
 
 Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate with `python docs/client/build.py`. The client version (PDF / Word) leaves out roadmap item numbers.
 
-**27 problems:** ✅ 11 solved today · 🟡 12 partly solved · ⬜ 3 planned · ➖ 1 out of scope
+**27 problems:** ✅ 13 solved today · 🟡 10 partly solved · ⬜ 3 planned · ➖ 1 out of scope
 
 | ID | Problem | Status | Roadmap | Proof (use cases) |
 |---|---|---|---|---|
@@ -13,19 +13,19 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 | P05 | Data trapped in PDFs | ⬜ Planned | 19, 17 | AI-01, AI-02, RET-18 |
 | P06 | ERP integration challenges | 🟡 Partly solved | 15 | RET-15, LOG-05, LOG-06, MFG-01, MFG-11, BNK-13 |
 | P07 | Multi-country standards | ✅ Solved today | — | RET-12, RET-13, BNK-11, RET-08, MFG-07, BNK-04 |
-| P08 | Retail partner onboarding (one format, many retailers) | 🟡 Partly solved | 18, 21 | RET-02, RET-03, RET-04, RET-11 |
-| P09 | Supplier integration at scale | 🟡 Partly solved | 15, 21 | MFG-06, MFG-07, LOG-16, RET-10 |
+| P08 | Retail partner onboarding (one format, many retailers) | ✅ Solved today | — | RET-02, RET-03, RET-04, RET-11, RET-17 |
+| P09 | Supplier integration at scale | 🟡 Partly solved | 15 | MFG-06, MFG-07, LOG-16, RET-10 |
 | P10 | Master data synchronisation | 🟡 Partly solved | 22 | RET-05, RET-19, MFG-13, BNK-07 |
 | D01 | Contract conversion | ➖ Out of scope | 17, 19 | AI-03 |
 | D02 | Invoice processing | ⬜ Planned | 17, 19, 15 | MFG-06, AI-01 |
 | D03 | Purchase order processing | 🟡 Partly solved | 19, 17 | RET-15, RET-17, SAS-05, RET-18 |
 | R01 | Product catalogue syndication | ✅ Solved today | 15 | RET-01, RET-02, RET-03, RET-04, RET-05, RET-06 |
-| R02 | Inventory synchronisation | 🟡 Partly solved | 18 | RET-07, RET-08, RET-09, LOG-07 |
+| R02 | Inventory synchronisation | ✅ Solved today | — | RET-07, RET-08, RET-09, LOG-07 |
 | R03 | Price synchronisation | ✅ Solved today | — | RET-12, RET-13, RET-11, RET-14 |
 | B01 | SWIFT message conversion (MT to MX / ISO 20022) | ✅ Solved today | 8 | BNK-01, BNK-02, BNK-15 |
 | B02 | Regulatory reporting | 🟡 Partly solved | 19 | BNK-04, BNK-05, BNK-06 |
 | H01 | Hospitals cannot exchange data | 🟡 Partly solved | 22 | HLT-01, HLT-02, HLT-03, HLT-10, HLT-11, HLT-16, HLT-17 |
-| L01 | Carriers use different standards | 🟡 Partly solved | 15, 18 | LOG-02, LOG-03, LOG-04, LOG-09, LOG-10, LOG-11, LOG-14 |
+| L01 | Carriers use different standards | 🟡 Partly solved | 15 | LOG-02, LOG-03, LOG-04, LOG-09, LOG-10, LOG-11, LOG-14 |
 | T01 | Schema mismatch (missing or renamed fields) | ✅ Solved today | — | AI-06, HLT-15 |
 | T02 | Data type mismatch | ✅ Solved today | — | RET-02, BNK-02 |
 | T03 | Invalid data (e.g. 31/02/2026) | ✅ Solved today | — | BNK-03, HLT-15 |
@@ -102,23 +102,21 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **Shown in use cases:** RET-12, RET-13, BNK-11, RET-08, MFG-07, BNK-04
 
-### P08 · Retail partner onboarding (one format, many retailers) — 🟡 Partly solved
+### P08 · Retail partner onboarding (one format, many retailers) — ✅ Solved today
 
 **The problem:** Suppliers must maintain a different integration for each retailer (JSON for Amazon, EDI for Walmart, XML for Target).
 
-**Parley today:** The same internal product, order or inventory data is published to several retailers, each with its own mapping, created quickly from templates and accelerators. EDI retailers (X12, EDIFACT, TRADACOMS) are handled like any other format.
+**Parley today:** The same internal product, order or inventory data is published to several retailers, each with its own mapping, created quickly from templates and accelerators. EDI retailers (X12, EDIFACT, TRADACOMS) are handled like any other format. One internal message is routed to every retailer in a single flow (one-to-many, by content, item by item), and new retailers are onboarded from a partner template: a spreadsheet of retailers becomes one approved integration each, and a change to the template reaches all of them.
 
-**Still missing:** Sending one message to many retailers in a single flow; partner templates. → roadmap item 18, 21
-
-**Shown in use cases:** RET-02, RET-03, RET-04, RET-11
+**Shown in use cases:** RET-02, RET-03, RET-04, RET-11, RET-17
 
 ### P09 · Supplier integration at scale — 🟡 Partly solved
 
 **The problem:** Manufacturers receive Excel, CSV, XML, EDI and e-mail attachments from hundreds or thousands of suppliers with no standard.
 
-**Parley today:** Each supplier format is standardised into one internal format; new suppliers are set up from a sample file or spreadsheet in minutes, smart mapping learns from every approved mapping, and the format directory shows how a supplier's file differs from your standard. Supplier Excel workbooks are read directly as messages. EDI files from suppliers are read directly.
+**Parley today:** Each supplier format is standardised into one internal format; new suppliers are set up from a sample file or spreadsheet in minutes, smart mapping learns from every approved mapping, and the format directory shows how a supplier's file differs from your standard. Supplier Excel workbooks are read directly as messages. EDI files from suppliers are read directly. Suppliers are onboarded in bulk from a partner template and a supplier list, each through approval.
 
-**Still missing:** E-mail attachments; partner templates and bulk onboarding for thousands of suppliers. → roadmap item 15, 21
+**Still missing:** Collecting supplier files from e-mail attachments. → roadmap item 15
 
 **Shown in use cases:** MFG-06, MFG-07, LOG-16, RET-10
 
@@ -176,13 +174,11 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **Shown in use cases:** RET-01, RET-02, RET-03, RET-04, RET-05, RET-06
 
-### R02 · Inventory synchronisation — 🟡 Partly solved
+### R02 · Inventory synchronisation — ✅ Solved today
 
 **The problem:** Slow or inconsistent stock updates cause overselling and stock mismatches.
 
-**Parley today:** Stock updates are transformed and delivered in real time over HTTP or message queues, with automatic retries and alerts when deliveries fail. Parley calculates available stock (on hand minus reserved).
-
-**Still missing:** Routing one stock update to every channel in one flow. → roadmap item 18
+**Parley today:** Stock updates are transformed and delivered in real time over HTTP or message queues, with automatic retries and alerts when deliveries fail. Parley calculates available stock (on hand minus reserved). One stock update is routed to every channel in a single flow, split by item and filtered by channel, with each channel's delivery tracked and repairable on its own.
 
 **Shown in use cases:** RET-07, RET-08, RET-09, LOG-07
 
@@ -234,9 +230,9 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **The problem:** DHL, FedEx, UPS and local carriers each need their own format for bookings, labels, customs forms, bills of lading and ASNs.
 
-**Parley today:** One shipment record is transformed into each carrier's booking format; customs declarations, bills of lading, ASNs and tracking events are converted and normalised. EDI ASNs (856, DESADV) are read and written.
+**Parley today:** One shipment record is transformed into each carrier's booking format; customs declarations, bills of lading, ASNs and tracking events are converted and normalised. EDI ASNs (856, DESADV) are read and written. Tracking events from every carrier run through one flow, with each carrier's codes in a reference table.
 
-**Still missing:** Calling carrier APIs and storing the labels they return; one flow for all carriers. → roadmap item 15, 18
+**Still missing:** Calling carrier APIs and storing the labels they return. → roadmap item 15
 
 **Shown in use cases:** LOG-02, LOG-03, LOG-04, LOG-09, LOG-10, LOG-11, LOG-14
 
@@ -303,8 +299,6 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 | 8 | B01 |
 | 15 | P02, P06, P09, D02, R01, L01 |
 | 17 | P01, P04, P05, D01, D02, D03 |
-| 18 | P08, R02, L01 |
 | 19 | P01, P02, P05, D01, D02, D03, B02, T04 |
 | 20 | T05 |
-| 21 | P08, P09 |
 | 22 | P10, H01, T06 |

@@ -114,7 +114,7 @@ def transform(raw: str | bytes, spec: dict, base_dir: Path | None = None) -> Tra
     lap("parse")
 
     try:
-        with reference.scope(spec.get("reference_tables"), base_dir):
+        with reference.scope(spec.get("reference_tables"), base_dir), mapping_mod.params_scope(spec.get("params")):
             tree = mapping_mod.apply_mapping(tree, spec.get("mapping"))
     except mapping_mod.MappingError as e:
         raise TransformError("mapping", str(e)) from e

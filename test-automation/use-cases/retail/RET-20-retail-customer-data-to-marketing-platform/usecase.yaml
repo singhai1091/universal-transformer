@@ -13,8 +13,7 @@ target:
 shows:
 - JSON to CSV
 - consent flag mapping
-gaps:
-- Sending only opted-in customers (filtering rows) — orchestration, roadmap item 18; today the consent flag is passed on
+- only opted-in customers are sent (filter)
 test:
   kind: transform
   input: input.json

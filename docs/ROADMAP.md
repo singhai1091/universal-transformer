@@ -213,10 +213,12 @@ The use-case library (`test-automation/reports/COVERAGE.md`) shows which of the 
 - [ ] AI drafts of specification text (purpose, assumptions) and of business rules from a usage guideline, again for a person to approve
 - [ ] Measure it: share of suggestions accepted, compared with the built-in matcher
 
-### 18. Orchestration ⬜
+### 18. Orchestration 🟡
 **Why it matters:** real flows are rarely one message in, one message out.
 - [ ] Multi-step flows: receive → validate → enrich → transform → deliver to one or more targets, with a step per stage
-- [ ] Routing by content (e.g. by currency or amount to different targets) and splitting/merging (one batch file into many messages, many status messages into one report)
+- [x] Routing by content and one-to-many delivery (`routing.routes` with `when:` conditions, mode all/first, no-route rejected or ignored); splitting a batch into one message per item (`routing.split`); routed messages linked to their parent and repairable on their own; loops stopped after 5 levels
+- [x] Filtering items (`mapping.filter` with `keep_if:`), e.g. only opted-in customers
+- [ ] Merging many messages into one report
 - [ ] Scheduled flows (e.g. collect a statement file every evening) and waiting for a reply (request/response correlation)
 - [ ] Visual flow view built from the configuration, with each step's status in the message timeline
 - [ ] Compensation when a later step fails (e.g. send a cancellation)
@@ -245,12 +247,12 @@ The use-case library (`test-automation/reports/COVERAGE.md`) shows which of the 
 
 **Done when:** a 20 GB CSV transforms on a standard instance without running out of memory, and the timing is in the benchmark.
 
-### 21. Partner onboarding at scale ⬜
+### 21. Partner onboarding at scale 🟡
 **Why it matters:** retail and manufacturing customers connect hundreds or thousands of trading partners, each with small differences.
-- [ ] Partner templates: one base integration with per-partner overrides (codes, delimiters, extra fields) instead of a copy per partner
-- [ ] Bulk onboarding from a spreadsheet of partners, through maker-checker
+- [x] Partner templates: `template: true` base integration, `extends:` with per-partner overrides (settings merge; mapping rules merge by target; `remove_fields`), `params` used as `$params.x`; template changes reach every partner
+- [x] Bulk onboarding from a spreadsheet of partners (check first, then one change request per partner for approval)
 - [ ] Partner self-service: a partner uploads a sample, sees the validation result and the mapped output before go-live
-- [ ] One-to-many: one internal message published to many partners in their own formats (with item 18 routing)
+- [x] One-to-many: one internal message published to many partners in their own formats (with item 18 routing)
 
 **Done when:** 50 retailers can be onboarded from one template and a partner list in a day.
 

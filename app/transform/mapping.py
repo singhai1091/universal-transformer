@@ -36,6 +36,8 @@ Mapping config (all keys optional):
 """
 from __future__ import annotations
 
+import contextlib
+import contextvars
 import copy
 import re
 from datetime import datetime, timezone
@@ -82,8 +84,28 @@ def resolve(data: Any, tokens: list, _idx: tuple = ()) -> Iterator[tuple[tuple, 
             yield from resolve(data[head], rest, _idx)
 
 
+_PARAMS: contextvars.ContextVar[dict] = contextvars.ContextVar("parley_params", default={})
+
+
+@contextlib.contextmanager
+def params_scope(params: dict | None):
+    """Per-partner values ($params.name) visible to the mapping while it runs."""
+    token = _PARAMS.set(dict(params or {}))
+    try:
+        yield
+    finally:
+        _PARAMS.reset(token)
+
+
+def source(data: Any, tokens: list) -> Iterator[tuple[tuple, Any]]:
+    """Like resolve(), but `$params.x` reads the integration's params instead of the message."""
+    if tokens and tokens[0] == "$params":
+        return resolve({"$params": _PARAMS.get()}, tokens)
+    return resolve(data, tokens)
+
+
 def get(data: Any, path: str, default: Any = None) -> Any:
-    for _, v in resolve(data, tokenize(path)):
+    for _, v in source(data, tokenize(path)):
         return v
     return default
 
@@ -226,7 +248,7 @@ def _joined(data: Any, parts: list, sep: str) -> list[tuple[tuple, Any]]:
             resolved.append({(): apply_transform(p["value"], p.get("transform"))})
             continue
         path, tf = (p, None) if isinstance(p, str) else (p.get("from"), p.get("transform"))
-        resolved.append({idx: apply_transform(v, tf) for idx, v in resolve(data, tokenize(path))})
+        resolved.append({idx: apply_transform(v, tf) for idx, v in source(data, tokenize(path))})
     keys: list[tuple] = []
     for r in resolved:
         for k in r:
@@ -271,7 +293,7 @@ def _table_lookup(value: Any, spec: Any, data: Any) -> tuple[bool, Any]:
 def _rule_values(data: Any, rule: dict, wild: int = 0) -> list[tuple[tuple, Any]]:
     """Final (index, value) pairs one rule produces: lookups and transforms applied."""
     if "calc" in rule:
-        matches = calc.evaluate(data, str(rule["calc"]), wild, resolve, tokenize)
+        matches = calc.evaluate(data, str(rule["calc"]), wild, source, tokenize)
         if not matches and "default" in rule:
             matches = [((), rule["default"])]
     elif "value" in rule:
@@ -282,7 +304,7 @@ def _rule_values(data: Any, rule: dict, wild: int = 0) -> list[tuple[tuple, Any]
         src = rule.get("from")
         if not src:
             raise MappingError(f"Mapping rule needs 'from', 'value' or 'calc': {rule}")
-        matches = list(resolve(data, tokenize(src)))
+        matches = list(source(data, tokenize(src)))
         if not matches and "default" in rule:
             matches = [((), rule["default"])]
     if not matches and rule.get("required"):
@@ -305,9 +327,36 @@ def _rule_values(data: Any, rule: dict, wild: int = 0) -> list[tuple[tuple, Any]
     return out
 
 
+def keep_if(item: Any, expr: str) -> bool:
+    """True when the condition holds for this item (fields in the condition are relative to the item)."""
+    vals = calc.evaluate(item, expr, 0, source, tokenize)
+    return bool(vals and vals[0][1] not in (False, None, 0, ""))
+
+
+def apply_filters(data: Any, filters: list) -> Any:
+    """filter: [{items: rows, keep_if: "{opt_in} == 'Y'"}] keeps only the items where the condition holds."""
+    if not filters:
+        return data
+    data = copy.deepcopy(data)
+    for f in filters:
+        if not isinstance(f, dict) or not f.get("items") or not f.get("keep_if"):
+            raise MappingError("Each filter needs 'items' (path to a list) and 'keep_if' (a condition)")
+        toks = tokenize(str(f["items"]).removesuffix("[*]"))
+        if not isinstance(toks[-1], str) or toks[-1] == "*":
+            raise MappingError(f"filter items '{f['items']}' must end with a field name, e.g. orders or rows")
+        parents = [p for _, p in resolve(data, toks[:-1])] if len(toks) > 1 else [data]
+        for parent in parents:
+            if isinstance(parent, dict) and toks[-1] in parent:
+                items = parent[toks[-1]]
+                items = items if isinstance(items, list) else [items]
+                parent[toks[-1]] = [it for it in items if keep_if(it, str(f["keep_if"]))]
+    return data
+
+
 def apply_mapping(data: Any, mapping: dict | None) -> Any:
     if not mapping:
         return data
+    data = apply_filters(data, mapping.get("filter") or [])
     mode = mapping.get("mode", "explicit" if mapping.get("fields") else "passthrough")
     base: Any = copy.deepcopy(data) if mode == "passthrough" else {}
 

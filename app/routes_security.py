@@ -565,3 +565,45 @@ def withdraw_change(change_id: int, p: Principal = Depends(require(None))):
     cr = changes_mod.withdraw(change_id, p.username)
     audit.record(p.username, "change.withdrawn", cr.integration_id, {"change_id": cr.id}, p.ip)
     return cr.public()
+
+
+# ------------------------------------------------------------------ partner onboarding (roadmap item 21)
+class BulkFile(BaseModel):
+    name: str
+    content: str
+    encoding: str = "text"
+
+
+class BulkBody(BaseModel):
+    template: str
+    file: BulkFile
+    comment: Optional[str] = None
+    dry_run: bool = False
+
+
+@router.post("/api/v1/partners/bulk")
+def bulk_onboard(body: BulkBody, p: Principal = Depends(can_edit)):
+    from . import partners, wizard
+    out = partners.onboard(body.template, body.file.name, wizard.decode_upload(body.file.content, body.file.encoding),
+                           p.username, body.comment, body.dry_run)
+    if not body.dry_run:
+        audit.record(p.username, "partners.bulk_proposed", body.template,
+                     {"ok": out["ok"], "failed": out["failed"]}, p.ip)
+    return out
+
+
+@router.get("/api/v1/partners/templates")
+def partner_templates(_: Principal = Depends(can_view_integrations)):
+    from .registry import registry
+    out = []
+    for integ, _p, _err in registry.all():
+        if integ is not None:
+            if integ.template:
+                out.append({"id": integ.id, "name": integ.name, "description": integ.description,
+                            "params": sorted(integ.params), "partners": []})
+    for integ, _p, _err in registry.all():
+        if integ is not None and integ.extends:
+            for t in out:
+                if t["id"] == integ.extends:
+                    t["partners"].append(integ.id)
+    return out

@@ -53,10 +53,10 @@ enterprise. Industry-neutral product, banking-first go-to-market.
 
 ## Proof points
 
-- **130 use cases across 8 industries** in the use-case library (`test-automation/use-cases/`): 99 run today end to end,
-  18 run with a named gap, 13 are prepared for the roadmap. Every runnable one is re-tested on each
+- **130 use cases across 8 industries** in the use-case library (`test-automation/use-cases/`): 100 run today end to end,
+  17 run with a named gap, 13 are prepared for the roadmap. Every runnable one is re-tested on each
   release. Client document: `test-automation/reports/client/Parley use-case library.pdf` (regenerate before sending).
-- **27 common industry problems assessed** (`docs/client/INDUSTRY_PROBLEMS.md`): 11 solved today, 12 partly,
+- **27 common industry problems assessed** (`docs/client/INDUSTRY_PROBLEMS.md`): 13 solved today, 10 partly,
   3 planned, 1 out of scope. Client document: `docs/client/Parley industry problems and solutions.pdf`
   (regenerate with `python docs/client/build.py`).
 
@@ -74,12 +74,12 @@ roadmap item ships.
 | Databases, ERP, marketplaces | ❌ | "On the roadmap" (item 15) |
 | Enrichment | 🟡 | "Reference tables your team maintains (FX rates, tax rates, code maps), approved and versioned; live API/database lookups on the roadmap" (item 16) |
 | Calculations (tax, FX, totals, rounding) | ✅ | "Exact decimal calculations with each market's rounding rules" |
-| Orchestration | ❌ | "On the roadmap" (item 18) |
+| Orchestration | 🟡 | "Content-based routing, one-to-many delivery, splitting and filtering today; multi-step flows on the roadmap" (item 18) |
 | Excel files as messages | ✅ | "Reads Excel workbooks directly" |
 | EDI (X12, EDIFACT, TRADACOMS) and HL7 v2 | ✅ | "Reads and writes EDI and HL7 v2, with envelopes and control counts; message definitions are yours" |
 | PDF as messages | ❌ | "On the roadmap" (items 17 and 19) |
 | Very large files (GB scale) | ❌ | "On the roadmap" (item 20) |
-| Onboarding thousands of partners | 🟡 | "Templates and accelerators today; partner templates on the roadmap" (item 21) |
+| Onboarding thousands of partners | ✅ | "Partner templates and bulk onboarding from a spreadsheet, each partner approved" (partner self-service portal on the roadmap, item 21) |
 | Fuzzy matching / golden records | ❌ | "On the roadmap" (item 22) |
 
 ## Words we use and avoid

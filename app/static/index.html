@@ -276,7 +276,7 @@
     <div class="split">
       <div class="panel ilist">
         <div style="padding:12px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center">
-          <b>Integrations</b><button class="btn" id="new-int" data-perm="integrations.edit">+ New</button>
+          <b>Integrations</b><span><button class="btn" id="bulk-int" data-perm="integrations.edit" title="Create many partner integrations from a template and a partner list">Partners…</button> <button class="btn" id="new-int" data-perm="integrations.edit">+ New</button></span>
         </div>
         <div id="ilist"></div>
       </div>
@@ -1227,6 +1227,31 @@ function renderValidation(){
   };
 }
 document.querySelectorAll("#i-views button").forEach(b=>b.onclick=()=>setIView(b.dataset.v));
+
+/* ---------- bulk partner onboarding (roadmap item 21) ---------- */
+$("#bulk-int").onclick=async()=>{
+  let tpls=[]; try{ tpls=await api("/api/v1/partners/templates"); }catch(e){}
+  const m=modal(`<h3>Onboard partners from a template</h3><div id="bo-err"></div>
+    <p class="muted" style="margin-top:0">Pick a template (an integration with <span class="mono">template: true</span>) and upload a partner list (CSV or Excel).
+      Columns: <span class="mono">id</span>, <span class="mono">name</span>, any setting by its path (e.g. <span class="mono">outbound.url</span>), and the template's parameters
+      (e.g. <span class="mono">buyer_code</span>). Each partner becomes its own change request for approval.</p>
+    <label>Template</label><select id="bo-t">${tpls.map(t=>`<option value="${esc(t.id)}">${esc(t.name)} (${esc(t.id)}) · ${t.partners.length} partners · params: ${esc(t.params.join(", ")||"none")}</option>`).join("")||'<option value="">No templates yet</option>'}</select>
+    <label>Partner list</label><input type="file" id="bo-f" accept=".csv,.xlsx,.xlsm">
+    <label>Comment for the approver</label><input id="bo-c" placeholder="e.g. December retailer wave">
+    <div id="bo-res" style="max-height:300px;overflow:auto;margin-top:10px"></div>
+    <div class="actions"><button class="btn" id="bo-x">Close</button><button class="btn" id="bo-chk">Check list</button><button class="btn primary" id="bo-go">Send for approval</button></div>`);
+  m.querySelector("#bo-x").onclick=closeModal;
+  const run=async(dry)=>{ try{
+    const file=await readUpload($("#bo-f")); if(!file) throw new Error("Choose a partner list");
+    const r=await api("/api/v1/partners/bulk",{method:"POST",body:JSON.stringify({template:$("#bo-t").value,file,comment:$("#bo-c").value||null,dry_run:dry})});
+    $("#bo-err").innerHTML="";
+    $("#bo-res").innerHTML=`<div class="alert ${r.failed?"":"ok"}">${dry?"Check":"Sent"}: ${r.ok} of ${r.partners} partners ${dry?"are valid":"sent for approval"}${r.failed?`, ${r.failed} with problems`:""}.</div>
+      <table>${r.results.map(x=>`<tr style="cursor:default"><td>row ${x.row}</td><td class="mono">${esc(x.id)}</td><td>${x.ok?(x.change_id?"change #"+x.change_id:"✔ valid"):'<span style="color:var(--red,#b42318)">'+esc(x.error||"")+"</span>"}</td></tr>`).join("")}</table>`;
+    if(!dry){ refreshPending(); loadIntegrations(); }
+  }catch(e){ $("#bo-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
+  m.querySelector("#bo-chk").onclick=()=>run(true);
+  m.querySelector("#bo-go").onclick=()=>run(false);
+};
 
 /* ---------- reference tables (roadmap item 16) ---------- */
 let rtSel=null, rtAll=[];

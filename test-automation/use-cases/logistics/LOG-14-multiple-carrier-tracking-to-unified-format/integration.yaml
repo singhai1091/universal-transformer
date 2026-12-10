@@ -2,7 +2,8 @@
 # Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run LOG-14
 id: uc-log-14
 name: LOG-14 Multiple carrier tracking → unified format
-description: 'Parley use-case library: Tracking events from each carrier translated into one unified event format.'
+description: 'Parley use-case library: Tracking events from every carrier normalised by one integration: each carrier''s status
+  codes live in a reference table, so adding a carrier means adding rows, not a new integration.'
 tenant: use-cases
 inbound:
   type: http
@@ -21,14 +22,8 @@ mapping:
     to: shipment.carrier
   - from: tracking
     to: shipment.trackingNo
-  - from: events[*].code
-    to: shipment.events[*].status
-    lookup:
-      PU: PICKED_UP
-      AF: IN_TRANSIT
-      OD: OUT_FOR_DELIVERY
-      OK: DELIVERED
-      '*': EXCEPTION
+  - to: shipment.events[*].status
+    calc: ref('carrier-status-codes', 'status', {carrier}, {events[*].code})
   - from: events[*].time
     to: shipment.events[*].at
   - from: events[*].location

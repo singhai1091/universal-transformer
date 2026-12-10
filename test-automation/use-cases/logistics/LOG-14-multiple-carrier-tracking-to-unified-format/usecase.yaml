@@ -2,8 +2,9 @@ id: LOG-14
 title: Multiple carrier tracking → unified format
 industry: Logistics & supply chain
 group: Tracking
-status: partial
-summary: Tracking events from each carrier translated into one unified event format.
+status: ready
+summary: 'Tracking events from every carrier normalised by one integration: each carrier''s status codes live in a reference
+  table, so adding a carrier means adding rows, not a new integration.'
 source:
   system: Carrier tracking events (JSON)
   format: json
@@ -12,8 +13,8 @@ target:
   format: json
 shows:
 - status code harmonisation
-gaps:
-- One integration per carrier today; routing every carrier through one flow — orchestration, roadmap item 18
+- one flow for all carriers (status codes per carrier in a reference table)
+- 'routing to per-carrier flows is also available (routing: routes)'
 test:
   kind: transform
   input: input.json

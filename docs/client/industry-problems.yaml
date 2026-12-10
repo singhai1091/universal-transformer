@@ -92,14 +92,16 @@ sections:
       - id: P08
         problem: Retail partner onboarding (one format, many retailers)
         pain: Suppliers must maintain a different integration for each retailer (JSON for Amazon, EDI for Walmart, XML for Target).
-        status: partial
+        status: solved
         today: >-
           The same internal product, order or inventory data is published to several retailers, each with its
           own mapping, created quickly from templates and accelerators.
-          EDI retailers (X12, EDIFACT, TRADACOMS) are handled like any other format.
-        gap: Sending one message to many retailers in a single flow; partner templates.
-        roadmap: [18, 21]
-        proof: [RET-02, RET-03, RET-04, RET-11]
+          EDI retailers (X12, EDIFACT, TRADACOMS) are handled like any other format. One internal message is
+          routed to every retailer in a single flow (one-to-many, by content, item by item), and new retailers
+          are onboarded from a partner template: a spreadsheet of retailers becomes one approved integration
+          each, and a change to the template reaches all of them.
+        roadmap: []
+        proof: [RET-02, RET-03, RET-04, RET-11, RET-17]
       - id: P09
         problem: Supplier integration at scale
         pain: Manufacturers receive Excel, CSV, XML, EDI and e-mail attachments from hundreds or thousands of suppliers with no standard.
@@ -110,8 +112,9 @@ sections:
           directory shows how a supplier's file differs from your standard.
           Supplier Excel workbooks are read directly as messages.
           EDI files from suppliers are read directly.
-        gap: E-mail attachments; partner templates and bulk onboarding for thousands of suppliers.
-        roadmap: [15, 21]
+          Suppliers are onboarded in bulk from a partner template and a supplier list, each through approval.
+        gap: Collecting supplier files from e-mail attachments.
+        roadmap: [15]
         proof: [MFG-06, MFG-07, LOG-16, RET-10]
       - id: P10
         problem: Master data synchronisation
@@ -169,12 +172,13 @@ sections:
       - id: R02
         problem: Inventory synchronisation
         pain: Slow or inconsistent stock updates cause overselling and stock mismatches.
-        status: partial
+        status: solved
         today: >-
           Stock updates are transformed and delivered in real time over HTTP or message queues, with automatic
           retries and alerts when deliveries fail. Parley calculates available stock (on hand minus reserved).
-        gap: Routing one stock update to every channel in one flow.
-        roadmap: [18]
+          One stock update is routed to every channel in a single flow, split by item and filtered by
+          channel, with each channel's delivery tracked and repairable on its own.
+        roadmap: []
         proof: [RET-07, RET-08, RET-09, LOG-07]
       - id: R03
         problem: Price synchronisation
@@ -239,8 +243,9 @@ sections:
           One shipment record is transformed into each carrier's booking format; customs declarations, bills of
           lading, ASNs and tracking events are converted and normalised.
           EDI ASNs (856, DESADV) are read and written.
-        gap: Calling carrier APIs and storing the labels they return; one flow for all carriers.
-        roadmap: [15, 18]
+          Tracking events from every carrier run through one flow, with each carrier's codes in a reference table.
+        gap: Calling carrier APIs and storing the labels they return.
+        roadmap: [15]
         proof: [LOG-02, LOG-03, LOG-04, LOG-09, LOG-10, LOG-11, LOG-14]
 
   - name: Common technical pain points

@@ -142,6 +142,22 @@ class Duplicates(BaseModel):
     action: Literal["reject", "warn"] = "reject"
 
 
+class Route(BaseModel):
+    """Send the message (or each item of it) on to another integration (roadmap item 18)."""
+    model_config = ConfigDict(extra="forbid")
+    to: str = Field(pattern=r"^[a-zA-Z0-9_\-]{2,64}$")    # integration id
+    name: str = ""
+    when: Optional[str] = None      # calculation-style condition on the message, e.g. "{order.country} == 'SG'"
+
+
+class Routing(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    split: Optional[str] = None     # e.g. "orders[*]": each item becomes its own message (header kept)
+    mode: Literal["all", "first"] = "all"         # all matching routes, or only the first one that matches
+    on_no_route: Literal["reject", "ignore"] = "reject"
+    routes: list[Route] = []
+
+
 class Integration(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -165,13 +181,17 @@ class Integration(BaseModel):
     validation: Validation = Validation()   # schemas and business rules
     duplicates: Duplicates = Duplicates()   # duplicate detection
     reference_tables: dict[str, Any] = {}   # small inline tables for lookup_table / ref(); big ones live in Parley
+    extends: Optional[str] = None           # partner template this integration is based on (roadmap item 21)
+    template: bool = False                  # a template only: never receives messages itself
+    params: dict[str, Any] = {}             # per-partner values, used in mappings as $params.name
+    routing: Optional[Routing] = None       # one-to-many / content-based routing (roadmap item 18)
 
     @field_validator("mapping")
     @classmethod
     def _mapping_shape(cls, v):
         if v is None:
             return v
-        allowed = {"mode", "fields", "rename", "drop", "wrap"}
+        allowed = {"mode", "fields", "rename", "drop", "wrap", "filter"}
         unknown = set(v) - allowed
         if unknown:
             raise ValueError(f"Unknown mapping keys: {sorted(unknown)} (allowed: {sorted(allowed)})")
@@ -187,6 +207,7 @@ class Integration(BaseModel):
             "mapping": self.mapping,
             "xslt": self.xslt.model_dump(),
             "reference_tables": self.reference_tables,
+            "params": self.params,
         }
 
     def response_spec(self) -> dict | None:
@@ -194,4 +215,5 @@ class Integration(BaseModel):
             return None
         r = self.response
         return {"source": r.source.model_dump(), "target": r.target.model_dump(),
-                "mapping": r.mapping, "xslt": r.xslt.model_dump(), "reference_tables": self.reference_tables}
+                "mapping": r.mapping, "xslt": r.xslt.model_dump(), "reference_tables": self.reference_tables,
+                "params": self.params}
