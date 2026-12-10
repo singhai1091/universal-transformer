@@ -157,6 +157,11 @@ def load_matching(maker):
     say(f"  {cfg['name']}: {r.status_code} {'' if r.status_code < 300 else r.text[:200]}")
 
 
+def _connect_error(url, e):
+    sys.exit(f"Can't reach {url}: {e}. Check the address (open it in your browser first; a sleeping "
+             f"free Render service can take a minute to wake up), then run the script again.")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--url", default=os.getenv("PARLEY_URL", "http://localhost:8000"))
@@ -167,10 +172,16 @@ def main():
     ap.add_argument("--skip-matching", action="store_true")
     ap.add_argument("--only", nargs="*", help="send messages only for these integration ids")
     a = ap.parse_args()
+    if "<" in a.url or ">" in a.url or not a.url.startswith(("http://", "https://")):
+        sys.exit(f"--url must be your Parley address, e.g. https://universal-transformer-ab12.onrender.com "
+                 f"(the one you open in the browser), not {a.url!r}")
     token = os.getenv("PARLEY_TOKEN")
     if not token and not os.getenv("PARLEY_PASSWORD"):
         sys.exit("Set PARLEY_PASSWORD (the admin user's password) or PARLEY_TOKEN (UT_ADMIN_TOKEN).")
-    maker = Session(a.url, a.user, os.getenv("PARLEY_PASSWORD"), token, "maker")
+    try:
+        maker = Session(a.url, a.user, os.getenv("PARLEY_PASSWORD"), token, "maker")
+    except httpx.HTTPError as e:
+        _connect_error(a.url, e)
     checker = None
     if os.getenv("PARLEY_APPROVER_USER"):
         checker = Session(a.url, os.getenv("PARLEY_APPROVER_USER"), os.getenv("PARLEY_APPROVER_PASSWORD"),
