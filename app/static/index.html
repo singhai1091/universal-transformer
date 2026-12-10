@@ -375,11 +375,16 @@ $("#i-history").onclick=async()=>{
 $("#i-test").onclick=()=>{ if(selectedInt){ $("#p-integration").value=selectedInt; loadSample(); } showTab("playground"); };
 
 /* ---------- playground ---------- */
+const SAMPLE_PAYMENT = {batch:{id:"BATCH-20261210-001",createdAt:"2026-12-10T09:15:00",executionDate:"2026-12-11",
+  debtor:{name:"Demo Trading Pte Ltd",account:"100200300",bic:"demobank"},
+  payments:[
+    {reference:"E2E-0001",amount:1250.5,currency:"sgd",purpose:"supplier",creditor:{name:"Lim Supplies",account:"900800700",bic:"testbank"},remittanceInfo:"Invoice 7781"},
+    {reference:"E2E-0002",amount:3200,currency:"sgd",purpose:"salary",creditor:{name:"Ann Lee",account:"500400300",bic:"testbank"},remittanceInfo:"Salary Dec"}]}};
 const SAMPLES = {
-  "order-to-sap": JSON.stringify({order:{id:"W-1001",date:"2026-12-10",currency:"S$",customer:{id:"4711",name:"Tan Ah Kow",email:"tan@example.com"},items:[{sku:"ab-1",qty:"2",price:9.5},{sku:"cd-2",qty:1,price:20}]}},null,2),
-  "invoice-xslt": `<Invoice no="INV-9">\n  <Supplier><Name>Foo Pte Ltd</Name></Supplier>\n  <Line><Amount>10</Amount></Line>\n  <Line><Amount>5.5</Amount></Line>\n</Invoice>`,
-  "customers-csv": "cust_no;cust_name;internal_flag\n1;Ann Lee;x\n2;Bob Lim;y\n",
-  "stock-flatfile": "1000MAT-0001          0000000042\n1000MAT-0002          0000000007\n"
+  "payment-initiation": JSON.stringify(SAMPLE_PAYMENT,null,2),
+  "statement-xslt": `<Document>\n  <BkToCstmrStmt>\n    <Stmt>\n      <Id>STMT-20261210-01</Id>\n      <Acct><Id><Othr><Id>100200300</Id></Othr></Id></Acct>\n      <Ntry><NtryRef>N1</NtryRef><Amt Ccy="SGD">1500.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><BookgDt><Dt>2026-12-10</Dt></BookgDt></Ntry>\n      <Ntry><NtryRef>N2</NtryRef><Amt Ccy="SGD">250.75</Amt><CdtDbtInd>DBIT</CdtDbtInd><BookgDt><Dt>2026-12-10</Dt></BookgDt></Ntry>\n    </Stmt>\n  </BkToCstmrStmt>\n</Document>`,
+  "kyc-customers-csv": "cif;full_name;risk;branch_internal_flag\nC1001;Ann Lee;LOW;x\nC1002;Bob Lim;MEDIUM;y\n",
+  "card-settlement-flatfile": "202612104321COFFEE HOUSE        000000000650SGD\n202612108765BOOK STORE          000000004599SGD\n"
 };
 function loadSample(){ const s=SAMPLES[$("#p-integration").value]; $("#p-input").value = s || ""; $("#p-output").textContent=""; $("#p-msg").innerHTML=""; $("#p-time").textContent=""; }
 $("#p-integration").onchange=loadSample;

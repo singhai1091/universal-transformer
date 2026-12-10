@@ -1,0 +1,19 @@
+# Banking example: a branch onboarding system exports new customers as CSV.
+# The CRM / KYC platform expects JSON with its own field names.
+# Open endpoint, for local testing only.
+id: kyc-customers-csv
+name: Customer onboarding CSV -> KYC JSON
+tenant: demo-bank
+enabled: true
+inbound:
+  type: http
+  auth: {type: none}
+outbound: {type: none}
+source:
+  format: csv
+  options: {delimiter: ";", header: true}
+target: {format: json}
+mapping:
+  mode: passthrough
+  rename: {rows: customers, cif: customerId, full_name: name, risk: riskRating}
+  drop: [branch_internal_flag]

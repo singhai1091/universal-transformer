@@ -2,9 +2,10 @@
 
 ## 1. Problem
 
-In retail and corporate landscapes, many applications (webshop, ERP/SAP, WMS, CRM,
-billing, partners) exchange data, but their request and response formats rarely
-match. Every new connection usually needs custom middleware code. The Universal
+In every industry, from banking and insurance to retail, logistics, healthcare,
+telecom and the public sector, many applications (core systems, channels, ERPs,
+CRMs, partner and regulator interfaces) exchange data, but their request and
+response formats rarely match. Every new connection usually needs custom middleware code. The Universal
 Transformer replaces that custom code with **configuration**:
 
 * any input (JSON, XML, CSV, TXT flat files) to any output, plus XSLT
@@ -60,8 +61,8 @@ IDoc-style flat files, with start/length/alignment/padding per field).
 One file per integration in `integrations/`. The main sections:
 
 ```yaml
-id: order-to-sap            # URL: /api/v1/ingest/order-to-sap
-tenant: acme-retail         # B2B: which customer owns it
+id: payment-initiation      # URL: /api/v1/ingest/payment-initiation
+tenant: demo-bank           # B2B: which customer owns it
 inbound:  {type: http|kafka|rabbitmq, auth: {...}, topic/queue...}
 outbound: {type: none|http|kafka|rabbitmq, url, method, headers, auth: {...}}
 source:   {format: json|xml|csv|txt, options: {...}}
@@ -78,7 +79,7 @@ mask_fields: [email, phone]                  # masked in the stored copy
 ```
 
 Path syntax: `order.items[*].sku` (dots, `[n]`, `[*]` for each element).
-Value transforms: `upper, lower, trim, int, float, bool, str, list, date:%Y-%m-%d->%d.%m.%Y, pad:10:0, prefix:X`.
+Value transforms: `upper, lower, trim, int, float, bool, str, list, count, fixed:2, date:%Y-%m-%d->%d.%m.%Y, pad:10:0, prefix:X`.
 
 **Secrets are never in config files.** Fields ending in `_env` name an environment
 variable (or a mounted secret from Vault, AWS Secrets Manager or Kubernetes secrets).
@@ -116,5 +117,5 @@ evidence is never overwritten. Edits record who made them and an optional note.
 | 1 (this MVP) | Engine, HTTP + Kafka + RabbitMQ, JWT/OAuth2/API key/Basic, message store, UI with edit & resend, config versioning, tests |
 | 2 | Async ingest (202 + queue) for bursts, dead-letter queue + scheduled retry, Alembic migrations, Prometheus metrics, OpenTelemetry tracing |
 | 3 | Multi-tenant RBAC with SSO (OIDC) for the UI, per-tenant rate limits, quotas, data retention |
-| 4 | More connectors (IBM MQ, AWS SQS/SNS, Azure Service Bus, SFTP, SAP IDoc/RFC, OData), JSONata/JOLT expressions, visual drag-and-drop mapper |
+| 4 | More connectors (IBM MQ, AWS SQS/SNS, Azure Service Bus, SFTP, ISO 8583, SWIFT MT, HL7/FHIR, EDIFACT/X12, OData), JSONata/JOLT expressions, visual drag-and-drop mapper |
 | 5 | Schema validation (JSON Schema/XSD) per integration, AI-assisted mapping suggestions from sample payloads |

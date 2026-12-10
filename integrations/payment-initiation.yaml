@@ -1,0 +1,77 @@
+# Banking example: a channel app (mobile / internet banking / corporate ERP) sends a
+# JSON bulk payment request. The transformer turns it into an ISO 20022-style
+# pain.001 XML for the core banking / payment hub, then turns the hub's
+# pacs.002-style status XML back into simple JSON for the caller.
+#
+# To change any tag name in the output, edit the "to:" path or the "rename:" block
+# and save. No code change or redeploy is needed.
+id: payment-initiation
+name: Bulk payment JSON -> ISO 20022 pain.001 XML
+tenant: demo-bank
+description: Channel payment requests to the payment hub, with status returned as JSON.
+enabled: true
+
+inbound:
+  type: http                       # POST /api/v1/ingest/payment-initiation
+  auth:
+    type: jwt
+    secret_env: CHANNEL_JWT_SECRET # name of the env var holding the HS256 secret
+    algorithms: [HS256]
+    audience: universal-transformer
+    required_scopes: [payments.write]
+
+outbound:
+  type: none                       # set to http and fill url/auth to deliver to the payment hub
+  # type: http
+  # url: https://payment-hub.bank.internal/iso20022/pain001
+  # method: POST
+  # auth:
+  #   type: oauth2_client_credentials
+  #   token_url: https://idp.bank.internal/oauth2/token
+  #   client_id: universal-transformer
+  #   client_secret_env: PAYMENT_HUB_CLIENT_SECRET
+  #   scope: payments.submit
+
+source:
+  format: json
+target:
+  format: xml
+  options: {pretty: true}
+
+mapping:
+  mode: explicit
+  fields:
+    - {from: batch.id,                    to: Document.CstmrCdtTrfInitn.GrpHdr.MsgId, required: true}
+    - {from: batch.createdAt,             to: Document.CstmrCdtTrfInitn.GrpHdr.CreDtTm}
+    - {from: batch.payments,              to: Document.CstmrCdtTrfInitn.GrpHdr.NbOfTxs, transform: count}
+    - {from: batch.debtor.name,           to: Document.CstmrCdtTrfInitn.PmtInf.Dbtr.Nm}
+    - {from: batch.debtor.account,        to: Document.CstmrCdtTrfInitn.PmtInf.DbtrAcct.Id.Othr.Id, required: true}
+    - {from: batch.debtor.bic,            to: Document.CstmrCdtTrfInitn.PmtInf.DbtrAgt.FinInstnId.BICFI, transform: upper}
+    - {from: batch.executionDate,         to: Document.CstmrCdtTrfInitn.PmtInf.ReqdExctnDt.Dt}
+    - {to: Document.CstmrCdtTrfInitn.PmtInf.PmtMtd, value: TRF}
+    - {from: "batch.payments[*].reference",     to: "Document.CstmrCdtTrfInitn.PmtInf.CdtTrfTxInf[*].PmtId.EndToEndId", required: true}
+    - {from: "batch.payments[*].amount",        to: "Document.CstmrCdtTrfInitn.PmtInf.CdtTrfTxInf[*].Amt.InstdAmt.#text", transform: "fixed:2"}
+    - {from: "batch.payments[*].currency",      to: "Document.CstmrCdtTrfInitn.PmtInf.CdtTrfTxInf[*].Amt.InstdAmt.@Ccy", transform: upper}
+    - {from: "batch.payments[*].creditor.name", to: "Document.CstmrCdtTrfInitn.PmtInf.CdtTrfTxInf[*].Cdtr.Nm"}
+    - {from: "batch.payments[*].creditor.account", to: "Document.CstmrCdtTrfInitn.PmtInf.CdtTrfTxInf[*].CdtrAcct.Id.Othr.Id"}
+    - {from: "batch.payments[*].creditor.bic",  to: "Document.CstmrCdtTrfInitn.PmtInf.CdtTrfTxInf[*].CdtrAgt.FinInstnId.BICFI", transform: upper}
+    - {from: "batch.payments[*].purpose",       to: "Document.CstmrCdtTrfInitn.PmtInf.CdtTrfTxInf[*].Purp.Cd",
+       lookup: {supplier: SUPP, salary: SALA, tax: TAXS, "*": OTHR}}
+    - {from: "batch.payments[*].remittanceInfo", to: "Document.CstmrCdtTrfInitn.PmtInf.CdtTrfTxInf[*].RmtInf.Ustrd"}
+  rename: {}                       # e.g. {Ustrd: Unstructured} to rename a tag everywhere
+
+response:                          # used only when the payment hub returns a body
+  source: {format: xml}
+  target: {format: json}
+  mapping:
+    mode: explicit
+    fields:
+      - {from: Document.FIToFIPmtStsRpt.OrgnlGrpInfAndSts.OrgnlMsgId, to: batchId}
+      - {from: "Document.FIToFIPmtStsRpt.TxInfAndSts[*].OrgnlEndToEndId", to: "payments[*].reference"}
+      - {from: "Document.FIToFIPmtStsRpt.TxInfAndSts[*].TxSts", to: "payments[*].status",
+         lookup: {ACSC: completed, ACSP: accepted, PDNG: pending, RJCT: rejected, "*": unknown}}
+      - {from: "Document.FIToFIPmtStsRpt.TxInfAndSts[*].StsRsnInf.Rsn.Cd", to: "payments[*].reasonCode"}
+
+# Stored copies in the DB are masked. A masked message must be corrected
+# in the UI before it can be resent.
+mask_fields: []                    # e.g. [account] to hide account numbers in the message store

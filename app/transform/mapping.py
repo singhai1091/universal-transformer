@@ -1,7 +1,7 @@
 """Declarative mapping between canonical trees.
 
 Paths use dots, `[n]` for an index and `[*]` for "every element":
-    order.items[*].sku   ->   SalesOrder.Items.Item[*].Material
+    batch.payments[*].amount   ->   Document.PmtInf.CdtTrfTxInf[*].Amt.InstdAmt
 
 Mapping config (all keys optional):
 
@@ -11,17 +11,17 @@ Mapping config (all keys optional):
         customerName: SoldToParty
       drop: [internalNotes, "@debug"]
       fields:
-        - from: order.id
-          to: SalesOrder.Header.OrderNumber
-        - from: order.items[*].qty
-          to: SalesOrder.Items.Item[*].Quantity
-          transform: int
-        - to: SalesOrder.Header.SalesOrg
-          value: "1000"               # constant
-        - from: order.currency
-          to: SalesOrder.Header.Currency
-          default: SGD
-          lookup: {S$: SGD, US$: USD}  # value translation table
+        - from: batch.id
+          to: Document.GrpHdr.MsgId
+        - from: batch.payments[*].amount
+          to: Document.PmtInf.CdtTrfTxInf[*].Amt.InstdAmt.#text
+          transform: "fixed:2"
+        - to: Document.PmtInf.PmtMtd
+          value: TRF                  # constant
+        - from: batch.payments[*].purpose
+          to: Document.PmtInf.CdtTrfTxInf[*].Purp.Cd
+          default: OTHR
+          lookup: {salary: SALA, supplier: SUPP}  # value translation table
 """
 from __future__ import annotations
 
@@ -123,6 +123,7 @@ TRANSFORMS = {
     "float": lambda v: float(v),
     "bool": lambda v: str(v).strip().lower() in ("1", "true", "yes", "y", "x"),
     "list": lambda v: v if isinstance(v, list) else [v],
+    "count": lambda v: len(v) if isinstance(v, list) else 1,
 }
 
 
@@ -132,9 +133,14 @@ def apply_transform(value: Any, spec: str | list | None) -> Any:
     for s in spec if isinstance(spec, list) else [spec]:
         if s.startswith("date:"):
             value = _date(value, s)
-        elif s.startswith("pad:"):  # pad:10:0  -> left-pad to 10 with "0" (SAP material numbers)
+        elif s.startswith("pad:"):  # pad:10:0  -> left-pad to 10 with "0" (account / branch codes)
             _, width, ch = (s.split(":") + ["0"])[:3]
             value = str(value).rjust(int(width), ch or "0")
+        elif s.startswith("fixed:"):  # fixed:2 -> "1250.50" (amounts)
+            try:
+                value = f"{float(value):.{int(s[6:])}f}"
+            except (TypeError, ValueError) as e:
+                raise MappingError(f"Transform '{s}' failed on value {value!r}") from e
         elif s.startswith("prefix:"):
             value = s[7:] + str(value)
         elif s in TRANSFORMS:

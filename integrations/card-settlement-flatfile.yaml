@@ -1,0 +1,35 @@
+# Banking example: a legacy card-settlement fixed-width flat file arrives on a
+# RabbitMQ queue. Each line is turned into JSON and published to a Kafka topic
+# for fraud and reconciliation systems.
+# Disabled by default: enable it once the brokers are running.
+id: card-settlement-flatfile
+name: Card settlement flat file -> JSON events
+tenant: demo-bank
+enabled: false
+inbound:
+  type: rabbitmq
+  amqp_url_env: AMQP_URL
+  queue: cards.settlement.in
+outbound:
+  type: kafka
+  bootstrap_servers: kafka:9092
+  topic: cards.settlement.events
+source:
+  format: txt
+  options:
+    mode: fixed_width
+    fields:
+      - {name: date,     start: 0,  length: 8}    # YYYYMMDD
+      - {name: card,     start: 8,  length: 4}    # last 4 digits only
+      - {name: merchant, start: 12, length: 20}
+      - {name: amount,   start: 32, length: 12}   # minor units (cents)
+      - {name: currency, start: 44, length: 3}
+target: {format: json}
+mapping:
+  mode: explicit
+  fields:
+    - {from: "rows[*].date",     to: "transactions[*].settlementDate", transform: "date:%Y%m%d->%Y-%m-%d"}
+    - {from: "rows[*].card",     to: "transactions[*].cardLast4"}
+    - {from: "rows[*].merchant", to: "transactions[*].merchant"}
+    - {from: "rows[*].amount",   to: "transactions[*].amountMinor", transform: int}
+    - {from: "rows[*].currency", to: "transactions[*].currency"}

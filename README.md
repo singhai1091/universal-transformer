@@ -1,6 +1,8 @@
 # Universal Transformer
 
-A configurable B2B middleware that takes requests in **JSON, XML, CSV or TXT** (including
+An industry-neutral, configurable B2B middleware for any landscape where applications
+need to exchange data: banking, insurance, retail, logistics, healthcare, telecom or
+the public sector. It takes requests in **JSON, XML, CSV or TXT** (including
 fixed-width flat files and XSLT), transforms them into whatever format the target
 system expects, delivers them over **HTTP (JWT / OAuth2 / API key / Basic)** or
 **message queues (Kafka, RabbitMQ)**, and stores every request and response for
@@ -17,7 +19,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design.
 
 ```bash
 pip install -r requirements-dev.txt
-export ORDER_JWT_SECRET=a-very-long-test-secret-for-hs256-signing INVOICE_API_KEY=inv-key
+export CHANNEL_JWT_SECRET=a-very-long-test-secret-for-hs256-signing STATEMENT_API_KEY=stmt-key
 uvicorn app.main:app --reload
 # open http://localhost:8000
 ```
@@ -25,12 +27,14 @@ uvicorn app.main:app --reload
 Send a message:
 
 ```bash
-TOKEN=$(python -c "import jwt,time;print(jwt.encode({'exp':int(time.time())+600,'aud':'universal-transformer'},'a-very-long-test-secret-for-hs256-signing'))")
-curl -H "Authorization: Bearer $TOKEN" localhost:8000/api/v1/ingest/order-to-sap \
-  -d '{"order":{"id":"W-1","date":"2026-12-10","customer":{"id":"42","name":"Tan"},"items":[{"sku":"ab","qty":2,"price":9.5}]}}'
+TOKEN=$(python -c "import jwt,time;print(jwt.encode({'exp':int(time.time())+600,'aud':'universal-transformer','scope':'payments.write'},'a-very-long-test-secret-for-hs256-signing'))")
+curl -H "Authorization: Bearer $TOKEN" localhost:8000/api/v1/ingest/payment-initiation \
+  -d '{"batch":{"id":"B-1","debtor":{"name":"Demo Trading","account":"100200300","bic":"demobank"},
+       "payments":[{"reference":"E2E-1","amount":1250.5,"currency":"sgd","purpose":"supplier",
+                    "creditor":{"name":"Lim Supplies","account":"900800700"}}]}}'
 ```
 
-The response is SAP-style sales order XML, and the message appears in the UI.
+The response is ISO 20022-style pain.001 XML, and the message appears in the UI.
 
 Run tests: `pytest -q`
 
@@ -45,12 +49,15 @@ This starts the API and UI on :8000, MQ workers (2 replicas), PostgreSQL, Kafka 
 
 ## Example integrations (`integrations/`)
 
+The samples use banking flows. Nothing in the engine is banking-specific: a
+retail order, an insurance claim or an HL7 lab result is just another config file.
+
 | File | Flow | Auth / transport |
 |---|---|---|
-| `order-to-sap.yaml` | JSON order → SAP sales order XML, response XML → JSON | JWT inbound, OAuth2 outbound (commented) |
-| `invoice-xslt.yaml` | XML → XML via XSLT stylesheet | API key |
-| `customers-csv.yaml` | CSV → JSON with tag renames and drops | none (local testing only) |
-| `stock-flatfile.yaml` | Fixed-width TXT → JSON | RabbitMQ in → Kafka out (disabled by default) |
+| `payment-initiation.yaml` | JSON bulk payment → ISO 20022 pain.001 XML; pacs.002 status XML → JSON | JWT with scope inbound, OAuth2 outbound (commented) |
+| `statement-xslt.yaml` | camt.053 statement XML → ledger XML via XSLT | API key |
+| `kyc-customers-csv.yaml` | Onboarding CSV → KYC JSON with tag renames and drops | none (local testing only) |
+| `card-settlement-flatfile.yaml` | Fixed-width card settlement file → JSON events | RabbitMQ in → Kafka out (disabled by default) |
 
 ## Mapping cheat sheet
 
@@ -58,11 +65,12 @@ This starts the API and UI on :8000, MQ workers (2 replicas), PostgreSQL, Kafka 
 mapping:
   mode: explicit                       # or passthrough (copy everything, then rename/drop)
   fields:
-    - {from: order.id, to: SalesOrder.Header.OrderNumber, required: true}
-    - {from: "order.items[*].sku", to: "SalesOrder.Items.Item[*].Material", transform: [upper, "pad:18:0"]}
-    - {from: order.currency, to: SalesOrder.Header.Currency, default: SGD, lookup: {"S$": SGD}}
-    - {to: SalesOrder.Header.@docType, value: OR}     # constant, written as an XML attribute
-  rename: {CustomerName: SoldToName}   # rename any tag/key, anywhere
+    - {from: batch.id, to: Document.GrpHdr.MsgId, required: true}
+    - {from: "batch.payments[*].amount", to: "Document.PmtInf.CdtTrfTxInf[*].Amt.InstdAmt.#text", transform: "fixed:2"}
+    - {from: "batch.payments[*].currency", to: "Document.PmtInf.CdtTrfTxInf[*].Amt.InstdAmt.@Ccy", transform: upper}
+    - {from: "batch.payments[*].purpose", to: "Document.PmtInf.CdtTrfTxInf[*].Purp.Cd", lookup: {salary: SALA, "*": OTHR}}
+    - {to: Document.PmtInf.PmtMtd, value: TRF}        # constant
+  rename: {Ustrd: Unstructured}        # rename any tag/key, anywhere
   drop: [internalNotes]
 ```
 

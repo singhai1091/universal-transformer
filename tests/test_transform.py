@@ -56,12 +56,12 @@ def test_json_to_csv():
 def test_transforms_lookup_default_required():
     m = {"fields": [
         {"from": "d", "to": "D", "transform": "date:%Y-%m-%d->%d.%m.%Y"},
-        {"from": "c", "to": "C", "lookup": {"S$": "SGD"}},
+        {"from": "c", "to": "C", "lookup": {"salary": "SALA"}},
         {"from": "missing", "to": "M", "default": "dflt"},
         {"from": "m", "to": "MAT", "transform": ["upper", "pad:6:0"]},
     ]}
-    assert apply_mapping({"d": "2026-12-10", "c": "S$", "m": "ab"}, m) == \
-        {"D": "10.12.2026", "C": "SGD", "M": "dflt", "MAT": "0000AB"}
+    assert apply_mapping({"d": "2026-12-10", "c": "salary", "m": "ab"}, m) == \
+        {"D": "10.12.2026", "C": "SALA", "M": "dflt", "MAT": "0000AB"}
     with pytest.raises(Exception):
         apply_mapping({}, {"fields": [{"from": "x", "to": "y", "required": True}]})
 
@@ -84,3 +84,12 @@ def test_xml_external_entities_not_resolved():
     xml = '<?xml version="1.0"?><!DOCTYPE r [<!ENTITY x SYSTEM "file:///etc/passwd">]><r>&x;</r>'
     tree = parse(xml, "xml")
     assert "root:" not in json.dumps(tree)
+
+
+def test_fixed_width_card_settlement():
+    from app.registry import registry
+    integ = registry.get("card-settlement-flatfile")
+    line = "202612104321COFFEE HOUSE        000000000650SGD\n"
+    out = json.loads(transform(line, integ.request_spec()).output)
+    assert out == {"transactions": [{"settlementDate": "2026-12-10", "cardLast4": "4321",
+                                     "merchant": "COFFEE HOUSE", "amountMinor": 650, "currency": "SGD"}]}

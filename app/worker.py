@@ -2,7 +2,7 @@
 is kafka or rabbitmq. Run as many worker replicas as you need:
 
     python -m app.worker                 # all MQ integrations
-    python -m app.worker order-to-sap    # only the listed ones
+    python -m app.worker card-settlement-flatfile    # only the listed ones
 """
 from __future__ import annotations
 

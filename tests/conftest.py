@@ -9,8 +9,8 @@ os.environ["UT_DATABASE_URL"] = f"sqlite:///{_tmp / 'test.db'}"
 os.environ["UT_INTEGRATIONS_DIR"] = str(_tmp / "integrations")
 os.environ["UT_ADMIN_TOKEN"] = "admin-secret"
 os.environ["UT_DELIVERY_RETRIES"] = "1"
-os.environ["ORDER_JWT_SECRET"] = "a-very-long-test-secret-for-hs256-signing"
-os.environ["INVOICE_API_KEY"] = "inv-key"
+os.environ["CHANNEL_JWT_SECRET"] = "a-very-long-test-secret-for-hs256-signing"
+os.environ["STATEMENT_API_KEY"] = "stmt-key"
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

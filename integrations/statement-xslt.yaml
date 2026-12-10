@@ -1,0 +1,16 @@
+# Banking example: an end-of-day account statement in ISO 20022 camt.053-style XML
+# is converted to the internal ledger format with an XSLT stylesheet.
+# Callers authenticate with an API key.
+id: statement-xslt
+name: camt.053 statement XML -> ledger XML (XSLT)
+tenant: demo-bank
+enabled: true
+inbound:
+  type: http
+  auth: {type: api_key, header: X-API-Key, key_env: STATEMENT_API_KEY}
+outbound: {type: none}
+source: {format: xml}
+target: {format: xml}
+xslt:
+  pre: xslt/camt053-to-ledger.xsl  # path relative to the integrations folder
+  params: {ledger: GL-SG-01}
