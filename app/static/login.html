@@ -5,48 +5,37 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sign in · Universal Transformer</title>
 <style>
-  :root{--ink:#1b2a2c;--muted:#5e6b6c;--line:#e2ddd2;--accent:#0e7c7b;--bad:#a3261c;--bad-soft:#f9e3e1}
+  :root{--ink:#1b2a2c;--muted:#5e6b6c;--line:#e2ddd2;--accent:#0e7c7b;--accent-hover:#0a5f5e;--brass:#d4a84b;
+        --petrol:#0b2f35;--bad:#a3261c;--bad-soft:#f9e3e1;--ok:#1e6b34;--ok-soft:#e3f1e6}
   *{box-sizing:border-box}
-  body{margin:0;min-height:100vh;display:grid;grid-template-columns:1.1fr 1fr;font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:#fff}
-  .brand{background:#0b2f35;color:#e3efee;padding:56px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
-  .brand h1{margin:0;font-size:22px;font-weight:600;color:#fff}.brand h1 span{color:#d4a84b}
-  .brand .pitch{max-width:440px}
-  .brand .pitch h2{font-size:30px;line-height:1.2;margin:0 0 14px;color:#fff;font-weight:600}
-  .brand .pitch p{color:#a9c6c6;margin:0}
-  .flow{display:flex;gap:10px;align-items:center;margin-top:34px;font:12.5px/1 ui-monospace,Menlo,Consolas,monospace}
-  .flow span{border:1px solid #24585f;border-radius:6px;padding:8px 10px;background:#11414a}
-  .flow b{color:#d4a84b;font-weight:400}
-  .brand small{color:#7fa0a1}
-  .form{display:flex;align-items:center;justify-content:center;padding:40px}
-  form{width:100%;max-width:360px}
-  form h3{font-size:22px;margin:0 0 6px}
-  form p.sub{color:var(--muted);margin:0 0 26px}
+  body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+       padding:32px 16px;font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);
+       background:var(--petrol)}
+  .logo{margin:0 0 22px;font-size:22px;font-weight:600;color:#fff;text-align:center}
+  .logo span{color:var(--brass)}
+  .card{width:100%;max-width:400px;background:#fff;border-radius:14px;padding:34px 32px 28px;border-top:4px solid var(--brass)}
+  .card h1{font-size:21px;margin:0 0 4px;font-weight:600}
+  .card p.sub{color:var(--muted);margin:0 0 24px}
   label{display:block;font-size:13px;font-weight:600;margin:0 0 6px}
-  input{width:100%;font:inherit;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:16px}
+  input{width:100%;font:inherit;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:16px;color:var(--ink)}
   input:focus{outline:2px solid #b7e0dd;border-color:var(--accent)}
-  button{width:100%;font:inherit;font-weight:600;border:0;border-radius:8px;padding:11px;background:var(--accent);color:#fff;cursor:pointer}
-  button:hover{background:#0a5f5e}
+  button{width:100%;font:inherit;font-weight:600;border:0;border-radius:8px;padding:11px;background:var(--accent);color:#fff;cursor:pointer;margin-top:4px}
+  button:hover{background:var(--accent-hover)}
   button:disabled{opacity:.6;cursor:wait}
-  .err{display:none;background:var(--bad-soft);color:var(--bad);border-radius:8px;padding:10px 12px;margin-bottom:16px;font-size:13px}
-  .note{color:var(--muted);font-size:12.5px;margin-top:18px}
-  @media (max-width:860px){body{grid-template-columns:1fr}.brand{display:none}}
+  .msg{display:none;border-radius:8px;padding:10px 12px;margin-bottom:16px;font-size:13px;background:var(--bad-soft);color:var(--bad)}
+  .msg.ok{background:var(--ok-soft);color:var(--ok)}
+  .note{color:var(--muted);font-size:12.5px;margin:18px 0 0;text-align:center}
+  .tagline{color:#a9c6c6;font-size:13px;margin:22px 0 0;text-align:center;max-width:400px}
+  .foot{color:#7fa0a1;font-size:12px;margin-top:10px;text-align:center}
 </style>
 </head>
 <body>
-  <section class="brand">
-    <h1>Universal <span>Transformer</span></h1>
-    <div class="pitch">
-      <h2>Every system speaks a different format. Connect them with configuration, not code.</h2>
-      <p>Transform JSON, XML, CSV and flat files between applications over HTTP and message queues. Every message is traced, searchable and can be resent.</p>
-      <div class="flow"><span>JSON</span><b>→</b><span>map · rename · XSLT</span><b>→</b><span>ISO 20022 XML</span></div>
-    </div>
-    <small>Authorised users only. Sign-ins are logged.</small>
-  </section>
-  <section class="form">
+  <div class="logo">Universal <span>Transformer</span></div>
+  <main class="card">
     <form id="f" autocomplete="on">
-      <h3>Sign in</h3>
+      <h1>Sign in</h1>
       <p class="sub">Use the account your administrator gave you.</p>
-      <div class="err" id="err"></div>
+      <div class="msg" id="msg" role="alert"></div>
       <label for="u">Username</label>
       <input id="u" name="username" autocomplete="username" required autofocus>
       <label for="p">Password</label>
@@ -54,22 +43,24 @@
       <button id="b" type="submit">Sign in</button>
       <p class="note">Forgot your password? Ask an administrator to reset it.</p>
     </form>
-  </section>
+  </main>
+  <p class="tagline">Connect any system to any other with configuration, not code: JSON, XML, CSV and flat files over HTTP and message queues.</p>
+  <p class="foot">Authorised users only. Sign-ins are logged.</p>
 <script>
-const f=document.getElementById("f"), err=document.getElementById("err"), b=document.getElementById("b");
-const params=new URLSearchParams(location.search);
-if(params.get("reason")==="expired"){ err.textContent="Your session has ended. Please sign in again."; err.style.display="block"; }
-if(params.get("reason")==="logout"){ err.style.background="#e3f1e6"; err.style.color="#1e6b34"; err.textContent="You have signed out."; err.style.display="block"; }
+const f=document.getElementById("f"), msg=document.getElementById("msg"), b=document.getElementById("b");
+function show(text, ok){ msg.textContent=text; msg.classList.toggle("ok", !!ok); msg.style.display="block"; }
+const reason=new URLSearchParams(location.search).get("reason");
+if(reason==="expired") show("Your session has ended. Please sign in again.");
+if(reason==="logout") show("You have signed out.", true);
 f.addEventListener("submit", async e=>{
-  e.preventDefault(); err.style.display="none"; b.disabled=true; b.textContent="Signing in…";
+  e.preventDefault(); msg.style.display="none"; b.disabled=true; b.textContent="Signing in…";
   try{
     const r=await fetch("/api/v1/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",
       body:JSON.stringify({username:document.getElementById("u").value,password:document.getElementById("p").value})});
     if(r.ok){ location.replace("/"); return; }
     const j=await r.json().catch(()=>({}));
-    err.style.background=""; err.style.color="";
-    err.textContent=j.detail||"Sign-in failed"; err.style.display="block";
-  }catch(x){ err.textContent="Cannot reach the server"; err.style.display="block"; }
+    show(j.detail||"Sign-in failed");
+  }catch(x){ show("Cannot reach the server"); }
   b.disabled=false; b.textContent="Sign in";
 });
 </script>
