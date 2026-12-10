@@ -279,3 +279,76 @@ def reviewers(p: Principal = Depends(can_write_specs)):
         users = db.scalars(select(User).where(User.active).order_by(User.username)).all()
         return [{"username": u.username, "full_name": u.full_name, "role": u.role} for u in users
                 if u.username != p.username and "integrations.view" in role_permissions(u.role)]
+
+
+# ------------------------------------------------------------------ validation editor (item 7)
+class ValidationReadBody(BaseModel):
+    content: str
+
+
+class ValidationApplyBody(BaseModel):
+    content: str
+    validation: dict
+    duplicates: dict
+
+
+def _strip_top_level(text: str, keys: set[str]) -> str:
+    """Remove top-level YAML blocks for the given keys, keeping everything else (and its comments)."""
+    import re
+    out, skipping = [], False
+    for line in text.splitlines():
+        m = re.match(r"^([A-Za-z_][\w\-]*)\s*:", line)
+        if m:
+            skipping = m.group(1) in keys
+        elif skipping and line and not line[0].isspace() and not line.startswith("#"):
+            skipping = False
+        if not skipping:
+            out.append(line)
+    return "\n".join(out).rstrip() + "\n"
+
+
+@router.post("/api/v1/integrations/validation/read")
+def validation_read(body: ValidationReadBody, _: Principal = Depends(can_view)):
+    from .registry import ConfigError, Registry
+    try:
+        integ = Registry.parse_text(body.content)
+    except ConfigError as e:
+        raise HTTPException(422, str(e)) from e
+    return {"validation": integ.validation.model_dump(), "duplicates": integ.duplicates.model_dump(),
+            "source_format": integ.source.format, "target_format": integ.target.format}
+
+
+@router.post("/api/v1/integrations/validation/apply")
+def validation_apply(body: ValidationApplyBody, _: Principal = Depends(can_edit)):
+    """Write the validation and duplicates blocks into a config text. Nothing is saved: the result
+    goes back to the editor and is submitted for approval like any other change."""
+    import yaml
+    from .registry import ConfigError, Registry
+    from .schemas import Duplicates, Validation
+    try:
+        v = Validation.model_validate(body.validation)
+        d = Duplicates.model_validate(body.duplicates)
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(422, str(e)) from e
+    text = _strip_top_level(body.content, {"validation", "duplicates"})
+    blocks = {}
+    vd = v.model_dump(exclude_none=True)
+    vd["rules"] = [{k: x for k, x in r.items() if x is not None and not (k == "on" and x == "input")}
+                   for r in vd.get("rules", [])]
+    if v.input_schema or v.output_schema or v.rules:
+        blocks["validation"] = vd
+    if d.fields:
+        blocks["duplicates"] = d.model_dump()
+    if blocks:
+        class _D(yaml.SafeDumper):
+            pass
+
+        def _str(dumper, s):
+            return dumper.represent_scalar("tag:yaml.org,2002:str", s, style="|" if "\n" in s else None)
+        _D.add_representer(str, _str)
+        text += "\n" + yaml.dump(blocks, Dumper=_D, sort_keys=False, allow_unicode=True, width=1000)
+    try:
+        Registry.parse_text(text)
+    except ConfigError as e:
+        raise HTTPException(422, str(e)) from e
+    return {"content": text}

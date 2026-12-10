@@ -121,6 +121,8 @@
   .diff .add{background:#e3f1e6;color:#1e6b34}.diff .del{background:#f9e3e1;color:#a3261c}.diff .hunk{color:#7fa0a1;background:#f3f7f5}
   .banner{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:8px;background:#fbf0dc;color:#8a5a00;margin-bottom:12px;font-size:13px}
   .banner a{color:#0a5f5e;font-weight:600}
+  .vstack label{display:block;margin-bottom:4px}
+  #v-rules select{width:100%}
   .s-retry_scheduled,.s-retrying{background:#fbf0dc;color:#8a5a00}.s-dead{background:#5c1a14;color:#fff}
   .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-bottom:16px}
   .chart{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:16px}
@@ -213,7 +215,7 @@
       <div class="panel" style="padding:16px">
         <div class="toolbar">
           <b id="i-title" style="font-size:15px">Select an integration</b>
-          <span class="seg" id="i-views"><button data-v="config" class="on">Configuration</button><button data-v="spec">Specification</button></span>
+          <span class="seg" id="i-views"><button data-v="config" class="on">Configuration</button><button data-v="validation">Validation</button><button data-v="spec">Specification</button></span>
           <span style="margin-left:auto"></span>
           <a class="btn" id="i-sheet" href="#" download title="Download the mapping as an Excel sheet">Mapping sheet</a>
           <a class="btn" id="i-pack" data-perm="audit.view" href="#" download>Audit pack</a>
@@ -224,6 +226,7 @@
         </div>
         <div id="i-msg"></div>
         <div id="i-spec" class="hidden"></div>
+        <div id="i-valid" class="hidden"></div>
         <div id="i-config">
         <p class="muted" style="margin-top:0" id="i-help">Edit the YAML to change source/target formats, field mapping, tag renames, auth or queues.
           Changes go live only after a second person approves them (maker–checker). Every approved version is kept in the history.</p>
@@ -569,6 +572,7 @@ async function openIntegration(id){
        $("#i-sheet").href=`/api/v1/integrations/${encodeURIComponent(id)}/mapping-sheet`; }
   catch(e){ $("#i-msg").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
   if(iview==="spec") loadSpecPanel();
+  if(iview==="validation") loadValidationPanel();
 }
 function commentDialog(title, text, okLabel, onOk){
   const m=modal(`<h3>${esc(title)}</h3><p class="muted" style="margin:0">${esc(text)}</p><div id="cd-err"></div>
@@ -632,8 +636,9 @@ $("#p-run").onclick=async()=>{
     const r=await api("/api/v1/transform/preview",{method:"POST",body:JSON.stringify({
       integration_id:$("#p-integration").value, content: useEditor? $("#i-editor").value : null,
       payload:$("#p-input").value, which:$("#p-which").value})});
-    if(r.ok){ $("#p-output").textContent=r.output; $("#p-time").textContent=Object.entries(r.timings_ms).map(([k,v])=>`${k} ${v}ms`).join(" · "); }
-    else { $("#p-output").textContent=""; $("#p-msg").innerHTML=`<div class="alert"><b>${esc(r.stage)}</b>: ${esc(r.error)}</div>`; }
+    if(r.ok){ $("#p-output").textContent=r.output; $("#p-time").textContent=Object.entries(r.timings_ms).map(([k,v])=>`${k} ${v}ms`).join(" · ");
+      if(r.warnings&&r.warnings.length) $("#p-msg").innerHTML=`<div class="banner">Accepted with warnings:<ul style="margin:4px 0 0">${r.warnings.map(w=>`<li>${esc(w)}</li>`).join("")}</ul></div>`; }
+    else { $("#p-output").textContent=r.output||""; $("#p-msg").innerHTML=`<div class="alert"><b>${esc(r.stage)}</b>: `+(r.errors&&r.errors.length>1?`<ul style="margin:4px 0 0">${r.errors.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:esc(r.error))+`</div>`; }
   }catch(e){ $("#p-msg").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
 };
 
@@ -814,9 +819,81 @@ async function loadSpecPanel(specId){
 let iview="config";
 function setIView(v){
   iview=v; document.querySelectorAll("#i-views button").forEach(x=>x.classList.toggle("on",x.dataset.v===v));
-  $("#i-config").classList.toggle("hidden",v!=="config"); $("#i-spec").classList.toggle("hidden",v!=="spec");
+  $("#i-config").classList.toggle("hidden",v!=="config"); $("#i-spec").classList.toggle("hidden",v!=="spec"); $("#i-valid").classList.toggle("hidden",v!=="validation");
   ["#i-history","#i-test","#i-delete","#i-save","#i-pack","#i-sheet"].forEach(id=>$(id).style.display = v==="config"?"":"none");
   if(v==="spec") loadSpecPanel();
+  if(v==="validation") loadValidationPanel();
+}
+
+/* ---------- validation & safety (item 7) ---------- */
+const CHECKS={required:"is required",positive:"greater than 0",min:"at least (value)",max:"at most (value)",numeric:"is a number",
+  in:"one of (list)",not_in:"not one of (list)",regex:"matches pattern",max_length:"max length",min_length:"min length",
+  iso_currency:"ISO currency code",iban:"valid IBAN",bic:"valid BIC",ifsc:"valid IFSC (India)",date:"valid date (format optional)"};
+const NEEDS_VALUE=new Set(["min","max","in","not_in","regex","max_length","min_length"]);
+let vstate=null;
+async function loadValidationPanel(){
+  const box=$("#i-valid"); if(!selectedInt&&!state.draftNew){ box.innerHTML='<p class="muted">Select an integration.</p>'; return; }
+  try{ const r=await api("/api/v1/integrations/validation/read",{method:"POST",body:JSON.stringify({content:$("#i-editor").value})});
+    vstate=r; renderValidation(); }
+  catch(e){ box.innerHTML=`<div class="alert">The configuration in the editor has an error, fix it first: ${esc(e.message)}</div>`; }
+}
+function schemaBox(side,label,fmt){
+  const s=vstate.validation[side];
+  return `<div class="panel" style="padding:12px 14px"><b>${label}</b> <span class="muted">(${fmt.toUpperCase()})</span>
+    <div style="margin-top:8px">${s?`<span class="chip">${s.type==="xsd"?"XSD":"JSON Schema"}</span> ${esc(s.name||"inline schema")} <span class="muted">${s.content.length.toLocaleString()} characters</span>
+      <button class="btn" data-rm="${side}" style="margin-left:8px">Remove</button>`:'<span class="muted">No schema.</span>'}</div>
+    <label style="margin-top:8px">${s?"Replace with":"Upload"} an XSD or JSON Schema file</label><input type="file" data-up="${side}" accept=".xsd,.json,.xml"></div>`;
+}
+function renderValidation(){
+  const v=vstate.validation, d=vstate.duplicates, edit=can("integrations.edit");
+  $("#i-valid").innerHTML=`<p class="muted" style="margin-top:0">Check messages before they are processed. Schemas are stored inside the configuration,
+    so they are covered by approval and by the signed-off specification. Nothing is downloaded from the internet.</p>
+    <div class="switch" style="margin-bottom:10px"><label>When a check fails:</label>
+      <select id="v-mode"><option value="reject" ${v.mode==="reject"?"selected":""}>Reject the message (HTTP 422)</option><option value="warn" ${v.mode==="warn"?"selected":""}>Accept it, record a warning</option></select></div>
+    <div class="grid2">${schemaBox("input_schema","Incoming message schema",vstate.source_format)}${schemaBox("output_schema","Outgoing message schema",vstate.target_format)}</div>
+    <h4 class="muted" style="margin:18px 0 6px">BUSINESS RULES</h4>
+    <div class="panel"><table><thead><tr><th style="width:30%">Field path</th><th style="width:17%">Check</th><th style="width:15%">Value</th><th style="width:13%">Applies to</th><th>Error text (optional)</th><th style="width:50px"></th></tr></thead><tbody id="v-rules">
+    ${v.rules.map((r,i)=>`<tr style="cursor:default" data-i="${i}">
+      <td><input data-k="field" value="${esc(r.field)}" placeholder="batch.payments[*].amount" style="width:100%"></td>
+      <td><select data-k="check">${Object.entries(CHECKS).map(([k,l])=>`<option value="${k}" ${k===r.check?"selected":""}>${l}</option>`).join("")}</select></td>
+      <td><input data-k="value" value="${esc(r.value==null?"":Array.isArray(r.value)?r.value.join(", "):r.value)}" placeholder="${r.check==="in"||r.check==="not_in"?"SGD, INR, USD":r.check==="date"?"%Y-%m-%d":""}" style="width:100%"></td>
+      <td><select data-k="on"><option value="input" ${r.on!=="output"?"selected":""}>incoming</option><option value="output" ${r.on==="output"?"selected":""}>outgoing</option></select></td>
+      <td><input data-k="message" value="${esc(r.message||"")}" style="width:100%"></td>
+      <td><button class="btn" data-del="${i}">✕</button></td></tr>`).join("")||'<tr><td colspan="6" class="muted" style="padding:14px">No rules yet.</td></tr>'}
+    </tbody></table></div>
+    <button class="btn" id="v-add" style="margin-top:8px">+ Add rule</button>
+    <h4 class="muted" style="margin:18px 0 6px">DUPLICATE DETECTION</h4>
+    <div style="display:grid;grid-template-columns:2fr 1fr 1.4fr;gap:12px" class="vstack"><div><label>Key fields (comma separated paths; empty = off)</label><input id="v-dfields" value="${esc(d.fields.join(", "))}" placeholder="batch.id" style="width:100%"></div>
+      <div><label>Time window (minutes)</label><input id="v-dwin" type="number" value="${d.window_minutes}" style="width:100%"></div>
+      <div><label>When a duplicate arrives</label><select id="v-dact" style="width:100%"><option value="reject" ${d.action==="reject"?"selected":""}>Reject it (HTTP 409)</option><option value="warn" ${d.action==="warn"?"selected":""}>Accept it, flag as possible duplicate</option></select></div></div>
+    <p class="muted" style="font-size:12.5px">Operator resends are always allowed and are marked in the timeline.</p>
+    <div id="v-err"></div>
+    <div class="toolbar" style="margin-top:12px">${edit?'<button class="btn primary" id="v-apply">Apply to configuration</button><span class="muted">Then review the YAML and submit it for approval.</span>':'<span class="muted">Only admins can change validation.</span>'}</div>`;
+  const collect=()=>{
+    v.mode=$("#v-mode").value;
+    v.rules=[...document.querySelectorAll("#v-rules tr[data-i]")].map(tr=>{ const g=k=>tr.querySelector(`[data-k="${k}"]`).value.trim();
+      const check=g("check"); let value=g("value")||null;
+      if(value!=null&&(check==="in"||check==="not_in")) value=value.split(",").map(x=>x.trim()).filter(Boolean);
+      else if(value!=null&&["min","max","max_length","min_length"].includes(check)&&!isNaN(+value)) value=+value;
+      return {field:g("field"),check,value,on:g("on"),message:g("message")||null}; });
+    d.fields=$("#v-dfields").value.split(",").map(x=>x.trim()).filter(Boolean); d.window_minutes=+$("#v-dwin").value||1440; d.action=$("#v-dact").value;
+  };
+  $("#v-add").onclick=()=>{ collect(); v.rules.push({field:"",check:"required",value:null,on:"input",message:null}); renderValidation(); };
+  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{ collect(); v.rules.splice(+b.dataset.del,1); renderValidation(); });
+  document.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{ collect(); v[b.dataset.rm]=null; renderValidation(); });
+  document.querySelectorAll("[data-up]").forEach(inp=>inp.onchange=async()=>{
+    try{ collect(); const f=await readUpload(inp); if(!f) return; const t=f.content.trimStart();
+      v[inp.dataset.up]={type:t.startsWith("<")?"xsd":"json_schema",content:f.content,name:f.name}; renderValidation(); }
+    catch(e){ $("#v-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } });
+  const ap=$("#v-apply"); if(ap) ap.onclick=async()=>{
+    collect();
+    const bad=v.rules.find(r=>!r.field||(NEEDS_VALUE.has(r.check)&&r.value==null));
+    if(bad){ $("#v-err").innerHTML=`<div class="alert">Each rule needs a field path${NEEDS_VALUE.has(bad.check)?" and a value":""}.</div>`; return; }
+    try{ const r=await api("/api/v1/integrations/validation/apply",{method:"POST",body:JSON.stringify({content:$("#i-editor").value,validation:v,duplicates:d})});
+      $("#i-editor").value=r.content; setIView("config");
+      $("#i-msg").innerHTML=`<div class="alert ok">Validation settings added to the configuration below. Review them, then <b>Submit for approval</b>.</div>`; }
+    catch(e){ $("#v-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
+  };
 }
 document.querySelectorAll("#i-views button").forEach(b=>b.onclick=()=>setIView(b.dataset.v));
 

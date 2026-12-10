@@ -118,6 +118,44 @@ is not set, a random password is printed in the server log. New users get a temp
 and must change it at first sign-in. For automation, the `X-Admin-Token` header
 (`UT_ADMIN_TOKEN`) works as an admin that can propose but not approve changes.
 
+## Operations and validation
+
+**Operations console.** The **Dashboard** tab shows volume, success rate, failures, retries,
+dead letters and response times per integration and per partner. In **Messages** you can select
+failed messages and resend them in bulk (original payloads). Give an integration a retry policy
+and failed deliveries are retried automatically with back-off, then moved to the dead-letter
+queue, where an operator can **Retry delivery now**. **Alerts** (Users & roles) notify by e-mail
+(your SMTP relay: `UT_SMTP_HOST`, `UT_SMTP_PORT`, `UT_SMTP_USER`, `UT_SMTP_PASSWORD`, `UT_SMTP_FROM`)
+or by webhook to Microsoft Teams, Slack or any internal endpoint.
+
+```yaml
+retry: {max_attempts: 5, backoff_seconds: 60, max_backoff_seconds: 3600}
+```
+
+**Validation and safety.** Open an integration and choose **Validation** to set it up without
+editing YAML. It writes these blocks into the config, which then goes through approval:
+
+```yaml
+validation:
+  mode: reject            # or warn: accept, but record a warning in the timeline
+  input_schema:  {type: json_schema, name: payment.json, content: "..."}   # or type: xsd
+  output_schema: {type: xsd, name: pain.001.xsd, content: "..."}
+  rules:
+    - {field: "batch.payments[*].amount", check: positive}
+    - {field: "batch.payments[*].currency", check: in, value: [SGD, INR, USD]}
+    - {field: "Document.CstmrCdtTrfInitn.PmtInf.DbtrAcct.Id.IBAN", check: iban, on: output}
+duplicates:
+  fields: [batch.id]      # same batch id within the window = duplicate
+  window_minutes: 1440
+  action: reject          # HTTP 409; or warn
+```
+
+Checks: `required`, `positive`, `min`, `max`, `numeric`, `in`, `not_in`, `regex`, `max_length`,
+`min_length`, `iso_currency`, `iban`, `bic`, `ifsc`, `date` (optional format such as `%d/%m/%Y`).
+Schemas are kept inside the config, so the approved config fingerprint and the signed
+specification cover them. Nothing is downloaded: XSD imports are not fetched over the network and
+JSON Schema follows only local references. The specification lists every check in plain words.
+
 ## Quick start (local)
 
 ```bash

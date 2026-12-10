@@ -169,6 +169,30 @@ def _mapping_blocks(mapping: dict | None, empty_text: str) -> list[dict]:
 
 
 # ------------------------------------------------------------------ the document
+def _safety_bullets(integ: Integration) -> list[str]:
+    from .validation import describe_rule
+    v, d, out = integ.validation, integ.duplicates, []
+    verb = "rejected with HTTP 422" if v.mode == "reject" else "accepted but flagged with a warning"
+    if v.input_schema:
+        out.append(f"Incoming messages are validated against the {'XSD' if v.input_schema.type == 'xsd' else 'JSON Schema'}"
+                   f"{' ' + v.input_schema.name if v.input_schema.name else ''}; messages that do not conform are {verb}.")
+    if v.output_schema:
+        out.append(f"Outgoing messages are validated against the {'XSD' if v.output_schema.type == 'xsd' else 'JSON Schema'}"
+                   f"{' ' + v.output_schema.name if v.output_schema.name else ''} before delivery; failures are {verb}.")
+    if v.rules:
+        out.append(f"Business rules (a breach means the message is {verb}): "
+                   + "; ".join(describe_rule(r) for r in v.rules) + ".")
+    if d.fields:
+        out.append(f"Duplicate check: a message with the same {', '.join(d.fields)} as one accepted in the last "
+                   f"{d.window_minutes} minutes is " + ("rejected with HTTP 409." if d.action == "reject"
+                                                         else "accepted but flagged as a possible duplicate."))
+    if integ.retry.max_attempts:
+        out.append(f"If delivery still fails, it is retried automatically up to {integ.retry.max_attempts} more times "
+                   f"(starting after {integ.retry.backoff_seconds} seconds, doubling up to "
+                   f"{integ.retry.max_backoff_seconds} seconds), then moved to the dead-letter queue.")
+    return out
+
+
 def build_document(spec: Spec, integ: Integration, signoffs: list[SpecSignoff] | None = None) -> list[dict]:
     f = {**{k: "" for k in EDITABLE}, **(spec.fields or {})}
     t = lambda v, placeholder="—": v.strip() if isinstance(v, str) and v.strip() else placeholder  # noqa: E731
@@ -217,7 +241,7 @@ def build_document(spec: Spec, integ: Integration, signoffs: list[SpecSignoff] |
             "server errors, timeouts, 401 and 429.",
             "Every message is stored with its request, transformed payload and response; failed messages can be "
             "corrected and resent by authorised operators, with a full audit trail.",
-        ]},
+        ] + _safety_bullets(integ)},
         {"type": "h2", "text": "6. Security and data protection"},
         {"type": "bullets", "items": [
             f"Inbound: {describe_auth(integ.inbound.auth, True)}.",

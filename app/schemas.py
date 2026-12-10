@@ -106,6 +106,42 @@ class RetryPolicy(BaseModel):
     max_backoff_seconds: int = Field(default=3600, ge=5)
 
 
+class SchemaRef(BaseModel):
+    """An XSD or JSON Schema held inline in the config, so the approved config fingerprint covers it."""
+    type: Literal["xsd", "json_schema"]
+    content: str = Field(min_length=1)
+    name: Optional[str] = None            # original file name, for display only
+
+
+RULE_CHECKS = ("required", "positive", "min", "max", "in", "not_in", "regex", "max_length", "min_length",
+               "iso_currency", "iban", "bic", "ifsc", "date", "numeric")
+
+
+class BusinessRule(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    field: str = Field(min_length=1)       # path, e.g. batch.payments[*].amount
+    check: Literal[RULE_CHECKS]            # type: ignore[valid-type]
+    value: Any = None                      # limit, list, pattern or date format, depending on the check
+    on: Literal["input", "output"] = "input"
+    message: Optional[str] = None          # shown to the sender instead of the default text
+
+
+class Validation(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    mode: Literal["reject", "warn"] = "reject"     # warn = record the problem but still process
+    input_schema: Optional[SchemaRef] = None
+    output_schema: Optional[SchemaRef] = None
+    rules: list[BusinessRule] = []
+
+
+class Duplicates(BaseModel):
+    """Reject (or flag) a message whose key fields match one already accepted within the window."""
+    model_config = ConfigDict(extra="forbid")
+    fields: list[str] = []                 # input paths that together identify a message, e.g. batch.id
+    window_minutes: int = Field(default=1440, ge=1, le=60 * 24 * 90)
+    action: Literal["reject", "warn"] = "reject"
+
+
 class Integration(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -126,6 +162,8 @@ class Integration(BaseModel):
     require_repair_approval: bool = False   # edited messages need a second person's approval before resend
     retention: Retention = Retention()      # overrides the global retention defaults
     retry: RetryPolicy = RetryPolicy()      # scheduled retries, then dead-letter queue
+    validation: Validation = Validation()   # schemas and business rules
+    duplicates: Duplicates = Duplicates()   # duplicate detection
 
     @field_validator("mapping")
     @classmethod

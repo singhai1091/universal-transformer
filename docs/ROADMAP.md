@@ -72,10 +72,10 @@ signed, approved and deployed exactly what is running.
 - [x] Dashboards: volume, success rate, latency per integration and per partner
 - [x] Dead-letter queue and scheduled automatic retries
 
-### 7. Validation and safety ⬜
-- [ ] Validate input and output against XSD / JSON Schema per integration
-- [ ] Business rules (e.g. amount > 0, currency in list, IBAN/account format checks)
-- [ ] Duplicate detection by reference within a time window
+### 7. Validation and safety ✅
+- [x] Validate input and output against XSD / JSON Schema per integration
+- [x] Business rules (e.g. amount > 0, currency in list, IBAN/account format checks)
+- [x] Duplicate detection by reference within a time window
 
 ---
 

@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 from . import settings
 from .connectors import DeliveryError, deliver
+from . import validation
 from .db import Message, MessageEvent, SessionLocal
 from .schemas import Integration
 from .transform import TransformError, transform
@@ -85,6 +86,40 @@ def process(integ: Integration, raw: str | bytes, *, headers: dict | None = None
             log.warning("message %s failed at %s: %s", msg.id, stage, err)
             return Outcome(msg.id, False, http_status, err, "text/plain")
 
+        # 0. validation and duplicate check on the incoming message
+        if validation.active(integ) or integ.duplicates.fields:
+            tree = validation.parse_input(integ, raw)
+            try:
+                s_err, r_err = validation.check_input(integ, raw, tree)
+            except ValueError as e:     # schema itself unusable
+                return fail("validation", str(e), 500)
+            for stage, errs in (("validation", s_err), ("rules", r_err)):
+                if errs:
+                    text = "; ".join(errs[:validation.MAX_ERRORS])
+                    if integ.validation.mode == "reject":
+                        return fail(stage, text, 422)
+                    _event(db, msg, "validation_warning", f"{stage}: {text}")
+            if integ.duplicates.fields and tree is not None:
+                key = validation.dedup_key(integ, tree)
+                if key:
+                    if db.bind.dialect.name == "postgresql":   # serialise concurrent identical messages
+                        from sqlalchemy import text as sql
+                        db.execute(sql("SELECT pg_advisory_xact_lock(hashtext(:k))"), {"k": key})
+                    dup = validation.find_duplicate(db, integ, key, exclude_id=msg.id)
+                    msg.dedup_key = key
+                    if dup is not None:
+                        info = (f"Duplicate of message {dup.id} received {dup.created_at:%Y-%m-%d %H:%M:%S} UTC "
+                                f"(same {', '.join(integ.duplicates.fields)} within "
+                                f"{integ.duplicates.window_minutes} minutes)")
+                        if channel == "resend":
+                            _event(db, msg, "duplicate_warning", info + "; allowed because an operator resent it")
+                        elif integ.duplicates.action == "reject":
+                            msg.dedup_key = None
+                            return fail("duplicate", info, 409)
+                        else:
+                            _event(db, msg, "duplicate_warning", info)
+            db.commit()
+
         # 1. transform request
         try:
             result = transform(raw, integ.request_spec(), settings.INTEGRATIONS_DIR)
@@ -92,6 +127,18 @@ def process(integ: Integration, raw: str | bytes, *, headers: dict | None = None
             return fail(e.stage, str(e), 422)
         except Exception as e:  # noqa: BLE001
             return fail("transform", f"{type(e).__name__}: {e}", 500)
+        if integ.validation.output_schema or any(r.on == "output" for r in integ.validation.rules):
+            try:
+                s_err, r_err = validation.check_output(integ, result.output, result.tree)
+            except ValueError as e:
+                return fail("output_validation", str(e), 500)
+            for stage, errs in (("output_validation", s_err), ("output_rules", r_err)):
+                if errs:
+                    text = "; ".join(errs[:validation.MAX_ERRORS])
+                    if integ.validation.mode == "reject":
+                        msg.transformed_payload = _clip(mask(result.output, integ.mask_fields)) if store else None
+                        return fail(stage, text, 422)
+                    _event(db, msg, "validation_warning", f"{stage}: {text}")
         msg.status = "transformed"
         msg.transformed_payload = _clip(mask(result.output, integ.mask_fields)) if store else None
         _event(db, msg, "transformed", f"timings_ms={result.timings_ms}")

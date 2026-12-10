@@ -36,9 +36,18 @@ class Registry:
         if not isinstance(raw, dict):
             raise ConfigError("Config must be a mapping/object")
         try:
-            return Integration.model_validate(raw)
+            integ = Integration.model_validate(raw)
         except ValidationError as e:
             raise ConfigError(str(e)) from e
+        from .validation import check_schema_definition
+        for side in ("input_schema", "output_schema"):
+            ref = getattr(integ.validation, side)
+            if ref is not None:
+                try:
+                    check_schema_definition(ref)
+                except ValueError as e:
+                    raise ConfigError(f"validation.{side}: {e}") from e
+        return integ
 
     def _load(self, path: Path) -> Integration:
         mtime = path.stat().st_mtime

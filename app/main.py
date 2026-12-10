@@ -37,6 +37,7 @@ from .routes_build import router as build_router
 from .routes_ops import router as ops_router
 from .routes_security import router as security_router
 from .security import Principal, ensure_builtin_roles, ensure_initial_admin, require, session_principal
+from . import validation
 from .transform import TransformError, transform
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -338,11 +339,33 @@ def preview(body: PreviewBody, _: Principal = Depends(can_view_integrations)):
     spec = integ.request_spec() if body.which == "request" else integ.response_spec()
     if spec is None:
         raise HTTPException(400, "This integration has no response transformation")
+    warnings: list[str] = []
+    reject = integ.validation.mode == "reject"
+
+    def checked(pairs):
+        for stage, errs in pairs:
+            if errs and reject:
+                return {"ok": False, "stage": stage, "error": "; ".join(errs[:20]), "errors": errs[:20]}
+            warnings.extend(f"{stage}: {e}" for e in errs)
+        return None
+
     try:
+        if body.which == "request" and validation.active(integ):
+            tree = validation.parse_input(integ, body.payload)
+            s_err, r_err = validation.check_input(integ, body.payload, tree)
+            if bad := checked((("validation", s_err), ("rules", r_err))):
+                return bad
         r = transform(body.payload, spec, settings.INTEGRATIONS_DIR)
+        if body.which == "request" and validation.active(integ):
+            s_err, r_err = validation.check_output(integ, r.output, r.tree)
+            if bad := checked((("output_validation", s_err), ("output_rules", r_err))):
+                return bad | {"output": r.output}
     except TransformError as e:
         return JSONResponse({"ok": False, "stage": e.stage, "error": str(e)}, status_code=200)
-    return {"ok": True, "output": r.output, "content_type": r.content_type, "timings_ms": r.timings_ms}
+    except ValueError as e:
+        return {"ok": False, "stage": "validation", "error": str(e)}
+    return {"ok": True, "output": r.output, "content_type": r.content_type, "timings_ms": r.timings_ms,
+            "warnings": warnings}
 
 
 @app.get("/api/v1/stats")
