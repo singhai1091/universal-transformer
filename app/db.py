@@ -137,6 +137,40 @@ class ChangeRequest(Base):
         return d
 
 
+class Spec(Base):
+    """Integration specification document, versioned, with sign-off."""
+    __tablename__ = "specs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    integration_id: Mapped[str] = mapped_column(String(64), index=True)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    status: Mapped[str] = mapped_column(String(20), index=True, default="draft")
+    # draft | in_review | changes_requested | signed_off | superseded
+    fields: Mapped[dict | None] = mapped_column(JSON)            # editable text sections
+    config_text: Mapped[str | None] = mapped_column(Text)        # config the spec describes
+    config_hash: Mapped[str | None] = mapped_column(String(64))
+    config_source: Mapped[str | None] = mapped_column(String(32))  # live | change #N
+    document: Mapped[list | None] = mapped_column(JSON)          # frozen document when sent for sign-off
+    author: Mapped[str] = mapped_column(String(128))
+    round: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+    submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    signed_off_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class SpecSignoff(Base):
+    __tablename__ = "spec_signoffs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    spec_id: Mapped[int] = mapped_column(ForeignKey("specs.id", ondelete="CASCADE"), index=True)
+    round: Mapped[int] = mapped_column(Integer, default=1)
+    reviewer: Mapped[str] = mapped_column(String(128), index=True)
+    decision: Mapped[str] = mapped_column(String(16), default="pending")   # pending | approved | rejected
+    comment: Mapped[str | None] = mapped_column(Text)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class Role(Base):
     __tablename__ = "roles"
 

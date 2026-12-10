@@ -52,6 +52,7 @@ PERMISSIONS: dict[str, str] = {
     "messages.resend": "Resend messages, original or edited",
     "integrations.view": "See integration configs and run previews",
     "integrations.approve": "Approve or reject integration changes (checker)",
+    "specs.edit": "Write integration specifications and send them for sign-off",
     "integrations.edit": "Propose new, changed or deleted integrations (maker)",
     "users.manage": "Add users, change roles, reset passwords and 2FA",
     "roles.manage": "Create and edit roles and security settings",
@@ -65,6 +66,8 @@ BUILTIN_ROLES = {
     "approver": ("Checker: reviews and approves integration changes",
                  ["messages.view", "integrations.view", "integrations.approve"]),
     "admin": ("Full access; the only role that can change integrations, users and roles", list(PERMISSIONS)),
+    "analyst": ("Business analyst: writes specifications and sends them for sign-off",
+                ["messages.view", "integrations.view", "specs.edit"]),
 }
 
 

@@ -85,6 +85,12 @@ def approve(change_id: int, checker: str, comment: str | None) -> ChangeRequest:
             raise HTTPException(409, f"Change is already {cr.status}")
         if cr.maker == checker:
             raise HTTPException(403, "You cannot approve your own change. Another person must check it.")
+        if cr.action != "delete":
+            from .specs import require_signed_spec, signed_spec_for
+            if require_signed_spec() and not signed_spec_for(cr.content):
+                raise HTTPException(409, "A signed-off specification for exactly this change is required before it "
+                                         "can go live. Open the integration's Specification tab, create the spec "
+                                         "and get it signed off.")
         live = registry.raw_text(cr.integration_id)
         if _hash(live) != cr.base_hash:
             cr.status, cr.checker, cr.decided_at = "conflict", checker, _now()

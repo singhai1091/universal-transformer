@@ -30,6 +30,7 @@ from .connectors.auth import AuthError, verify_inbound
 from .db import IntegrationVersion, Message, MessageEvent, SessionLocal, init_db
 from .pipeline import process
 from .registry import ConfigError, Registry, registry
+from .routes_build import router as build_router
 from .routes_security import router as security_router
 from .security import Principal, ensure_builtin_roles, ensure_initial_admin, require, session_principal
 from .transform import TransformError, transform
@@ -73,6 +74,7 @@ STATIC = Path(__file__).parent / "static"
 
 
 app.include_router(security_router)
+app.include_router(build_router)
 
 can_view_messages = require("messages.view")
 can_resend = require("messages.resend")

@@ -31,10 +31,36 @@
   .menu button:hover{background:#eef5f3}
   .menu button.out{color:var(--bad)}
   .modal-bg{position:fixed;inset:0;background:rgba(15,20,34,.45);display:grid;place-items:center;z-index:40}
-  .modal{background:#fff;border-radius:12px;padding:22px;width:min(420px,92vw)}
+  .modal{background:#fff;border-radius:12px;padding:22px;width:min(420px,92vw);max-height:92vh;overflow:auto}
+  a.btn{text-decoration:none;color:var(--ink);display:inline-block}
+  .modal.wide{width:min(1040px,96vw)}
+  .modal textarea{width:100%}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+  .seg button{border:0;background:none;padding:7px 14px;font:inherit;cursor:pointer;color:var(--muted)}
+  .seg button.on{background:var(--accent-soft);color:#0a5f5e;font-weight:600}
+  .choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+  .choice{border:1px solid var(--line);border-radius:10px;padding:14px;cursor:pointer;background:#fff;text-align:left;font:inherit}
+  .choice:hover{border-color:var(--accent);background:#f3f7f5}
+  .choice b{display:block;margin-bottom:3px}.choice span{color:var(--muted);font-size:13px}
+  .choice .ic{font-size:20px;color:var(--accent);display:block;margin-bottom:6px}
+  .wz-table{width:100%;border-collapse:collapse;font-size:13px}.wz-table td,.wz-table th{padding:6px 8px;border-bottom:1px solid var(--line);white-space:normal}
+  .wz-table select,.wz-table input[type=text]{width:100%;font-size:12.5px;padding:5px 6px}
+  .score{font-size:11px;color:var(--muted)}
+  .grid-form{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}
+  .paper{background:#fff;border:1px solid var(--line);border-radius:10px;padding:26px 30px;max-width:900px}
+  .paper h1{font-size:21px;color:var(--petrol,#0b2f35);margin:0 0 10px}.paper h2{font-size:16px;color:#0b2f35;margin:22px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+  .paper h3{font-size:13.5px;margin:12px 0 6px}.paper p,.paper li{font-size:13.5px;line-height:1.55}
+  .paper table{width:100%;border-collapse:collapse;margin:6px 0 10px}.paper th,.paper td{border:1px solid var(--line);padding:5px 8px;font-size:12.5px;text-align:left;white-space:normal;vertical-align:top}
+  .paper thead th{background:#0b2f35;color:#fff}.paper table.kv th{background:#f6f4ef;width:30%}
+  .paper pre{max-height:none;font-size:11.5px}
+  .spec-side{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
+  .signers li{list-style:none;padding:6px 0;border-bottom:1px dashed var(--line);font-size:13px}
+  .signers{padding:0;margin:6px 0}
+  @media (max-width:1100px){.spec-side{grid-template-columns:1fr}}
   .modal h3{margin:0 0 6px}
   .modal label{display:block;font-size:13px;font-weight:600;margin:12px 0 5px}
   .modal input,.modal select{width:100%}
+  .modal input[type=checkbox]{width:auto}
   .modal .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
   main{padding:20px 24px;max-width:1500px;margin:0 auto}
   .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px}
@@ -111,7 +137,7 @@
     <button data-tab="messages" class="active" data-perm="messages.view">Messages</button>
     <button data-tab="integrations" data-perm="integrations.view">Integrations</button>
     <button data-tab="playground" data-perm="integrations.view">Playground</button>
-    <button data-tab="approvals" data-perm="integrations.approve|integrations.edit">Approvals<span class="count hidden" id="pending-count"></span></button>
+    <button data-tab="approvals" data-perm="integrations.view">Approvals<span class="count hidden" id="pending-count"></span></button>
     <button data-tab="users" data-perm="users.manage">Users &amp; roles</button>
   </nav>
   <div class="user">
@@ -166,6 +192,7 @@
       <div class="panel" style="padding:16px">
         <div class="toolbar">
           <b id="i-title" style="font-size:15px">Select an integration</b>
+          <span class="seg" id="i-views"><button data-v="config" class="on">Configuration</button><button data-v="spec">Specification</button></span>
           <span style="margin-left:auto"></span>
           <button class="btn" id="i-history">History</button>
           <button class="btn" id="i-test">Test in Playground</button>
@@ -173,10 +200,13 @@
           <button class="btn primary" id="i-save" data-perm="integrations.edit">Submit for approval</button>
         </div>
         <div id="i-msg"></div>
+        <div id="i-spec" class="hidden"></div>
+        <div id="i-config">
         <p class="muted" style="margin-top:0" id="i-help">Edit the YAML to change source/target formats, field mapping, tag renames, auth or queues.
           Changes go live only after a second person approves them (maker–checker). Every approved version is kept in the history.</p>
         <textarea id="i-editor" rows="30" spellcheck="false"></textarea>
         <div id="i-versions" class="hidden" style="margin-top:14px"></div>
+        </div>
       </div>
     </div>
   </section>
@@ -197,11 +227,13 @@
   </section>
   <!-- APPROVALS (maker-checker) -->
   <section id="tab-approvals" class="hidden">
-    <div class="toolbar"><b style="font-size:15px">Integration changes</b>
+    <div class="toolbar"><span class="seg" id="a-views"><button data-v="changes" class="on">Config changes <span class="count hidden" id="cnt-changes"></span></button><button data-v="specs">Spec sign-offs <span class="count hidden" id="cnt-specs"></span></button></span>
+      <select id="s-filter" class="hidden"><option value="mine" selected>Waiting for my sign-off</option><option value="in_review">All in review</option>
+        <option value="signed_off">Signed off</option><option value="changes_requested">Changes requested</option><option value="">All</option></select>
       <select id="a-status"><option value="pending" selected>Waiting for approval</option><option value="">All</option>
         <option value="approved">Approved</option><option value="rejected">Rejected</option>
         <option value="withdrawn">Withdrawn</option><option value="conflict">Conflict</option></select>
-      <span class="muted">An admin proposes a change; a different person with approval rights checks and approves it.</span></div>
+      <span class="muted" id="a-help">An admin proposes a change; a different person with approval rights checks and approves it.</span></div>
     <div class="split">
       <div class="panel ilist"><div id="a-list"></div></div>
       <div class="panel" style="padding:16px" id="a-detail"><p class="muted">Select a change to review it.</p></div>
@@ -219,6 +251,11 @@
     <div class="panel" style="padding:14px 16px;margin-top:16px" data-perm="roles.manage">
       <div class="switch"><input type="checkbox" id="s-2fa"><label for="s-2fa"><b>Require two-factor authentication for everyone</b></label>
         <span class="muted" id="s-2fa-note">People without 2FA must set it up at their next sign-in.</span></div>
+    </div>
+
+    <div class="panel" style="padding:14px 16px;margin-top:10px" data-perm="roles.manage">
+      <div class="switch"><input type="checkbox" id="s-spec"><label for="s-spec"><b>Require a signed-off specification before a config change can go live</b></label>
+        <span class="muted">The spec must describe exactly the proposed config.</span></div>
     </div>
 
     <div class="toolbar" style="margin-top:22px" data-perm="roles.manage"><b style="font-size:15px">Roles and permissions</b><span style="margin-left:auto"></span>
@@ -276,7 +313,7 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x===b));
   ["messages","integrations","playground","approvals","users"].forEach(t=>$("#tab-"+t).classList.toggle("hidden",t!==b.dataset.tab));
   if(b.dataset.tab==="users") { loadUsers(); if(can("roles.manage")) loadRoles(); }
-  if(b.dataset.tab==="approvals") loadChanges();
+  if(b.dataset.tab==="approvals") (aview==="changes"?loadChanges():loadSpecInbox());
 });
 function showTab(t){ document.querySelector(`nav button[data-tab="${t}"]`).click(); }
 
@@ -425,10 +462,16 @@ async function openIntegration(id){
   selectedInt=id; $("#i-msg").innerHTML=""; $("#i-versions").classList.add("hidden");
   document.querySelectorAll("#ilist .item").forEach(el=>el.classList.toggle("sel",el.dataset.id===id));
   const meta=state.integrations.find(x=>x.id===id);
-  if(meta&&meta.proposed){ showTab("approvals"); openChange(meta.pending_change); return; }
+  state.draftNew=false; if(iview==="config") $("#i-delete").style.display="";
+  if(meta&&meta.proposed){
+    try{ const c=await api("/api/v1/changes/"+meta.pending_change); $("#i-editor").value=c.content; $("#i-title").textContent=id+" (proposed)";
+         $("#i-msg").innerHTML=pendingBanner(meta); wireBanner(); }catch(e){ $("#i-msg").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
+    if(iview==="spec") loadSpecPanel(); return;
+  }
   try{ const r=await api("/api/v1/integrations/"+encodeURIComponent(id)); $("#i-editor").value=r.content; $("#i-title").textContent=id;
        $("#i-msg").innerHTML=pendingBanner(meta); wireBanner(); }
   catch(e){ $("#i-msg").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
+  if(iview==="spec") loadSpecPanel();
 }
 function commentDialog(title, text, okLabel, onOk){
   const m=modal(`<h3>${esc(title)}</h3><p class="muted" style="margin:0">${esc(text)}</p><div id="cd-err"></div>
@@ -437,13 +480,13 @@ function commentDialog(title, text, okLabel, onOk){
   m.querySelector("#cd-x").onclick=closeModal;
   m.querySelector("#cd-ok").onclick=async()=>{ try{ await onOk($("#cd-c").value); closeModal(); }catch(e){ $("#cd-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
 }
-$("#new-int").onclick=()=>{ selectedInt=null; $("#i-title").textContent="New integration"; $("#i-editor").value=TEMPLATE; $("#i-msg").innerHTML=""; };
 $("#i-save").onclick=()=>{
   const text=$("#i-editor").value; const m=text.match(/^id:\s*["']?([\w\-]+)/m);
   if(!m){ $("#i-msg").innerHTML=`<div class="alert">Config needs an "id:" line</div>`; return; }
   commentDialog("Submit for approval", `Your change to "${m[1]}" goes live only after another person approves it.`, "Submit", async c=>{
     const r=await api("/api/v1/integrations/"+m[1],{method:"PUT",body:JSON.stringify({content:text,comment:c||null})});
-    $("#i-msg").innerHTML=`<div class="alert ok">Submitted as change #${r.change_id}. It goes live after approval.</div>`;
+    state.draftNew=false; selectedInt=m[1];
+    $("#i-msg").innerHTML=`<div class="alert ok">Submitted as change #${r.change_id}. It goes live after approval. You can now write its specification.</div>`;
     toast("Submitted for approval"); await loadIntegrations(); refreshPending();
   });
 };
@@ -463,7 +506,13 @@ $("#i-history").onclick=async()=>{
     box.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{ $("#i-editor").value=v[+b.dataset.v].content; toast("Loaded. Submit it for approval to restore this version."); });
   }catch(e){ toast(e.message); }
 };
-$("#i-test").onclick=()=>{ if(selectedInt){ $("#p-integration").value=selectedInt; loadSample(); } showTab("playground"); };
+$("#i-test").onclick=()=>{
+  if(selectedInt){
+    if(![...$("#p-integration").options].some(o=>o.value===selectedInt)) $("#p-integration").insertAdjacentHTML("afterbegin",`<option value="${esc(selectedInt)}">${esc(selectedInt)} (editor)</option>`);
+    $("#p-integration").value=selectedInt; loadSample();
+  }
+  showTab("playground");
+};
 
 /* ---------- playground ---------- */
 const SAMPLE_PAYMENT = {batch:{id:"BATCH-20261210-001",createdAt:"2026-12-10T09:15:00",executionDate:"2026-12-11",
@@ -502,9 +551,13 @@ function applyRoles(){
 }
 /* ---------- approvals (maker-checker) ---------- */
 async function refreshPending(){
-  if(!canAny("integrations.approve|integrations.edit")) return;
-  try{ const r=await api("/api/v1/changes?status=pending&limit=1"); const el=$("#pending-count");
-       el.textContent=r.pending; el.classList.toggle("hidden",!r.pending); }catch(e){}
+  if(!can("integrations.view")) return;
+  try{
+    const [c, sp] = await Promise.all([api("/api/v1/changes?status=pending&limit=1"), api("/api/v1/specs?mine=true")]);
+    const n1 = canAny("integrations.approve|integrations.edit") ? c.pending : 0, n2 = sp.waiting_for_me;
+    const set=(el,n)=>{ el.textContent=n; el.classList.toggle("hidden",!n); };
+    set($("#pending-count"), n1+n2); set($("#cnt-changes"), c.pending); set($("#cnt-specs"), n2);
+  }catch(e){}
 }
 async function loadChanges(){
   try{
@@ -518,6 +571,248 @@ async function loadChanges(){
   }catch(e){ $("#a-list").innerHTML=`<div class="alert" style="margin:10px">${esc(e.message)}</div>`; }
 }
 $("#a-status").onchange=loadChanges;
+let aview="changes";
+function setAView(v){
+  aview=v; document.querySelectorAll("#a-views button").forEach(x=>x.classList.toggle("on",x.dataset.v===v));
+  $("#a-status").classList.toggle("hidden",v!=="changes"); $("#s-filter").classList.toggle("hidden",v!=="specs");
+  $("#a-help").textContent = v==="changes" ? "An admin proposes a change; a different person with approval rights checks and approves it."
+    : "Specifications are signed off by the reviewers the author chose. Every reviewer must approve.";
+  $("#a-detail").innerHTML=`<p class="muted">Select ${v==="changes"?"a change":"a specification"} to review it.</p>`;
+  v==="changes" ? loadChanges() : loadSpecInbox();
+}
+document.querySelectorAll("#a-views button").forEach(b=>b.onclick=()=>setAView(b.dataset.v));
+$("#s-filter").onchange=loadSpecInbox;
+async function loadSpecInbox(){
+  try{
+    const f=$("#s-filter").value; const r=await api("/api/v1/specs"+(f==="mine"?"?mine=true":f?`?status=${f}`:""));
+    $("#a-list").innerHTML = r.items.map(x=>`<div class="item" data-sid="${x.id}"><b>${esc(x.integration_id)} · v${x.version}</b>
+      <span class="badge s-${specBadge(x.status)}">${esc(x.status.replace("_"," "))}</span>
+      <div class="muted" style="font-size:12px">by ${esc(x.author)}${x.submitted_at?" · sent "+fmtTime(x.submitted_at):""}</div></div>`).join("")
+      || `<p class="muted" style="padding:14px">${f==="mine"?"Nothing is waiting for your sign-off.":"No specifications."}</p>`;
+    document.querySelectorAll("#a-list .item").forEach(el=>el.onclick=()=>openSpecInApprovals(+el.dataset.sid));
+    refreshPending();
+  }catch(e){ $("#a-list").innerHTML=`<div class="alert" style="margin:10px">${esc(e.message)}</div>`; }
+}
+async function openSpecInApprovals(id){
+  document.querySelectorAll("#a-list .item").forEach(el=>el.classList.toggle("sel",+el.dataset.sid===id));
+  try{ const d=await api("/api/v1/specs/"+id); const box=$("#a-detail");
+       box.innerHTML=renderSpec(d,null); wireSpec(d, box, ()=>{ openSpecInApprovals(id); loadSpecInbox(); }); }
+  catch(e){ $("#a-detail").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
+}
+
+/* ---------- specifications ---------- */
+function specBadge(st){ return {draft:"withdrawn",in_review:"pending",changes_requested:"rejected",signed_off:"approved",superseded:"withdrawn"}[st]||"withdrawn"; }
+const SPEC_LABELS={purpose:"Purpose and scope",source_system:"Source system",target_system:"Target system",business_owner:"Business owner",
+  technical_owner:"Technical owner",volumes:"Volumes and service levels",assumptions:"Assumptions and open points",sample_input:"Sample input message"};
+function renderSpec(d, versions){
+  const st=d.status.replace("_"," ");
+  const big=k=>["purpose","volumes","assumptions","sample_input"].includes(k);
+  const form = d.can_edit ? `<div class="panel" style="padding:14px 16px;margin-bottom:14px"><b>Edit the specification</b>
+      <p class="muted" style="margin:4px 0 8px;font-size:12.5px">Interfaces, formats, mapping, error handling and security are written automatically from the config. Fill in the business details below.</p>
+      <div class="grid-form">${Object.keys(SPEC_LABELS).map(k=>`<div style="${big(k)?"grid-column:1/-1":""}"><label style="display:block;font-size:12.5px;font-weight:600;margin:8px 0 4px">${SPEC_LABELS[k]}</label>
+        ${big(k)?`<textarea data-f="${k}" rows="${k==="sample_input"?6:3}" ${k==="sample_input"?'spellcheck="false"':'style="font-family:inherit"'} placeholder="${esc(d.fields_help[k]||"")}">${esc(d.fields[k]||"")}</textarea>`
+          :`<input data-f="${k}" value="${esc(d.fields[k]||"")}" style="width:100%">`}</div>`).join("")}</div>
+      <div class="toolbar" style="margin:12px 0 0"><button class="btn" data-a="refresh" title="Re-read the current config (or pending change)">Refresh from config</button><span style="margin-left:auto"></span>
+        <button class="btn" data-a="save">Save draft</button>${d.can_submit?'<button class="btn primary" data-a="submit">Send for sign-off</button>':""}</div></div>` : "";
+  const signers = d.signoffs.length ? `<ul class="signers">${d.signoffs.map(x=>`<li><b>${esc(x.name)}</b>
+      <span class="badge s-${x.decision==="approved"?"approved":x.decision==="rejected"?"rejected":"pending"}">${x.decision==="rejected"?"changes requested":x.decision}</span>
+      ${x.decided_at?`<div class="muted" style="font-size:12px">${fmtTime(x.decided_at)}</div>`:""}${x.comment?`<div style="font-size:12.5px">“${esc(x.comment)}”</div>`:""}</li>`).join("")}</ul>`
+    : `<p class="muted" style="font-size:13px">Not sent for sign-off yet.</p>`;
+  const side = `<div class="panel" style="padding:14px 16px"><b>Sign-off</b>${signers}
+      <div id="sp-err"></div>
+      ${d.can_sign?`<label style="display:block;font-size:12.5px;font-weight:600;margin:10px 0 4px">Your comment</label><textarea id="sp-c" rows="3" style="font-family:inherit" placeholder="Required when requesting changes"></textarea>
+        <div class="toolbar" style="margin-top:8px"><button class="btn danger" data-a="reject">Request changes</button><button class="btn primary" data-a="approve">Sign off</button></div>`:""}
+      ${d.can_withdraw?`<div class="toolbar" style="margin-top:8px"><button class="btn" data-a="withdraw">Withdraw from review</button></div>`:""}
+      ${d.can_new_version?`<div class="toolbar" style="margin-top:8px"><button class="btn" data-a="newver">Start a new version</button></div>`:""}
+      <div class="meta" style="grid-template-columns:1fr 1fr;margin-top:12px;font-size:13px">
+        <div><span>Author</span>${esc(d.author)}</div><div><span>Describes</span>${esc(d.config_source||"live")}</div>
+        <div><span>Fingerprint</span><span class="mono">${esc(d.config_fingerprint)}</span></div><div><span>Signed off</span>${d.signed_off_at?fmtTime(d.signed_off_at):"–"}</div></div>
+      <div class="toolbar" style="margin-top:6px"><a class="btn" href="/api/v1/specs/${d.id}/export?format=pdf" download>Download PDF</a><a class="btn" href="/api/v1/specs/${d.id}/export?format=docx" download>Download Word</a></div></div>`;
+  const head = `<div class="toolbar"><b style="font-size:15px">${esc(d.integration_id)} · specification</b>
+      ${versions&&versions.length>1?`<select id="sp-ver">${versions.map(v=>`<option value="${v.id}" ${v.id===d.id?"selected":""}>v${v.version} · ${esc(v.status.replace("_"," "))}</option>`).join("")}</select>`:`<span class="chip">v${d.version}</span>`}
+      <span class="badge s-${specBadge(d.status)}">${esc(st)}</span></div>`;
+  return head + `<div class="spec-side"><div>${form}<div class="paper">${d.html}</div></div>${side}</div>`;
+}
+function wireSpec(d, box, reload){
+  const err=m=>{ const el=box.querySelector("#sp-err")||$("#i-msg"); el.innerHTML=`<div class="alert">${esc(m)}</div>`; };
+  const fields=()=>{ const o={}; box.querySelectorAll("[data-f]").forEach(el=>o[el.dataset.f]=el.value); return o; };
+  const call=async(path,opts,msg)=>{ try{ const r=await api(path,opts); if(msg) toast(msg); reload(r); refreshPending(); return r; }catch(e){ err(e.message); } };
+  const on=(a,fn)=>{ const b=box.querySelector(`[data-a="${a}"]`); if(b) b.onclick=fn; };
+  on("save",()=>call(`/api/v1/specs/${d.id}`,{method:"PUT",body:JSON.stringify({fields:fields()})},"Draft saved"));
+  on("refresh",()=>call(`/api/v1/specs/${d.id}/refresh`,{method:"POST"},"Updated from the config"));
+  on("approve",()=>call(`/api/v1/specs/${d.id}/signoff`,{method:"POST",body:JSON.stringify({approve:true,comment:box.querySelector("#sp-c").value})},"Signed off"));
+  on("reject",()=>call(`/api/v1/specs/${d.id}/signoff`,{method:"POST",body:JSON.stringify({approve:false,comment:box.querySelector("#sp-c").value})},"Changes requested"));
+  on("withdraw",()=>call(`/api/v1/specs/${d.id}/withdraw`,{method:"POST"},"Withdrawn from review"));
+  on("newver",()=>call(`/api/v1/integrations/${d.integration_id}/specs`,{method:"POST"},"New draft version created"));
+  on("submit",async()=>{
+    try{ await api(`/api/v1/specs/${d.id}`,{method:"PUT",body:JSON.stringify({fields:fields()})}); }catch(e){ return err(e.message); }
+    let people=[]; try{ people=await api("/api/v1/reviewers"); }catch(e){ return err(e.message); }
+    const m=modal(`<h3>Send for sign-off</h3><p class="muted" style="margin:0">Choose who must sign off. Every reviewer has to approve.</p><div id="rv-err"></div>
+      <div style="max-height:320px;overflow:auto;margin-top:10px">${people.map(u=>`<div class="switch" style="margin:6px 0"><input type="checkbox" id="rv-${esc(u.username)}" value="${esc(u.username)}">
+        <label for="rv-${esc(u.username)}"><b>${esc(u.full_name||u.username)}</b> <span class="muted">${esc(u.username)} · ${esc(u.role)}</span></label></div>`).join("")||'<p class="muted">No other users can see integrations yet. Add reviewers in Users &amp; roles.</p>'}</div>
+      <div class="actions"><button class="btn" id="rv-x">Cancel</button><button class="btn primary" id="rv-ok">Send</button></div>`);
+    m.querySelector("#rv-x").onclick=closeModal;
+    m.querySelector("#rv-ok").onclick=async()=>{ const list=[...m.querySelectorAll("input:checked")].map(x=>x.value);
+      try{ const r=await api(`/api/v1/specs/${d.id}/submit`,{method:"POST",body:JSON.stringify({reviewers:list})}); closeModal(); toast("Sent for sign-off"); reload(r); refreshPending(); }
+      catch(e){ m.querySelector("#rv-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
+  });
+  const ver=box.querySelector("#sp-ver"); if(ver) ver.onchange=()=>loadSpecPanel(+ver.value);
+}
+async function loadSpecPanel(specId){
+  const box=$("#i-spec");
+  if(!selectedInt || state.draftNew){ box.innerHTML=`<p class="muted">Submit this integration for approval first. Then you can write its specification here.</p>`; return; }
+  box.innerHTML='<p class="muted">Loading…</p>';
+  try{
+    const versions=await api(`/api/v1/integrations/${selectedInt}/specs`);
+    if(!versions.length){
+      box.innerHTML=`<div class="paper" style="text-align:center;padding:40px"><h2 style="border:0">No specification yet</h2>
+        <p class="muted">A specification is generated from this integration's config: interfaces, formats, the field-mapping table, error handling and security.
+        You add the business details, send it to reviewers, and download the signed version as PDF or Word.</p>
+        ${can("specs.edit")?'<button class="btn primary" id="sp-create">Create specification</button>':'<p class="muted">Ask an admin or analyst to create it.</p>'}</div>`;
+      const b=$("#sp-create"); if(b) b.onclick=async()=>{ try{ const r=await api(`/api/v1/integrations/${selectedInt}/specs`,{method:"POST"}); toast("Specification created"); loadSpecPanel(r.id); }catch(e){ box.insertAdjacentHTML("afterbegin",`<div class="alert">${esc(e.message)}</div>`); } };
+      return;
+    }
+    const d=await api(`/api/v1/specs/${specId||versions[0].id}`);
+    box.innerHTML=renderSpec(d, versions);
+    wireSpec(d, box, r=>loadSpecPanel(r&&r.id?r.id:d.id));
+  }catch(e){ box.innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
+}
+let iview="config";
+function setIView(v){
+  iview=v; document.querySelectorAll("#i-views button").forEach(x=>x.classList.toggle("on",x.dataset.v===v));
+  $("#i-config").classList.toggle("hidden",v!=="config"); $("#i-spec").classList.toggle("hidden",v!=="spec");
+  ["#i-history","#i-test","#i-delete","#i-save"].forEach(id=>$(id).style.display = v==="config"?"":"none");
+  if(v==="spec") loadSpecPanel();
+}
+document.querySelectorAll("#i-views button").forEach(b=>b.onclick=()=>setIView(b.dataset.v));
+
+/* ---------- new integration: from files ---------- */
+function readUpload(input){
+  return new Promise((res,rej)=>{
+    const f=input.files&&input.files[0]; if(!f) return res(null);
+    if(f.size>5*1024*1024) return rej(new Error(`${f.name} is larger than 5 MB`));
+    const rd=new FileReader(); const bin=/\.(xlsx|xlsm)$/i.test(f.name);
+    rd.onload=()=>res(bin?{name:f.name,content:btoa(new Uint8Array(rd.result).reduce((s,b)=>s+String.fromCharCode(b),"")),encoding:"base64"}:{name:f.name,content:rd.result,encoding:"text"});
+    rd.onerror=()=>rej(new Error("Couldn't read "+f.name)); bin?rd.readAsArrayBuffer(f):rd.readAsText(f);
+  });
+}
+function openDraft(id, content, sample, isNew, note){
+  selectedInt=id; state.draftNew=isNew; setIView("config");
+  $("#i-delete").style.display = isNew ? "none" : "";
+  document.querySelectorAll("#ilist .item").forEach(el=>el.classList.remove("sel"));
+  $("#i-editor").value=content; $("#i-title").textContent=(isNew?"New: ":"")+id; $("#i-versions").classList.add("hidden");
+  $("#i-msg").innerHTML=`<div class="alert ok">${esc(note||"Created from your files.")} Not saved yet: review the config, set the inbound and outbound security, test it in the Playground, then <b>Submit for approval</b>.</div>`;
+  if(sample){ SAMPLES[id]=sample; }
+  showTab("integrations");
+}
+function wizardDetails(sugId){
+  return `<div class="grid-form"><div><label>Integration ID</label><input id="wz-id" value="${esc(sugId||"")}" placeholder="payment-request"></div>
+    <div><label>Name</label><input id="wz-name" placeholder="Payment request to core banking"></div>
+    <div style="grid-column:1/-1"><label>Description</label><input id="wz-desc" placeholder="What this integration does"></div></div>`;
+}
+const FMT_OPTS=f=>["json","xml","csv","txt"].map(x=>`<option ${x===f?"selected":""}>${x}</option>`).join("");
+$("#new-int").onclick=()=>{
+  const m=modal(`<h3>New integration</h3><p class="muted" style="margin:0">How do you want to start?</p><div class="choices">
+    <button class="choice" data-c="samples"><span class="ic">⇄</span><b>From sample files</b><span>Upload an example of the source message, and of the target if you have one. Fields are detected and matched for you.</span></button>
+    <button class="choice" data-c="sheet"><span class="ic">▦</span><b>From a mapping spreadsheet</b><span>Excel or CSV with columns such as Source field, Target field, Rule, Default, Mandatory.</span></button>
+    <button class="choice" data-c="import"><span class="ic">⇪</span><b>Import a config file</b><span>An integration YAML or JSON file, for example exported from another environment.</span></button>
+    <button class="choice" data-c="blank"><span class="ic">+</span><b>Blank template</b><span>Start from an empty config and write it yourself.</span></button></div>
+    <div class="actions"><button class="btn" id="ch-x">Cancel</button></div>`);
+  m.style.width="min(680px,94vw)";
+  m.querySelector("#ch-x").onclick=closeModal;
+  m.querySelectorAll(".choice").forEach(b=>b.onclick=()=>({samples:wizardSamples,sheet:wizardSheet,import:wizardImport,
+    blank:()=>{ closeModal(); openDraft("my-integration",TEMPLATE,null,true,"Blank template."); }})[b.dataset.c]());
+};
+function wizardSamples(){
+  const m=modal(`<h3>New integration from sample files</h3>
+    <p class="muted" style="margin:0">Use real-looking examples. They stay in your browser until you create the integration; nothing is sent to other systems.</p><div id="wz-err"></div>
+    <label>1. Source sample (what the sending system sends) *</label><input type="file" id="wz-src" accept=".json,.xml,.csv,.txt,.dat">
+    <label>2. Target sample (what the receiving system expects), optional</label><input type="file" id="wz-tgt" accept=".json,.xml,.csv,.txt,.dat">
+    <p class="muted" style="font-size:12.5px">Without a target sample, every source field is listed and you name the target fields yourself.</p>
+    <div class="actions"><button class="btn" id="wz-x">Cancel</button><button class="btn primary" id="wz-go">Analyse files</button></div>`);
+  m.classList.add("wide"); m.querySelector("#wz-x").onclick=closeModal;
+  m.querySelector("#wz-go").onclick=async()=>{
+    try{
+      const src=await readUpload($("#wz-src")); if(!src) throw new Error("Choose a source sample file");
+      const tgt=await readUpload($("#wz-tgt"));
+      const a=await api("/api/v1/wizard/analyze",{method:"POST",body:JSON.stringify({source:src,target:tgt})});
+      wizardMapping(a);
+    }catch(e){ $("#wz-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
+  };
+}
+function wizardMapping(a){
+  const hasT=!!a.target, srcOpts=a.source.fields.map(f=>f.path);
+  const rows=a.mapping.map((r,i)=>hasT?`<tr><td class="mono">${esc(r.to)}${r.target_sample?`<div class="score">e.g. ${esc(r.target_sample)}</div>`:""}</td>
+      <td><select data-i="${i}" data-k="from"><option value="">(not mapped)</option>${srcOpts.map(p=>`<option ${p===r.from?"selected":""}>${esc(p)}</option>`).join("")}</select>
+        ${r.from?`<div class="score">match ${Math.round(r.score*100)}%${r.source_sample?` · e.g. ${esc(r.source_sample)}`:""}</div>`:'<div class="score" style="color:#a3261c">no match found</div>'}</td>
+      <td><input type="text" data-i="${i}" data-k="value" placeholder="fixed value"></td><td><input type="text" data-i="${i}" data-k="transform" placeholder="upper, fixed:2…"></td></tr>`
+    :`<tr><td><input type="checkbox" data-i="${i}" data-k="on" checked></td><td class="mono">${esc(r.from)}${r.source_sample?`<div class="score">e.g. ${esc(r.source_sample)}</div>`:""}</td>
+      <td><input type="text" data-i="${i}" data-k="to" value="${esc(r.to)}"></td><td><input type="text" data-i="${i}" data-k="transform" placeholder="upper, fixed:2…"></td></tr>`).join("");
+  const matched=a.mapping.filter(r=>r.from).length;
+  const m=modal(`<h3>Review the mapping</h3>
+    <p class="muted" style="margin:0">Source: <b>${esc(a.source.name)}</b> (${esc(a.source.format.toUpperCase())}, ${a.source.fields.length} fields)
+      ${hasT?` → Target: <b>${esc(a.target.name)}</b> (${esc(a.target.format.toUpperCase())}, ${a.target.fields.length} fields). ${matched} of ${a.mapping.length} target fields matched automatically; check them and fill the gaps.`:""}</p>
+    <div id="wz-err"></div>${wizardDetails(a.suggested_id)}
+    ${hasT?"":`<label>Target format</label><select id="wz-tf" style="width:200px">${FMT_OPTS("xml")}</select>`}
+    <div style="max-height:46vh;overflow:auto;margin-top:12px;border:1px solid var(--line);border-radius:8px"><table class="wz-table">
+      <thead><tr>${hasT?"<th>Target field</th><th>Source field</th><th>Fixed value</th><th>Rule</th>":"<th></th><th>Source field</th><th>Target field</th><th>Rule</th>"}</tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="muted" style="font-size:12px">Rules: upper, lower, trim, int, fixed:2, pad:10:0, date:%Y-%m-%d->%d.%m.%Y, prefix:X. You can refine everything in the config afterwards.</p>
+    <div class="actions"><button class="btn" id="wz-back">Back</button><button class="btn primary" id="wz-build">Create integration config</button></div>`);
+  m.classList.add("wide");
+  m.querySelector("#wz-back").onclick=wizardSamples;
+  m.querySelector("#wz-build").onclick=async()=>{
+    const fields=a.mapping.map(r=>({...r}));
+    m.querySelectorAll("[data-i]").forEach(el=>{ const f=fields[+el.dataset.i], k=el.dataset.k;
+      if(k==="on") f.on=el.checked; else if(el.value!==undefined) f[k]=el.value.trim(); });
+    const out=fields.filter(f=>f.on!==false).map(f=>{ const o={to:f.to}; if(f.value){ o.value=f.value; } else if(f.from){ o.from=f.from; }
+      if(f.transform) o.transform=f.transform; return o; }).filter(o=>o.to&&(o.from||o.value));
+    try{
+      const b=await api("/api/v1/wizard/build",{method:"POST",body:JSON.stringify({integration_id:$("#wz-id").value||a.suggested_id,
+        name:$("#wz-name").value||$("#wz-id").value||a.suggested_id, description:$("#wz-desc").value,
+        source_format:a.source.format, source_options:a.source.options,
+        target_format:hasT?a.target.format:$("#wz-tf").value, target_options:hasT?a.target.options:{}, fields:out})});
+      closeModal(); openDraft(b.id,b.content,a.source_text,true,`Created from ${a.source.name}${hasT?" and "+a.target.name:""}.`);
+    }catch(e){ m.querySelector("#wz-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
+  };
+}
+function wizardSheet(){
+  const m=modal(`<h3>New integration from a mapping spreadsheet</h3>
+    <p class="muted" style="margin:0">The first sheet is read. It needs a header row with at least a <b>Target field</b> column; <b>Source field</b>, <b>Rule</b>, <b>Default</b>, <b>Mandatory</b> and <b>Description</b> are used when present.</p>
+    <div id="wz-err"></div><label>Spreadsheet (.xlsx or .csv)</label><input type="file" id="wz-sheet" accept=".xlsx,.xlsm,.csv">
+    <div class="grid-form"><div><label>Source format</label><select id="wz-sf">${FMT_OPTS("json")}</select></div><div><label>Target format</label><select id="wz-tf">${FMT_OPTS("xml")}</select></div></div>
+    <div id="wz-rows"></div>
+    <div class="actions"><button class="btn" id="wz-x">Cancel</button><button class="btn primary" id="wz-go">Read spreadsheet</button></div>`);
+  m.classList.add("wide"); m.querySelector("#wz-x").onclick=closeModal;
+  let rows=null, sug="";
+  m.querySelector("#wz-go").onclick=async()=>{
+    try{
+      if(!rows){
+        const f=await readUpload($("#wz-sheet")); if(!f) throw new Error("Choose a spreadsheet");
+        const r=await api("/api/v1/wizard/sheet",{method:"POST",body:JSON.stringify({file:f})}); rows=r.fields; sug=r.suggested_id;
+        $("#wz-rows").innerHTML=wizardDetails(sug)+`<p class="muted" style="margin:12px 0 6px">${rows.length} mapping rows found.</p>
+          <div style="max-height:40vh;overflow:auto;border:1px solid var(--line);border-radius:8px"><table class="wz-table"><thead><tr><th>Source</th><th>Target</th><th>Rule</th><th>Default</th><th>Mandatory</th><th>Notes</th></tr></thead><tbody>
+          ${rows.map(x=>`<tr><td class="mono">${esc(x.from||x.value&&("= "+x.value)||"—")}</td><td class="mono">${esc(x.to)}</td><td>${esc(x.transform||"")}</td><td>${esc(x.default||"")}</td><td>${x.required?"Yes":""}</td><td>${esc([x.description,x.note].filter(Boolean).join(" · "))}</td></tr>`).join("")}</tbody></table></div>`;
+        m.querySelector("#wz-go").textContent="Create integration config"; return;
+      }
+      const b=await api("/api/v1/wizard/build",{method:"POST",body:JSON.stringify({integration_id:$("#wz-id").value||sug,
+        name:$("#wz-name").value||$("#wz-id").value||sug, description:$("#wz-desc").value, source_format:$("#wz-sf").value,
+        target_format:$("#wz-tf").value, fields:rows})});
+      closeModal(); openDraft(b.id,b.content,null,true,"Created from your mapping spreadsheet.");
+    }catch(e){ $("#wz-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
+  };
+}
+function wizardImport(){
+  const m=modal(`<h3>Import a config file</h3><div id="wz-err"></div>
+    <label>Integration config (.yaml, .yml or .json)</label><input type="file" id="wz-cfg" accept=".yaml,.yml,.json">
+    <div class="actions"><button class="btn" id="wz-x">Cancel</button><button class="btn primary" id="wz-go">Import</button></div>`);
+  m.querySelector("#wz-x").onclick=closeModal;
+  m.querySelector("#wz-go").onclick=async()=>{
+    try{ const f=await readUpload($("#wz-cfg")); if(!f) throw new Error("Choose a file");
+      const r=await api("/api/v1/wizard/import",{method:"POST",body:JSON.stringify({file:f})});
+      closeModal(); openDraft(r.id,r.content,null,!r.exists, r.exists?`Imported ${f.name}. An integration called "${r.id}" already exists, so submitting replaces it once approved.`:`Imported ${f.name}.`);
+    }catch(e){ $("#wz-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
+  };
+}
 function renderDiff(d){
   if(!d) return '<p class="muted">No differences.</p>';
   return '<div class="diff">'+d.split("\n").map(l=>`<div class="${l.startsWith("@@")?"hunk":l.startsWith("+")&&!l.startsWith("+++")?"add":l.startsWith("-")&&!l.startsWith("---")?"del":""}">${esc(l)||" "}</div>`).join("")+'</div>';
@@ -535,6 +830,9 @@ async function openChange(id){
       </div>
       ${c.maker_comment?`<p><b>Maker's comment:</b> ${esc(c.maker_comment)}</p>`:""}
       ${c.checker_comment?`<p><b>Checker's comment:</b> ${esc(c.checker_comment)}</p>`:""}
+      ${c.action!=="delete"?`<p style="margin:10px 0">${c.spec_signed?`<span class="badge s-approved">Specification signed off</span> <a href="#" data-spec-link="${c.spec_id}">Open it</a>`
+        :c.spec_required?`<span class="badge s-rejected">No signed-off specification</span> <span class="muted">This change can't go live until its specification is signed off.</span>`
+        :`<span class="chip">No signed-off specification</span> <span class="muted">(not required)</span>`}</p>`:""}
       <h4 class="muted" style="margin:14px 0 6px">CHANGES (red = removed, green = added)</h4>${renderDiff(c.diff)}
       ${c.can_approve||c.can_withdraw?`<div id="cx-err" style="margin-top:12px"></div>`:""}
       ${c.can_approve?`<label style="display:block;margin:14px 0 6px;font-weight:600">Your comment</label>
@@ -543,10 +841,11 @@ async function openChange(id){
       ${c.status==="pending"&&!c.can_approve&&c.maker===state.me.username?`<p class="muted">You proposed this change, so someone else must approve it.</p>`:""}
       ${c.can_withdraw?`<div class="toolbar" style="justify-content:flex-end"><button class="btn" id="cx-wd">Withdraw my change</button></div>`:""}`;
     const act=async(path,body,msg)=>{ try{ await api(`/api/v1/changes/${id}/${path}`,{method:"POST",body:JSON.stringify(body||{})}); toast(msg); loadChanges(); openChange(id); loadIntegrations(); }
-      catch(e){ $("#cx-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; openChange(id); } };
+      catch(e){ $("#cx-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
     if(c.can_approve){ $("#cx-ok").onclick=()=>act("approve",{comment:$("#cx-c").value},"Approved and live");
                        $("#cx-rej").onclick=()=>act("reject",{comment:$("#cx-c").value},"Rejected"); }
     if(c.can_withdraw) $("#cx-wd").onclick=()=>act("withdraw",null,"Withdrawn");
+    box.querySelectorAll("[data-spec-link]").forEach(a=>a.onclick=e=>{ e.preventDefault(); setAView("specs"); openSpecInApprovals(+a.dataset.specLink); });
   }catch(e){ box.innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
 }
 
@@ -554,7 +853,7 @@ async function openChange(id){
 async function loadRoles(){
   try{
     const [r, st] = await Promise.all([api("/api/v1/roles"), api("/api/v1/settings")]);
-    $("#s-2fa").checked=st.require_2fa; $("#s-2fa").disabled=st.require_2fa_forced_by_env;
+    $("#s-2fa").checked=st.require_2fa; $("#s-2fa").disabled=st.require_2fa_forced_by_env; $("#s-spec").checked=st.require_signed_spec;
     if(st.require_2fa_forced_by_env) $("#s-2fa-note").textContent="Turned on by the server setting UT_REQUIRE_2FA.";
     const perms=r.permissions;
     $("#r-table").innerHTML=`<thead><tr><th>Role</th>${perms.map(p=>`<th title="${esc(p.description)}" class="mono" style="font-size:11.5px">${esc(p.id)}${p.reserved?" *":""}</th>`).join("")}<th>Users</th><th></th></tr></thead><tbody>`+
@@ -572,6 +871,12 @@ async function loadRoles(){
     });
   }catch(e){ $("#r-table").innerHTML=`<tr><td><div class="alert">${esc(e.message)}</div></td></tr>`; }
 }
+$("#s-spec").onchange=async e=>{
+  const on=e.target.checked;
+  try{ await api("/api/v1/settings",{method:"PUT",body:JSON.stringify({require_signed_spec:on})});
+       toast(on?"Config changes now need a signed-off specification":"Signed-off specification no longer required"); }
+  catch(err){ e.target.checked=!on; toast(err.message); }
+};
 $("#s-2fa").onchange=async e=>{
   const on=e.target.checked;
   if(on && !confirm("Require two-factor authentication for everyone? People without it must set it up at their next sign-in.")){ e.target.checked=false; return; }

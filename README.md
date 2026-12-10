@@ -27,6 +27,41 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design.
 Free-plan notes: the app sleeps after 15 minutes without traffic, and the next visit takes about a
 minute to wake it. Users, messages and config edits are kept in the PostgreSQL database.
 
+## Creating integrations from files
+
+In **Integrations**, **+ New** offers four ways to start:
+
+| Option | You upload | What happens |
+|---|---|---|
+| From sample files | An example source message, and optionally an example target message (JSON, XML, CSV, flat file) | Formats are detected, every field is listed, and source fields are matched to target fields by name (including `debtor.name` → `DebtorName` and repeating items). You review the matches, add fixed values or rules, and get a ready config. |
+| From a mapping spreadsheet | `.xlsx` or `.csv` with columns such as *Source field, Target field, Rule, Default, Mandatory, Description* | Each row becomes a mapping rule; free-text rules are kept as notes for the specification. |
+| Import a config file | An integration `.yaml` / `.json` | Validated and loaded into the editor. |
+| Blank template | – | An empty config. |
+
+Every route ends in the editor: test it in the Playground, then **Submit for approval**.
+
+## Specifications and sign-off
+
+Each integration has a **Specification** view next to its configuration.
+
+- **Generated from the config:** interfaces and security, formats, the field-mapping table
+  with each rule in plain words, response handling, error handling and retries, data
+  protection, and an example (your sample input with the real transformed output).
+- **Business details you add:** purpose, source and target systems, owners, volumes,
+  assumptions.
+- **Sign-off:** the author picks the reviewers, and every one of them must sign off. A
+  reviewer can request changes with a comment, which returns the spec to the author.
+  Sign-offs show in **Approvals → Spec sign-offs**.
+- **Locked versions:** a signed-off version can't be edited. Changes need a new version,
+  and the older one becomes *superseded*.
+- **Download:** PDF or Word (`.docx`).
+- **Go-live rule (optional):** in **Users & roles**, admins can require a signed-off
+  specification before a config change can be approved. The spec must describe exactly
+  the proposed config (matched by fingerprint).
+- **Who can write specs:** the `analyst` role (permission `specs.edit`) writes and submits
+  specifications without being able to change configs. Reviewers can be anyone who can
+  see integrations.
+
 ## Sign-in, two-factor authentication and permissions
 
 **Sign-in.** People sign in with a username and password. Sessions use an HttpOnly cookie
@@ -46,11 +81,12 @@ and can reset a person's 2FA. 2FA secrets are encrypted with `UT_SECRET_KEY`.
 | `messages.resend` | Resend messages, original or edited | | ✓ | | ✓ |
 | `integrations.view` | See configs, run previews | ✓ | ✓ | ✓ | ✓ |
 | `integrations.approve` | Approve or reject integration changes (checker) | | | ✓ | ✓ |
+| `specs.edit` | Write specifications and send them for sign-off (also in the built-in `analyst` role) | | | | ✓ |
 | `integrations.edit` | Propose new, changed or deleted integrations (maker) | | | | ✓ |
 | `users.manage` | Manage users, reset passwords and 2FA | | | | ✓ |
 | `roles.manage` | Manage roles and security settings | | | | ✓ |
 
-Admins can create custom roles from the first four permissions. The last three are reserved
+Admins can create custom roles from the first five permissions. The last three are reserved
 for the admin role, so **only admins can add or change integration files and formats**.
 
 **Maker–checker for integration changes.** Saving or deleting an integration doesn't change
@@ -154,6 +190,10 @@ Management calls use the sign-in session cookie (with header `X-UT-CSRF: 1` on c
 - **2FA:** `POST /api/v1/auth/2fa/setup | enable | disable | recovery-codes`
 - **Users:** `GET/POST /api/v1/users`, `PATCH /api/v1/users/{id}` (incl. `reset_2fa`)
 - **Roles:** `GET/POST /api/v1/roles`, `PUT/DELETE /api/v1/roles/{name}`; `GET/PUT /api/v1/settings`
+- **Create from files:** `POST /api/v1/wizard/analyze | sheet | build | import`
+- **Specifications:** `GET/POST /api/v1/integrations/{id}/specs`, `GET/PUT /api/v1/specs/{id}`,
+  `POST /api/v1/specs/{id}/refresh | submit | signoff | withdraw`, `GET /api/v1/specs/{id}/export?format=pdf|docx|html`,
+  `GET /api/v1/specs?mine=true`, `GET /api/v1/reviewers`
 - **Approvals:** `GET /api/v1/changes`, `GET /api/v1/changes/{id}` (with diff),
   `POST /api/v1/changes/{id}/approve | reject | withdraw`
 

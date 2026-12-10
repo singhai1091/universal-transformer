@@ -387,23 +387,30 @@ def delete_role(name: str, _: Principal = Depends(can_manage_roles)):
 
 # ------------------------------------------------------------------ security settings
 class SettingsBody(BaseModel):
-    require_2fa: bool
+    require_2fa: Optional[bool] = None
+    require_signed_spec: Optional[bool] = None
 
 
 @router.get("/api/v1/settings")
 def get_settings(_: Principal = Depends(signed_in)):
-    return {"require_2fa": require_2fa_for_all(), "require_2fa_forced_by_env": settings.REQUIRE_2FA}
+    from .specs import require_signed_spec
+    return {"require_2fa": require_2fa_for_all(), "require_2fa_forced_by_env": settings.REQUIRE_2FA,
+            "require_signed_spec": require_signed_spec()}
 
 
 @router.put("/api/v1/settings")
 def put_settings(body: SettingsBody, p: Principal = Depends(can_manage_roles)):
-    if body.require_2fa and p.user_id:
-        with SessionLocal() as db:
-            if not db.get(User, p.user_id).totp_enabled:
-                raise HTTPException(400, "Turn on two-factor authentication for your own account first")
-    set_setting("require_2fa", "true" if body.require_2fa else "false")
-    log.warning("require_2fa set to %s by %s", body.require_2fa, p.username)
-    return {"require_2fa": require_2fa_for_all(), "require_2fa_forced_by_env": settings.REQUIRE_2FA}
+    if body.require_2fa is not None:
+        if body.require_2fa and p.user_id:
+            with SessionLocal() as db:
+                if not db.get(User, p.user_id).totp_enabled:
+                    raise HTTPException(400, "Turn on two-factor authentication for your own account first")
+        set_setting("require_2fa", "true" if body.require_2fa else "false")
+        log.warning("require_2fa set to %s by %s", body.require_2fa, p.username)
+    if body.require_signed_spec is not None:
+        set_setting("require_signed_spec", "true" if body.require_signed_spec else "false")
+        log.warning("require_signed_spec set to %s by %s", body.require_signed_spec, p.username)
+    return get_settings(p)
 
 
 # ------------------------------------------------------------------ maker-checker
@@ -458,7 +465,12 @@ def get_change(change_id: int, p: Principal = Depends(can_view_integrations)):
         d["diff"] = changes_mod.diff(cr)
         d["can_approve"] = cr.status == "pending" and p.can("integrations.approve") and p.username != cr.maker
         d["can_withdraw"] = cr.status == "pending" and p.username == cr.maker
-        return d
+    from .specs import require_signed_spec, signed_spec_for
+    signed = signed_spec_for(d["content"]) if d["action"] != "delete" else None
+    d["spec_required"] = require_signed_spec() and d["action"] != "delete"
+    d["spec_signed"] = signed is not None
+    d["spec_id"] = signed.id if signed else None
+    return d
 
 
 @router.post("/api/v1/changes/{change_id}/approve")
