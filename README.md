@@ -314,6 +314,15 @@ Polling sources run inside the API process every `every_seconds` (one instance a
 `GET /api/v1/pollers` shows where each one has got to and `POST /api/v1/pollers/{id}/run` runs it now.
 Secrets are never written in configs: they come from the environment variables the config names.
 
+**Record matching:** the **Matching** screen compares two lists (CSV, Excel, JSON) field by field
+(text similarity that tolerates typos, word order, accents and company suffixes; or exact, e-mail, phone,
+date), matches pairs above the automatic score, queues the uncertain ones for review, exports golden
+records (survivorship per column: left, right, longest, newest:<date column>) and proposes a
+cross-reference reference table (`system, system_id → golden_id`). In mappings,
+`fuzzy_ref(table, column, match_column, value, min_score)` finds the most similar row (e.g. a master
+patient index). `duplicates: {fuzzy: [customer.name, customer.address], fuzzy_threshold: 92}` catches
+near-duplicate messages.
+
 **Filtering:** `mapping.filter: [{items: customers, keep_if: "{optInMarketing} == 'Y'"}]` keeps only the
 items where the condition holds (nested lists too: `orders[*].lines`).
 
@@ -359,6 +368,8 @@ dates become ISO text.
 | POST | `/api/v1/reference-tables/{name}/test` `{keys, column?, as_of?}` | viewer |
 | GET | `/api/v1/partners/templates` | viewer |
 | POST | `/api/v1/partners/bulk` `{template, file, dry_run?}` | integrations.edit (maker) |
+| GET | `/api/v1/pollers` · POST `/api/v1/pollers/{id}/run` | viewer · operator |
+| POST | `/api/v1/matching/jobs` · `/{id}/pairs/{n}` · `/{id}/xref`; GET `/{id}/export?what=pairs\|golden` | formats.manage |
 
 Management calls use the sign-in session cookie (with header `X-UT-CSRF: 1` on changes) or the
 `X-Admin-Token` header. Other endpoints:

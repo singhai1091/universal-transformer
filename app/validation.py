@@ -265,6 +265,42 @@ def dedup_key(integ: Integration, tree: Any) -> str | None:
     return f"{integ.id}:{h[:40]}"
 
 
+def fuzzy_text(integ: Integration, tree: Any) -> str | None:
+    """Normalised text of the fuzzy duplicate fields (names, addresses), or None if they are empty."""
+    from .recordmatch import norm_text
+    if not integ.duplicates.fuzzy or tree is None:
+        return None
+    parts = []
+    for f in integ.duplicates.fuzzy:
+        vals = [v for _, v in resolve(tree, tokenize(f)) if not _empty(v)]
+        parts.append(norm_text(" ".join(str(v) for v in vals)))
+    text = " | ".join(parts)
+    return text if text.replace("|", "").strip() else None
+
+
+def find_fuzzy_duplicate(db, integ: Integration, text: str, exclude_id: str | None = None):
+    """The most similar recent message (same integration, within the window) at or above the threshold."""
+    from sqlalchemy import select
+    from .db import Message
+    from .recordmatch import text_score
+    since = datetime.now(timezone.utc) - timedelta(minutes=integ.duplicates.window_minutes)
+    q = (select(Message.id, Message.dedup_text, Message.created_at)
+         .where(Message.integration_id == integ.id, Message.dedup_text.is_not(None), Message.created_at >= since,
+                Message.status.in_(COUNTED_STATUSES)).order_by(Message.created_at.desc()).limit(2000))
+    best = None
+    mine = text.split(" | ")
+    for mid, other, at in db.execute(q):
+        if mid == exclude_id:
+            continue
+        theirs = other.split(" | ")
+        if len(theirs) != len(mine):
+            continue
+        s = min(text_score(a, b) if (a or b) else 100.0 for a, b in zip(mine, theirs))
+        if s >= integ.duplicates.fuzzy_threshold and (best is None or s > best[1]):
+            best = (mid, s, at)
+    return best
+
+
 COUNTED_STATUSES = ("received", "transformed", "delivered", "retry_scheduled", "retrying")
 
 
@@ -303,6 +339,6 @@ def check_output(integ: Integration, output: str, tree: Any) -> tuple[list[str],
     return s_err, r_err
 
 
-def active(integ: Integration) -> bool:
+def active(integ: Integration) -> bool:  # noqa: D401
     v = integ.validation
     return bool(v.input_schema or v.output_schema or v.rules)

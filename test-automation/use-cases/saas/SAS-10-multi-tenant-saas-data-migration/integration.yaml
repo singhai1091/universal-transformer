@@ -27,7 +27,7 @@ mapping:
     to: items[*].country
   - from: records[*].OwnerId
     to: items[*].owner
-    lookup:
-      005Dm00000XyZ1: user-17
-      005Dm00000XyZ2: user-22
-      '*': unassigned
+    lookup_table:
+      table: owner-rekey
+      column: target_user
+      default: unassigned

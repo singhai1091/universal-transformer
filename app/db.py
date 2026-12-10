@@ -61,6 +61,7 @@ class Message(Base):
     retry_payload: Mapped[str | None] = mapped_column(Text)          # encrypted transformed payload
     retry_content_type: Mapped[str | None] = mapped_column(String(128))
     dedup_key: Mapped[str | None] = mapped_column(String(256), index=True)
+    dedup_text: Mapped[str | None] = mapped_column(Text)            # normalised text for fuzzy duplicate checks
 
     events: Mapped[list["MessageEvent"]] = relationship(
         back_populates="message", cascade="all, delete-orphan", order_by="MessageEvent.id")
@@ -333,6 +334,22 @@ class ReferenceTableVersion(Base):
     decided_by: Mapped[str | None] = mapped_column(String(128))
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     decision_comment: Mapped[str | None] = mapped_column(Text)
+
+
+class MatchJob(Base):
+    """Two record lists compared (roadmap item 22): pairs with scores, review decisions, golden records."""
+    __tablename__ = "match_jobs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(200))
+    config: Mapped[dict] = mapped_column(JSON)              # fields, thresholds, keys, survivorship
+    left_name: Mapped[str] = mapped_column(String(255))
+    right_name: Mapped[str] = mapped_column(String(255))
+    left_rows: Mapped[list] = mapped_column(JSON)
+    right_rows: Mapped[list] = mapped_column(JSON)
+    result: Mapped[dict] = mapped_column(JSON)              # pairs (with status and decisions), unmatched
+    created_by: Mapped[str] = mapped_column(String(128))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
 class PollerState(Base):

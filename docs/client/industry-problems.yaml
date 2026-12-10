@@ -124,13 +124,17 @@ sections:
       - id: P10
         problem: Master data synchronisation
         pain: Product catalogues, customer records, inventory and prices drift apart across systems, causing duplicates, wrong prices and stock mismatches.
-        status: partial
+        status: solved
         today: >-
           Consistent transformation of master data between systems with validation and duplicate detection on
           key fields, so the same record is not sent twice.
-        gap: Matching and merging duplicate records across systems (a "golden record") with survivorship rules.
-        roadmap: [22]
-        proof: [RET-05, RET-19, MFG-13, BNK-07]
+          Records from two systems are matched by similarity (names, addresses, phones, e-mails, dates; typos,
+          word order, accents and company suffixes tolerated), with uncertain pairs in a review queue for a
+          person to decide. Matched records become golden records by survivorship rules (which system wins,
+          longest or newest value), and a cross-reference table (system id to golden id) is approved and then
+          used by every mapping.
+        roadmap: []
+        proof: [RET-05, RET-19, MFG-13, BNK-07, SAS-10]
 
   - name: Document problems
     problems:
@@ -230,16 +234,17 @@ sections:
       - id: H01
         problem: Hospitals cannot exchange data
         pain: Hospitals, clinics, labs and insurers use HL7 v2, FHIR, XML and JSON, so Hospital A cannot talk to Hospital B.
-        status: partial
+        status: solved
         today: >-
           FHIR, XML and JSON exchanges between hospitals, clinics, labs, devices and insurers, with validation
           against the hospital's FHIR profiles, code mapping through the hospital's own code maps held as
           reference tables (ICD-9 to ICD-10, local codes to SNOMED CT), and claim charges from the tariff table.
           HL7 v2 messages (ADT, ORU and others) are read and written, with components, repetitions and
           escape sequences, so HL7 v2 systems exchange data with FHIR systems.
-        gap: Patient matching across hospitals.
-        roadmap: [22]
-        proof: [HLT-01, HLT-02, HLT-03, HLT-10, HLT-11, HLT-16, HLT-17]
+          Patients are matched across hospitals through the master patient index (name and birth date, typos
+          tolerated), so Hospital B receives its own record number.
+        roadmap: []
+        proof: [HLT-01, HLT-02, HLT-03, HLT-09, HLT-10, HLT-11, HLT-16, HLT-17]
 
   - name: Logistics
     problems:
@@ -303,11 +308,14 @@ sections:
       - id: T06
         problem: Duplicate records
         pain: The same order or payment is processed twice; duplicate customers pile up.
-        status: partial
-        today: Duplicate detection on key fields within a time window (reject or flag), with operator overrides recorded.
-        gap: Fuzzy matching and merging of records.
-        roadmap: [22]
-        proof: []
+        status: solved
+        today: >-
+          Duplicate detection on key fields within a time window (reject or flag), with operator overrides recorded.
+          Near-duplicates are caught too: names and addresses are compared by similarity ("NORTHWIND TRADING PTE.
+          LTD., 1 Orchard Rd" is the same as "Northwind Trading Pte Ltd, 1 Orchard Road"), and duplicate
+          records across systems are matched and merged into golden records.
+        roadmap: []
+        proof: [SAS-10]
       - id: T07
         problem: Error handling, retries and visibility
         pain: Most integrations fail silently because there is no retry, no visibility and no audit trail.

@@ -191,6 +191,7 @@
     <button data-tab="integrations" data-perm="integrations.view">Integrations</button>
     <button data-tab="formats" data-perm="integrations.view">Format directory</button>
     <button data-tab="reftables" data-perm="integrations.view">Reference tables<span class="count hidden" id="ref-count"></span></button>
+    <button data-tab="matching" data-perm="integrations.view">Matching</button>
     <button data-tab="playground" data-perm="integrations.view">Playground</button>
     <button data-tab="approvals" data-perm="integrations.view">Approvals<span class="count hidden" id="pending-count"></span></button>
     <button data-tab="audit" data-perm="audit.view">Audit</button>
@@ -338,6 +339,19 @@
         Use a table in a mapping with <span class="mono">lookup_table: {table: countries, column: name}</span>, or in a calculation:
         <span class="mono">calc: "round({amount} * ref('fx-rates', 'rate', {currency}, 'SGD'), 2)"</span>.
         A table with a <span class="mono">valid_from</span> column returns the row valid on the day (e.g. daily FX rates).</p></div>
+    </div>
+  </section>
+
+  <!-- RECORD MATCHING -->
+  <section id="tab-matching" class="hidden">
+    <div class="toolbar">
+      <span class="muted">Compare two lists (suppliers, customers, products, patients): matches by similarity, a review queue for uncertain pairs, golden records and a cross-reference table.</span>
+      <span style="margin-left:auto"></span>
+      <button class="btn primary" id="mj-add" data-perm="formats.manage">+ Compare two lists</button>
+    </div>
+    <div class="split">
+      <div class="panel ilist"><div id="mj-list"></div></div>
+      <div class="panel" style="padding:16px" id="mj-detail"><p class="muted">Select a comparison to review it.</p></div>
     </div>
   </section>
 
@@ -489,13 +503,14 @@ function fmtTime(iso){ if(!iso) return ""; const d=new Date(iso); return d.toLoc
 /* ---------- tabs ---------- */
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x===b));
-  ["dashboard","messages","integrations","formats","reftables","playground","approvals","audit","users"].forEach(t=>$("#tab-"+t).classList.toggle("hidden",t!==b.dataset.tab));
+  ["dashboard","messages","integrations","formats","reftables","matching","playground","approvals","audit","users"].forEach(t=>$("#tab-"+t).classList.toggle("hidden",t!==b.dataset.tab));
   if(b.dataset.tab==="users") { loadUsers(); if(can("roles.manage")) { loadRoles(); loadRetention(); loadAlerts(); } }
   if(b.dataset.tab==="audit") { auOffset=0; loadAudit(); }
   if(b.dataset.tab==="dashboard") loadDashboard();
   if(b.dataset.tab==="approvals") setAView(aview);
   if(b.dataset.tab==="formats") loadFormats();
   if(b.dataset.tab==="reftables") loadRefTables();
+  if(b.dataset.tab==="matching") loadMatchJobs();
 });
 function showTab(t){ document.querySelector(`nav button[data-tab="${t}"]`).click(); }
 
@@ -1251,6 +1266,71 @@ $("#bulk-int").onclick=async()=>{
   }catch(e){ $("#bo-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
   m.querySelector("#bo-chk").onclick=()=>run(true);
   m.querySelector("#bo-go").onclick=()=>run(false);
+};
+
+/* ---------- record matching (roadmap item 22) ---------- */
+let mjSel=null;
+async function loadMatchJobs(){
+  try{
+    const rows=await api("/api/v1/matching/jobs");
+    $("#mj-list").innerHTML=rows.map(x=>`<div class="item ${x.id===mjSel?"sel":""}" data-mj="${x.id}"><b>${esc(x.name)}</b>
+      <div style="margin:3px 0"><span class="chip">${x.matched+x.accepted} matched</span>${x.review?` <span class="badge s-pending">${x.review} to review</span>`:""}</div>
+      <div class="muted" style="font-size:12px">${x.left_rows} vs ${x.right_rows} rows · ${esc(x.created_by)} · ${fmtTime(x.created_at)}</div></div>`).join("")
+      ||'<p class="muted" style="padding:14px">No comparisons yet.</p>';
+    document.querySelectorAll("#mj-list .item").forEach(el=>el.onclick=()=>openMatchJob(+el.dataset.mj));
+  }catch(e){ $("#mj-list").innerHTML=`<div class="alert" style="margin:10px">${esc(e.message)}</div>`; }
+}
+function rowText(r){ return Object.entries(r).slice(0,5).map(([k,v])=>`<span class="muted">${esc(k)}:</span> ${esc(v)}`).join("<br>"); }
+async function openMatchJob(id, only){
+  mjSel=id; document.querySelectorAll("#mj-list .item").forEach(el=>el.classList.toggle("sel",+el.dataset.mj===id));
+  const box=$("#mj-detail");
+  try{
+    const j=await api(`/api/v1/matching/jobs/${id}`+(only?`?status=${only}`:""));
+    box.innerHTML=`<div class="toolbar"><b style="font-size:15px">${esc(j.name)}</b><span style="margin-left:auto"></span>
+        <a class="btn" href="/api/v1/matching/jobs/${id}/export?what=pairs" download>Pairs CSV</a>
+        <a class="btn" href="/api/v1/matching/jobs/${id}/export?what=golden" download>Golden records CSV</a>
+        ${can("formats.manage")?'<button class="btn" id="mj-xref">Save as cross-reference…</button>':""}</div>
+      <div class="meta"><div><span>Lists</span>${esc(j.left_name)} (${j.left_rows}) · ${esc(j.right_name)} (${j.right_rows})</div>
+        <div><span>Matched automatically</span>${j.matched} (score ≥ ${j.config.auto})</div><div><span>Accepted / rejected</span>${j.accepted} / ${j.rejected}</div>
+        <div><span>Waiting for review</span>${j.review} (score ${j.config.review}–${j.config.auto})</div><div><span>Not matched</span>${j.left_unmatched} left · ${j.right_unmatched} right</div></div>
+      <div class="toolbar" style="margin-top:12px"><span class="seg" id="mj-f">${[["","All pairs"],["review","To review"],["matched","Automatic"],["accepted","Accepted"],["rejected","Rejected"]].map(([v,l])=>`<button data-v="${v}" class="${(only||"")===v?"on":""}">${l}</button>`).join("")}</span></div>
+      <div class="panel" style="max-height:520px;overflow:auto"><table><thead><tr><th>Score</th><th>${esc(j.left_name)}</th><th>${esc(j.right_name)}</th><th>Status</th><th></th></tr></thead><tbody>
+      ${j.pairs.map(p=>`<tr style="cursor:default"><td><b>${p.score}</b></td><td style="font-size:12.5px">${rowText(p.left_row)}</td><td style="font-size:12.5px">${rowText(p.right_row)}</td>
+        <td><span class="badge s-${p.status==="review"?"pending":p.status==="rejected"?"failed":"delivered"}">${esc(p.status)}</span>${p.decided_by?`<div class="muted" style="font-size:11px">${esc(p.decided_by)}</div>`:""}</td>
+        <td>${p.status!=="matched"&&can("formats.manage")?`<button class="btn" data-acc="${p.n}">Same</button> <button class="btn" data-rej="${p.n}">Different</button>`:""}</td></tr>`).join("")||'<tr><td colspan="5" class="muted">Nothing here.</td></tr>'}
+      </tbody></table></div>`;
+    box.querySelectorAll("#mj-f button").forEach(b=>b.onclick=()=>openMatchJob(id,b.dataset.v||null));
+    const dec=async(n,acc)=>{ try{ await api(`/api/v1/matching/jobs/${id}/pairs/${n}`,{method:"POST",body:JSON.stringify({accept:acc})}); loadMatchJobs(); openMatchJob(id,only); }catch(e){ toast(e.message); } };
+    box.querySelectorAll("[data-acc]").forEach(b=>b.onclick=()=>dec(+b.dataset.acc,true));
+    box.querySelectorAll("[data-rej]").forEach(b=>b.onclick=()=>dec(+b.dataset.rej,false));
+    const xb=box.querySelector("#mj-xref"); if(xb) xb.onclick=()=>{
+      const m=modal(`<h3>Save as cross-reference table</h3><div id="mx-err"></div><p class="muted" style="margin-top:0">Builds a reference table <span class="mono">system, system_id → golden_id</span> for mappings (e.g. <span class="mono">ref('supplier-xref', 'golden_id', 'SAP', {vendor})</span>). A second person approves it.</p>
+        <label>Table name</label><input id="mx-t" placeholder="supplier-xref"><label>Name of the left system</label><input id="mx-l" placeholder="SAP"><label>Name of the right system</label><input id="mx-r" placeholder="CRM">
+        <div class="actions"><button class="btn" id="mx-x">Cancel</button><button class="btn primary" id="mx-s">Send for approval</button></div>`);
+      m.querySelector("#mx-x").onclick=closeModal;
+      m.querySelector("#mx-s").onclick=async()=>{ try{ await api(`/api/v1/matching/jobs/${id}/xref`,{method:"POST",body:JSON.stringify({table:$("#mx-t").value.trim(),left_system:$("#mx-l").value.trim(),right_system:$("#mx-r").value.trim()})}); closeModal(); toast("Sent for approval under Reference tables"); refreshPending(); }catch(e){ $("#mx-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
+    };
+  }catch(e){ box.innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
+}
+$("#mj-add").onclick=()=>{
+  const m=modal(`<h3>Compare two lists</h3><div id="mn-err"></div>
+    <p class="muted" style="margin-top:0">CSV, Excel or JSON files with a header row. One line per field to compare: <span class="mono">left column = right column, weight, method</span> (method: text, exact, email, phone or date).</p>
+    <label>Name</label><input id="mn-n" placeholder="SAP vendors vs CRM suppliers">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label>Left list</label><input type="file" id="mn-l" accept=".csv,.xlsx,.json"><label>Its id column</label><input id="mn-lk" placeholder="vendor_id"></div>
+      <div><label>Right list</label><input type="file" id="mn-r" accept=".csv,.xlsx,.json"><label>Its id column</label><input id="mn-rk" placeholder="supplier_no"></div></div>
+    <label>Fields</label><textarea id="mn-f" rows="4" class="mono" placeholder="name = supplier_name, 3, text&#10;postcode = zip, 1, exact&#10;phone = tel, 1, phone"></textarea>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label>Match automatically from score</label><input id="mn-a" type="number" value="90"></div><div><label>Send to review from score</label><input id="mn-v" type="number" value="70"></div></div>
+    <div class="actions"><button class="btn" id="mn-x">Cancel</button><button class="btn primary" id="mn-s">Compare</button></div>`);
+  m.querySelector("#mn-x").onclick=closeModal;
+  m.querySelector("#mn-s").onclick=async()=>{ try{
+    const left=await readUpload($("#mn-l")), right=await readUpload($("#mn-r"));
+    if(!left||!right) throw new Error("Choose both lists");
+    const fields=$("#mn-f").value.split("\n").map(l=>l.trim()).filter(Boolean).map(l=>{ const [pair,w,meth]=l.split(",").map(x=>x.trim()); const [a,b]=pair.split("=").map(x=>x.trim());
+      return {left:a,right:b||a,weight:+(w||1),method:meth||"text"}; });
+    if(!fields.length) throw new Error("Give at least one field to compare");
+    const j=await api("/api/v1/matching/jobs",{method:"POST",body:JSON.stringify({name:$("#mn-n").value||null,left,right,fields,auto:+$("#mn-a").value,review:+$("#mn-v").value,left_key:$("#mn-lk").value.trim()||null,right_key:$("#mn-rk").value.trim()||null})});
+    closeModal(); mjSel=j.id; await loadMatchJobs(); openMatchJob(j.id, j.review?"review":null);
+  }catch(e){ $("#mn-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
 };
 
 /* ---------- reference tables (roadmap item 16) ---------- */

@@ -56,7 +56,7 @@ enterprise. Industry-neutral product, banking-first go-to-market.
 - **130 use cases across 8 industries** in the use-case library (`test-automation/use-cases/`): 104 run today end to end,
   13 run with a named gap, 13 are prepared for the roadmap. Every runnable one is re-tested on each
   release. Client document: `test-automation/reports/client/Parley use-case library.pdf` (regenerate before sending).
-- **27 common industry problems assessed** (`docs/client/INDUSTRY_PROBLEMS.md`): 16 solved today, 8 partly,
+- **27 common industry problems assessed** (`docs/client/INDUSTRY_PROBLEMS.md`): 19 solved today, 5 partly,
   2 planned, 1 out of scope. Client document: `docs/client/Parley industry problems and solutions.pdf`
   (regenerate with `python docs/client/build.py`).
 
@@ -80,7 +80,7 @@ roadmap item ships.
 | PDF as messages | ❌ | "On the roadmap" (items 17 and 19) |
 | Very large files (GB scale) | ❌ | "On the roadmap" (item 20) |
 | Onboarding thousands of partners | ✅ | "Partner templates and bulk onboarding from a spreadsheet, each partner approved" (partner self-service portal on the roadmap, item 21) |
-| Fuzzy matching / golden records | ❌ | "On the roadmap" (item 22) |
+| Fuzzy matching / golden records | ✅ | "Matches records across systems with a review queue, golden records and a cross-reference" |
 
 ## Words we use and avoid
 

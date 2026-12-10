@@ -259,12 +259,13 @@ The use-case library (`test-automation/reports/COVERAGE.md`) shows which of the 
 
 **Done when:** 50 retailers can be onboarded from one template and a partner list in a day.
 
-### 22. Record matching and master data ⬜
+### 22. Record matching and master data ✅
 **Why it matters:** the same customer, product or supplier is spelled differently in every system.
-- [ ] Duplicate detection: exact keys today, plus fuzzy matching (names, addresses) with a tunable threshold
-- [ ] Merge rules (survivorship): which system wins for each field
-- [ ] Cross-reference table: one golden ID mapped to each system's ID, used by lookups (with item 16)
-- [ ] Change detection: send only records that changed since the last run
+- [x] Duplicate detection: exact keys, plus fuzzy matching (names, addresses) with a tunable threshold (`duplicates.fuzzy`)
+- [x] Matching two lists (Matching screen / API): weighted fields, text/exact/email/phone/date methods, automatic and review thresholds, review queue, one-to-one pairing, blocking for large lists
+- [x] Merge rules (survivorship): left, right, longest, newest per column; golden records export
+- [x] Cross-reference table: one golden ID mapped to each system's ID, approved as a reference table and used by lookups; `fuzzy_ref()` for master-index lookups in mappings
+- [x] Change detection: database sources send only rows past the watermark (item 15)
 
 **Done when:** two supplier lists with different spellings produce one matched list with a review queue for uncertain matches.
 

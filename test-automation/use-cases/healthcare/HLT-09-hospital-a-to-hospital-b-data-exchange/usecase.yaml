@@ -13,8 +13,7 @@ target:
 shows:
 - FHIR to FHIR
 - identifier re-keying
-gaps:
-- Patient matching across hospitals (master patient index lookup) — enrichment, roadmap item 16
+- patient matched to Hospital B's record through the master patient index (name + birth date, typos tolerated)
 test:
   kind: transform
   input: input.json

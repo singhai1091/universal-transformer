@@ -103,7 +103,7 @@ def process(integ: Integration, raw: str | bytes, *, headers: dict | None = None
             return Outcome(msg.id, False, http_status, err, "text/plain")
 
         # 0. validation and duplicate check on the incoming message
-        if validation.active(integ) or integ.duplicates.fields:
+        if validation.active(integ) or integ.duplicates.fields or integ.duplicates.fuzzy:
             tree = validation.parse_input(integ, raw)
             try:
                 s_err, r_err = validation.check_input(integ, raw, tree)
@@ -131,6 +131,21 @@ def process(integ: Integration, raw: str | bytes, *, headers: dict | None = None
                             _event(db, msg, "duplicate_warning", info + "; allowed because an operator resent it")
                         elif integ.duplicates.action == "reject":
                             msg.dedup_key = None
+                            return fail("duplicate", info, 409)
+                        else:
+                            _event(db, msg, "duplicate_warning", info)
+            if integ.duplicates.fuzzy and tree is not None:
+                ftext = validation.fuzzy_text(integ, tree)
+                if ftext:
+                    msg.dedup_text = ftext
+                    hit = validation.find_fuzzy_duplicate(db, integ, ftext, exclude_id=msg.id)
+                    if hit is not None:
+                        info = (f"Possible duplicate of message {hit[0]} received {hit[2]:%Y-%m-%d %H:%M:%S} UTC "
+                                f"({hit[1]:.0f}% similar on {', '.join(integ.duplicates.fuzzy)})")
+                        if channel == "resend":
+                            _event(db, msg, "duplicate_warning", info + "; allowed because an operator resent it")
+                        elif integ.duplicates.action == "reject":
+                            msg.dedup_text = None
                             return fail("duplicate", info, 409)
                         else:
                             _event(db, msg, "duplicate_warning", info)

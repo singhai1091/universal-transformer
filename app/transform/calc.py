@@ -23,6 +23,8 @@ Functions:
     sum_if(values, keys, match)  count_if(keys, match)   totals for one group, e.g. per level or currency
     ref(table, column, key, ...)        value from a reference table (today's row if it is dated)
     ref_at(table, column, date, key, ...)  value valid on that date (e.g. the trade date's FX rate)
+    fuzzy_ref(table, column, match_column, value, min_score=90)  best similar row (names, addresses),
+                    e.g. the golden id of a supplier or a patient's master index number; empty below min_score
 Operators: + - * / // % **, comparisons, and / or / not, `a if condition else b`, `x in ('A', 'B')`.
 """
 from __future__ import annotations
@@ -139,6 +141,23 @@ def _ref(table: str, column: str, *keys: Any) -> Any:
     return reference.get(str(table)).lookup(str(column), [plain(k) for k in keys])
 
 
+def _fuzzy_ref(table: str, column: str, match_column: str, value: Any, min_score: Any = 90) -> Any:
+    """Value of `column` from the row whose `match_column` is most similar to value (at least min_score)."""
+    from ..recordmatch import text_score
+    if value in (None, ""):
+        return None
+    t = reference.get(str(table))
+    for c in (column, match_column):
+        if c not in t.columns:
+            raise MappingError(f"Reference table '{t.name}' has no column '{c}'")
+    best, best_s = None, float(num(min_score) or 0)
+    for row in t.rows:
+        sc = text_score(value, row.get(match_column))
+        if sc >= best_s:
+            best, best_s = row, sc
+    return None if best is None else best.get(column)
+
+
 def _ref_at(table: str, column: str, day: Any, *keys: Any) -> Any:
     return reference.get(str(table)).lookup(str(column), [plain(k) for k in keys], as_of=plain(day))
 
@@ -163,6 +182,7 @@ FUNCS: dict[str, Callable] = {
     "count_if": lambda keys, match: Decimal(sum(1 for k in _aslist(keys) if _equal(k, match))),
     "ref": _ref,
     "ref_at": _ref_at,
+    "fuzzy_ref": _fuzzy_ref,
 }
 
 

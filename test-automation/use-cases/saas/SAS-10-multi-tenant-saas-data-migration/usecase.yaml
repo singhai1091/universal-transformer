@@ -13,9 +13,9 @@ target:
 shows:
 - tenant re-keying
 - owner mapping
+- owner ids re-keyed through a maintained reference table
 gaps:
 - Large-volume batching, ordering and restart — orchestration, roadmap item 18
-- Owner/user re-keying tables — enrichment, roadmap item 16
 test:
   kind: transform
   input: input.json

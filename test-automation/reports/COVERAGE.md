@@ -79,7 +79,7 @@ Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (t
 | [HLT-06](../use-cases/healthcare/HLT-06-registration-forms-to-patient-record/usecase.yaml) | Registration forms → patient record | ✅ Ready | Registration kiosk form (JSON) → FHIR Patient (JSON) | ✔ passed | — |
 | [HLT-07](../use-cases/healthcare/HLT-07-pdf-medical-record-to-structured-data/usecase.yaml) | PDF medical record → structured data | ⬜ Roadmap | Scanned PDF discharge summary → FHIR Composition (JSON) | — | Reading PDFs and scanned documents (document understanding) — roadmap items 17 and 19 |
 | [HLT-08](../use-cases/healthcare/HLT-08-insurance-claim-form-to-hospital-billing/usecase.yaml) | Insurance claim form → hospital billing | ✅ Ready | Insurance claim form (JSON) → Hospital billing import (CSV) | ✔ passed | — |
-| [HLT-09](../use-cases/healthcare/HLT-09-hospital-a-to-hospital-b-data-exchange/usecase.yaml) | Hospital A → Hospital B data exchange | ✅ Ready | Hospital A FHIR Patient (JSON) → Hospital B FHIR Patient (JSON) | ✔ passed | Patient matching across hospitals (master patient index lookup) — enrichment, roadmap item 16 |
+| [HLT-09](../use-cases/healthcare/HLT-09-hospital-a-to-hospital-b-data-exchange/usecase.yaml) | Hospital A → Hospital B data exchange | ✅ Ready | Hospital A FHIR Patient (JSON) → Hospital B FHIR Patient (JSON) | ✔ passed | — |
 | [HLT-10](../use-cases/healthcare/HLT-10-specialist-clinic-to-hospital/usecase.yaml) | Specialist clinic → hospital | ✅ Ready | Clinic referral (JSON) → FHIR ServiceRequest (JSON) | ✔ passed | — |
 | [HLT-11](../use-cases/healthcare/HLT-11-healthcare-provider-to-insurer/usecase.yaml) | Healthcare provider → insurer | ✅ Ready | Treatment record (XML) → FHIR Claim (JSON) | ✔ passed | — |
 | [HLT-12](../use-cases/healthcare/HLT-12-treatment-records-to-insurance-claims/usecase.yaml) | Treatment records → insurance claims | ✅ Ready | Treatment record (XML) → Insurer claim submission (XML) | ✔ passed | — |
@@ -170,7 +170,7 @@ Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (t
 | [SAS-07](../use-cases/saas/SAS-07-database-to-rest-api/usecase.yaml) | Database → REST API | ✅ Ready | Database query result (CSV export) → REST API resource (JSON) | ✔ passed | — |
 | [SAS-08](../use-cases/saas/SAS-08-rest-api-to-graphql-api/usecase.yaml) | REST API → GraphQL API | ✅ Ready | REST order payload (JSON) → GraphQL mutation request (JSON) | ✔ passed | — |
 | [SAS-09](../use-cases/saas/SAS-09-csv-upload-to-saas-application/usecase.yaml) | CSV upload → SaaS application | ✅ Ready | HR upload (CSV) → SaaS bulk user create (JSON) | ✔ passed | — |
-| [SAS-10](../use-cases/saas/SAS-10-multi-tenant-saas-data-migration/usecase.yaml) | Multi-tenant SaaS data migration | 🟡 Ready with gaps | Source tenant export (JSON) → Target tenant import (JSON) | ✔ passed | Large-volume batching, ordering and restart — orchestration, roadmap item 18; Owner/user re-keying tables — enrichment, roadmap item 16 |
+| [SAS-10](../use-cases/saas/SAS-10-multi-tenant-saas-data-migration/usecase.yaml) | Multi-tenant SaaS data migration | 🟡 Ready with gaps | Source tenant export (JSON) → Target tenant import (JSON) | ✔ passed | Large-volume batching, ordering and restart — orchestration, roadmap item 18 |
 
 ## AI-assisted (cross-industry)
 
@@ -192,7 +192,7 @@ Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (t
 | Gap | Use cases |
 |---|---|
 | Roadmap 15 · Database, ERP, marketplace and IoT connectors | 7: HLT-20, LOG-13, MFG-16, MFG-17, MFG-18, MFG-19, MFG-20 |
-| Roadmap 16 · Enrichment (reference tables, live lookups) | 3: HLT-09, MFG-06, SAS-10 |
+| Roadmap 16 · Enrichment (reference tables, live lookups) | 1: MFG-06 |
 | Roadmap 17 · AI-assisted mapping and document understanding | 14: RET-18, BNK-09, HLT-07, GOV-02, AI-01, AI-02, AI-03, AI-04, AI-05, AI-06, AI-07, AI-08, AI-09, AI-10 |
 | Roadmap 18 · Orchestration (filtering, routing, merging, batching) | 3: LOG-20, SAS-10, AI-09 |
 | Roadmap 19 · More formats and calculations (EDI, HL7 v2, Excel, PDF, EBCDIC, arithmetic) | 13: RET-18, BNK-05, BNK-09, BNK-16, HLT-07, GOV-02, GOV-09, SAS-04, AI-01, AI-02, AI-03, AI-04, AI-05 |

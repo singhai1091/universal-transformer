@@ -2,7 +2,8 @@
 # Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run HLT-09
 id: uc-hlt-09
 name: HLT-09 Hospital A → Hospital B data exchange
-description: 'Parley use-case library: Patient summary shared between hospitals, with local identifiers re-keyed for the receiving hospital.'
+description: 'Parley use-case library: Patient summary shared between hospitals, with local identifiers re-keyed for the receiving
+  hospital.'
 tenant: use-cases
 inbound:
   type: http
@@ -36,3 +37,8 @@ mapping:
     to: address[*].country
   - value: Hospital A
     to: meta.tag[0].display
+  - to: identifier[1].system
+    value: urn:demo:hospital-b:mrn
+  - to: identifier[1].value
+    calc: fuzzy_ref('mpi', 'hospital_b_mrn', 'match_key', {name[0].family} + ' ' + {name[0].given[0]} + ' ' + {birthDate},
+      92)

@@ -2,7 +2,7 @@
 
 Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate with `python docs/client/build.py`. The client version (PDF / Word) leaves out roadmap item numbers.
 
-**27 problems:** ✅ 16 solved today · 🟡 8 partly solved · ⬜ 2 planned · ➖ 1 out of scope
+**27 problems:** ✅ 19 solved today · 🟡 5 partly solved · ⬜ 2 planned · ➖ 1 out of scope
 
 | ID | Problem | Status | Roadmap | Proof (use cases) |
 |---|---|---|---|---|
@@ -15,7 +15,7 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 | P07 | Multi-country standards | ✅ Solved today | — | RET-12, RET-13, BNK-11, RET-08, MFG-07, BNK-04 |
 | P08 | Retail partner onboarding (one format, many retailers) | ✅ Solved today | — | RET-02, RET-03, RET-04, RET-11, RET-17 |
 | P09 | Supplier integration at scale | ✅ Solved today | — | MFG-06, MFG-07, LOG-16, RET-10 |
-| P10 | Master data synchronisation | 🟡 Partly solved | 22 | RET-05, RET-19, MFG-13, BNK-07 |
+| P10 | Master data synchronisation | ✅ Solved today | — | RET-05, RET-19, MFG-13, BNK-07, SAS-10 |
 | D01 | Contract conversion | ➖ Out of scope | 17, 19 | AI-03 |
 | D02 | Invoice processing | 🟡 Partly solved | 17, 19 | MFG-06, AI-01 |
 | D03 | Purchase order processing | 🟡 Partly solved | 19, 17 | RET-15, RET-17, SAS-05, RET-18 |
@@ -24,14 +24,14 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 | R03 | Price synchronisation | ✅ Solved today | — | RET-12, RET-13, RET-11, RET-14 |
 | B01 | SWIFT message conversion (MT to MX / ISO 20022) | ✅ Solved today | 8 | BNK-01, BNK-02, BNK-15 |
 | B02 | Regulatory reporting | 🟡 Partly solved | 19 | BNK-04, BNK-05, BNK-06 |
-| H01 | Hospitals cannot exchange data | 🟡 Partly solved | 22 | HLT-01, HLT-02, HLT-03, HLT-10, HLT-11, HLT-16, HLT-17 |
+| H01 | Hospitals cannot exchange data | ✅ Solved today | — | HLT-01, HLT-02, HLT-03, HLT-09, HLT-10, HLT-11, HLT-16, HLT-17 |
 | L01 | Carriers use different standards | ✅ Solved today | — | LOG-02, LOG-03, LOG-04, LOG-09, LOG-10, LOG-11, LOG-14 |
 | T01 | Schema mismatch (missing or renamed fields) | ✅ Solved today | — | AI-06, HLT-15 |
 | T02 | Data type mismatch | ✅ Solved today | — | RET-02, BNK-02 |
 | T03 | Invalid data (e.g. 31/02/2026) | ✅ Solved today | — | BNK-03, HLT-15 |
 | T04 | Character encoding issues | ✅ Solved today | 19 | — |
 | T05 | Very large files (5–100 GB) | ⬜ Planned | 20 | — |
-| T06 | Duplicate records | 🟡 Partly solved | 22 | — |
+| T06 | Duplicate records | ✅ Solved today | — | SAS-10 |
 | T07 | Error handling, retries and visibility | ✅ Solved today | — | — |
 
 ## Major industry problems
@@ -116,15 +116,13 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **Shown in use cases:** MFG-06, MFG-07, LOG-16, RET-10
 
-### P10 · Master data synchronisation — 🟡 Partly solved
+### P10 · Master data synchronisation — ✅ Solved today
 
 **The problem:** Product catalogues, customer records, inventory and prices drift apart across systems, causing duplicates, wrong prices and stock mismatches.
 
-**Parley today:** Consistent transformation of master data between systems with validation and duplicate detection on key fields, so the same record is not sent twice.
+**Parley today:** Consistent transformation of master data between systems with validation and duplicate detection on key fields, so the same record is not sent twice. Records from two systems are matched by similarity (names, addresses, phones, e-mails, dates; typos, word order, accents and company suffixes tolerated), with uncertain pairs in a review queue for a person to decide. Matched records become golden records by survivorship rules (which system wins, longest or newest value), and a cross-reference table (system id to golden id) is approved and then used by every mapping.
 
-**Still missing:** Matching and merging duplicate records across systems (a "golden record") with survivorship rules. → roadmap item 22
-
-**Shown in use cases:** RET-05, RET-19, MFG-13, BNK-07
+**Shown in use cases:** RET-05, RET-19, MFG-13, BNK-07, SAS-10
 
 ## Document problems
 
@@ -208,15 +206,13 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 ## Healthcare
 
-### H01 · Hospitals cannot exchange data — 🟡 Partly solved
+### H01 · Hospitals cannot exchange data — ✅ Solved today
 
 **The problem:** Hospitals, clinics, labs and insurers use HL7 v2, FHIR, XML and JSON, so Hospital A cannot talk to Hospital B.
 
-**Parley today:** FHIR, XML and JSON exchanges between hospitals, clinics, labs, devices and insurers, with validation against the hospital's FHIR profiles, code mapping through the hospital's own code maps held as reference tables (ICD-9 to ICD-10, local codes to SNOMED CT), and claim charges from the tariff table. HL7 v2 messages (ADT, ORU and others) are read and written, with components, repetitions and escape sequences, so HL7 v2 systems exchange data with FHIR systems.
+**Parley today:** FHIR, XML and JSON exchanges between hospitals, clinics, labs, devices and insurers, with validation against the hospital's FHIR profiles, code mapping through the hospital's own code maps held as reference tables (ICD-9 to ICD-10, local codes to SNOMED CT), and claim charges from the tariff table. HL7 v2 messages (ADT, ORU and others) are read and written, with components, repetitions and escape sequences, so HL7 v2 systems exchange data with FHIR systems. Patients are matched across hospitals through the master patient index (name and birth date, typos tolerated), so Hospital B receives its own record number.
 
-**Still missing:** Patient matching across hospitals. → roadmap item 22
-
-**Shown in use cases:** HLT-01, HLT-02, HLT-03, HLT-10, HLT-11, HLT-16, HLT-17
+**Shown in use cases:** HLT-01, HLT-02, HLT-03, HLT-09, HLT-10, HLT-11, HLT-16, HLT-17
 
 ## Logistics
 
@@ -270,13 +266,13 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **Still missing:** Streaming record-by-record processing, chunking with restart, and payload storage outside the database. → roadmap item 20
 
-### T06 · Duplicate records — 🟡 Partly solved
+### T06 · Duplicate records — ✅ Solved today
 
 **The problem:** The same order or payment is processed twice; duplicate customers pile up.
 
-**Parley today:** Duplicate detection on key fields within a time window (reject or flag), with operator overrides recorded.
+**Parley today:** Duplicate detection on key fields within a time window (reject or flag), with operator overrides recorded. Near-duplicates are caught too: names and addresses are compared by similarity ("NORTHWIND TRADING PTE. LTD., 1 Orchard Rd" is the same as "Northwind Trading Pte Ltd, 1 Orchard Road"), and duplicate records across systems are matched and merged into golden records.
 
-**Still missing:** Fuzzy matching and merging of records. → roadmap item 22
+**Shown in use cases:** SAS-10
 
 ### T07 · Error handling, retries and visibility — ✅ Solved today
 
@@ -292,4 +288,3 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 | 17 | P01, P04, P05, D01, D02, D03 |
 | 19 | P01, P02, P05, D01, D02, D03, B02, T04 |
 | 20 | T05 |
-| 22 | P10, H01, T06 |

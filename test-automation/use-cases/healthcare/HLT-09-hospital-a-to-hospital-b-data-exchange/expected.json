@@ -4,6 +4,10 @@
     {
       "system": "urn:demo:hospital-b:xref",
       "value": "A-MRN-778812"
+    },
+    {
+      "system": "urn:demo:hospital-b:mrn",
+      "value": "B-100234"
     }
   ],
   "name": [
