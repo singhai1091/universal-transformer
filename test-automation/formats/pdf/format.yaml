@@ -1,0 +1,27 @@
+id: FMT-PDF
+name: PDF and scanned documents
+family: Documents
+reads: true
+writes: false
+content_type: application/pdf
+summary: 'Invoices, statements and forms as PDF: text PDFs are read exactly, scanned pages through OCR. Fields and
+  line tables are taken by rules; optional AI extraction for the rest.'
+options:
+- name: fields
+  meaning: 'rules: after a label (same or next line), or a pattern (find); type text, number, amount, integer, date;
+    required; default; page'
+- name: tables
+  meaning: 'repeating lines: a row pattern with named parts, optional start and stop lines, types'
+- name: ocr
+  meaning: 'auto (default: pages without text), always, never'
+- name: ocr_language
+  meaning: Tesseract languages, e.g. eng+chi_sim
+- name: ai
+  meaning: 'optional: fields the rules can''t find, from a model endpoint you name (env var); off unless set'
+notes:
+- The message is {fields, tables, text, pages, extraction, document}; map it like any other source.
+- Each field records where it came from (rule, ocr, ai, person) and its confidence.
+- document_review in the integration holds uncertain documents for a person to check (Admin > Approvals > Documents).
+- OCR needs the tesseract program on the server (included in the Docker image).
+- The original PDF is kept with the message and can be opened from the review screen.
+format: pdf

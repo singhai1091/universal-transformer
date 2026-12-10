@@ -1,0 +1,93 @@
+# Use case BNK-09: PDF onboarding forms → compliance platform
+# Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run BNK-09
+id: uc-bnk-09
+name: BNK-09 PDF onboarding forms → compliance platform
+description: 'Parley use-case library: Scanned or PDF account-opening forms read and turned into structured compliance data.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: pdf
+  options:
+    fields:
+    - name: name
+      after: Full name
+      required: true
+      whole_line: true
+    - name: dob
+      after: Date of birth
+      type: date
+      required: true
+    - name: nationality
+      after: Nationality
+      required: true
+    - name: passport
+      after: Passport no
+      required: true
+    - name: address
+      after: Residential address
+      whole_line: true
+    - name: occupation
+      after: Occupation
+    - name: employer
+      after: Employer
+      whole_line: true
+    - name: source_of_funds
+      after: Source of funds
+    - name: monthly
+      find: monthly deposits:\s*SGD\s*([\d,]+)
+      type: amount
+    - name: pep
+      after: Politically exposed person
+    - name: us_tax
+      after: US tax resident
+    - name: signed_on
+      find: Signed:.*Date:\s*(\S+)
+      type: date
+      required: true
+target:
+  format: json
+document_review:
+  when: uncertain
+mapping:
+  mode: explicit
+  fields:
+  - from: fields.name
+    to: profile.name
+    required: true
+  - from: fields.dob
+    to: profile.dob
+  - from: fields.nationality
+    to: profile.nationality
+    lookup:
+      India: IN
+      Singapore: SG
+      Malaysia: MY
+      '*': XX
+  - value: PASSPORT
+    to: profile.idDocument.type
+  - from: fields.passport
+    to: profile.idDocument.last4
+    transform: slice:-4
+  - from: fields.address
+    to: profile.address
+  - from: fields.occupation
+    to: profile.occupation
+  - from: fields.employer
+    to: profile.employer
+  - from: fields.source_of_funds
+    to: risk.sourceOfFunds
+  - from: fields.monthly
+    to: risk.expectedMonthlyDeposits
+  - from: fields.pep
+    to: risk.pep
+    transform: bool
+  - from: fields.us_tax
+    to: risk.fatcaUsPerson
+    transform: bool
+  - from: fields.signed_on
+    to: profile.applicationDate

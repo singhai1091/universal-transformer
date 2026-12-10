@@ -1,0 +1,70 @@
+# Use case RET-18: PDF purchase order → structured JSON
+# Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run RET-18
+id: uc-ret-18
+name: RET-18 PDF purchase order → structured JSON
+description: 'Parley use-case library: Small buyers email PDF purchase orders; the data must be extracted into JSON.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: pdf
+  options:
+    fields:
+    - name: po
+      after: PO No
+      required: true
+    - name: date
+      after: Date
+      type: date
+    - name: buyer
+      after: Buyer
+      whole_line: true
+    - name: supplier
+      after: Supplier
+      whole_line: true
+    - name: total
+      find: Total\s+SGD\s+([\d,.]+)
+      type: amount
+      required: true
+    tables:
+    - name: lines
+      start: ^Item\s+Description
+      stop: ^Total
+      required: true
+      row: ^(?P<sku>[A-Z]{3}-\d{3})\s+(?P<description>.+?)\s+(?P<qty>\d+)\s+(?P<price>[\d.,]+)$
+      types:
+        qty: integer
+        price: amount
+target:
+  format: json
+document_review:
+  when: uncertain
+mapping:
+  mode: explicit
+  fields:
+  - from: fields.po
+    to: order.poNumber
+    required: true
+  - from: fields.date
+    to: order.orderDate
+  - from: fields.buyer
+    to: order.buyer
+  - from: fields.supplier
+    to: order.supplier
+  - from: fields.total
+    to: order.total
+  - from: tables.lines[*].sku
+    to: order.lines[*].sku
+  - from: tables.lines[*].description
+    to: order.lines[*].description
+  - from: tables.lines[*].qty
+    to: order.lines[*].quantity
+  - from: tables.lines[*].price
+    to: order.lines[*].unitPrice
+  - from: document.ocr_pages
+    to: order.readByOcr
+    transform: count

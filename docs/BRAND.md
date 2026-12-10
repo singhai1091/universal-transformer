@@ -53,14 +53,14 @@ enterprise. Industry-neutral product, banking-first go-to-market.
 
 ## Proof points
 
-- **130 use cases across 8 industries** in the use-case library (`test-automation/use-cases/`): 107 run today end to end,
-  10 run with a named gap, 13 are prepared for the roadmap. Every runnable one is re-tested on each
+- **130 use cases across 8 industries** in the use-case library (`test-automation/use-cases/`): 114 run today end to end,
+  12 run with a named gap, 4 are prepared for the roadmap. Every runnable one is re-tested on each
   release. Client document: `test-automation/reports/client/Parley use-case library.pdf` (regenerate before sending).
-- **27 common industry problems assessed** (`docs/client/INDUSTRY_PROBLEMS.md`): 21 solved today, 3 partly,
-  2 planned, 1 out of scope. Client document: `docs/client/Parley industry problems and solutions.pdf`
+- **27 common industry problems assessed** (`docs/client/INDUSTRY_PROBLEMS.md`): 25 solved today, 0 partly,
+  1 planned, 1 out of scope. Client document: `docs/client/Parley industry problems and solutions.pdf`
   (regenerate with `python docs/client/build.py`). The open items have their own client document,
   `docs/client/Parley open items and plan.pdf`: what works today, how customers handle the rest today, what is coming.
-- **13 formats, 27 worked examples** in the format catalogue (`test-automation/formats/`), all re-tested on each
+- **14 formats, 30 worked examples** in the format catalogue (`test-automation/formats/`), all re-tested on each
   release. Client document: `test-automation/reports/client/Parley format catalogue.pdf`.
 
 ## Claims check: what we can say today
@@ -70,7 +70,7 @@ roadmap item ships.
 
 | Claim | Status | How to say it today |
 |---|---|---|
-| Files, documents, messages, APIs, partners, legacy systems | ✅ | JSON, XML, CSV, YAML, Excel (input), EDI (X12, EDIFACT, TRADACOMS), HL7 v2, mainframe files (EBCDIC, COBOL copybooks), XBRL, text, fixed-width, XSLT, SWIFT MT; UTF-8/UTF-16/Windows code-page input; HTTP with JWT/OAuth2; message queues |
+| Files, documents, messages, APIs, partners, legacy systems | ✅ | JSON, XML, CSV, YAML, Excel (input), EDI (X12, EDIFACT, TRADACOMS), HL7 v2, mainframe files (EBCDIC, COBOL copybooks), PDF and scanned documents (input), XBRL, text, fixed-width, XSLT, SWIFT MT; UTF-8/UTF-16/Windows code-page input; HTTP with JWT/OAuth2; message queues |
 | Governance, validation, monitoring | ✅ | Lead with it |
 | No-code | 🟡 | "No-code for most work": wizard, accelerators, validation screen; YAML stays visible for experts |
 | AI-assisted mapping | 🟡 | "Smart mapping that learns from your approved mappings." Don't say "AI-powered" until roadmap item 17 ships |
@@ -80,7 +80,7 @@ roadmap item ships.
 | Orchestration | 🟡 | "Content-based routing, one-to-many delivery, splitting and filtering today; multi-step flows on the roadmap" (item 18) |
 | Excel files as messages | ✅ | "Reads Excel workbooks directly" |
 | EDI (X12, EDIFACT, TRADACOMS) and HL7 v2 | ✅ | "Reads and writes EDI and HL7 v2, with envelopes and control counts; message definitions are yours" |
-| PDF as messages | ❌ | "On the roadmap" (items 17 and 19) |
+| PDF as messages | ✅ | "Reads PDF and scanned documents (OCR) into fields and line tables; anything uncertain is checked by a person against the original." Optional AI extraction with a model the customer approves. Still don't say "AI-powered": the AI is an option, not the engine |
 | Very large files (GB scale) | ❌ | "On the roadmap" (item 20) |
 | Onboarding thousands of partners | ✅ | "Partner templates and bulk onboarding from a spreadsheet, each partner approved" (partner self-service portal on the roadmap, item 21) |
 | Fuzzy matching / golden records | ✅ | "Matches records across systems with a review queue, golden records and a cross-reference" |

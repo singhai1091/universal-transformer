@@ -1,0 +1,35 @@
+{
+  "candidate": {
+    "name": "PRIYA NAIR",
+    "email": "priya.nair@example.com",
+    "phone": "+65 8000 1234",
+    "location": "Singapore",
+    "skills": [
+      "Python",
+      "SQL",
+      "Apache Spark",
+      "Data modelling"
+    ],
+    "experience": [
+      {
+        "title": "Senior Data Engineer",
+        "employer": "Example Analytics Pte Ltd",
+        "fromYear": 2022,
+        "toYear": "2026"
+      },
+      {
+        "title": "Data Engineer",
+        "employer": "Demo Retail Pte Ltd",
+        "fromYear": 2019,
+        "toYear": "2022"
+      }
+    ],
+    "education": [
+      {
+        "degree": "BEng Computer Engineering",
+        "school": "Example University",
+        "year": 2019
+      }
+    ]
+  }
+}

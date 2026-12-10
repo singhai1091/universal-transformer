@@ -62,6 +62,7 @@ class Message(Base):
     retry_content_type: Mapped[str | None] = mapped_column(String(128))
     dedup_key: Mapped[str | None] = mapped_column(String(256), index=True)
     dedup_text: Mapped[str | None] = mapped_column(Text)            # normalised text for fuzzy duplicate checks
+    extracted_payload: Mapped[str | None] = mapped_column(Text)     # PDF: fields read from the document (JSON)
 
     events: Mapped[list["MessageEvent"]] = relationship(
         back_populates="message", cascade="all, delete-orphan", order_by="MessageEvent.id")

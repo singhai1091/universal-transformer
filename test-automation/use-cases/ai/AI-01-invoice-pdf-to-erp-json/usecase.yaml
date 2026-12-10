@@ -2,15 +2,21 @@ id: AI-01
 title: Invoice PDF → ERP JSON
 industry: AI-assisted (cross-industry)
 group: Document understanding
-status: roadmap
+status: ready
 summary: Supplier invoices received as PDF read and posted to the ERP as structured invoices.
 source:
   system: Supplier invoice (PDF)
-  format: txt
+  format: pdf
 target:
   system: ERP incoming invoice (JSON)
   format: json
-gaps:
-- Reading PDFs and scanned documents (document understanding) — roadmap items 17 and 19
+shows:
+- text PDF read exactly
+- label and pattern rules
+- line-item table
+- uncertain documents go to review
 test:
-  kind: none
+  kind: transform
+  input: input.pdf
+  integration: integration.yaml
+  expected: expected.json

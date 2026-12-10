@@ -1,0 +1,59 @@
+{
+  "resourceType": "Composition",
+  "status": "final",
+  "type": {
+    "text": "Discharge summary"
+  },
+  "subject": {
+    "reference": "Patient/MRN-778812",
+    "display": "Tan Ah Kow"
+  },
+  "date": "2026-12-06",
+  "author": [
+    {
+      "display": "Dr Lee Wen"
+    }
+  ],
+  "event": [
+    {
+      "period": {
+        "start": "2026-12-02",
+        "end": "2026-12-06"
+      }
+    }
+  ],
+  "section": [
+    {
+      "title": "Diagnoses",
+      "entry": [
+        {
+          "code": "J18.9",
+          "display": "Pneumonia, unspecified"
+        },
+        {
+          "code": "E11.9",
+          "display": "Type 2 diabetes mellitus"
+        }
+      ]
+    },
+    {
+      "title": "Medications",
+      "entry": [
+        {
+          "medication": "Amoxicillin",
+          "dose": "500 mg",
+          "instructions": "three times daily 5 days"
+        },
+        {
+          "medication": "Metformin",
+          "dose": "500 mg",
+          "instructions": "twice daily"
+        }
+      ]
+    },
+    {
+      "title": "Follow-up",
+      "text": "Clinic review in 2 weeks"
+    }
+  ]
+}

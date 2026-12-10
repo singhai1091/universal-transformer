@@ -384,7 +384,7 @@
   </section>
   <!-- APPROVALS (maker-checker) -->
   <section id="tab-approvals" class="hidden">
-    <div class="toolbar"><span class="seg" id="a-views"><button data-v="changes" class="on">Config changes <span class="count hidden" id="cnt-changes"></span></button><button data-v="specs">Spec sign-offs <span class="count hidden" id="cnt-specs"></span></button><button data-v="repairs">Message repairs <span class="count hidden" id="cnt-repairs"></span></button><button data-v="formats">Format directory <span class="count hidden" id="cnt-formats"></span></button></span>
+    <div class="toolbar"><span class="seg" id="a-views"><button data-v="changes" class="on">Config changes <span class="count hidden" id="cnt-changes"></span></button><button data-v="specs">Spec sign-offs <span class="count hidden" id="cnt-specs"></span></button><button data-v="repairs">Message repairs <span class="count hidden" id="cnt-repairs"></span></button><button data-v="formats">Format directory <span class="count hidden" id="cnt-formats"></span></button><button data-v="documents">Documents <span class="count hidden" id="cnt-docs"></span></button></span>
       <select id="r-filter" class="hidden"><option value="pending" selected>Waiting for approval</option><option value="">All</option>
         <option value="approved">Approved</option><option value="rejected">Rejected</option><option value="withdrawn">Withdrawn</option></select>
       <select id="s-filter" class="hidden"><option value="mine" selected>Waiting for my sign-off</option><option value="in_review">All in review</option>
@@ -822,12 +822,15 @@ async function refreshPending(){
     const [c, sp, rp, fc] = await Promise.all([api("/api/v1/changes?status=pending&limit=1"), api("/api/v1/specs?mine=true"),
       can("messages.view")?api("/api/v1/repairs?status=pending"):Promise.resolve({pending:0}), api("/api/v1/formats/changes")]);
     const rc = await api("/api/v1/reference-tables/changes").catch(()=>[]);
+    const dr = can("messages.view") ? await api("/api/v1/reviews").catch(()=>[]) : [];
+    const n6 = can("messages.resend") ? dr.length : 0;
+    $("#cnt-docs").textContent=dr.length; $("#cnt-docs").classList.toggle("hidden",!dr.length);
     const n5 = can("formats.approve") ? rc.filter(x=>x.requested_by!==state.me.username).length : 0;
     $("#ref-count").textContent=n5; $("#ref-count").classList.toggle("hidden",!n5);
     const n1 = canAny("integrations.approve|integrations.edit") ? c.pending : 0, n2 = sp.waiting_for_me, n3 = can("messages.approve") ? rp.pending : 0;
     const n4 = can("formats.approve") ? fc.filter(x=>x.requested_by!==state.me.username).length : 0;
     const set=(el,n)=>{ el.textContent=n; el.classList.toggle("hidden",!n); };
-    set($("#pending-count"), n1+n2+n3+n4); set($("#admin-count"), n1+n2+n3+n4); set($("#cnt-changes"), c.pending); set($("#cnt-specs"), n2); set($("#cnt-repairs"), rp.pending); set($("#cnt-formats"), fc.length);
+    set($("#pending-count"), n1+n2+n3+n4+n6); set($("#admin-count"), n1+n2+n3+n4+n6); set($("#cnt-changes"), c.pending); set($("#cnt-specs"), n2); set($("#cnt-repairs"), rp.pending); set($("#cnt-formats"), fc.length);
   }catch(e){}
 }
 async function loadChanges(){
@@ -849,9 +852,10 @@ function setAView(v){
   $("#a-help").textContent = {changes:"An admin proposes a change; a different person with approval rights checks and approves it.",
     specs:"Specifications are signed off by the reviewers the author chose. Every reviewer must approve.",
     repairs:"An operator's edited message is resent only after a different person approves the change.",
-    formats:"Additions, edits and retirements in the format directory need a second person's approval."}[v];
-  $("#a-detail").innerHTML=`<p class="muted">Select ${{changes:"a change",specs:"a specification",repairs:"a repair",formats:"a format change"}[v]} to review it.</p>`;
-  ({changes:loadChanges,specs:loadSpecInbox,repairs:loadRepairs,formats:loadFormatChanges})[v]();
+    formats:"Additions, edits and retirements in the format directory need a second person's approval.",
+    documents:"Fields read from PDF and scanned documents wait here when something is missing, came from OCR or the AI model, or the integration asks for every document to be checked."}[v];
+  $("#a-detail").innerHTML=`<p class="muted">Select ${{changes:"a change",specs:"a specification",repairs:"a repair",formats:"a format change",documents:"a document"}[v]} to review it.</p>`;
+  ({changes:loadChanges,specs:loadSpecInbox,repairs:loadRepairs,formats:loadFormatChanges,documents:loadDocReviews})[v]();
 }
 document.querySelectorAll("#a-views button").forEach(b=>b.onclick=()=>setAView(b.dataset.v));
 $("#s-filter").onchange=loadSpecInbox;
@@ -1058,7 +1062,7 @@ function draftDialog(r){
     <p class="muted" style="margin-top:0">Parley builds the integration from the proposed mapping and sends it for approval (maker–checker).
     Mandatory fields without a source get a <b>TODO</b> value to resolve. A specification is created with this gap analysis and the open points, ready for sign-off.</p>
     <label>Integration ID</label><input id="dd-id" value="${esc(slugBase)}"><label>Name</label><input id="dd-n" value="${esc(r.your_format.name+" → "+r.format.message_type+" "+r.format.version)}">
-    ${needFmt?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px" class="vstack"><div><label>Source syntax</label>${fmtSel("dd-sf",src||"json").replace("</select>","<option>xlsx</option><option>cobol</option></select>")}</div><div><label>Target syntax</label>${fmtSel("dd-tf",tgt||"xml")}</div></div>`:""}
+    ${needFmt?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px" class="vstack"><div><label>Source syntax</label>${fmtSel("dd-sf",src||"json").replace("</select>","<option>xlsx</option><option>cobol</option><option>pdf</option></select>")}</div><div><label>Target syntax</label>${fmtSel("dd-tf",tgt||"xml")}</div></div>`:""}
     <div class="actions"><button class="btn" id="dd-x">Cancel</button><button class="btn primary" id="dd-ok">Create and send for approval</button></div>`);
   m.querySelector("#dd-x").onclick=closeModal;
   m.querySelector("#dd-ok").onclick=async()=>{
@@ -1366,6 +1370,67 @@ $("#mj-add").onclick=()=>{
   }catch(e){ $("#mn-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
 };
 
+/* ---------- document review (PDF and scanned documents) ---------- */
+const SRC_BADGE={rule:"s-delivered",ocr:"s-pending",ai:"s-retry_scheduled",person:"s-approved"};
+async function loadDocReviews(){
+  try{
+    const rows=await api("/api/v1/reviews");
+    $("#a-list").innerHTML=rows.map(x=>`<div class="item" data-doc="${esc(x.message_id)}"><b>${esc(x.integration_id)}</b>
+      <span class="badge s-pending">review</span>
+      <div class="muted" style="font-size:12px">${fmtTime(x.created_at)} · ${x.document.pages||"?"} page${x.document.pages===1?"":"s"}${(x.document.ocr_pages||[]).length?" · OCR":""}</div>
+      <div style="font-size:12px;margin-top:2px">${esc(x.reasons)}</div></div>`).join("")||'<p class="muted" style="padding:14px">No documents are waiting for review.</p>';
+    document.querySelectorAll("#a-list .item").forEach(el=>el.onclick=()=>openDocReview(el.dataset.doc));
+    refreshPending();
+  }catch(e){ $("#a-list").innerHTML=`<div class="alert" style="margin:10px">${esc(e.message)}</div>`; }
+}
+function _docVal(v){ return v==null?"":(typeof v==="object"?JSON.stringify(v):String(v)); }
+function _back(v, was){ if(v==="") return null; if(typeof was==="number"){ const n=Number(v.replace(/,/g,"")); return isNaN(n)?v:n; } return v; }
+async function openDocReview(id){
+  document.querySelectorAll("#a-list .item").forEach(el=>el.classList.toggle("sel",el.dataset.doc===id));
+  const box=$("#a-detail");
+  try{
+    const d=await api("/api/v1/reviews/"+encodeURIComponent(id)), ex=d.extraction||{}, info=ex.fields||{};
+    const names=[...new Set([...Object.keys(d.fields),...(d.missing||[]).filter(n=>!(n in (d.tables||{})))])];
+    const tables=d.tables||{};
+    box.innerHTML=`<div class="toolbar"><b style="font-size:15px">${esc(d.integration_id)}</b> <span class="muted mono" style="font-size:12px">${esc(id)}</span>
+        <span style="margin-left:auto"></span><a class="btn" href="/api/v1/messages/${encodeURIComponent(id)}/original" target="_blank" rel="noopener">Open PDF</a></div>
+      <div class="banner" style="display:block">Check these fields against the document: ${esc(d.reasons)}.</div>
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:10px">
+        <div>
+          <h4 class="muted" style="margin:4px 0 6px">FIELDS</h4>
+          <table>${names.map(n=>{ const f=info[n]||{}, missing=(d.missing||[]).includes(n);
+            return `<tr style="cursor:default"><td style="width:34%"><b>${esc(n)}</b>${missing?' <span class="badge s-failed">missing</span>':""}</td>
+              <td><input data-field="${esc(n)}" value="${esc(_docVal(d.fields[n]))}" style="width:100%;box-sizing:border-box${missing?";border-color:#b42318":""}"></td>
+              <td style="white-space:nowrap">${f.source?`<span class="badge ${SRC_BADGE[f.source]||""}">${esc(f.source)}</span>`:""}${f.confidence!=null&&f.source!=="rule"?` <span class="muted" style="font-size:11px">${Math.round(f.confidence*100)}%</span>`:""}</td></tr>`; }).join("")}</table>
+          ${Object.entries(tables).map(([tn,rows])=>{ const cols=[...new Set(rows.flatMap(r=>Object.keys(r)))];
+            return `<h4 class="muted" style="margin:14px 0 6px">${esc(tn.toUpperCase())} (${rows.length} rows)${(d.missing||[]).includes(tn)?' <span class="badge s-failed">missing</span>':""}</h4>
+            <div style="overflow:auto"><table data-table="${esc(tn)}" data-cols="${esc(JSON.stringify(cols))}"><thead><tr>${cols.map(c=>`<th>${esc(c)}</th>`).join("")}<th></th></tr></thead><tbody>
+            ${rows.map(r=>`<tr style="cursor:default">${cols.map(c=>`<td><input data-col="${esc(c)}" data-num="${typeof r[c]==="number"?1:0}" value="${esc(_docVal(r[c]))}" style="width:100%;min-width:60px;box-sizing:border-box"></td>`).join("")}<td><button class="btn" data-delrow>✕</button></td></tr>`).join("")}
+            </tbody></table></div>${((ex.unread_lines||{})[tn]||[]).length?`<div class="banner" style="display:block;margin-top:6px">Lines in this table that were not read: ${(ex.unread_lines[tn]).map(l=>`<code>${esc(l)}</code>`).join("<br>")}</div>`:""}<button class="btn" data-addrow="${esc(tn)}" style="margin-top:6px">+ Row</button>`; }).join("")}
+          <label style="margin-top:14px;display:block">Note</label><input id="dr-note" placeholder="Required when rejecting" style="width:100%;box-sizing:border-box">
+          <div class="actions" style="justify-content:flex-start;margin-top:10px">${can("messages.resend")?'<button class="btn primary" id="dr-ok">Approve and continue</button> <button class="btn danger" id="dr-no">Reject</button>':'<span class="muted">You can view but not decide.</span>'}</div>
+          <div id="dr-res"></div>
+        </div>
+        <div><h4 class="muted" style="margin:4px 0 6px">DOCUMENT</h4>
+          <iframe src="/api/v1/messages/${encodeURIComponent(id)}/original" style="width:100%;height:520px;border:1px solid var(--line);border-radius:8px;background:#fff" title="Original document"></iframe>
+          <details style="margin-top:8px"><summary class="muted">Text read from the document${(d.document.ocr_pages||[]).length?" (OCR)":""}</summary><pre style="white-space:pre-wrap;font-size:12px;max-height:300px;overflow:auto">${esc(d.text)}</pre></details></div>
+      </div>`;
+    box.querySelectorAll("[data-delrow]").forEach(b=>b.onclick=()=>b.closest("tr").remove());
+    box.querySelectorAll("[data-addrow]").forEach(b=>b.onclick=()=>{ const t=box.querySelector(`table[data-table="${b.dataset.addrow}"] tbody`), cols=JSON.parse(box.querySelector(`table[data-table="${b.dataset.addrow}"]`).dataset.cols);
+      const tr=document.createElement("tr"); tr.innerHTML=cols.map(c=>`<td><input data-col="${esc(c)}" data-num="0" style="width:100%;min-width:60px;box-sizing:border-box"></td>`).join("")+'<td><button class="btn" data-delrow>✕</button></td>';
+      tr.querySelector("[data-delrow]").onclick=()=>tr.remove(); t.appendChild(tr); });
+    const send=async approve=>{ try{
+      const fields={}; box.querySelectorAll("[data-field]").forEach(i=>{ const v=_back(i.value,d.fields[i.dataset.field]); if(v!==null||i.dataset.field in d.fields) fields[i.dataset.field]=v; });
+      const tbl={}; box.querySelectorAll("table[data-table]").forEach(t=>{ tbl[t.dataset.table]=[...t.querySelectorAll("tbody tr")].map(tr=>Object.fromEntries([...tr.querySelectorAll("[data-col]")].map(i=>[i.dataset.col, i.dataset.num==="1"?_back(i.value,0):(i.value===""?null:i.value)]))); });
+      const r=await api("/api/v1/reviews/"+encodeURIComponent(id),{method:"POST",body:JSON.stringify({approve,fields,tables:tbl,note:$("#dr-note").value||null})});
+      $("#dr-res").innerHTML=approve?`<div class="alert ${r.ok?"ok":""}" style="margin-top:10px">Approved${r.corrected.length?" with corrections ("+esc(r.corrected.join(", "))+")":""}. Processing continued as <a href="#" id="dr-open">${esc(r.continued_as)}</a>${r.ok?"":": "+esc(r.body)}.</div>`:'<div class="alert" style="margin-top:10px">Rejected.</div>';
+      const o=$("#dr-open"); if(o) o.onclick=ev=>{ ev.preventDefault(); showTab("messages"); openMessage(r.continued_as); };
+      box.querySelectorAll("#dr-ok,#dr-no").forEach(b=>b.disabled=true); loadDocReviews();
+    }catch(e){ $("#dr-res").innerHTML=`<div class="alert" style="margin-top:10px">${esc(e.message)}</div>`; } };
+    const ok=$("#dr-ok"), no=$("#dr-no"); if(ok) ok.onclick=()=>send(true); if(no) no.onclick=()=>send(false);
+  }catch(e){ box.innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
+}
+
 /* ---------- reference tables (roadmap item 16) ---------- */
 let rtSel=null, rtAll=[];
 async function loadRefTables(){
@@ -1595,7 +1660,7 @@ function wizardSheet(){
   const m=modal(`<h3>New integration from a mapping spreadsheet</h3>
     <p class="muted" style="margin:0">For workbooks with several sheets you pick the sheet (one message type per sheet). It needs a header row with at least a <b>Target field</b> column; <b>Source field</b>, <b>Rule</b>, <b>Default</b>, <b>Mandatory</b> and <b>Description</b> are used when present.</p>
     <div id="wz-err"></div><label>Spreadsheet (.xlsx or .csv)</label><input type="file" id="wz-sheet" accept=".xlsx,.xlsm,.csv">
-    <div class="grid-form"><div><label>Source format</label><select id="wz-sf">${FMT_OPTS("json")}<option>xlsx</option><option>cobol</option></select></div><div><label>Target format</label><select id="wz-tf">${FMT_OPTS("xml")}</select></div></div>
+    <div class="grid-form"><div><label>Source format</label><select id="wz-sf">${FMT_OPTS("json")}<option>xlsx</option><option>cobol</option><option>pdf</option></select></div><div><label>Target format</label><select id="wz-tf">${FMT_OPTS("xml")}</select></div></div>
     <div id="wz-rows"></div>
     <div class="actions"><button class="btn" id="wz-x">Cancel</button><button class="btn primary" id="wz-go">Read spreadsheet</button></div>`);
   m.classList.add("wide"); m.querySelector("#wz-x").onclick=closeModal;

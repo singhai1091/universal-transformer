@@ -221,7 +221,7 @@ report comes from `python test-automation/run.py report` (`test-automation/repor
 
 **Format catalogue:** `test-automation/formats/` has one folder per file format Parley reads or writes
 (JSON, XML, CSV, YAML, Excel, fixed width, key=value, SWIFT MT, X12, EDIFACT, TRADACOMS, HL7 v2,
-COBOL/EBCDIC), each with runnable worked examples. `python test-automation/run.py formats report` writes
+COBOL/EBCDIC, PDF), each with runnable worked examples. `python test-automation/run.py formats report` writes
 the client document `test-automation/reports/client/Parley format catalogue.pdf` (and Word).
 Coverage: [test-automation/reports/COVERAGE.md](test-automation/reports/COVERAGE.md).
 
@@ -364,12 +364,26 @@ whole output (JSON Patch).
 like CSV (`rows[*].Column`); `all_sheets: true` gives `sheets.<name>[*]`. Formulas give their saved results;
 dates become ISO text.
 
+**PDF and scanned documents:** `source: {format: pdf, options: {fields: [...], tables: [...]}}` reads text
+PDFs exactly and scanned pages through OCR (needs the `tesseract` program; it is in the Docker image).
+Field rules take a value after a label (`after: "Invoice No"`, `next_line: true`) or by pattern
+(`find:`), typed as text, number, amount, integer or date; table rules take repeating lines by a row
+pattern with named columns (`row: "^(?P<sku>\S+)\s+(?P<qty>\d+)…"`, `start`, `stop`, `skip`). The
+message is `{fields, tables, text, pages, extraction, document}`. Optional AI extraction
+(`options.ai`, an OpenAI-compatible endpoint named by an environment variable, off unless set) fills
+fields the rules can't find. `document_review: {when: uncertain}` (default) holds documents with a
+missing field, an unread table line, OCR pages or AI values in Admin › Approvals › Documents, where a
+person checks them against the original PDF, corrects and approves (processing continues) or rejects.
+
 ## API
 
 | Method | Path | Auth |
 |---|---|---|
 | POST | `/api/v1/ingest/{integration}` | per integration |
 | GET | `/api/v1/messages?integration=&status=&q=&since_hours=` | viewer |
+| GET | `/api/v1/messages/{id}/original` | viewer (the received file, e.g. the PDF) |
+| GET | `/api/v1/reviews`, `/api/v1/reviews/{id}` | viewer (documents waiting for review) |
+| POST | `/api/v1/reviews/{id}` `{approve, fields, tables, note}` | operator (`messages.resend`) |
 | GET | `/api/v1/messages/{id}` | viewer |
 | POST | `/api/v1/messages/{id}/resend` `{payload?, note?}` | operator |
 | GET | `/api/v1/integrations/{id}` | viewer |

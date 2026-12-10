@@ -1,0 +1,76 @@
+# Use case AI-04: Resume PDF → HR system
+# Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run AI-04
+id: uc-ai-04
+name: AI-04 Resume PDF → HR system
+description: 'Parley use-case library: Candidate CVs parsed into the HR system''s candidate profile.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: pdf
+  options:
+    fields:
+    - name: name
+      find: \A(.+)$
+      required: true
+    - name: email
+      find: '[\w.+-]+@[\w-]+\.[\w.]+'
+      required: true
+    - name: phone
+      after: Phone
+      whole_line: true
+    - name: location
+      after: Location
+    tables:
+    - name: skills
+      start: ^Skills$
+      stop: ^Experience$
+      row: ^[-•]\s*(?P<skill>.+)$
+    - name: jobs
+      start: ^Experience$
+      stop: ^Education$
+      row: ^(?P<from>\d{4})-(?P<to>\d{4}|present)\s+(?P<title>.+?),\s+(?P<employer>.+)$
+      types:
+        from: integer
+    - name: education
+      start: ^Education$
+      row: ^(?P<year>\d{4})\s+(?P<degree>.+?),\s+(?P<school>.+)$
+      types:
+        year: integer
+target:
+  format: json
+document_review:
+  when: uncertain
+mapping:
+  mode: explicit
+  fields:
+  - from: fields.name
+    to: candidate.name
+    transform: trim
+    required: true
+  - from: fields.email
+    to: candidate.email
+  - from: fields.phone
+    to: candidate.phone
+  - from: fields.location
+    to: candidate.location
+  - from: tables.skills[*].skill
+    to: candidate.skills[*]
+  - from: tables.jobs[*].title
+    to: candidate.experience[*].title
+  - from: tables.jobs[*].employer
+    to: candidate.experience[*].employer
+  - from: tables.jobs[*].from
+    to: candidate.experience[*].fromYear
+  - from: tables.jobs[*].to
+    to: candidate.experience[*].toYear
+  - from: tables.education[*].degree
+    to: candidate.education[*].degree
+  - from: tables.education[*].school
+    to: candidate.education[*].school
+  - from: tables.education[*].year
+    to: candidate.education[*].year

@@ -1,0 +1,30 @@
+{
+  "invoice": {
+    "number": "NMS-2026-0412",
+    "date": "2026-12-03",
+    "purchaseOrder": "PO-5521907",
+    "buyer": "Harbourfront Shipyard Pte Ltd",
+    "tax": 112.32,
+    "total": 1360.32,
+    "lines": [
+      {
+        "sku": "VLV-DN50",
+        "quantity": 12,
+        "unitPrice": 84.5,
+        "amount": 1014.0
+      },
+      {
+        "sku": "GSK-DN50",
+        "quantity": 40,
+        "unitPrice": 2.75,
+        "amount": 110.0
+      },
+      {
+        "sku": "BLT-M16",
+        "quantity": 200,
+        "unitPrice": 0.62,
+        "amount": 124.0
+      }
+    ]
+  }
+}

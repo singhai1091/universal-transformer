@@ -1,1 +1,0 @@
-(PDF account-opening form — fields: Full name, Date of birth, Nationality, Passport no., Address, Occupation, Source of funds, Signature)

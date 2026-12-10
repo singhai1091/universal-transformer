@@ -1,0 +1,25 @@
+{
+  "contract": {
+    "id": "MSA-2026-0098",
+    "parties": [
+      {
+        "name": "Demo Logistics Pte Ltd",
+        "role": "customer"
+      },
+      {
+        "name": "Example Systems Pte Ltd",
+        "role": "supplier"
+      }
+    ],
+    "effectiveDate": "2027-01-01",
+    "initialTermMonths": 36,
+    "autoRenewMonths": 12,
+    "terminationNoticeDays": 90,
+    "governingLaw": "Singapore",
+    "liabilityCap": {
+      "amount": 2000000.0,
+      "currency": "SGD"
+    },
+    "monthlyFee": 45000.0
+  }
+}

@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SalesOrder>
+  <CustomerPO>PO-77120</CustomerPO>
+  <OrderDate>2026-12-08</OrderDate>
+  <RequestedDate>2026-12-15</RequestedDate>
+  <ShipTo>Demo Cafe Group, 12 Example Road, Singapore 049999</ShipTo>
+  <Total currency="SGD">220.0</Total>
+  <Item line="1">
+    <Material>CUP-12OZ</Material>
+    <Quantity>2000</Quantity>
+    <Price>0.06</Price>
+  </Item>
+  <Item line="2">
+    <Material>LID-12OZ</Material>
+    <Quantity>2000</Quantity>
+    <Price>0.03</Price>
+  </Item>
+  <Item line="3">
+    <Material>SLV-KRAFT</Material>
+    <Quantity>1000</Quantity>
+    <Price>0.04</Price>
+  </Item>
+</SalesOrder>

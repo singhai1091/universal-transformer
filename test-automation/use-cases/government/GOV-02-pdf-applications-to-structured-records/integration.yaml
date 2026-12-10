@@ -1,0 +1,84 @@
+# Use case GOV-02: PDF applications → structured records
+# Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run GOV-02
+id: uc-gov-02
+name: GOV-02 PDF applications → structured records
+description: 'Parley use-case library: Paper and PDF applications digitised into structured case records.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: pdf
+  options:
+    fields:
+    - name: reference
+      after: Reference
+      required: true
+    - name: name
+      after: Applicant name
+      whole_line: true
+      required: true
+    - name: id
+      after: ID number
+      required: true
+    - name: address
+      after: Address
+      whole_line: true
+    - name: postal
+      after: Postal code
+    - name: contact
+      after: Contact
+      whole_line: true
+    - name: works
+      after: Works
+      whole_line: true
+    - name: start
+      after: Start date
+      type: date
+    - name: weeks
+      find: Duration \(weeks\):\s*(\d+)
+      type: integer
+    - name: contractor
+      after: Contractor
+      whole_line: true
+    - name: applied
+      find: ^Date:\s*(\S+)
+      type: date
+target:
+  format: json
+document_review:
+  when: uncertain
+mapping:
+  mode: explicit
+  fields:
+  - from: fields.reference
+    to: case.reference
+    required: true
+  - value: HOME-RENOVATION-PERMIT
+    to: case.type
+  - from: fields.applied
+    to: case.receivedOn
+  - value: NEW
+    to: case.status
+  - from: fields.name
+    to: case.applicant.name
+  - from: fields.id
+    to: case.applicant.idLast4
+    transform: slice:-4
+  - from: fields.contact
+    to: case.applicant.phone
+  - from: fields.address
+    to: case.site.address
+  - from: fields.postal
+    to: case.site.postalCode
+  - from: fields.works
+    to: case.works.description
+  - from: fields.start
+    to: case.works.start
+  - from: fields.weeks
+    to: case.works.durationWeeks
+  - from: fields.contractor
+    to: case.works.contractor

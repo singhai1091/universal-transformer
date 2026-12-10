@@ -2,15 +2,22 @@ id: AI-04
 title: Resume PDF → HR system
 industry: AI-assisted (cross-industry)
 group: Document understanding
-status: roadmap
+status: partial
 summary: Candidate CVs parsed into the HR system's candidate profile.
 source:
   system: Candidate CV (PDF)
-  format: txt
+  format: pdf
 target:
   system: HR candidate profile (JSON)
   format: json
+shows:
+- sections as tables (skills, experience, education)
+- patterns (email)
 gaps:
-- Reading PDFs (document understanding with an AI model) — roadmap items 17 and 19
+- 'Today: extraction rules read CVs in a known layout (e.g. from your careers portal). Free-form CVs need the optional AI
+  extraction with a model endpoint you provide; AI values are checked by a person before they continue.'
 test:
-  kind: none
+  kind: transform
+  input: input.pdf
+  integration: integration.yaml
+  expected: expected.json

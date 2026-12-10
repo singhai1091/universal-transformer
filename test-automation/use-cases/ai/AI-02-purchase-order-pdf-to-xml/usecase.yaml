@@ -2,15 +2,20 @@ id: AI-02
 title: Purchase order PDF → XML
 industry: AI-assisted (cross-industry)
 group: Document understanding
-status: roadmap
+status: ready
 summary: PDF purchase orders from small customers turned into the ERP's order XML.
 source:
   system: Customer purchase order (PDF)
-  format: txt
+  format: pdf
 target:
   system: ERP sales order (XML)
   format: xml
-gaps:
-- Reading PDFs and scanned documents (document understanding) — roadmap items 17 and 19
+shows:
+- PDF to XML
+- dates to ISO
+- XML attributes from table columns
 test:
-  kind: none
+  kind: transform
+  input: input.pdf
+  integration: integration.yaml
+  expected: expected.xml

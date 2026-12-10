@@ -2,15 +2,20 @@ id: AI-05
 title: Insurance claim PDF → claims platform
 industry: AI-assisted (cross-industry)
 group: Document understanding
-status: roadmap
+status: ready
 summary: Claim forms submitted as PDF registered in the claims platform.
 source:
   system: Insurance claim form (PDF)
-  format: txt
+  format: pdf
 target:
   system: Claims platform FNOL (JSON)
   format: json
-gaps:
-- Reading PDFs and scanned documents (document understanding) — roadmap items 17 and 19
+shows:
+- claim form labels to FNOL fields
+- yes/no to boolean
+- amount and date parsing
 test:
-  kind: none
+  kind: transform
+  input: input.pdf
+  integration: integration.yaml
+  expected: expected.json

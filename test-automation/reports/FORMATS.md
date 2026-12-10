@@ -2,7 +2,7 @@
 
 Generated 2026-12-10 by `python test-automation/run.py formats report`. Do not edit by hand.
 
-**13 formats**, **27 runnable examples**: 27 passed, 0 failed.
+**14 formats**, **30 runnable examples**: 30 passed, 0 failed.
 
 | Format | Family | Read | Write | Examples |
 |---|---|:-:|:-:|---|
@@ -19,6 +19,7 @@ Generated 2026-12-10 by `python test-automation/run.py formats report`. Do not e
 | TRADACOMS | EDI | ✔ | ✔ | [FMT-TRADACOMS-01](../formats/tradacoms/examples/01-tradacoms-orders-to-json/usecase.yaml), [FMT-TRADACOMS-02](../formats/tradacoms/examples/02-json-invoice-lines-to-tradacoms/usecase.yaml) |
 | HL7 v2 | Healthcare | ✔ | ✔ | [FMT-HL7-01](../formats/hl7/examples/01-hl7-oru-lab-results-to-fhir-observations/usecase.yaml), [FMT-HL7-02](../formats/hl7/examples/02-json-admission-to-hl7-adt-a01/usecase.yaml) |
 | Mainframe files (EBCDIC, COBOL copybook) | Mainframe | ✔ | ✔ | [FMT-COBOL-01](../formats/cobol/examples/01-ebcdic-account-file-to-json/usecase.yaml), [FMT-COBOL-02](../formats/cobol/examples/02-json-to-an-ascii-mainframe-file/usecase.yaml) |
+| PDF and scanned documents | Documents | ✔ | — | [FMT-PDF-01](../formats/pdf/examples/01-supplier-invoice-pdf-to-json/usecase.yaml), [FMT-PDF-02](../formats/pdf/examples/02-scanned-invoice-through-ocr/usecase.yaml), [FMT-PDF-03](../formats/pdf/examples/03-bank-statement-pdf-to-csv/usecase.yaml) |
 
 ## JSON
 
@@ -386,3 +387,45 @@ Account updates are written as line-sequential records in the copybook layout.
 Shows: written in the copybook layout; separate signs; line-sequential ASCII
 
 Files: `test-automation/formats/cobol/examples/02-json-to-an-ascii-mainframe-file/`
+
+## PDF and scanned documents
+
+Invoices, statements and forms as PDF: text PDFs are read exactly, scanned pages through OCR. Fields and line tables are taken by rules; optional AI extraction for the rest.
+
+| Option | Meaning |
+|---|---|
+| `fields` | rules: after a label (same or next line), or a pattern (find); type text, number, amount, integer, date; required; default; page |
+| `tables` | repeating lines: a row pattern with named parts, optional start and stop lines, types |
+| `ocr` | auto (default: pages without text), always, never |
+| `ocr_language` | Tesseract languages, e.g. eng+chi_sim |
+| `ai` | optional: fields the rules can't find, from a model endpoint you name (env var); off unless set |
+
+- The message is {fields, tables, text, pages, extraction, document}; map it like any other source.
+- Each field records where it came from (rule, ocr, ai, person) and its confidence.
+- document_review in the integration holds uncertain documents for a person to check (Admin > Approvals > Documents).
+- OCR needs the tesseract program on the server (included in the Docker image).
+- The original PDF is kept with the message and can be opened from the review screen.
+
+### FMT-PDF-01 · Supplier invoice PDF to JSON (Read) ✔
+
+A supplier's text PDF invoice becomes a JSON invoice with header fields and line items.
+
+Shows: label rules (same line and next line); pattern rules; amounts with thousands separators; dates to ISO; line-item table
+
+Files: `test-automation/formats/pdf/examples/01-supplier-invoice-pdf-to-json/`
+
+### FMT-PDF-02 · Scanned invoice through OCR (Read) ✔
+
+A scanned invoice (an image, no text) read through OCR. Table lines OCR can't read are reported, not dropped silently.
+
+Shows: image-only PDF; OCR (Tesseract); OCR pages recorded; unread table lines reported
+
+Files: `test-automation/formats/pdf/examples/02-scanned-invoice-through-ocr/`
+
+### FMT-PDF-03 · Bank statement PDF to CSV (Read) ✔
+
+Statement lines with debit/credit markers become CSV rows for reconciliation.
+
+Shows: optional columns; running balance; PDF to CSV
+
+Files: `test-automation/formats/pdf/examples/03-bank-statement-pdf-to-csv/`

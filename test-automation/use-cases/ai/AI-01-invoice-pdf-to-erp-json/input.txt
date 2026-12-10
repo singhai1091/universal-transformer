@@ -1,7 +1,0 @@
-(Supplier invoice PDF — text shown for reference)
-TAX INVOICE  INV-2026-7781     Date: 09/12/2026
-Precision Parts Pte Ltd   GST Reg: M2-0012345-6
-Bill to: Demo Manufacturing Pte Ltd   PO: PO-8800321
-1  BRG-6204   Deep groove bearing   200 x 3.20   640.00
-2  SEAL-40X52 Oil seal              500 x 0.45   225.00
-Subtotal 865.00   GST 9% 77.85   Total SGD 942.85

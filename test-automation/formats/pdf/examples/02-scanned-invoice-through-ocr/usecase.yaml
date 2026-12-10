@@ -1,0 +1,20 @@
+id: FMT-PDF-02
+title: Scanned invoice through OCR
+format: pdf
+direction: read
+summary: A scanned invoice (an image, no text) read through OCR. Table lines OCR can't read are reported, not dropped
+  silently.
+source:
+  format: pdf
+target:
+  format: json
+shows:
+- image-only PDF
+- OCR (Tesseract)
+- OCR pages recorded
+- unread table lines reported
+test:
+  kind: transform
+  input: input.pdf
+  integration: integration.yaml
+  expected: expected.json

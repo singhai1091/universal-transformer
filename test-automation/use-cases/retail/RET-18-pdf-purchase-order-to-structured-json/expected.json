@@ -1,0 +1,24 @@
+{
+  "order": {
+    "poNumber": "PO-2026-0412",
+    "orderDate": "2026-12-10",
+    "buyer": "Demo Retail Pte Ltd",
+    "supplier": "Northwind Trading",
+    "total": 547.0,
+    "lines": [
+      {
+        "sku": "TSH-001",
+        "description": "Classic Cotton Tee",
+        "quantity": 50,
+        "unitPrice": 8.5
+      },
+      {
+        "sku": "MUG-014",
+        "description": "Ceramic Coffee Mug",
+        "quantity": 20,
+        "unitPrice": 6.1
+      }
+    ],
+    "readByOcr": 1
+  }
+}

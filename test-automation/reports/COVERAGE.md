@@ -2,18 +2,18 @@
 
 Generated 2026-12-10 by `python test-automation/run.py report`. Do not edit by hand.
 
-**130 use cases** across 8 industries: ✅ 107 ready · 🟡 10 ready with gaps · ⬜ 13 on the roadmap. Automated checks: **116 passed**, 0 failed.
+**130 use cases** across 8 industries: ✅ 114 ready · 🟡 12 ready with gaps · ⬜ 4 on the roadmap. Automated checks: **125 passed**, 0 failed.
 
 | Industry | Ready | Ready with gaps | Roadmap | Total |
 |---|---:|---:|---:|---:|
-| Retail | 19 | 0 | 1 | 20 |
-| Banking & financial services | 19 | 0 | 1 | 20 |
-| Healthcare | 18 | 1 | 1 | 20 |
+| Retail | 20 | 0 | 0 | 20 |
+| Banking & financial services | 20 | 0 | 0 | 20 |
+| Healthcare | 19 | 1 | 0 | 20 |
 | Logistics & supply chain | 18 | 1 | 1 | 20 |
 | Manufacturing | 15 | 5 | 0 | 20 |
-| Government & public sector | 9 | 0 | 1 | 10 |
+| Government & public sector | 10 | 0 | 0 | 10 |
 | SaaS & technology | 9 | 1 | 0 | 10 |
-| AI-assisted (cross-industry) | 0 | 2 | 8 | 10 |
+| AI-assisted (cross-industry) | 3 | 4 | 3 | 10 |
 
 Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (the transformation runs today; something around it is on the roadmap) · ⬜ roadmap (sample data and target prepared; needs a capability that isn't built yet).
 
@@ -38,7 +38,7 @@ Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (t
 | [RET-15](../use-cases/retail/RET-15-marketplace-order-to-erp-sales-order/usecase.yaml) | Marketplace order → ERP sales order | ✅ Ready | Marketplace order (JSON) → ERP sales order (XML) | ✔ passed | — |
 | [RET-16](../use-cases/retail/RET-16-website-order-to-warehouse-system/usecase.yaml) | Website order → warehouse system | ✅ Ready | Web shop order (XML) → WMS pick import (CSV) | ✔ passed | — |
 | [RET-17](../use-cases/retail/RET-17-edi-purchase-order-to-internal-erp/usecase.yaml) | EDI purchase order → internal ERP | ✅ Ready | EDI X12 850 purchase order → ERP sales order (XML) | ✔ passed | — |
-| [RET-18](../use-cases/retail/RET-18-pdf-purchase-order-to-structured-json/usecase.yaml) | PDF purchase order → structured JSON | ⬜ Roadmap | PDF purchase order → Purchase order (JSON) | — | Reading PDFs and scanned documents (document understanding) — roadmap items 17 and 19 |
+| [RET-18](../use-cases/retail/RET-18-pdf-purchase-order-to-structured-json/usecase.yaml) | PDF purchase order → structured JSON | ✅ Ready | PDF purchase order → Purchase order (JSON) | ✔ passed | — |
 | [RET-19](../use-cases/retail/RET-19-crm-customer-data-to-loyalty-platform/usecase.yaml) | CRM customer data → loyalty platform | ✅ Ready | CRM customers (JSON) → Loyalty platform members (JSON) | ✔ passed | — |
 | [RET-20](../use-cases/retail/RET-20-retail-customer-data-to-marketing-platform/usecase.yaml) | Retail customer data → marketing platform | ✅ Ready | CRM customers (JSON) → Marketing platform contact import (CSV) | ✔ passed | — |
 
@@ -54,7 +54,7 @@ Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (t
 | [BNK-06](../use-cases/banking/BNK-06-excel-financial-reports-to-regulator-format/usecase.yaml) | Excel financial reports → regulator format | ✅ Ready | Excel return (.xlsx) → Regulator return template (XML) | ✔ passed | — |
 | [BNK-07](../use-cases/banking/BNK-07-crm-customer-data-to-core-banking/usecase.yaml) | CRM customer data → core banking | ✅ Ready | CRM customer (JSON) → Core banking CIF create (XML) | ✔ passed | — |
 | [BNK-08](../use-cases/banking/BNK-08-kyc-forms-to-structured-compliance-data/usecase.yaml) | KYC forms → structured compliance data | ✅ Ready | Online KYC form submission (JSON) → Compliance profile (JSON) | ✔ passed | — |
-| [BNK-09](../use-cases/banking/BNK-09-pdf-onboarding-forms-to-compliance-platform/usecase.yaml) | PDF onboarding forms → compliance platform | ⬜ Roadmap | PDF onboarding form → Compliance profile (JSON) | — | Reading PDFs and scanned documents (document understanding) — roadmap items 17 and 19 |
+| [BNK-09](../use-cases/banking/BNK-09-pdf-onboarding-forms-to-compliance-platform/usecase.yaml) | PDF onboarding forms → compliance platform | ✅ Ready | PDF onboarding form → Compliance profile (JSON) | ✔ passed | — |
 | [BNK-10](../use-cases/banking/BNK-10-transaction-logs-to-risk-engine/usecase.yaml) | Transaction logs → risk engine | ✅ Ready | Channel transaction log (key=value) → Risk engine score request (JSON) | ✔ passed | — |
 | [BNK-11](../use-cases/banking/BNK-11-card-system-data-to-fraud-system/usecase.yaml) | Card system data → fraud system | ✅ Ready | Card switch authorisation file (fixed width) → Fraud system event (JSON) | ✔ passed | — |
 | [BNK-12](../use-cases/banking/BNK-12-aml-alerts-to-investigation-platform/usecase.yaml) | AML alerts → investigation platform | ✅ Ready | AML monitoring alerts (CSV) → Case management API (JSON) | ✔ passed | — |
@@ -77,7 +77,7 @@ Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (t
 | [HLT-04](../use-cases/healthcare/HLT-04-laboratory-results-to-emr/usecase.yaml) | Laboratory results → EMR | ✅ Ready | Laboratory system results (CSV) → FHIR Bundle of Observations (JSON) | ✔ passed | — |
 | [HLT-05](../use-cases/healthcare/HLT-05-radiology-reports-to-emr/usecase.yaml) | Radiology reports → EMR | ✅ Ready | RIS report (XML) → FHIR DiagnosticReport (JSON) | ✔ passed | — |
 | [HLT-06](../use-cases/healthcare/HLT-06-registration-forms-to-patient-record/usecase.yaml) | Registration forms → patient record | ✅ Ready | Registration kiosk form (JSON) → FHIR Patient (JSON) | ✔ passed | — |
-| [HLT-07](../use-cases/healthcare/HLT-07-pdf-medical-record-to-structured-data/usecase.yaml) | PDF medical record → structured data | ⬜ Roadmap | Scanned PDF discharge summary → FHIR Composition (JSON) | — | Reading PDFs and scanned documents (document understanding) — roadmap items 17 and 19 |
+| [HLT-07](../use-cases/healthcare/HLT-07-pdf-medical-record-to-structured-data/usecase.yaml) | PDF medical record → structured data | ✅ Ready | Scanned PDF discharge summary → FHIR Composition (JSON) | ✔ passed | — |
 | [HLT-08](../use-cases/healthcare/HLT-08-insurance-claim-form-to-hospital-billing/usecase.yaml) | Insurance claim form → hospital billing | ✅ Ready | Insurance claim form (JSON) → Hospital billing import (CSV) | ✔ passed | — |
 | [HLT-09](../use-cases/healthcare/HLT-09-hospital-a-to-hospital-b-data-exchange/usecase.yaml) | Hospital A → Hospital B data exchange | ✅ Ready | Hospital A FHIR Patient (JSON) → Hospital B FHIR Patient (JSON) | ✔ passed | — |
 | [HLT-10](../use-cases/healthcare/HLT-10-specialist-clinic-to-hospital/usecase.yaml) | Specialist clinic → hospital | ✅ Ready | Clinic referral (JSON) → FHIR ServiceRequest (JSON) | ✔ passed | — |
@@ -147,7 +147,7 @@ Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (t
 | ID | Use case | Status | From → to | Check | Gaps |
 |---|---|---|---|---|---|
 | [GOV-01](../use-cases/government/GOV-01-citizen-forms-to-government-database/usecase.yaml) | Citizen forms → government database | ✅ Ready | Online application form (JSON) → Case database record (JSON) | ✔ passed | — |
-| [GOV-02](../use-cases/government/GOV-02-pdf-applications-to-structured-records/usecase.yaml) | PDF applications → structured records | ⬜ Roadmap | Scanned PDF application → Case database record (JSON) | — | Reading PDFs and scanned documents (document understanding) — roadmap items 17 and 19 |
+| [GOV-02](../use-cases/government/GOV-02-pdf-applications-to-structured-records/usecase.yaml) | PDF applications → structured records | ✅ Ready | Scanned PDF application → Case database record (JSON) | ✔ passed | — |
 | [GOV-03](../use-cases/government/GOV-03-tax-reports-to-government-xml/usecase.yaml) | Tax reports → government XML | ✅ Ready | Tax computation (CSV) → Corporate tax return (XML, illustrative) | ✔ passed | — |
 | [GOV-04](../use-cases/government/GOV-04-healthcare-data-to-national-registry/usecase.yaml) | Healthcare data → national registry | ✅ Ready | Hospital notifications (JSON) → National disease registry submission (XML, illustrative) | ✔ passed | — |
 | [GOV-05](../use-cases/government/GOV-05-education-data-to-ministry-reporting/usecase.yaml) | Education data → ministry reporting | ✅ Ready | School enrolment export (CSV) → Ministry enrolment return (JSON) | ✔ passed | — |
@@ -176,11 +176,11 @@ Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (t
 
 | ID | Use case | Status | From → to | Check | Gaps |
 |---|---|---|---|---|---|
-| [AI-01](../use-cases/ai/AI-01-invoice-pdf-to-erp-json/usecase.yaml) | Invoice PDF → ERP JSON | ⬜ Roadmap | Supplier invoice (PDF) → ERP incoming invoice (JSON) | — | Reading PDFs and scanned documents (document understanding) — roadmap items 17 and 19 |
-| [AI-02](../use-cases/ai/AI-02-purchase-order-pdf-to-xml/usecase.yaml) | Purchase order PDF → XML | ⬜ Roadmap | Customer purchase order (PDF) → ERP sales order (XML) | — | Reading PDFs and scanned documents (document understanding) — roadmap items 17 and 19 |
-| [AI-03](../use-cases/ai/AI-03-contract-pdf-to-structured-metadata/usecase.yaml) | Contract PDF → structured metadata | ⬜ Roadmap | Contract (PDF) → Contract metadata (JSON) | — | Reading PDFs and extracting clauses (document understanding with an AI model) — roadmap items 17 and 19 |
-| [AI-04](../use-cases/ai/AI-04-resume-pdf-to-hr-system/usecase.yaml) | Resume PDF → HR system | ⬜ Roadmap | Candidate CV (PDF) → HR candidate profile (JSON) | — | Reading PDFs (document understanding with an AI model) — roadmap items 17 and 19 |
-| [AI-05](../use-cases/ai/AI-05-insurance-claim-pdf-to-claims-platform/usecase.yaml) | Insurance claim PDF → claims platform | ⬜ Roadmap | Insurance claim form (PDF) → Claims platform FNOL (JSON) | — | Reading PDFs and scanned documents (document understanding) — roadmap items 17 and 19 |
+| [AI-01](../use-cases/ai/AI-01-invoice-pdf-to-erp-json/usecase.yaml) | Invoice PDF → ERP JSON | ✅ Ready | Supplier invoice (PDF) → ERP incoming invoice (JSON) | ✔ passed | — |
+| [AI-02](../use-cases/ai/AI-02-purchase-order-pdf-to-xml/usecase.yaml) | Purchase order PDF → XML | ✅ Ready | Customer purchase order (PDF) → ERP sales order (XML) | ✔ passed | — |
+| [AI-03](../use-cases/ai/AI-03-contract-pdf-to-structured-metadata/usecase.yaml) | Contract PDF → structured metadata | 🟡 Ready with gaps | Contract (PDF) → Contract metadata (JSON) | ✔ passed | Today: extraction rules read contracts that follow your standard template. Contracts in other parties' own wording need the optional AI extraction with a model endpoint you provide (ai: in the source options); every AI value is checked by a person in Approvals > Documents. |
+| [AI-04](../use-cases/ai/AI-04-resume-pdf-to-hr-system/usecase.yaml) | Resume PDF → HR system | 🟡 Ready with gaps | Candidate CV (PDF) → HR candidate profile (JSON) | ✔ passed | Today: extraction rules read CVs in a known layout (e.g. from your careers portal). Free-form CVs need the optional AI extraction with a model endpoint you provide; AI values are checked by a person before they continue. |
+| [AI-05](../use-cases/ai/AI-05-insurance-claim-pdf-to-claims-platform/usecase.yaml) | Insurance claim PDF → claims platform | ✅ Ready | Insurance claim form (PDF) → Claims platform FNOL (JSON) | ✔ passed | — |
 | [AI-06](../use-cases/ai/AI-06-auto-map-source-fields-to-target-fields/usecase.yaml) | Auto-map source fields to target fields | 🟡 Ready with gaps | Legacy payment file (JSON) → Payment message (XML) | ✔ passed | Today: built-in meaning-based matcher (banking glossary, learns from approved mappings). AI model for the remaining hard cases — roadmap item 17 |
 | [AI-07](../use-cases/ai/AI-07-auto-detect-schema-changes/usecase.yaml) | Auto-detect schema changes | ⬜ Roadmap | Partner payment (JSON), version 1 and version 2 → Change report (JSON) | — | Comparing live traffic against the approved format and proposing changes — roadmap item 17 |
 | [AI-08](../use-cases/ai/AI-08-auto-generate-transformation-rules/usecase.yaml) | Auto-generate transformation rules | ⬜ Roadmap | Sample source and target → Proposed mapping rules (YAML) | — | Rule suggestions beyond today's upper-case and date hints — roadmap item 17 |
@@ -193,6 +193,5 @@ Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (t
 |---|---|
 | Roadmap 15 · Database, ERP, marketplace and IoT connectors | 7: HLT-20, LOG-13, MFG-16, MFG-17, MFG-18, MFG-19, MFG-20 |
 | Roadmap 16 · Enrichment (reference tables, live lookups) | 1: MFG-06 |
-| Roadmap 17 · AI-assisted mapping and document understanding | 14: RET-18, BNK-09, HLT-07, GOV-02, AI-01, AI-02, AI-03, AI-04, AI-05, AI-06, AI-07, AI-08, AI-09, AI-10 |
+| Roadmap 17 · AI-assisted mapping and document understanding | 5: AI-06, AI-07, AI-08, AI-09, AI-10 |
 | Roadmap 18 · Orchestration (filtering, routing, merging, batching) | 3: LOG-20, SAS-10, AI-09 |
-| Roadmap 19 · More formats and calculations (EDI, HL7 v2, Excel, PDF, EBCDIC, arithmetic) | 9: RET-18, BNK-09, HLT-07, GOV-02, AI-01, AI-02, AI-03, AI-04, AI-05 |

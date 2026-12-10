@@ -1,0 +1,20 @@
+id: FMT-PDF-01
+title: Supplier invoice PDF to JSON
+format: pdf
+direction: read
+summary: A supplier's text PDF invoice becomes a JSON invoice with header fields and line items.
+source:
+  format: pdf
+target:
+  format: json
+shows:
+- label rules (same line and next line)
+- pattern rules
+- amounts with thousands separators
+- dates to ISO
+- line-item table
+test:
+  kind: transform
+  input: input.pdf
+  integration: integration.yaml
+  expected: expected.json

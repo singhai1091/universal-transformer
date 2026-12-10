@@ -76,7 +76,13 @@ def cmd_update(ids: list[str]) -> int:
 def _show(path: Path, limit: int = 1400) -> str:
     """Printable sample text: binary files are shown as hex, long ones are cut."""
     data = path.read_bytes()
-    if path.suffix in (".xlsx", ".dat"):
+    if path.suffix == ".pdf":
+        from app.transform.pdf import read_pages
+        pages = read_pages(data)
+        ocr = " (scanned: text read by OCR)" if any(p["ocr"] for p in pages) else ""
+        text = f"(PDF, {len(pages)} page{'s' if len(pages) != 1 else ''}{ocr}; the text Parley reads:)\n" + \
+            "\n".join(p["text"] for p in pages)
+    elif path.suffix in (".xlsx", ".dat"):
         if path.suffix == ".xlsx":
             return f"(Excel workbook, {len(data)} bytes)"
         try:

@@ -384,3 +384,57 @@ def poller_run(integration_id: str, p: Principal = Depends(require("messages.res
     out = pollers.run_one(integ, force=True)
     audit.record(p.username, "poller.run_now", integration_id, {"items": out.get("items")}, p.ip)
     return out
+
+
+# ------------------------------------------------------------------ document review (roadmap items 17 and 19)
+class ReviewBody(BaseModel):
+    approve: bool
+    fields: Optional[dict] = None
+    tables: Optional[dict] = None
+    note: Optional[str] = None
+
+
+@router.get("/api/v1/reviews")
+def reviews(status: str = "review", _: Principal = Depends(require("messages.view"))):
+    from . import review
+    return review.pending(status)
+
+
+@router.get("/api/v1/reviews/{message_id}")
+def review_detail(message_id: str, _: Principal = Depends(require("messages.view"))):
+    from . import review
+    return review.get(message_id)
+
+
+@router.post("/api/v1/reviews/{message_id}")
+def review_decide(message_id: str, body: ReviewBody, p: Principal = Depends(require("messages.resend"))):
+    from . import review
+    return review.decide(message_id, body.approve, p.username, p.ip, body.fields, body.tables, body.note)
+
+
+@router.get("/api/v1/messages/{message_id}/original")
+def original_file(message_id: str, _: Principal = Depends(require("messages.view"))):
+    """The message as received, for binary sources (PDF, Excel, mainframe files)."""
+    import base64
+    from .db import Message, SessionLocal
+    from .registry import registry
+    from .transform import formats
+    with SessionLocal() as db:
+        m = db.get(Message, message_id)
+        if not m or m.request_payload is None:
+            raise HTTPException(404, "No stored payload for that message")
+        fmt = m.source_format
+        data = m.request_payload
+    if fmt in formats.BINARY:
+        try:
+            raw = base64.b64decode(data)
+        except Exception as e:  # noqa: BLE001
+            raise HTTPException(409, "The stored file was cut off (larger than UT_MAX_STORED_PAYLOAD)") from e
+    else:
+        raw = data.encode("utf-8")
+    ctype = formats.CONTENT_TYPES.get(fmt, "application/octet-stream").split(";")[0]
+    return Response(raw, media_type=ctype, headers={"Content-Disposition": f'inline; filename="{message_id}.{fmt}"',
+                                                     "X-Content-Type-Options": "nosniff",
+                                                     # shown beside the fields in the review screen (same site only)
+                                                     "X-Frame-Options": "SAMEORIGIN",
+                                                     "Content-Security-Policy": "frame-ancestors 'self'"})

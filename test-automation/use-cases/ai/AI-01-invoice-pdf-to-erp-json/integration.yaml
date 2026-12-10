@@ -1,0 +1,92 @@
+# Use case AI-01: Invoice PDF → ERP JSON
+# Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run AI-01
+id: uc-ai-01
+name: AI-01 Invoice PDF → ERP JSON
+description: 'Parley use-case library: Supplier invoices received as PDF read and posted to the ERP as structured invoices.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: pdf
+  options:
+    fields:
+    - name: invoice_no
+      after: Invoice No
+      required: true
+    - name: invoice_date
+      after: Invoice Date
+      type: date
+      required: true
+    - name: po
+      after: Customer PO
+    - name: terms
+      after: Payment Terms
+    - name: supplier_gst
+      after: GST Reg No
+    - name: buyer
+      after: Bill to
+      next_line: true
+      whole_line: true
+    - name: subtotal
+      find: Subtotal\s+([\d,.]+)
+      type: amount
+      required: true
+    - name: gst
+      find: GST\s+\d+%\s+([\d,.]+)
+      type: amount
+      required: true
+    - name: total
+      find: Total\s+SGD\s+([\d,.]+)
+      type: amount
+      required: true
+    tables:
+    - name: lines
+      start: ^Line\s+Item
+      stop: ^Subtotal
+      required: true
+      row: ^(?P<line>\d+)\s+(?P<item>\S+)\s+(?P<description>.+?)\s+(?P<qty>\d+)\s+x\s+(?P<price>[\d.,]+)\s+(?P<amount>[\d.,]+)$
+      types:
+        line: integer
+        qty: integer
+        price: amount
+        amount: amount
+target:
+  format: json
+document_review:
+  when: uncertain
+mapping:
+  mode: explicit
+  fields:
+  - from: fields.invoice_no
+    to: invoice.supplierInvoiceNo
+    required: true
+  - from: fields.invoice_date
+    to: invoice.invoiceDate
+  - from: fields.po
+    to: invoice.purchaseOrder
+  - from: fields.supplier_gst
+    to: invoice.supplierTaxId
+  - from: fields.terms
+    to: invoice.paymentTerms
+  - value: SGD
+    to: invoice.currency
+  - from: fields.subtotal
+    to: invoice.netAmount
+  - from: fields.gst
+    to: invoice.taxAmount
+  - from: fields.total
+    to: invoice.grossAmount
+  - from: tables.lines[*].line
+    to: invoice.items[*].lineNo
+  - from: tables.lines[*].item
+    to: invoice.items[*].material
+  - from: tables.lines[*].qty
+    to: invoice.items[*].quantity
+  - from: tables.lines[*].price
+    to: invoice.items[*].unitPrice
+  - from: tables.lines[*].amount
+    to: invoice.items[*].netAmount

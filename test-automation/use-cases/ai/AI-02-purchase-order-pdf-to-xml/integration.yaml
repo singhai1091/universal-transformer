@@ -1,0 +1,72 @@
+# Use case AI-02: Purchase order PDF → XML
+# Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run AI-02
+id: uc-ai-02
+name: AI-02 Purchase order PDF → XML
+description: 'Parley use-case library: PDF purchase orders from small customers turned into the ERP''s order XML.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: pdf
+  options:
+    fields:
+    - name: po
+      after: PO Number
+      required: true
+    - name: order_date
+      after: Order Date
+      type: date
+    - name: delivery
+      after: Requested Delivery
+      type: date
+    - name: ship_to
+      after: Ship to
+      next_line: true
+      whole_line: true
+    - name: total
+      find: Total\s+SGD\s+([\d,.]+)
+      type: amount
+      required: true
+    tables:
+    - name: lines
+      start: ^Line\s+Item
+      stop: ^Subtotal
+      required: true
+      row: ^(?P<line>\d+)\s+(?P<item>\S+)\s+(?P<description>.+?)\s+(?P<qty>\d+)\s+x\s+(?P<price>[\d.,]+)\s+(?P<amount>[\d.,]+)$
+      types:
+        line: integer
+        qty: integer
+        price: amount
+        amount: amount
+target:
+  format: xml
+document_review:
+  when: uncertain
+mapping:
+  mode: explicit
+  fields:
+  - from: fields.po
+    to: SalesOrder.CustomerPO
+    required: true
+  - from: fields.order_date
+    to: SalesOrder.OrderDate
+  - from: fields.delivery
+    to: SalesOrder.RequestedDate
+  - from: fields.ship_to
+    to: SalesOrder.ShipTo
+  - from: fields.total
+    to: SalesOrder.Total.#text
+  - value: SGD
+    to: SalesOrder.Total.@currency
+  - from: tables.lines[*].line
+    to: SalesOrder.Item[*].@line
+  - from: tables.lines[*].item
+    to: SalesOrder.Item[*].Material
+  - from: tables.lines[*].qty
+    to: SalesOrder.Item[*].Quantity
+  - from: tables.lines[*].price
+    to: SalesOrder.Item[*].Price

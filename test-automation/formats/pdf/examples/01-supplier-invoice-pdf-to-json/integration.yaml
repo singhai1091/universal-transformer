@@ -1,0 +1,71 @@
+# Format catalogue FMT-PDF-01: PDF invoice
+# Fictional data. Run: python test-automation/run.py formats run FMT-PDF-01
+id: fmt-fmt-pdf-01
+name: FMT-PDF-01 PDF invoice
+tenant: format-catalogue
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: pdf
+  options:
+    fields:
+    - name: invoice_no
+      after: Invoice No
+      required: true
+    - name: invoice_date
+      after: Date
+      type: date
+    - name: po
+      after: PO Number
+    - name: buyer
+      after: Bill to
+      next_line: true
+      whole_line: true
+    - name: gst
+      find: GST\s+\d+%\s+([\d,.]+)
+      type: amount
+    - name: total
+      find: Total\s+SGD\s+([\d,.]+)
+      type: amount
+      required: true
+    tables:
+    - name: lines
+      start: ^Item\s+SKU
+      stop: ^Subtotal
+      required: true
+      row: ^(?P<line>\d+)\s+(?P<sku>\S+)\s+(?P<qty>\d+)\s+(?P<price>[\d.,]+)\s+(?P<amount>[\d.,]+)$
+      types:
+        line: integer
+        qty: integer
+        price: amount
+        amount: amount
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: fields.invoice_no
+    to: invoice.number
+    required: true
+  - from: fields.invoice_date
+    to: invoice.date
+  - from: fields.po
+    to: invoice.purchaseOrder
+  - from: fields.buyer
+    to: invoice.buyer
+  - from: fields.gst
+    to: invoice.tax
+  - from: fields.total
+    to: invoice.total
+  - from: tables.lines[*].sku
+    to: invoice.lines[*].sku
+  - from: tables.lines[*].qty
+    to: invoice.lines[*].quantity
+  - from: tables.lines[*].price
+    to: invoice.lines[*].unitPrice
+  - from: tables.lines[*].amount
+    to: invoice.lines[*].amount

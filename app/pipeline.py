@@ -59,8 +59,12 @@ def _event(db, msg: Message, event: str, detail: str | None = None) -> None:
 
 def process(integ: Integration, raw: str | bytes, *, headers: dict | None = None, channel: str = "http",
             parent_id: str | None = None, user: str | None = None, correlation_id: str | None = None,
-            _depth: int = 0) -> Outcome:
+            _depth: int = 0, _reviewed: bool = False) -> Outcome:
     headers = headers or {}
+    if _reviewed:     # fields a person confirmed: continue as JSON, without asking for review again
+        from .schemas import FormatSpec
+        integ = integ.model_copy(update={"source": FormatSpec(format="json"), "validation": integ.validation.model_copy(
+            update={"input_schema": None})})
     if integ.template:
         return Outcome("", False, 409, f"'{integ.id}' is a partner template; send messages to an integration "
                                        "that extends it", "text/plain")
@@ -178,6 +182,17 @@ def process(integ: Integration, raw: str | bytes, *, headers: dict | None = None
             db.commit()
             return Outcome(msg.id, True, 200, prefix_body if prefix_body is not None else body, "application/json"
                            if prefix_body is None else "text/plain")
+
+        # PDF and scanned documents: hold for a person to check the fields when the integration asks for it
+        if integ.source.format == "pdf" and integ.document_review.when != "never":
+            from . import review
+            try:
+                tree = review.extract(integ, raw)
+            except Exception as e:  # noqa: BLE001
+                return fail("parse", str(e), 422)
+            reasons = review.reasons(integ, tree)
+            if reasons:
+                return review.hold(db, msg, tree, reasons, started)
 
         routes = bool(integ.routing and integ.routing.routes)
         if routes and not integ.mapping and integ.outbound.type == "none" and not integ.xslt.pre:

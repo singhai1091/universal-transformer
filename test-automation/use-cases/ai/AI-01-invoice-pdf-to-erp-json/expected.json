@@ -1,0 +1,29 @@
+{
+  "invoice": {
+    "supplierInvoiceNo": "INV-2026-7781",
+    "invoiceDate": "2026-12-09",
+    "purchaseOrder": "PO-8800321",
+    "supplierTaxId": "M2-0012345-6",
+    "paymentTerms": "30 days net",
+    "currency": "SGD",
+    "netAmount": 865.0,
+    "taxAmount": 77.85,
+    "grossAmount": 942.85,
+    "items": [
+      {
+        "lineNo": 1,
+        "material": "BRG-6204",
+        "quantity": 200,
+        "unitPrice": 3.2,
+        "netAmount": 640.0
+      },
+      {
+        "lineNo": 2,
+        "material": "SEAL-40X52",
+        "quantity": 500,
+        "unitPrice": 0.45,
+        "netAmount": 225.0
+      }
+    ]
+  }
+}

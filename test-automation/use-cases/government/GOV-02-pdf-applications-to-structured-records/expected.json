@@ -1,0 +1,23 @@
+{
+  "case": {
+    "reference": "APP-2026-551201",
+    "type": "HOME-RENOVATION-PERMIT",
+    "receivedOn": "2026-12-01",
+    "status": "NEW",
+    "applicant": {
+      "name": "Lim Jia Hui",
+      "idLast4": "567D",
+      "phone": "9123 4567"
+    },
+    "site": {
+      "address": "Blk 88 Example Street 3 #10-21",
+      "postalCode": "560088"
+    },
+    "works": {
+      "description": "Kitchen and bathroom renovation",
+      "start": "2027-01-05",
+      "durationWeeks": 6,
+      "contractor": "Demo Builders Pte Ltd"
+    }
+  }
+}

@@ -1,0 +1,18 @@
+id: FMT-PDF-03
+title: Bank statement PDF to CSV
+format: pdf
+direction: read
+summary: Statement lines with debit/credit markers become CSV rows for reconciliation.
+source:
+  format: pdf
+target:
+  format: csv
+shows:
+- optional columns
+- running balance
+- PDF to CSV
+test:
+  kind: transform
+  input: input.pdf
+  integration: integration.yaml
+  expected: expected.csv

@@ -2,15 +2,23 @@ id: AI-03
 title: Contract PDF → structured metadata
 industry: AI-assisted (cross-industry)
 group: Document understanding
-status: roadmap
+status: partial
 summary: Key terms extracted from contracts into the contract repository.
 source:
   system: Contract (PDF)
-  format: txt
+  format: pdf
 target:
   system: Contract metadata (JSON)
   format: json
+shows:
+- key terms from a standard contract layout
+- numbers from wording (36 months, 90 days)
 gaps:
-- Reading PDFs and extracting clauses (document understanding with an AI model) — roadmap items 17 and 19
+- 'Today: extraction rules read contracts that follow your standard template. Contracts in other parties'' own wording need
+  the optional AI extraction with a model endpoint you provide (ai: in the source options); every AI value is checked by a
+  person in Approvals > Documents.'
 test:
-  kind: none
+  kind: transform
+  input: input.pdf
+  integration: integration.yaml
+  expected: expected.json

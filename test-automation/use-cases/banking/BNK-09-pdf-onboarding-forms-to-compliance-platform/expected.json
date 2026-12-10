@@ -1,0 +1,21 @@
+{
+  "profile": {
+    "name": "Meera Iyer",
+    "dob": "1988-07-12",
+    "nationality": "IN",
+    "idDocument": {
+      "type": "PASSPORT",
+      "last4": "8776"
+    },
+    "address": "21 Sample Avenue #05-12, Singapore 238888",
+    "occupation": "Data Analyst",
+    "employer": "Example Analytics Pte Ltd",
+    "applicationDate": "2026-12-05"
+  },
+  "risk": {
+    "sourceOfFunds": "Salary",
+    "expectedMonthlyDeposits": 8000.0,
+    "pep": false,
+    "fatcaUsPerson": false
+  }
+}

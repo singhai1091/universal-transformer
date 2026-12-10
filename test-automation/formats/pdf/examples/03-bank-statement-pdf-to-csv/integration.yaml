@@ -1,0 +1,50 @@
+# Format catalogue FMT-PDF-03: Statement PDF
+# Fictional data. Run: python test-automation/run.py formats run FMT-PDF-03
+id: fmt-fmt-pdf-03
+name: FMT-PDF-03 Statement PDF
+tenant: format-catalogue
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: pdf
+  options:
+    fields:
+    - name: account
+      after: Account Number
+    - name: closing
+      after: Closing balance
+      type: amount
+    tables:
+    - name: txns
+      start: ^Date\s+Description
+      stop: ^Closing
+      row: ^(?P<date>\d{2}/\d{2}/\d{4})\s+(?P<description>.+?)\s{2,}(?:(?P<amount>[\d,]+\.\d{2})\s+(?P<side>DR|CR)\s+)?(?P<balance>[\d,]+\.\d{2})$
+      types:
+        date: date
+        amount: amount
+        balance: amount
+target:
+  format: csv
+mapping:
+  mode: explicit
+  fields:
+  - from: tables.txns[*].date
+    to: rows[*].date
+  - from: tables.txns[*].description
+    to: rows[*].description
+  - from: tables.txns[*].amount
+    to: rows[*].amount
+    default: ''
+  - from: tables.txns[*].side
+    to: rows[*].side
+    lookup:
+      DR: debit
+      CR: credit
+      '*': ''
+    default: ''
+  - from: tables.txns[*].balance
+    to: rows[*].balance

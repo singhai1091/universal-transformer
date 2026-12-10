@@ -214,6 +214,7 @@ The use-case library (`test-automation/reports/COVERAGE.md`) shows which of the 
 - [ ] Only field names, types and descriptions are sent to the model, never message payloads; every call is logged
 - [ ] AI suggestions are labelled as such, with a confidence and a reason, and always need a person to accept them
 - [ ] AI drafts of specification text (purpose, assumptions) and of business rules from a usage guideline, again for a person to approve
+- [x] AI field extraction from documents (`source.options.ai` on `format: pdf`): any OpenAI-compatible endpoint named by an environment variable (the bank's own model server or an approved cloud service), off unless configured; only the document text and the field descriptions are sent; fields the rules already found are not asked for; every AI value is labelled `source: ai` with a confidence and goes to a person (document review) before the message continues
 - [ ] Measure it: share of suggestions accepted, compared with the built-in matcher
 
 ### 18. Orchestration 🟡
@@ -235,7 +236,9 @@ The use-case library (`test-automation/reports/COVERAGE.md`) shows which of the 
 - [x] Calculations (`calc:`): exact decimal arithmetic, rounding rules (half-up, half-even, cash rounding, ceil, floor), sum/count/avg/min/max and sum_if/count_if over groups, conditions; used for tax, FX conversion, totals, minor units → major units, OEE
 - [x] EBCDIC and COBOL copybooks for mainframe files, read and write (`format: cobol`): COMP-3, binary, zoned/overpunched signs, OCCURS (DEPENDING ON), REDEFINES, line-sequential ASCII
 - [x] Output shapes: element names taken from data (`name_from`, e.g. XBRL facts), XML namespace prefixes (`target.options.namespaces`), a JSON list as the root (`unwrap`, e.g. JSON Patch)
-- [ ] PDF, Word (.docx) and scanned images as input: text extraction / OCR, then AI field extraction (with item 17), always with a person reviewing
+- [x] PDF and scanned documents as input (`format: pdf`): text PDFs read exactly, scanned pages through OCR (Tesseract, in the Docker image); field rules (after a label, same or next line; regex; types text/number/amount/integer/date; required; default; page) and table rules (row pattern with named columns, start/stop/skip); table lines that don't match are reported, not dropped; optional AI extraction (item 17)
+- [x] Document review (`document_review.when: always | uncertain | never`): documents with a missing field, an unread table line, OCR pages or AI values wait in Admin › Approvals › Documents; the reviewer sees the original PDF beside the fields, corrects fields and lines, and approves (processing continues as a linked message, corrections recorded as `source: person`) or rejects with a reason; all audited; the original PDF is kept and can be opened from the message
+- [ ] Word (.docx) and image files (PNG, JPEG, TIFF) as input
 - [ ] Output in other character encodings for CSV and text targets (e.g. Windows-1252, ISO-8859-1, Shift-JIS) for older receiving systems
 
 **Done when:** the use cases tagged "Roadmap 19" in `test-automation/reports/COVERAGE.md` are moved to ready and pass.

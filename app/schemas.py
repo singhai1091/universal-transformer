@@ -10,7 +10,7 @@ from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-Format = Literal["json", "xml", "csv", "txt", "yaml", "xlsx", "x12", "edifact", "tradacoms", "hl7", "cobol"]
+Format = Literal["json", "xml", "csv", "txt", "yaml", "xlsx", "x12", "edifact", "tradacoms", "hl7", "cobol", "pdf"]
 
 
 class AuthConfig(BaseModel):
@@ -176,6 +176,12 @@ class Duplicates(BaseModel):
     fuzzy_threshold: int = Field(default=92, ge=50, le=100)
 
 
+class DocumentReview(BaseModel):
+    """PDF and scanned documents: when a person checks the extracted fields before processing continues."""
+    model_config = ConfigDict(extra="forbid")
+    when: Literal["always", "uncertain", "never"] = "uncertain"   # uncertain: something missing, OCR or AI
+
+
 class Route(BaseModel):
     """Send the message (or each item of it) on to another integration (roadmap item 18)."""
     model_config = ConfigDict(extra="forbid")
@@ -219,6 +225,7 @@ class Integration(BaseModel):
     template: bool = False                  # a template only: never receives messages itself
     params: dict[str, Any] = {}             # per-partner values, used in mappings as $params.name
     routing: Optional[Routing] = None       # one-to-many / content-based routing (roadmap item 18)
+    document_review: DocumentReview = DocumentReview()   # PDF sources: person checks the extracted fields
 
     @field_validator("mapping")
     @classmethod

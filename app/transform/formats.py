@@ -429,10 +429,19 @@ def _cobol(fn):
     return run
 
 
-BINARY = {"xlsx", "cobol"}     # formats read from bytes, never decoded as text
+def _pdf(data, options):
+    from . import pdf
+    try:
+        return pdf.parse_pdf(data, options)
+    except pdf.PdfError as e:
+        raise FormatError(str(e)) from e
+
+
+BINARY = {"xlsx", "cobol", "pdf"}     # formats read from bytes, never decoded as text
 PARSERS = {"json": parse_json, "xml": parse_xml, "csv": parse_csv, "txt": parse_txt, "yaml": parse_yaml,
            "xlsx": parse_xlsx, "x12": _edi("parse_x12"), "edifact": _edi("parse_edifact"),
-           "tradacoms": _edi("parse_tradacoms"), "hl7": _edi("parse_hl7"), "cobol": _cobol("parse_cobol")}
+           "tradacoms": _edi("parse_tradacoms"), "hl7": _edi("parse_hl7"), "cobol": _cobol("parse_cobol"),
+           "pdf": _pdf}
 SERIALIZERS = {"json": serialize_json, "xml": serialize_xml, "csv": serialize_csv, "txt": serialize_txt,
                "yaml": serialize_yaml, "x12": _edi("serialize_x12"), "edifact": _edi("serialize_edifact"),
                "tradacoms": _edi("serialize_tradacoms"), "hl7": _edi("serialize_hl7"),
@@ -443,7 +452,8 @@ CONTENT_TYPES = {
     "edifact": "application/EDIFACT",
     "tradacoms": "text/plain",
     "hl7": "x-application/hl7-v2+er7",
-    "cobol": "application/octet-stream;base64",   # body is base64 text; connectors send the bytes
+    "cobol": "application/octet-stream;base64",
+    "pdf": "application/pdf",   # body is base64 text; connectors send the bytes
     "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     "json": "application/json",
     "xml": "application/xml",

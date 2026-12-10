@@ -1,0 +1,91 @@
+# Use case HLT-07: PDF medical record → structured data
+# Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run HLT-07
+id: uc-hlt-07
+name: HLT-07 PDF medical record → structured data
+description: 'Parley use-case library: Scanned discharge summaries and referral letters turned into structured data.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: pdf
+  options:
+    fields:
+    - name: patient
+      after: Patient
+      whole_line: true
+      required: true
+    - name: mrn
+      after: MRN
+      required: true
+    - name: admitted
+      after: Admitted
+      type: date
+    - name: discharged
+      after: Discharged
+      type: date
+      required: true
+    - name: attending
+      after: Attending
+      whole_line: true
+    - name: follow_up
+      after: Follow-up
+      whole_line: true
+    tables:
+    - name: diagnoses
+      start: ^Diagnoses$
+      stop: ^Medications$
+      required: true
+      row: ^(?P<code>[A-Z]\d{2}(?:\.\d+)?)\s+(?P<text>.+)$
+    - name: medications
+      start: ^Medications$
+      stop: ^Follow-up
+      row: ^(?P<drug>[A-Z][a-z]+)\s+(?P<dose>\d+\s*mg)\s+(?P<instructions>.+)$
+target:
+  format: json
+document_review:
+  when: always
+mapping:
+  mode: explicit
+  fields:
+  - value: Composition
+    to: resourceType
+  - value: final
+    to: status
+  - value: Discharge summary
+    to: type.text
+  - from: fields.mrn
+    to: subject.reference
+    transform: prefix:Patient/
+    required: true
+  - from: fields.patient
+    to: subject.display
+  - from: fields.discharged
+    to: date
+  - from: fields.attending
+    to: author[*].display
+  - from: fields.admitted
+    to: event[*].period.start
+  - from: fields.discharged
+    to: event[*].period.end
+  - value: Diagnoses
+    to: section[0].title
+  - from: tables.diagnoses[*].code
+    to: section[0].entry[*].code
+  - from: tables.diagnoses[*].text
+    to: section[0].entry[*].display
+  - value: Medications
+    to: section[1].title
+  - from: tables.medications[*].drug
+    to: section[1].entry[*].medication
+  - from: tables.medications[*].dose
+    to: section[1].entry[*].dose
+  - from: tables.medications[*].instructions
+    to: section[1].entry[*].instructions
+  - value: Follow-up
+    to: section[2].title
+  - from: fields.follow_up
+    to: section[2].text

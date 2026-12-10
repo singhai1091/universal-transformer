@@ -1,0 +1,95 @@
+# Use case AI-05: Insurance claim PDF → claims platform
+# Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run AI-05
+id: uc-ai-05
+name: AI-05 Insurance claim PDF → claims platform
+description: 'Parley use-case library: Claim forms submitted as PDF registered in the claims platform.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: pdf
+  options:
+    fields:
+    - name: policy
+      after: Policy number
+      required: true
+    - name: claimant
+      after: Claimant
+      whole_line: true
+      required: true
+    - name: contact
+      after: Contact
+      whole_line: true
+    - name: vehicle
+      after: Vehicle
+    - name: date
+      after: Incident date
+      type: date
+      required: true
+    - name: time
+      after: Incident time
+    - name: location
+      after: Location
+      whole_line: true
+    - name: description
+      after: Description
+      whole_line: true
+    - name: third_party
+      after: Third party involved
+    - name: police
+      after: Police report
+    - name: amount
+      find: Repair estimate:\s*SGD\s*([\d,.]+)
+      type: amount
+      required: true
+    - name: signed
+      find: Declaration signed:\s*(Yes|No)
+      required: true
+    - name: submitted
+      find: Declaration signed:.*Date:\s*(\S+)
+      type: date
+target:
+  format: json
+document_review:
+  when: uncertain
+mapping:
+  mode: explicit
+  fields:
+  - from: fields.policy
+    to: policyNo
+    required: true
+  - value: MOTOR
+    to: lineOfBusiness
+  - from: fields.date
+    to: incidentDate
+  - from: fields.time
+    to: incidentTime
+  - from: fields.location
+    to: incidentLocation
+  - from: fields.description
+    to: description
+  - from: fields.claimant
+    to: claimant.name
+  - from: fields.contact
+    to: claimant.phone
+  - from: fields.vehicle
+    to: vehicle.registration
+  - from: fields.amount
+    to: claimedAmount
+  - value: SGD
+    to: currency
+  - from: fields.third_party
+    to: flags.thirdParty
+    transform: bool
+  - from: fields.police
+    to: flags.policeReport
+    transform: bool
+  - from: fields.signed
+    to: flags.declarationSigned
+    transform: bool
+  - from: fields.submitted
+    to: submittedOn

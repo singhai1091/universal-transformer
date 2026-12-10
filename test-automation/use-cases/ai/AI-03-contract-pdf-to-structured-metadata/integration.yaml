@@ -1,0 +1,80 @@
+# Use case AI-03: Contract PDF → structured metadata
+# Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run AI-03
+id: uc-ai-03
+name: AI-03 Contract PDF → structured metadata
+description: 'Parley use-case library: Key terms extracted from contracts into the contract repository.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: pdf
+  options:
+    fields:
+    - name: number
+      after: Agreement No
+      required: true
+    - name: customer
+      find: between (.+?) \(\"Customer\"\)
+      required: true
+    - name: supplier
+      find: and (.+?) \(\"Supplier\"\)
+      required: true
+    - name: effective
+      after: Effective Date
+      type: date
+      required: true
+    - name: term
+      find: Initial Term:\s*(\d+)\s*months
+      type: integer
+    - name: renewal
+      find: renews for successive (\d+) month
+      type: integer
+    - name: notice
+      find: Termination Notice:\s*(\d+)\s*days
+      type: integer
+    - name: law
+      after: Governing Law
+    - name: cap
+      find: Limitation of Liability:\s*SGD\s*([\d,]+)
+      type: amount
+    - name: fee
+      find: Fees:\s*SGD\s*([\d,]+)\s*per month
+      type: amount
+target:
+  format: json
+document_review:
+  when: uncertain
+mapping:
+  mode: explicit
+  fields:
+  - from: fields.number
+    to: contract.id
+    required: true
+  - from: fields.customer
+    to: contract.parties[0].name
+  - value: customer
+    to: contract.parties[0].role
+  - from: fields.supplier
+    to: contract.parties[1].name
+  - value: supplier
+    to: contract.parties[1].role
+  - from: fields.effective
+    to: contract.effectiveDate
+  - from: fields.term
+    to: contract.initialTermMonths
+  - from: fields.renewal
+    to: contract.autoRenewMonths
+  - from: fields.notice
+    to: contract.terminationNoticeDays
+  - from: fields.law
+    to: contract.governingLaw
+  - from: fields.cap
+    to: contract.liabilityCap.amount
+  - value: SGD
+    to: contract.liabilityCap.currency
+  - from: fields.fee
+    to: contract.monthlyFee

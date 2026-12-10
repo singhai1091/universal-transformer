@@ -1,0 +1,23 @@
+{
+  "policyNo": "POL-0012345",
+  "lineOfBusiness": "MOTOR",
+  "incidentDate": "2026-12-01",
+  "incidentTime": "18:40",
+  "incidentLocation": "Junction of Example Road and Sample Avenue",
+  "description": "Rear-ended while stationary at traffic light",
+  "claimant": {
+    "name": "Wong Mei Ling",
+    "phone": "9876 5432"
+  },
+  "vehicle": {
+    "registration": "SGX1234A"
+  },
+  "claimedAmount": 1850.0,
+  "currency": "SGD",
+  "flags": {
+    "thirdParty": true,
+    "policeReport": false,
+    "declarationSigned": true
+  },
+  "submittedOn": "2026-12-03"
+}
