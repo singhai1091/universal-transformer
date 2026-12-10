@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Universal Transformer</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --panel:#fff; --ink:#1c2230; --muted:#6b7385; --line:#e3e6ec;
+    --accent:#2754c5; --accent-soft:#e8eefc; --ok:#1f8a4c; --ok-soft:#e5f5ec;
+    --warn:#a86a00; --warn-soft:#fdf3dc; --bad:#c23434; --bad-soft:#fbe9e9;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{display:flex;align-items:center;gap:24px;padding:0 24px;height:56px;background:#141a29;color:#fff}
+  header h1{font-size:16px;font-weight:600;margin:0;letter-spacing:.2px}
+  header h1 span{color:#8fa8ff}
+  nav{display:flex;gap:4px}
+  nav button{background:none;border:0;color:#b9c1d6;padding:8px 14px;border-radius:6px;cursor:pointer;font:inherit}
+  nav button.active,nav button:hover{background:#26304a;color:#fff}
+  .token{margin-left:auto;display:flex;gap:8px;align-items:center}
+  .token input{background:#26304a;border:1px solid #39456a;color:#fff;border-radius:6px;padding:6px 10px;width:200px}
+  main{padding:20px 24px;max-width:1500px;margin:0 auto}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+  input,select,textarea{font:inherit;border:1px solid var(--line);border-radius:6px;padding:7px 10px;background:#fff;color:var(--ink)}
+  textarea{font-family:var(--mono);font-size:12.5px;width:100%;resize:vertical;line-height:1.5}
+  button.btn{font:inherit;border:1px solid var(--line);background:#fff;border-radius:6px;padding:7px 14px;cursor:pointer}
+  button.btn:hover{border-color:#c5cbd8}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.primary:hover{background:#1f45a6}
+  button.danger{color:var(--bad)}
+  .stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-bottom:16px}
+  .stat{padding:12px 14px}
+  .stat .n{font-size:22px;font-weight:600}
+  .stat .l{color:var(--muted);font-size:12px}
+  table{width:100%;border-collapse:collapse}
+  th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+  th{font-size:12px;color:var(--muted);font-weight:600;background:#fafbfc}
+  tbody tr{cursor:pointer}
+  tbody tr:hover{background:#f7f9fd}
+  td.err{white-space:normal;color:var(--bad);max-width:360px;font-size:12.5px}
+  .badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600}
+  .s-delivered{background:var(--ok-soft);color:var(--ok)}
+  .s-transformed{background:var(--accent-soft);color:var(--accent)}
+  .s-received{background:var(--warn-soft);color:var(--warn)}
+  .s-failed{background:var(--bad-soft);color:var(--bad)}
+  .mono{font-family:var(--mono);font-size:12.5px}
+  .muted{color:var(--muted)}
+  .pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;padding:10px 12px}
+  /* drawer */
+  .drawer{position:fixed;top:0;right:0;bottom:0;width:min(1100px,96vw);background:var(--panel);box-shadow:none;transform:translateX(100%);transition:transform .2s,box-shadow .2s;visibility:hidden;display:flex;flex-direction:column;z-index:10}
+  .drawer.open{transform:none;visibility:visible;box-shadow:-8px 0 30px rgba(0,0,0,.15)}
+  .box h4 a{font-size:11px;color:var(--accent);text-decoration:none;text-transform:none;letter-spacing:0}
+  .drawer .head{padding:14px 20px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:center}
+  .drawer .body{padding:16px 20px;overflow:auto;flex:1}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .box h4{margin:0 0 6px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;display:flex;justify-content:space-between}
+  pre{margin:0;background:#0f1422;color:#dfe6f5;border-radius:8px;padding:12px;overflow:auto;max-height:360px;font:12.5px/1.5 var(--mono);white-space:pre-wrap;word-break:break-word}
+  .meta{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px 16px;margin-bottom:16px}
+  .meta div span{display:block;font-size:11.5px;color:var(--muted)}
+  .events{list-style:none;padding:0;margin:0}
+  .events li{padding:6px 0;border-bottom:1px dashed var(--line);font-size:13px}
+  .alert{padding:10px 12px;border-radius:8px;background:var(--bad-soft);color:var(--bad);margin-bottom:14px;white-space:pre-wrap;font-size:13px}
+  .alert.ok{background:var(--ok-soft);color:var(--ok)}
+  /* integrations */
+  .split{display:grid;grid-template-columns:320px 1fr;gap:16px}
+  .ilist .item{padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+  .ilist .item:hover,.ilist .item.sel{background:#f3f6fd}
+  .ilist .item b{display:block}
+  .chip{display:inline-block;font-size:11px;padding:1px 7px;border-radius:4px;background:#eef0f4;color:#4a5266;margin-right:4px}
+  .hidden{display:none!important}
+  #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#141a29;color:#fff;padding:10px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+  #toast.show{opacity:1}
+  @media (max-width:900px){.grid2,.grid3,.split{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Universal <span>Transformer</span></h1>
+  <nav>
+    <button data-tab="messages" class="active">Messages</button>
+    <button data-tab="integrations">Integrations</button>
+    <button data-tab="playground">Playground</button>
+  </nav>
+  <div class="token"><input id="token" type="password" placeholder="Admin token"></div>
+</header>
+
+<main>
+  <!-- MESSAGES -->
+  <section id="tab-messages">
+    <div class="stats" id="stats"></div>
+    <div class="toolbar">
+      <select id="f-integration"><option value="">All integrations</option></select>
+      <select id="f-status">
+        <option value="">Any status</option><option>delivered</option><option>transformed</option>
+        <option>failed</option><option>received</option>
+      </select>
+      <select id="f-since">
+        <option value="">Any time</option><option value="1">Last hour</option>
+        <option value="24" selected>Last 24 h</option><option value="168">Last 7 days</option>
+      </select>
+      <input id="f-q" placeholder="Search id, correlation id, payload, error…" style="min-width:300px">
+      <button class="btn" id="refresh">Refresh</button>
+      <label class="muted"><input type="checkbox" id="auto"> auto-refresh</label>
+    </div>
+    <div class="panel">
+      <table>
+        <thead><tr><th>Time</th><th>Status</th><th>Integration</th><th>Channel</th><th>Formats</th>
+          <th>Target</th><th>ms</th><th>Correlation</th><th>Error</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="pager"><span class="muted" id="count"></span>
+        <button class="btn" id="prev">‹ Prev</button><button class="btn" id="next">Next ›</button></div>
+    </div>
+  </section>
+
+  <!-- INTEGRATIONS -->
+  <section id="tab-integrations" class="hidden">
+    <div class="split">
+      <div class="panel ilist">
+        <div style="padding:12px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center">
+          <b>Integrations</b><button class="btn" id="new-int">+ New</button>
+        </div>
+        <div id="ilist"></div>
+      </div>
+      <div class="panel" style="padding:16px">
+        <div class="toolbar">
+          <b id="i-title" style="font-size:15px">Select an integration</b>
+          <span style="margin-left:auto"></span>
+          <button class="btn" id="i-history">History</button>
+          <button class="btn" id="i-test">Test in Playground</button>
+          <button class="btn danger" id="i-delete">Delete</button>
+          <button class="btn primary" id="i-save">Save</button>
+        </div>
+        <div id="i-msg"></div>
+        <p class="muted" style="margin-top:0">Edit the YAML to change source/target formats, field mapping, tag renames, auth or queues.
+          Saving validates the config, applies it at once (no redeploy) and keeps a version in the history.</p>
+        <textarea id="i-editor" rows="30" spellcheck="false"></textarea>
+        <div id="i-versions" class="hidden" style="margin-top:14px"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PLAYGROUND -->
+  <section id="tab-playground" class="hidden">
+    <div class="toolbar">
+      <select id="p-integration"></select>
+      <select id="p-which"><option value="request">Request transformation</option><option value="response">Response transformation</option></select>
+      <button class="btn primary" id="p-run">Preview ▶</button>
+      <span class="muted">Dry run: nothing is sent or stored.</span>
+    </div>
+    <div id="p-msg"></div>
+    <div class="grid2">
+      <div class="box"><h4>Input payload</h4><textarea id="p-input" rows="24" spellcheck="false"></textarea></div>
+      <div class="box"><h4>Output <span id="p-time"></span></h4><pre id="p-output" style="max-height:none;min-height:420px"></pre></div>
+    </div>
+  </section>
+</main>
+
+<!-- MESSAGE DRAWER -->
+<div class="drawer" id="drawer">
+  <div class="head">
+    <b id="d-title">Message</b><span id="d-status"></span>
+    <span style="margin-left:auto"></span>
+    <button class="btn" id="d-edit">Edit &amp; resend</button>
+    <button class="btn primary" id="d-resend">Resend original</button>
+    <button class="btn" id="d-close">✕</button>
+  </div>
+  <div class="body" id="d-body"></div>
+</div>
+<div id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const state = {offset:0, limit:50, integrations:[], current:null, editing:null};
+const store = {
+  get(k){ try{ return localStorage.getItem(k) || ""; }catch(e){ return ""; } },
+  set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+};
+$("#token").value = store.get("ut_token");
+$("#token").addEventListener("change", e => { store.set("ut_token", e.target.value); loadAll(); });
+
+function toast(t){ const el=$("#toast"); el.textContent=t; el.classList.add("show"); setTimeout(()=>el.classList.remove("show"),2200); }
+function esc(s){ return (s==null?"":String(s)).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function pretty(s){
+  if(!s) return "";
+  const t=s.trim();
+  if(t.startsWith("{")||t.startsWith("[")){ try{return JSON.stringify(JSON.parse(t),null,2);}catch(e){} }
+  return s;
+}
+async function api(path, opts={}){
+  const headers = {"Content-Type":"application/json"};
+  const tok = $("#token").value; if(tok) headers["X-Admin-Token"]=tok;
+  const r = await fetch(path, {...opts, headers:{...headers, ...(opts.headers||{})}});
+  const ct = r.headers.get("content-type")||"";
+  const body = ct.includes("json") ? await r.json() : await r.text();
+  if(!r.ok){ throw new Error(typeof body==="string"? body : (body.detail? (typeof body.detail==="string"?body.detail:JSON.stringify(body.detail,null,2)) : JSON.stringify(body))); }
+  return body;
+}
+function badge(s){ return `<span class="badge s-${esc(s)}">${esc(s)}</span>`; }
+function fmtTime(iso){ if(!iso) return ""; const d=new Date(iso); return d.toLocaleString(undefined,{month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"}); }
+
+/* ---------- tabs ---------- */
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x===b));
+  ["messages","integrations","playground"].forEach(t=>$("#tab-"+t).classList.toggle("hidden",t!==b.dataset.tab));
+});
+function showTab(t){ document.querySelector(`nav button[data-tab="${t}"]`).click(); }
+
+/* ---------- messages ---------- */
+async function loadStats(){
+  try{
+    const s = await api("/api/v1/stats?since_hours="+($("#f-since").value||24*365));
+    const entries = Object.entries(s);
+    const tot = entries.reduce((a,[,v])=>a+v.total,0), fail = entries.reduce((a,[,v])=>a+(v.failed||0),0);
+    $("#stats").innerHTML =
+      `<div class="panel stat"><div class="n">${tot}</div><div class="l">Messages</div></div>
+       <div class="panel stat"><div class="n" style="color:var(--bad)">${fail}</div><div class="l">Failed</div></div>
+       <div class="panel stat"><div class="n">${tot? (100*(tot-fail)/tot).toFixed(1):"–"}%</div><div class="l">Success rate</div></div>` +
+      entries.slice(0,5).map(([k,v])=>`<div class="panel stat"><div class="n">${v.total}</div><div class="l">${esc(k)} · ${v.failed||0} failed · ${v.avg_ms} ms avg</div></div>`).join("");
+  }catch(e){ $("#stats").innerHTML = `<div class="alert">${esc(e.message)}</div>`; }
+}
+async function loadMessages(){
+  const p = new URLSearchParams({limit:state.limit, offset:state.offset});
+  if($("#f-integration").value) p.set("integration",$("#f-integration").value);
+  if($("#f-status").value) p.set("status",$("#f-status").value);
+  if($("#f-since").value) p.set("since_hours",$("#f-since").value);
+  if($("#f-q").value.trim()) p.set("q",$("#f-q").value.trim());
+  try{
+    const r = await api("/api/v1/messages?"+p);
+    $("#rows").innerHTML = r.items.map(m=>`<tr data-id="${m.id}">
+      <td>${fmtTime(m.created_at)}</td><td>${badge(m.status)}</td><td>${esc(m.integration_id)}</td>
+      <td>${esc(m.channel)}${m.parent_id?' <span class="chip">resend</span>':''}</td>
+      <td class="mono">${esc(m.source_format)} → ${esc(m.target_format)}</td>
+      <td>${m.target_status??'<span class="muted">–</span>'}</td><td>${m.duration_ms??''}</td>
+      <td class="mono muted">${esc((m.correlation_id||"").slice(0,13))}</td>
+      <td class="err">${esc(m.error||"")}</td></tr>`).join("") ||
+      `<tr><td colspan="9" class="muted" style="padding:30px;text-align:center">No messages yet. Send one to <span class="mono">POST /api/v1/ingest/{integration}</span>.</td></tr>`;
+    $("#count").textContent = r.total? `${state.offset+1}–${state.offset+r.items.length} of ${r.total}` : "";
+    $("#prev").disabled = state.offset===0; $("#next").disabled = state.offset+r.items.length>=r.total;
+    document.querySelectorAll("#rows tr[data-id]").forEach(tr=>tr.onclick=()=>openMessage(tr.dataset.id));
+  }catch(e){ $("#rows").innerHTML = `<tr><td colspan="9"><div class="alert">${esc(e.message)}</div></td></tr>`; }
+}
+["#f-integration","#f-status","#f-since"].forEach(s=>$(s).onchange=()=>{state.offset=0;loadMessages();loadStats();});
+$("#f-q").addEventListener("keydown",e=>{ if(e.key==="Enter"){state.offset=0;loadMessages();} });
+$("#refresh").onclick=()=>{loadMessages();loadStats();};
+$("#prev").onclick=()=>{state.offset=Math.max(0,state.offset-state.limit);loadMessages();};
+$("#next").onclick=()=>{state.offset+=state.limit;loadMessages();};
+setInterval(()=>{ if($("#auto").checked && !$("#tab-messages").classList.contains("hidden")){loadMessages();loadStats();} },5000);
+
+function payloadBox(title, text, id){
+  return `<div class="box"><h4>${title} ${text?`<a href="#" data-copy="${id}">copy</a>`:''}</h4><pre id="${id}">${text?esc(pretty(text)):'<span style="color:#7b859c">— none —</span>'}</pre></div>`;
+}
+async function openMessage(id){
+  state.editing=null;
+  try{
+    const m = await api("/api/v1/messages/"+id); state.current=m;
+    $("#d-title").textContent = m.integration_id+" · "+m.id.slice(0,8);
+    $("#d-status").innerHTML = badge(m.status);
+    $("#d-edit").textContent = "Edit & resend";
+    $("#d-body").innerHTML = `
+      ${m.error?`<div class="alert"><b>${esc(m.error_stage||"error")}:</b> ${esc(m.error)}</div>`:""}
+      <div class="meta">
+        <div><span>Message id</span><span class="mono">${esc(m.id)}</span></div>
+        <div><span>Correlation id</span><span class="mono">${esc(m.correlation_id)}</span></div>
+        <div><span>Tenant</span>${esc(m.tenant)}</div>
+        <div><span>Channel</span>${esc(m.channel)}</div>
+        <div><span>Received</span>${fmtTime(m.created_at)}</div>
+        <div><span>Duration</span>${m.duration_ms??"–"} ms · ${m.attempts} attempt(s)</div>
+        <div><span>Target status</span>${m.target_status??"–"}</div>
+        <div><span>By</span>${esc(m.created_by||"–")}</div>
+        ${m.parent_id?`<div><span>Resend of</span><a href="#" data-open="${m.parent_id}" class="mono">${m.parent_id.slice(0,8)}</a></div>`:""}
+      </div>
+      <div id="edit-area"></div>
+      <div class="grid2">
+        ${payloadBox("1 · Request received ("+esc(m.source_format)+")", m.request_payload, "pv-req")}
+        ${payloadBox("2 · Transformed ("+esc(m.target_format)+")", m.transformed_payload, "pv-tr")}
+        ${payloadBox("3 · Target system response", m.target_response, "pv-tg")}
+        ${payloadBox("4 · Response returned to caller", m.response_payload, "pv-res")}
+      </div>
+      <h4 class="muted" style="margin:18px 0 6px">TIMELINE</h4>
+      <ul class="events">${m.events.map(e=>`<li><span class="muted mono">${fmtTime(e.at)}</span> &nbsp;<b>${esc(e.event)}</b> ${esc(e.detail||"")}</li>`).join("")}</ul>
+      ${m.children.length?`<h4 class="muted" style="margin:18px 0 6px">RESENDS</h4><ul class="events">${m.children.map(c=>`<li><a href="#" data-open="${c.id}" class="mono">${c.id.slice(0,8)}</a> ${badge(c.status)} <span class="muted">${fmtTime(c.created_at)}</span></li>`).join("")}</ul>`:""}
+      <details style="margin-top:14px"><summary class="muted">Request headers</summary><pre>${esc(JSON.stringify(m.request_headers||{},null,2))}</pre></details>`;
+    $("#d-body").querySelectorAll("[data-open]").forEach(a=>a.onclick=e=>{e.preventDefault();openMessage(a.dataset.open);});
+    $("#d-body").querySelectorAll("[data-copy]").forEach(a=>a.onclick=e=>{e.preventDefault();navigator.clipboard.writeText($("#"+a.dataset.copy).textContent).then(()=>toast("Copied"));});
+    $("#drawer").classList.add("open");
+  }catch(e){ toast(e.message); }
+}
+$("#d-close").onclick=()=>$("#drawer").classList.remove("open");
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") $("#drawer").classList.remove("open"); });
+$("#d-edit").onclick=()=>{
+  const m=state.current; if(!m) return;
+  if(state.editing){ return doResend($("#edit-payload").value); }
+  state.editing=true;
+  $("#d-edit").textContent="Send edited ▶";
+  $("#edit-area").innerHTML = `<div class="box" style="margin-bottom:14px"><h4>Edit request payload, then press “Send edited”</h4>
+    <textarea id="edit-payload" rows="14" spellcheck="false">${esc(pretty(m.request_payload||""))}</textarea>
+    <input id="edit-note" placeholder="Note for the audit trail (optional)" style="width:100%;margin-top:8px"></div>`;
+};
+$("#d-resend").onclick=()=>doResend(null);
+async function doResend(payload){
+  const m=state.current; if(!m) return;
+  try{
+    const r = await api(`/api/v1/messages/${m.id}/resend`,{method:"POST",body:JSON.stringify({payload, note: payload!==null? ($("#edit-note")||{}).value : null})});
+    toast(r.ok? "Resent: "+r.http_status : "Resend failed: "+r.body.slice(0,80));
+    loadMessages(); loadStats(); openMessage(r.message_id);
+  }catch(e){ toast(e.message); }
+}
+
+/* ---------- integrations ---------- */
+const TEMPLATE = `id: my-integration
+name: My integration
+tenant: default
+enabled: true
+inbound:
+  type: http                 # http | kafka | rabbitmq
+  auth: {type: none}         # none | api_key | basic | bearer | jwt | oauth2
+outbound:
+  type: none                 # none (return result) | http | kafka | rabbitmq
+source: {format: json}       # json | xml | csv | txt
+target: {format: xml, options: {root: Document}}
+mapping:
+  mode: passthrough          # passthrough | explicit
+  rename: {oldTag: NewTag}
+  drop: []
+  fields: []
+`;
+async function loadIntegrations(){
+  try{
+    state.integrations = await api("/api/v1/integrations");
+  }catch(e){ $("#ilist").innerHTML=`<div class="alert" style="margin:10px">${esc(e.message)}</div>`; return; }
+  $("#ilist").innerHTML = state.integrations.map(i=>`<div class="item" data-id="${esc(i.id)}">
+     <b>${esc(i.name)}</b>
+     ${i.error?`<span class="badge s-failed">invalid</span>`:`<span class="chip">${esc(i.inbound)} → ${esc(i.outbound)}</span><span class="chip">${esc(i.source)} → ${esc(i.target)}</span>${i.enabled?"":'<span class="chip">disabled</span>'}`}
+     <div class="muted mono" style="font-size:11.5px">${esc(i.id)} · ${esc(i.tenant||"")}</div></div>`).join("");
+  document.querySelectorAll("#ilist .item").forEach(el=>el.onclick=()=>openIntegration(el.dataset.id));
+  const opts = state.integrations.filter(i=>!i.error).map(i=>`<option value="${esc(i.id)}">${esc(i.name)}</option>`).join("");
+  const cur=$("#f-integration").value;
+  $("#f-integration").innerHTML = `<option value="">All integrations</option>`+opts; $("#f-integration").value=cur;
+  const pc=$("#p-integration").value; $("#p-integration").innerHTML=opts; if(pc) $("#p-integration").value=pc;
+}
+let selectedInt=null;
+async function openIntegration(id){
+  selectedInt=id; $("#i-msg").innerHTML=""; $("#i-versions").classList.add("hidden");
+  document.querySelectorAll("#ilist .item").forEach(el=>el.classList.toggle("sel",el.dataset.id===id));
+  try{ const r=await api("/api/v1/integrations/"+encodeURIComponent(id)); $("#i-editor").value=r.content; $("#i-title").textContent=id; }
+  catch(e){ $("#i-msg").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
+}
+$("#new-int").onclick=()=>{ selectedInt=null; $("#i-title").textContent="New integration"; $("#i-editor").value=TEMPLATE; $("#i-msg").innerHTML=""; };
+$("#i-save").onclick=async()=>{
+  const text=$("#i-editor").value; const m=text.match(/^id:\s*["']?([\w\-]+)/m);
+  if(!m){ $("#i-msg").innerHTML=`<div class="alert">Config needs an "id:" line</div>`; return; }
+  try{ await api("/api/v1/integrations/"+m[1],{method:"PUT",body:JSON.stringify({content:text})});
+       $("#i-msg").innerHTML=`<div class="alert ok">Saved and live.</div>`; await loadIntegrations(); openIntegration(m[1]); }
+  catch(e){ $("#i-msg").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
+};
+$("#i-delete").onclick=async()=>{
+  if(!selectedInt||!confirm(`Delete integration "${selectedInt}"? A copy stays in the history.`)) return;
+  try{ await api("/api/v1/integrations/"+selectedInt,{method:"DELETE"}); toast("Deleted"); $("#i-editor").value=""; loadIntegrations(); }
+  catch(e){ toast(e.message); }
+};
+$("#i-history").onclick=async()=>{
+  if(!selectedInt) return; const box=$("#i-versions");
+  try{ const v=await api(`/api/v1/integrations/${selectedInt}/versions`);
+    box.innerHTML = `<h4 class="muted">CHANGE HISTORY</h4>` + (v.length? `<table><tr><th>When</th><th>Action</th><th>By</th><th></th></tr>`+
+      v.map((x,i)=>`<tr><td>${fmtTime(x.changed_at)}</td><td>${esc(x.action)}</td><td>${esc(x.changed_by||"")}</td><td><button class="btn" data-v="${i}">Load into editor</button></td></tr>`).join("")+`</table>` : `<p class="muted">No changes saved through the UI yet.</p>`);
+    box.classList.remove("hidden");
+    box.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{ $("#i-editor").value=v[+b.dataset.v].content; toast("Loaded — press Save to restore"); });
+  }catch(e){ toast(e.message); }
+};
+$("#i-test").onclick=()=>{ if(selectedInt){ $("#p-integration").value=selectedInt; loadSample(); } showTab("playground"); };
+
+/* ---------- playground ---------- */
+const SAMPLES = {
+  "order-to-sap": JSON.stringify({order:{id:"W-1001",date:"2026-12-10",currency:"S$",customer:{id:"4711",name:"Tan Ah Kow",email:"tan@example.com"},items:[{sku:"ab-1",qty:"2",price:9.5},{sku:"cd-2",qty:1,price:20}]}},null,2),
+  "invoice-xslt": `<Invoice no="INV-9">\n  <Supplier><Name>Foo Pte Ltd</Name></Supplier>\n  <Line><Amount>10</Amount></Line>\n  <Line><Amount>5.5</Amount></Line>\n</Invoice>`,
+  "customers-csv": "cust_no;cust_name;internal_flag\n1;Ann Lee;x\n2;Bob Lim;y\n",
+  "stock-flatfile": "1000MAT-0001          0000000042\n1000MAT-0002          0000000007\n"
+};
+function loadSample(){ const s=SAMPLES[$("#p-integration").value]; $("#p-input").value = s || ""; $("#p-output").textContent=""; $("#p-msg").innerHTML=""; $("#p-time").textContent=""; }
+$("#p-integration").onchange=loadSample;
+$("#p-run").onclick=async()=>{
+  $("#p-msg").innerHTML="";
+  const useEditor = selectedInt===$("#p-integration").value && $("#i-editor").value.trim();
+  try{
+    const r=await api("/api/v1/transform/preview",{method:"POST",body:JSON.stringify({
+      integration_id:$("#p-integration").value, content: useEditor? $("#i-editor").value : null,
+      payload:$("#p-input").value, which:$("#p-which").value})});
+    if(r.ok){ $("#p-output").textContent=r.output; $("#p-time").textContent=Object.entries(r.timings_ms).map(([k,v])=>`${k} ${v}ms`).join(" · "); }
+    else { $("#p-output").textContent=""; $("#p-msg").innerHTML=`<div class="alert"><b>${esc(r.stage)}</b>: ${esc(r.error)}</div>`; }
+  }catch(e){ $("#p-msg").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
+};
+
+async function loadAll(){ await loadIntegrations(); loadStats(); loadMessages();
+  if(!$("#p-input").value){ const s=SAMPLES[$("#p-integration").value]; if(s) $("#p-input").value=s; } }
+loadAll();
+</script>
+</body>
+</html>

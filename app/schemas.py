@@ -1,0 +1,142 @@
+"""Integration configuration schema.
+
+One integration = one YAML/JSON file in the integrations directory.
+Secrets are never written in these files: every secret is referenced by the
+NAME of an environment variable (fields ending in `_env`).
+"""
+from __future__ import annotations
+
+from typing import Any, Literal, Optional
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+Format = Literal["json", "xml", "csv", "txt"]
+
+
+class AuthConfig(BaseModel):
+    """Used both for verifying inbound calls and for authenticating outbound calls.
+
+    type:
+      none
+      api_key                   header + key_env
+      basic                     username + password_env
+      bearer                    token_env (static token)
+      jwt                       inbound: verify (secret_env | public_key_env | jwks_url, algorithms, audience, issuer)
+                                outbound: sign a token with secret_env (claims, expires_in)
+      oauth2                    inbound: verify bearer as JWT via jwks_url, or via introspection_url
+      oauth2_client_credentials outbound: token_url + client_id + client_secret_env (+ scope, audience)
+    """
+    model_config = ConfigDict(extra="allow")
+
+    type: Literal["none", "api_key", "basic", "bearer", "jwt", "oauth2", "oauth2_client_credentials"] = "none"
+    header: str = "X-API-Key"
+    key_env: Optional[str] = None
+    username: Optional[str] = None
+    password_env: Optional[str] = None
+    token_env: Optional[str] = None
+    secret_env: Optional[str] = None
+    public_key_env: Optional[str] = None
+    jwks_url: Optional[str] = None
+    algorithms: list[str] = ["HS256"]
+    audience: Optional[str] = None
+    issuer: Optional[str] = None
+    claims: dict[str, Any] = {}
+    expires_in: int = 300
+    required_scopes: list[str] = []
+    introspection_url: Optional[str] = None
+    token_url: Optional[str] = None
+    client_id: Optional[str] = None
+    client_secret_env: Optional[str] = None
+    scope: Optional[str] = None
+
+
+class Endpoint(BaseModel):
+    """Where messages come from (inbound) or go to (outbound)."""
+    model_config = ConfigDict(extra="allow")
+
+    type: Literal["http", "kafka", "rabbitmq", "none"] = "http"
+    auth: AuthConfig = AuthConfig()
+    # http
+    url: Optional[str] = None
+    method: str = "POST"
+    headers: dict[str, str] = {}
+    # kafka
+    bootstrap_servers: Optional[str] = None
+    topic: Optional[str] = None
+    group_id: Optional[str] = None
+    # rabbitmq
+    amqp_url_env: Optional[str] = None
+    queue: Optional[str] = None
+    exchange: str = ""
+    routing_key: Optional[str] = None
+    # MQ reply (request/response over queues)
+    reply_topic: Optional[str] = None
+    reply_queue: Optional[str] = None
+
+
+class FormatSpec(BaseModel):
+    format: Format = "json"
+    options: dict[str, Any] = {}
+
+
+class XsltSpec(BaseModel):
+    pre: Optional[str] = None      # applied to the XML source before parsing
+    post: Optional[str] = None     # applied to the XML output after serializing
+    params: dict[str, Any] = {}
+
+
+class ResponseSpec(BaseModel):
+    """How to transform the target system's response before handing it back to the caller."""
+    enabled: bool = True
+    source: FormatSpec = FormatSpec()
+    target: FormatSpec = FormatSpec()
+    mapping: Optional[dict[str, Any]] = None
+    xslt: XsltSpec = XsltSpec()
+
+
+class Integration(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: str = Field(pattern=r"^[a-zA-Z0-9_\-]{2,64}$")
+    name: str
+    tenant: str = "default"
+    description: str = ""
+    enabled: bool = True
+    inbound: Endpoint = Endpoint()
+    outbound: Endpoint = Endpoint(type="none")
+    source: FormatSpec = FormatSpec()
+    target: FormatSpec = FormatSpec()
+    mapping: Optional[dict[str, Any]] = None
+    xslt: XsltSpec = XsltSpec()
+    response: Optional[ResponseSpec] = None
+    store_payloads: bool = True
+    mask_fields: list[str] = []    # keys whose values are masked in the stored copy (PII)
+
+    @field_validator("mapping")
+    @classmethod
+    def _mapping_shape(cls, v):
+        if v is None:
+            return v
+        allowed = {"mode", "fields", "rename", "drop", "wrap"}
+        unknown = set(v) - allowed
+        if unknown:
+            raise ValueError(f"Unknown mapping keys: {sorted(unknown)} (allowed: {sorted(allowed)})")
+        for rule in v.get("fields") or []:
+            if "to" not in rule:
+                raise ValueError(f"Each mapping field needs 'to': {rule}")
+        return v
+
+    def request_spec(self) -> dict:
+        return {
+            "source": self.source.model_dump(),
+            "target": self.target.model_dump(),
+            "mapping": self.mapping,
+            "xslt": self.xslt.model_dump(),
+        }
+
+    def response_spec(self) -> dict | None:
+        if not self.response or not self.response.enabled:
+            return None
+        r = self.response
+        return {"source": r.source.model_dump(), "target": r.target.model_dump(),
+                "mapping": r.mapping, "xslt": r.xslt.model_dump()}

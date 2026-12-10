@@ -1,0 +1,17 @@
+# CSV customer export -> JSON for a CRM, open endpoint for local testing only.
+id: customers-csv
+name: Customer CSV -> CRM JSON
+tenant: demo
+enabled: true
+inbound:
+  type: http
+  auth: {type: none}
+outbound: {type: none}
+source:
+  format: csv
+  options: {delimiter: ";", header: true}
+target: {format: json}
+mapping:
+  mode: passthrough
+  rename: {rows: customers, cust_no: customerId, cust_name: name}
+  drop: [internal_flag]

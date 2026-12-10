@@ -1,0 +1,144 @@
+"""End-to-end processing of one message: store -> transform -> deliver ->
+transform response -> store. Used by the HTTP ingest API, MQ workers and resend."""
+from __future__ import annotations
+
+import logging
+import re
+import time
+import uuid
+from dataclasses import dataclass
+
+from . import settings
+from .connectors import DeliveryError, deliver
+from .db import Message, MessageEvent, SessionLocal
+from .schemas import Integration
+from .transform import TransformError, transform
+
+log = logging.getLogger("ut.pipeline")
+
+_REDACT_HEADERS = {"authorization", "cookie", "x-api-key", "proxy-authorization"}
+
+
+@dataclass
+class Outcome:
+    message_id: str
+    ok: bool
+    http_status: int
+    body: str
+    content_type: str
+
+
+def _clip(text: str | None) -> str | None:
+    if text is None:
+        return None
+    if len(text) > settings.MAX_STORED_PAYLOAD:
+        return text[: settings.MAX_STORED_PAYLOAD] + "\n…[truncated]"
+    return text
+
+
+def mask(text: str | None, fields: list[str]) -> str | None:
+    """Mask values of sensitive keys in JSON / XML / key=value text before storing."""
+    if not text or not fields:
+        return text
+    for f in fields:
+        k = re.escape(f)
+        text = re.sub(rf'("{k}"\s*:\s*)"[^"]*"', r'\1"***"', text)
+        text = re.sub(rf"(<{k}(\s[^>]*)?>)[^<]*(</{k}>)", r"\1***\3", text)
+        text = re.sub(rf"(^|\n)({k}\s*[=:]\s*)[^\n]*", r"\1\2***", text)
+    return text
+
+
+def _clean_headers(headers: dict) -> dict:
+    return {k: ("***" if k.lower() in _REDACT_HEADERS else v) for k, v in headers.items()}
+
+
+def _event(db, msg: Message, event: str, detail: str | None = None) -> None:
+    msg.events.append(MessageEvent(event=event, detail=detail))
+
+
+def process(integ: Integration, raw: str | bytes, *, headers: dict | None = None, channel: str = "http",
+            parent_id: str | None = None, user: str | None = None, correlation_id: str | None = None) -> Outcome:
+    headers = headers or {}
+    text = raw.decode("utf-8", errors="replace") if isinstance(raw, bytes) else raw
+    correlation_id = (correlation_id or headers.get("x-correlation-id") or headers.get("correlation_id")
+                      or str(uuid.uuid4()))
+    started = time.perf_counter()
+    store = integ.store_payloads
+
+    with SessionLocal() as db:
+        msg = Message(
+            tenant=integ.tenant, integration_id=integ.id, correlation_id=correlation_id, parent_id=parent_id,
+            channel=channel, status="received", source_format=integ.source.format,
+            target_format=integ.target.format, created_by=user,
+            request_payload=_clip(mask(text, integ.mask_fields)) if store else None,
+            request_headers=_clean_headers(headers),
+        )
+        db.add(msg)
+        _event(db, msg, "received", f"via {channel}" + (f", resend of {parent_id}" if parent_id else ""))
+        db.commit()
+
+        def fail(stage: str, err: str, http_status: int) -> Outcome:
+            msg.status, msg.error_stage, msg.error = "failed", stage, err
+            msg.duration_ms = round((time.perf_counter() - started) * 1000, 2)
+            _event(db, msg, "failed", f"{stage}: {err}")
+            db.commit()
+            log.warning("message %s failed at %s: %s", msg.id, stage, err)
+            return Outcome(msg.id, False, http_status, err, "text/plain")
+
+        # 1. transform request
+        try:
+            result = transform(raw, integ.request_spec(), settings.INTEGRATIONS_DIR)
+        except TransformError as e:
+            return fail(e.stage, str(e), 422)
+        except Exception as e:  # noqa: BLE001
+            return fail("transform", f"{type(e).__name__}: {e}", 500)
+        msg.status = "transformed"
+        msg.transformed_payload = _clip(mask(result.output, integ.mask_fields)) if store else None
+        _event(db, msg, "transformed", f"timings_ms={result.timings_ms}")
+        db.commit()
+
+        # 2. deliver to target (with retries)
+        out_headers = {"X-Correlation-Id": correlation_id}
+        delivery = None
+        last_err: DeliveryError | None = None
+        if integ.outbound.type != "none":
+            for attempt in range(1, settings.DELIVERY_RETRIES + 2):
+                msg.attempts = attempt
+                try:
+                    delivery = deliver(integ.outbound, result.output, result.content_type, out_headers)
+                    last_err = None
+                    break
+                except DeliveryError as e:
+                    last_err = e
+                    _event(db, msg, "delivery_error", f"attempt {attempt}: {e}")
+                    db.commit()
+                    if not e.retryable:
+                        break
+                    time.sleep(min(0.5 * 2 ** (attempt - 1), 5))
+            if last_err is not None:
+                if last_err.result:
+                    msg.target_status = last_err.result.status
+                    msg.target_response = _clip(last_err.result.body)
+                return fail("delivery", str(last_err), 502)
+            msg.target_status = delivery.status
+            msg.target_response = _clip(mask(delivery.body, integ.mask_fields)) if store else None
+            _event(db, msg, "delivered", f"{integ.outbound.type} status={delivery.status}")
+
+        # 3. build the response for the caller
+        body, ctype = result.output, result.content_type
+        if delivery is not None:
+            body, ctype = delivery.body or "", delivery.content_type or "text/plain"
+            rspec = integ.response_spec()
+            if rspec and body:
+                try:
+                    r = transform(body, rspec, settings.INTEGRATIONS_DIR)
+                    body, ctype = r.output, r.content_type
+                    _event(db, msg, "response_transformed")
+                except TransformError as e:
+                    return fail("response_" + e.stage, str(e), 502)
+
+        msg.status = "delivered" if delivery is not None else "transformed"
+        msg.response_payload = _clip(mask(body, integ.mask_fields)) if store else None
+        msg.duration_ms = round((time.perf_counter() - started) * 1000, 2)
+        db.commit()
+        return Outcome(msg.id, True, (delivery.status if delivery and delivery.status else 200), body, ctype)

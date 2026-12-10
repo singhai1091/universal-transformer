@@ -1,0 +1,248 @@
+"""Format codecs: every payload is parsed into a canonical Python tree
+(dicts / lists / scalars) and serialized back out of it.
+
+Supported formats: json, xml, csv, txt (lines | key_value | fixed_width).
+XSLT is a transformation step, handled in engine.py.
+
+XML <-> tree convention (same idea as xmltodict):
+    <Order id="7"><Item>A</Item><Item>B</Item></Order>
+    -> {"Order": {"@id": "7", "Item": ["A", "B"]}}
+    attributes are prefixed with "@", mixed text goes into "#text".
+"""
+from __future__ import annotations
+
+import csv
+import io
+import json
+from typing import Any
+
+from lxml import etree
+
+ATTR = "@"
+TEXT = "#text"
+
+
+class FormatError(ValueError):
+    pass
+
+
+# ---------------------------------------------------------------- JSON
+def parse_json(raw: str, options: dict) -> Any:
+    try:
+        return json.loads(raw)
+    except json.JSONDecodeError as e:
+        raise FormatError(f"Invalid JSON: {e}") from e
+
+
+def serialize_json(data: Any, options: dict) -> str:
+    indent = 2 if options.get("pretty", True) else None
+    return json.dumps(data, indent=indent, ensure_ascii=False, default=str)
+
+
+# ---------------------------------------------------------------- XML
+def _xml_to_tree(el: etree._Element, strip_ns: bool) -> Any:
+    node: dict[str, Any] = {}
+    for k, v in el.attrib.items():
+        node[ATTR + (etree.QName(k).localname if strip_ns else k)] = v
+    for child in el:
+        if not isinstance(child.tag, str):  # comments / PIs
+            continue
+        tag = etree.QName(child).localname if strip_ns else child.tag
+        value = _xml_to_tree(child, strip_ns)
+        if tag in node:
+            if not isinstance(node[tag], list):
+                node[tag] = [node[tag]]
+            node[tag].append(value)
+        else:
+            node[tag] = value
+    text = (el.text or "").strip()
+    if not node:
+        return text if text else None
+    if text:
+        node[TEXT] = text
+    return node
+
+
+def parse_xml(raw: str | bytes, options: dict) -> Any:
+    data = raw.encode() if isinstance(raw, str) else raw
+    parser = etree.XMLParser(resolve_entities=False, no_network=True, remove_blank_text=True)
+    try:
+        root = etree.fromstring(data, parser)
+    except etree.XMLSyntaxError as e:
+        raise FormatError(f"Invalid XML: {e}") from e
+    strip_ns = options.get("strip_namespaces", True)
+    tag = etree.QName(root).localname if strip_ns else root.tag
+    return {tag: _xml_to_tree(root, strip_ns)}
+
+
+def _scalar(v: Any) -> str:
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    return "" if v is None else str(v)
+
+
+def _tree_to_xml(parent: etree._Element, tag: str, value: Any) -> None:
+    if isinstance(value, list):
+        for item in value:
+            _tree_to_xml(parent, tag, item)
+        return
+    el = etree.SubElement(parent, tag)
+    _fill(el, value)
+
+
+def _fill(el: etree._Element, value: Any) -> None:
+    if isinstance(value, dict):
+        for k, v in value.items():
+            if k.startswith(ATTR):
+                el.set(k[1:], _scalar(v))
+            elif k == TEXT:
+                el.text = _scalar(v)
+            else:
+                _tree_to_xml(el, _safe_tag(k), v)
+    elif isinstance(value, list):
+        for item in value:
+            _tree_to_xml(el, "item", item)
+    else:
+        el.text = _scalar(value)
+
+
+def _safe_tag(name: str) -> str:
+    name = str(name).replace(" ", "_")
+    if not name or not (name[0].isalpha() or name[0] == "_"):
+        name = "_" + name
+    return name
+
+
+def serialize_xml(data: Any, options: dict) -> str:
+    root_name = options.get("root")
+    if root_name is None and isinstance(data, dict) and len(data) == 1:
+        (root_name, body), = data.items()
+    else:
+        root_name, body = root_name or "root", data
+        # if data is already wrapped in the configured root, unwrap it
+        if isinstance(data, dict) and list(data.keys()) == [root_name]:
+            body = data[root_name]
+    root = etree.Element(_safe_tag(root_name))
+    _fill(root, body)
+    out = etree.tostring(
+        root,
+        pretty_print=options.get("pretty", True),
+        xml_declaration=options.get("declaration", True),
+        encoding=options.get("encoding", "UTF-8"),
+    )
+    return out.decode(options.get("encoding", "UTF-8"))
+
+
+# ---------------------------------------------------------------- CSV
+def parse_csv(raw: str, options: dict) -> Any:
+    delim = options.get("delimiter", ",")
+    reader = csv.reader(io.StringIO(raw), delimiter=delim, quotechar=options.get("quotechar", '"'))
+    rows = [r for r in reader if any(c.strip() for c in r)]
+    if not rows:
+        return {"rows": []}
+    if options.get("header", True):
+        header, rows = rows[0], rows[1:]
+    else:
+        header = options.get("columns") or [f"col{i + 1}" for i in range(len(rows[0]))]
+    return {"rows": [dict(zip(header, r)) for r in rows]}
+
+
+def _rows(data: Any, options: dict) -> list[dict]:
+    rows = data
+    if isinstance(data, dict):
+        key = options.get("rows_key", "rows")
+        rows = data.get(key, [data])
+    if isinstance(rows, dict):
+        rows = [rows]
+    return [r if isinstance(r, dict) else {"value": r} for r in rows or []]
+
+
+def serialize_csv(data: Any, options: dict) -> str:
+    rows = _rows(data, options)
+    columns = options.get("columns")
+    if not columns:
+        columns = []
+        for r in rows:
+            columns += [k for k in r if k not in columns]
+    buf = io.StringIO()
+    w = csv.writer(buf, delimiter=options.get("delimiter", ","), lineterminator="\n")
+    if options.get("header", True):
+        w.writerow(columns)
+    for r in rows:
+        w.writerow([_scalar(r.get(c)) for c in columns])
+    return buf.getvalue()
+
+
+# ---------------------------------------------------------------- TXT
+# mode: lines | key_value | fixed_width
+def parse_txt(raw: str, options: dict) -> Any:
+    mode = options.get("mode", "lines")
+    lines = [ln for ln in raw.splitlines() if ln.strip()]
+    if mode == "lines":
+        return {"lines": lines}
+    if mode == "key_value":
+        sep = options.get("separator", "=")
+        out = {}
+        for ln in lines:
+            if sep in ln:
+                k, v = ln.split(sep, 1)
+                out[k.strip()] = v.strip()
+        return out
+    if mode == "fixed_width":
+        fields = options.get("fields") or []
+        if not fields:
+            raise FormatError("txt fixed_width needs options.fields: [{name, start, length}]")
+        rows = []
+        for ln in lines:
+            rows.append({f["name"]: ln[f["start"]: f["start"] + f["length"]].strip() for f in fields})
+        return {"rows": rows}
+    raise FormatError(f"Unknown txt mode '{mode}'")
+
+
+def serialize_txt(data: Any, options: dict) -> str:
+    mode = options.get("mode", "lines")
+    if mode == "lines":
+        lines = data.get("lines", []) if isinstance(data, dict) else data
+        if not isinstance(lines, list):
+            lines = [lines]
+        return "\n".join(_scalar(x) for x in lines) + "\n"
+    if mode == "key_value":
+        sep = options.get("separator", "=")
+        return "".join(f"{k}{sep}{_scalar(v)}\n" for k, v in (data or {}).items() if not isinstance(v, (dict, list)))
+    if mode == "fixed_width":
+        fields = options.get("fields") or []
+        out = []
+        for r in _rows(data, options):
+            line = ""
+            for f in fields:
+                val = _scalar(r.get(f["name"]))[: f["length"]]
+                pad = f.get("pad", " ")
+                val = val.rjust(f["length"], pad) if f.get("align") == "right" else val.ljust(f["length"], pad)
+                line = line.ljust(f["start"]) + val
+            out.append(line)
+        return "\n".join(out) + "\n"
+    raise FormatError(f"Unknown txt mode '{mode}'")
+
+
+PARSERS = {"json": parse_json, "xml": parse_xml, "csv": parse_csv, "txt": parse_txt}
+SERIALIZERS = {"json": serialize_json, "xml": serialize_xml, "csv": serialize_csv, "txt": serialize_txt}
+CONTENT_TYPES = {
+    "json": "application/json",
+    "xml": "application/xml",
+    "csv": "text/csv",
+    "txt": "text/plain",
+}
+
+
+def parse(raw: str | bytes, fmt: str, options: dict | None = None) -> Any:
+    if fmt not in PARSERS:
+        raise FormatError(f"Unsupported source format '{fmt}'")
+    if isinstance(raw, bytes) and fmt != "xml":
+        raw = raw.decode(options.get("encoding", "utf-8") if options else "utf-8")
+    return PARSERS[fmt](raw, options or {})
+
+
+def serialize(data: Any, fmt: str, options: dict | None = None) -> str:
+    if fmt not in SERIALIZERS:
+        raise FormatError(f"Unsupported target format '{fmt}'")
+    return SERIALIZERS[fmt](data, options or {})

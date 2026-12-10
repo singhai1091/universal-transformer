@@ -1,0 +1,120 @@
+# Universal Transformer: Architecture
+
+## 1. Problem
+
+In retail and corporate landscapes, many applications (webshop, ERP/SAP, WMS, CRM,
+billing, partners) exchange data, but their request and response formats rarely
+match. Every new connection usually needs custom middleware code. The Universal
+Transformer replaces that custom code with **configuration**:
+
+* any input (JSON, XML, CSV, TXT flat files) to any output, plus XSLT
+* field mapping, tag/key renames, constants, lookups and value conversions, all in a config file
+* pluggable transport and auth: HTTP with JWT / OAuth2 / API key / Basic, or message queues (Kafka, RabbitMQ)
+* every message stored with request, transformed payload, target response and timeline
+* a UI to search messages, find the failure, edit the payload and resend
+
+## 2. Component view
+
+```
+                  ┌──────────────────────────── Universal Transformer ────────────────────────────┐
+ Source apps      │                                                                               │   Target apps
+ (HTTP callers)──►│ Ingest API ─► Inbound auth ─┐                                                 │
+                  │                             ├─► Pipeline ─► Transform engine ─► Outbound ─────┼─► HTTP (JWT/OAuth2…)
+ Kafka / RabbitMQ►│ MQ workers (consumers) ─────┘      │         (parse→map→serialize│ connectors  │─► Kafka / RabbitMQ
+                  │                                    │          + XSLT)            │             │
+                  │                                    ▼                             ▼             │
+                  │                            Message store (PostgreSQL) ◄── response transform   │
+                  │                                    ▲                                           │
+                  │  Management API ◄── Web UI (messages · edit & resend · config editor · playground)
+                  │        │                                                                      │
+                  │        └──► Integration registry (YAML files, versioned in DB)                │
+                  └───────────────────────────────────────────────────────────────────────────────┘
+```
+
+| Component | Code | Responsibility |
+|---|---|---|
+| Ingest API | `app/main.py` | `POST /api/v1/ingest/{integration}`: one endpoint per integration |
+| Inbound auth | `app/connectors/auth.py` | Verify API key, Basic, bearer, JWT (secret, public key, JWKS), OAuth2 (JWKS or token introspection), required scopes |
+| MQ workers | `app/worker.py`, `connectors/kafka.py`, `connectors/rabbitmq.py` | Consume queues, at-least-once (commit/ack after store and process), optional reply topic/queue |
+| Pipeline | `app/pipeline.py` | Store → transform → deliver (with retries) → transform response → store; masks PII, redacts credentials |
+| Transform engine | `app/transform/` | Format codecs + mapping DSL + secure XSLT |
+| Outbound connectors | `app/connectors/` | HTTP (with API key, Basic, bearer, signed JWT, OAuth2 client-credentials with token cache), Kafka, RabbitMQ |
+| Registry | `app/registry.py` | Loads/validates integration files, hot reload on change, atomic save |
+| Message store | `app/db.py` | `messages`, `message_events` (timeline), `integration_versions` (config audit) |
+| Web UI | `app/static/index.html` | Messages, detail drawer, edit & resend, config editor with history, playground |
+
+## 3. Canonical model
+
+Every format is parsed into one neutral tree (objects, lists, values), mapped, then
+serialized. Supporting N formats therefore needs N codecs, not N×N converters.
+
+XML convention: attributes become `@name`, mixed text becomes `#text`, and repeated
+elements become lists. `<Order id="7"><Item>A</Item><Item>B</Item></Order>` maps to
+`{"Order": {"@id": "7", "Item": ["A","B"]}}`.
+
+TXT supports three modes: `lines`, `key_value` and `fixed_width` (for legacy and
+IDoc-style flat files, with start/length/alignment/padding per field).
+
+## 4. Integration config (the customer-facing contract)
+
+One file per integration in `integrations/`. The main sections:
+
+```yaml
+id: order-to-sap            # URL: /api/v1/ingest/order-to-sap
+tenant: acme-retail         # B2B: which customer owns it
+inbound:  {type: http|kafka|rabbitmq, auth: {...}, topic/queue...}
+outbound: {type: none|http|kafka|rabbitmq, url, method, headers, auth: {...}}
+source:   {format: json|xml|csv|txt, options: {...}}
+target:   {format: json|xml|csv|txt, options: {root, pretty, delimiter, fields...}}
+mapping:
+  mode: explicit|passthrough
+  fields:  [{from, to, value, default, lookup, transform, required}]
+  rename:  {OldTag: NewTag}     # change tag names without code
+  drop:    [field, ...]
+  wrap:    RootName
+xslt:     {pre: file.xsl, post: file.xsl, params: {...}}
+response: {source, target, mapping, xslt}   # reshape the target's answer for the caller
+mask_fields: [email, phone]                  # masked in the stored copy
+```
+
+Path syntax: `order.items[*].sku` (dots, `[n]`, `[*]` for each element).
+Value transforms: `upper, lower, trim, int, float, bool, str, list, date:%Y-%m-%d->%d.%m.%Y, pad:10:0, prefix:X`.
+
+**Secrets are never in config files.** Fields ending in `_env` name an environment
+variable (or a mounted secret from Vault, AWS Secrets Manager or Kubernetes secrets).
+
+## 5. Message lifecycle and storage
+
+`received → transformed → delivered`, or `failed` with `error_stage`
+(`parse | mapping | serialize | xslt | delivery | response_*`).
+For each message the store keeps the payload as received, the transformed payload,
+the target status and body, the payload returned to the caller, headers (with
+credentials redacted), the correlation id, attempts, duration and a timeline of
+events. A resend creates a **new** message linked by `parent_id`, so the original
+evidence is never overwritten. Edits record who made them and an optional note.
+
+## 6. Scalability and reliability (B2B)
+
+* **Stateless API**: run N replicas behind a load balancer. Config is read from a
+  shared volume or object store and cached per process by mtime.
+* **Workers scale separately** from the API. Kafka consumer groups and RabbitMQ
+  competing consumers spread the load across replicas.
+* **At-least-once delivery**: offsets and acks are committed only after the message
+  is stored and processed. Pass the correlation id downstream for idempotency.
+* **Retries with backoff** on 5xx, 408, 429 and 401 (the OAuth token is refreshed).
+* **Database**: PostgreSQL with indexes on integration, status, created_at and
+  correlation_id. For high volume, partition `messages` by month and move old
+  payloads to object storage (S3/Blob) with a retention policy per tenant.
+* **Security**: XSLT runs with all file and network access denied, XML parsing
+  doesn't resolve external entities, credentials are redacted from stored headers,
+  PII fields are masked, and the admin API is token-protected.
+
+## 7. Roadmap
+
+| Phase | Scope |
+|---|---|
+| 1 (this MVP) | Engine, HTTP + Kafka + RabbitMQ, JWT/OAuth2/API key/Basic, message store, UI with edit & resend, config versioning, tests |
+| 2 | Async ingest (202 + queue) for bursts, dead-letter queue + scheduled retry, Alembic migrations, Prometheus metrics, OpenTelemetry tracing |
+| 3 | Multi-tenant RBAC with SSO (OIDC) for the UI, per-tenant rate limits, quotas, data retention |
+| 4 | More connectors (IBM MQ, AWS SQS/SNS, Azure Service Bus, SFTP, SAP IDoc/RFC, OData), JSONata/JOLT expressions, visual drag-and-drop mapper |
+| 5 | Schema validation (JSON Schema/XSD) per integration, AI-assisted mapping suggestions from sample payloads |

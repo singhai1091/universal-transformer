@@ -1,0 +1,59 @@
+# Webshop (JSON) -> SAP Sales Order (XML), called over HTTP with a JWT.
+# To change a tag name in the output, edit the "to:" path or the "rename:" block
+# below and save. No code change or redeploy is needed.
+id: order-to-sap
+name: Webshop order -> SAP Sales Order
+tenant: acme-retail
+description: Converts webshop JSON orders into SAP sales order XML and returns SAP's answer as JSON.
+enabled: true
+
+inbound:
+  type: http                       # POST /api/v1/ingest/order-to-sap
+  auth:
+    type: jwt
+    secret_env: ORDER_JWT_SECRET   # name of the env var holding the HS256 secret
+    algorithms: [HS256]
+    audience: universal-transformer
+
+outbound:
+  type: none                       # set to http and fill url/auth to deliver to SAP
+  # type: http
+  # url: https://sap-gateway.example.com/sap/opu/odata/SalesOrderIn
+  # method: POST
+  # auth:
+  #   type: oauth2_client_credentials
+  #   token_url: https://login.example.com/oauth2/token
+  #   client_id: ut-client
+  #   client_secret_env: SAP_CLIENT_SECRET
+  #   scope: salesorder.write
+
+source:
+  format: json
+target:
+  format: xml
+  options: {pretty: true}
+
+mapping:
+  mode: explicit
+  fields:
+    - {from: order.id,             to: SalesOrder.Header.OrderNumber, required: true}
+    - {from: order.date,           to: SalesOrder.Header.DocDate, transform: "date:%Y-%m-%d->%Y%m%d"}
+    - {from: order.customer.id,    to: SalesOrder.Header.SoldTo, transform: "pad:10:0"}
+    - {from: order.customer.name,  to: SalesOrder.Header.CustomerName}
+    - {from: order.currency,       to: SalesOrder.Header.Currency, default: SGD, lookup: {"S$": SGD, "US$": USD}}
+    - {to: SalesOrder.Header.SalesOrg, value: "1000"}
+    - {to: SalesOrder.Header.@docType, value: OR}
+    - {from: "order.items[*].sku", to: "SalesOrder.Items.Item[*].Material", transform: upper}
+    - {from: "order.items[*].qty", to: "SalesOrder.Items.Item[*].Quantity", transform: int}
+    - {from: "order.items[*].price", to: "SalesOrder.Items.Item[*].NetPrice"}
+  rename:
+    CustomerName: SoldToName       # example: rename an output tag without touching code
+
+response:                          # used only when outbound returns a body
+  source: {format: xml}
+  target: {format: json}
+  mapping:
+    mode: passthrough
+    rename: {SalesDocument: sapOrderNumber, Message: message}
+
+mask_fields: [email, phone]        # stored copies in the DB are masked
