@@ -183,6 +183,27 @@ in this feature connects to the internet, so it works in air-gapped installs.
 - `samples/formats/` holds a few small **fictional** formats for training (also downloadable from
   the directory screen).
 
+## Accelerators
+
+**+ New → From an accelerator** starts from a ready-made mapping written by the Parley team
+(`accelerators/`): bulk payment JSON or CSV → pain.001, pain.002 → JSON status, camt.053 → JSON
+ledger, MT103 → pacs.008, pacs.008 → MT103 and MT940 → camt.053. Each one has a fictional sample and
+pre-written specification text. Before use, check it against the definition **your organisation**
+uploaded to the format directory. Parley lists every field path your definition doesn't have and
+every mandatory field the accelerator doesn't produce. It also validates the sample output against
+your XSD, using your namespace. The draft integration (sent for approval) keeps your schema as
+output validation, and its specification includes the check results.
+
+SWIFT MT text is read and written as generic tag:value syntax (`txt` with `options: {mode: swift_mt}`).
+Parley holds no SWIFT standards content. New mapping features that help with these flows:
+
+- `prepare:` (a transform run before `lookup`)
+- `from: [a, {from: b, transform: x}, {value: "/"}]` with `join:`, to build one value from several fields
+- the transforms `slice:`, `line:`, `lines:`, `regex:`, `strip:`, `max:`, `suffix:`, `decimal_comma`,
+  `comma_decimal` and `now`
+
+A transform that finds nothing (for example, a regex with no match) leaves the field out.
+
 ## Quick start (local)
 
 ```bash

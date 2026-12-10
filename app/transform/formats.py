@@ -14,6 +14,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import re
 from typing import Any
 
 from lxml import etree
@@ -177,8 +178,85 @@ def serialize_csv(data: Any, options: dict) -> str:
 
 # ---------------------------------------------------------------- TXT
 # mode: lines | key_value | fixed_width
+# ---------------------------------------------------------------- SWIFT MT style (syntax only)
+_MT_BLOCK = re.compile(r"\{(\d):")
+_MT_TAG = re.compile(r"^:(\d{2}[A-Z]?):", re.M)
+
+
+def _mt_blocks(raw: str) -> dict[str, str]:
+    """Split {1:..}{2:..}{3:{..}}{4:\n..\n-}{5:..} into blocks, honouring nested braces."""
+    out, i = {}, 0
+    while True:
+        m = _MT_BLOCK.search(raw, i)
+        if not m:
+            break
+        depth, j = 1, m.end()
+        if m.group(1) == "4":
+            end = raw.find("\n-}", j)
+            if end < 0:
+                end = raw.find("-}", j)
+            if end < 0:
+                raise FormatError("MT block 4 is not closed with '-}'")
+            out["4"], i = raw[j:end], end + 2
+            continue
+        while j < len(raw) and depth:
+            depth += {"{": 1, "}": -1}.get(raw[j], 0)
+            j += 1
+        out[m.group(1)], i = raw[m.end():j - 1], j
+    return out
+
+
+def parse_swift_mt(raw: str, options: dict) -> Any:
+    """Generic tag:value syntax of SWIFT FIN-style messages. Knows nothing about any message type:
+    field meanings come from the customer's own definitions and mapping."""
+    raw = raw.replace("\r\n", "\n").strip()
+    blocks = _mt_blocks(raw) if raw.startswith("{") else {"4": raw}
+    if "4" not in blocks:
+        raise FormatError("No text block (block 4) found")
+    fields: dict[str, Any] = {}
+    parts = _MT_TAG.split("\n" + blocks["4"].strip("\n"))
+    for tag, value in zip(parts[1::2], parts[2::2]):
+        value = value.strip("\n").rstrip()
+        if tag in fields:
+            if not isinstance(fields[tag], list):
+                fields[tag] = [fields[tag]]
+            fields[tag].append(value)
+        else:
+            fields[tag] = value
+    if not fields:
+        raise FormatError("No :tag: fields found in block 4")
+    out: dict[str, Any] = {}
+    for k in ("1", "2", "3"):
+        if k in blocks:
+            out[f"block{k}"] = blocks[k]
+    out["block4"] = fields
+    if "5" in blocks:
+        out["block5"] = blocks["5"]
+    return out
+
+
+def serialize_swift_mt(data: Any, options: dict) -> str:
+    if not isinstance(data, dict):
+        raise FormatError("MT output needs an object with block4")
+    nl = options.get("newline", "\r\n" if options.get("crlf") else "\n")
+    fields = data.get("block4") or {}
+    lines = []
+    for tag, value in fields.items():
+        for v in value if isinstance(value, list) else [value]:
+            if v in (None, ""):
+                continue
+            lines.append(f":{tag}:" + _scalar(v).replace("\n", nl))
+    out = "".join(f"{{{k}:{data[f'block{k}']}}}" for k in ("1", "2", "3") if data.get(f"block{k}"))
+    out += "{4:" + nl + nl.join(lines) + nl + "-}"
+    if data.get("block5"):
+        out += f"{{5:{data['block5']}}}"
+    return out
+
+
 def parse_txt(raw: str, options: dict) -> Any:
     mode = options.get("mode", "lines")
+    if mode == "swift_mt":
+        return parse_swift_mt(raw, options)
     lines = [ln for ln in raw.splitlines() if ln.strip()]
     if mode == "lines":
         return {"lines": lines}
@@ -203,6 +281,8 @@ def parse_txt(raw: str, options: dict) -> Any:
 
 def serialize_txt(data: Any, options: dict) -> str:
     mode = options.get("mode", "lines")
+    if mode == "swift_mt":
+        return serialize_swift_mt(data, options)
     if mode == "lines":
         lines = data.get("lines", []) if isinstance(data, dict) else data
         if not isinstance(lines, list):

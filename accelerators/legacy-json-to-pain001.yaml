@@ -1,0 +1,53 @@
+id: legacy-json-to-pain001
+name: Bulk payment (JSON) → ISO 20022 pain.001
+order: 1
+category: Payments · initiation
+flow: Legacy / proprietary → ISO 20022
+summary: >-
+  A channel app, ERP or treasury system sends a bulk payment as JSON. Parley produces a customer
+  credit transfer initiation (pain.001.001.09) for the payment hub or the bank.
+standard: {side: target, name: ISO 20022, message: pain.001, version: "001.09", match: [pain.001, CstmrCdtTrfInitn]}
+source: {format: json}
+target: {format: xml, options: {pretty: true}}
+mapping:
+  mode: explicit
+  fields:
+    - {from: batch.id, to: Document.CstmrCdtTrfInitn.GrpHdr.MsgId, required: true, transform: "max:35"}
+    - {from: batch.createdAt, to: Document.CstmrCdtTrfInitn.GrpHdr.CreDtTm}
+    - {from: batch.payments, to: Document.CstmrCdtTrfInitn.GrpHdr.NbOfTxs, transform: count}
+    - {from: batch.debtor.name, to: Document.CstmrCdtTrfInitn.GrpHdr.InitgPty.Nm, transform: "max:140"}
+    - {from: batch.id, to: Document.CstmrCdtTrfInitn.PmtInf.PmtInfId, transform: "max:35"}
+    - {to: Document.CstmrCdtTrfInitn.PmtInf.PmtMtd, value: TRF}
+    - {from: batch.executionDate, to: Document.CstmrCdtTrfInitn.PmtInf.ReqdExctnDt.Dt}
+    - {from: batch.debtor.name, to: Document.CstmrCdtTrfInitn.PmtInf.Dbtr.Nm, transform: "max:140"}
+    - {from: batch.debtor.account, to: Document.CstmrCdtTrfInitn.PmtInf.DbtrAcct.Id.Othr.Id, required: true}
+    - {from: batch.debtor.bic, to: Document.CstmrCdtTrfInitn.PmtInf.DbtrAgt.FinInstnId.BICFI, transform: upper}
+    - {from: "batch.payments[*].reference", to: "Document.CstmrCdtTrfInitn.PmtInf.CdtTrfTxInf[*].PmtId.EndToEndId", required: true, transform: "max:35"}
+    - {from: "batch.payments[*].amount", to: "Document.CstmrCdtTrfInitn.PmtInf.CdtTrfTxInf[*].Amt.InstdAmt.#text", transform: "fixed:2"}
+    - {from: "batch.payments[*].currency", to: "Document.CstmrCdtTrfInitn.PmtInf.CdtTrfTxInf[*].Amt.InstdAmt.@Ccy", transform: upper}
+    - {from: "batch.payments[*].creditor.bic", to: "Document.CstmrCdtTrfInitn.PmtInf.CdtTrfTxInf[*].CdtrAgt.FinInstnId.BICFI", transform: upper}
+    - {from: "batch.payments[*].creditor.name", to: "Document.CstmrCdtTrfInitn.PmtInf.CdtTrfTxInf[*].Cdtr.Nm", transform: "max:140"}
+    - {from: "batch.payments[*].creditor.account", to: "Document.CstmrCdtTrfInitn.PmtInf.CdtTrfTxInf[*].CdtrAcct.Id.Othr.Id"}
+    - from: "batch.payments[*].purpose"
+      to: "Document.CstmrCdtTrfInitn.PmtInf.CdtTrfTxInf[*].Purp.Cd"
+      lookup: {supplier: SUPP, salary: SALA, tax: TAXS, "*": OTHR}
+    - {from: "batch.payments[*].remittanceInfo", to: "Document.CstmrCdtTrfInitn.PmtInf.CdtTrfTxInf[*].RmtInf.Ustrd", transform: "max:140"}
+sample: |
+  {"batch": {"id": "BATCH-20261210-001", "createdAt": "2026-12-10T09:15:00", "executionDate": "2026-12-11",
+    "debtor": {"name": "Demo Trading Pte Ltd", "account": "100200300", "bic": "demosgsg"},
+    "payments": [
+      {"reference": "E2E-0001", "amount": 1250.5, "currency": "sgd", "purpose": "supplier",
+       "creditor": {"name": "Lim Supplies", "account": "900800700", "bic": "testsgsg"}, "remittanceInfo": "Invoice 7781"},
+      {"reference": "E2E-0002", "amount": 3200, "currency": "sgd", "purpose": "salary",
+       "creditor": {"name": "Ann Lee", "account": "500400300", "bic": "testsgsg"}, "remittanceInfo": "Salary Dec"}]}}
+spec:
+  purpose: >-
+    Send bulk payment instructions from the channel / ERP to the payment hub as ISO 20022 customer
+    credit transfer initiation messages (pain.001.001.09), one payment information block per batch.
+  assumptions: |-
+    - One debtor account per batch; every payment in the batch is executed on the same date.
+    - Purpose codes are translated: supplier → SUPP, salary → SALA, tax → TAXS, anything else → OTHR.
+    - Texts longer than the ISO 20022 limits are cut (35 characters for references, 140 for names and remittance).
+    - The initiating party is the debtor itself; set it differently if a service bureau initiates.
+    - Check the mapping against your bank's or scheme's own pain.001 usage guideline in the format directory.
+  volumes: Typical batches of 1 to 5,000 payments; size the timeout of the payment hub accordingly.

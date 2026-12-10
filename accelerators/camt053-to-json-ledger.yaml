@@ -1,0 +1,62 @@
+id: camt053-to-json-ledger
+name: ISO 20022 camt.053 statement → JSON ledger entries
+order: 4
+category: Cash management · statements
+flow: ISO 20022 → internal
+summary: >-
+  End-of-day bank statements (camt.053) become JSON ledger entries for the ERP or reconciliation
+  tool: account, opening and closing balance, and every booked entry with its references.
+standard: {side: source, name: ISO 20022, message: camt.053, version: "001.08", match: [camt.053, BkToCstmrStmt]}
+source: {format: xml}
+target: {format: json}
+mapping:
+  mode: explicit
+  fields:
+    - {from: "Document.BkToCstmrStmt.Stmt[*].Id", to: "statements[*].statementId"}
+    - {from: "Document.BkToCstmrStmt.Stmt[*].CreDtTm", to: "statements[*].createdAt"}
+    - {from: "Document.BkToCstmrStmt.Stmt[*].Acct.Id.IBAN", to: "statements[*].account"}
+    - {from: "Document.BkToCstmrStmt.Stmt[*].Acct.Id.Othr.Id", to: "statements[*].account"}
+    - {from: "Document.BkToCstmrStmt.Stmt[*].Acct.Ccy", to: "statements[*].currency"}
+    - {from: "Document.BkToCstmrStmt.Stmt[*].Bal[*].Tp.CdOrPrtry.Cd", to: "statements[*].balances[*].type",
+       lookup: {OPBD: opening, CLBD: closing, ITBD: interim, CLAV: closing available, "*": other}}
+    - {from: "Document.BkToCstmrStmt.Stmt[*].Bal[*].Amt.#text", to: "statements[*].balances[*].amount", transform: float}
+    - {from: "Document.BkToCstmrStmt.Stmt[*].Bal[*].CdtDbtInd", to: "statements[*].balances[*].side", lookup: {CRDT: credit, DBIT: debit}}
+    - {from: "Document.BkToCstmrStmt.Stmt[*].Bal[*].Dt.Dt", to: "statements[*].balances[*].date"}
+    - {from: "Document.BkToCstmrStmt.Stmt[*].Ntry[*].NtryRef", to: "statements[*].entries[*].entryRef"}
+    - {from: "Document.BkToCstmrStmt.Stmt[*].Ntry[*].Amt.#text", to: "statements[*].entries[*].amount", transform: float}
+    - {from: "Document.BkToCstmrStmt.Stmt[*].Ntry[*].Amt.@Ccy", to: "statements[*].entries[*].currency"}
+    - {from: "Document.BkToCstmrStmt.Stmt[*].Ntry[*].CdtDbtInd", to: "statements[*].entries[*].side", lookup: {CRDT: credit, DBIT: debit}}
+    - {from: "Document.BkToCstmrStmt.Stmt[*].Ntry[*].BookgDt.Dt", to: "statements[*].entries[*].bookingDate"}
+    - {from: "Document.BkToCstmrStmt.Stmt[*].Ntry[*].ValDt.Dt", to: "statements[*].entries[*].valueDate"}
+    - {from: "Document.BkToCstmrStmt.Stmt[*].Ntry[*].AcctSvcrRef", to: "statements[*].entries[*].bankRef"}
+    - {from: "Document.BkToCstmrStmt.Stmt[*].Ntry[*].NtryDtls.TxDtls.Refs.EndToEndId", to: "statements[*].entries[*].endToEndId"}
+    - {from: "Document.BkToCstmrStmt.Stmt[*].Ntry[*].NtryDtls.TxDtls.RmtInf.Ustrd", to: "statements[*].entries[*].narrative"}
+    - {from: "Document.BkToCstmrStmt.Stmt[*].Ntry[*].AddtlNtryInf", to: "statements[*].entries[*].information"}
+sample: |
+  <Document>
+    <BkToCstmrStmt>
+      <GrpHdr><MsgId>STMT-20261210</MsgId><CreDtTm>2026-12-10T23:30:00</CreDtTm></GrpHdr>
+      <Stmt>
+        <Id>STMT-20261210-01</Id><CreDtTm>2026-12-10T23:30:00</CreDtTm>
+        <Acct><Id><Othr><Id>100200300</Id></Othr></Id><Ccy>SGD</Ccy></Acct>
+        <Bal><Tp><CdOrPrtry><Cd>OPBD</Cd></CdOrPrtry></Tp><Amt Ccy="SGD">10000.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2026-12-10</Dt></Dt></Bal>
+        <Bal><Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp><Amt Ccy="SGD">11249.25</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2026-12-10</Dt></Dt></Bal>
+        <Ntry><NtryRef>1</NtryRef><Amt Ccy="SGD">1500.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts>
+          <BookgDt><Dt>2026-12-10</Dt></BookgDt><ValDt><Dt>2026-12-10</Dt></ValDt><AcctSvcrRef>BK-88121</AcctSvcrRef>
+          <NtryDtls><TxDtls><Refs><EndToEndId>INV-5521</EndToEndId></Refs><RmtInf><Ustrd>Payment invoice 5521</Ustrd></RmtInf></TxDtls></NtryDtls></Ntry>
+        <Ntry><NtryRef>2</NtryRef><Amt Ccy="SGD">250.75</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts>
+          <BookgDt><Dt>2026-12-10</Dt></BookgDt><ValDt><Dt>2026-12-10</Dt></ValDt><AcctSvcrRef>BK-88122</AcctSvcrRef>
+          <AddtlNtryInf>Bank charges December</AddtlNtryInf></Ntry>
+      </Stmt>
+    </BkToCstmrStmt>
+  </Document>
+spec:
+  purpose: >-
+    Load the bank's end-of-day statements into the ERP / reconciliation tool automatically, with
+    balances and every booked entry, so the cash position and reconciliation are ready each morning.
+  assumptions: |-
+    - The account number is taken from the IBAN or, if there is none, from the other identification.
+    - Amounts are returned as numbers; the side (credit / debit) is a separate field.
+    - Batch-booked entries with several transactions keep only the first transaction's details; extend the mapping if your bank books in batches.
+    - XML namespaces in the statement are ignored, so camt.053 versions 001.02 to 001.08 are read.
+  volumes: One statement per account per day; intraday (camt.052) can use the same mapping with small changes.

@@ -1,0 +1,88 @@
+id: pacs008-to-mt103
+name: ISO 20022 pacs.008 → SWIFT MT103
+order: 6
+category: Payments · cross-border
+flow: MX → SWIFT MT
+summary: >-
+  Incoming pacs.008 credit transfers are delivered to a legacy back office that still reads MT103:
+  Parley writes the MT text with blocks 1, 2 and 4.
+standard: {side: source, name: ISO 20022, message: pacs.008, version: "001.08", match: [pacs.008, FIToFICstmrCdtTrf]}
+source: {format: xml}
+target: {format: txt, options: {mode: swift_mt}}
+mapping:
+  mode: explicit
+  fields:
+    - to: block1
+      from:
+        - {value: F01}
+        - {from: "Document.FIToFICstmrCdtTrf.GrpHdr.InstdAgt.FinInstnId.BICFI", transform: "slice:0:8"}
+        - {value: A}
+        - {from: "Document.FIToFICstmrCdtTrf.GrpHdr.InstdAgt.FinInstnId.BICFI", transform: ["suffix:XXX", "slice:8:11"]}
+        - {value: "0000000000"}
+    - to: block2
+      from:
+        - {value: O103}
+        - {value: x, transform: "now:%H%M%y%m%d"}
+        - {from: "Document.FIToFICstmrCdtTrf.GrpHdr.InstgAgt.FinInstnId.BICFI", transform: "slice:0:8"}
+        - {value: A}
+        - {from: "Document.FIToFICstmrCdtTrf.GrpHdr.InstgAgt.FinInstnId.BICFI", transform: ["suffix:XXX", "slice:8:11"]}
+        - {value: "0000000000"}
+        - {value: x, transform: "now:%y%m%d%H%M"}
+        - {value: N}
+    - {from: "Document.FIToFICstmrCdtTrf.CdtTrfTxInf[0].PmtId.InstrId", to: block4.20, transform: "max:16"}
+    - {value: CRED, to: block4.23B}
+    - to: block4.32A
+      from:
+        - {from: "Document.FIToFICstmrCdtTrf.CdtTrfTxInf[0].IntrBkSttlmDt", transform: "date:%Y-%m-%d->%y%m%d"}
+        - "Document.FIToFICstmrCdtTrf.CdtTrfTxInf[0].IntrBkSttlmAmt.@Ccy"
+        - {from: "Document.FIToFICstmrCdtTrf.CdtTrfTxInf[0].IntrBkSttlmAmt.#text", transform: "comma_decimal:2"}
+    - to: block4.50K
+      join: "\n"
+      from:
+        - {from: "Document.FIToFICstmrCdtTrf.CdtTrfTxInf[0].DbtrAcct.Id.Othr.Id", transform: "prefix:/"}
+        - {from: "Document.FIToFICstmrCdtTrf.CdtTrfTxInf[0].Dbtr.Nm", transform: "max:35"}
+        - {from: "Document.FIToFICstmrCdtTrf.CdtTrfTxInf[0].Dbtr.PstlAdr.AdrLine", transform: "max:35"}
+    - {from: "Document.FIToFICstmrCdtTrf.CdtTrfTxInf[0].DbtrAgt.FinInstnId.BICFI", to: block4.52A}
+    - {from: "Document.FIToFICstmrCdtTrf.CdtTrfTxInf[0].CdtrAgt.FinInstnId.BICFI", to: block4.57A}
+    - to: block4.59
+      join: "\n"
+      from:
+        - {from: "Document.FIToFICstmrCdtTrf.CdtTrfTxInf[0].CdtrAcct.Id.Othr.Id", transform: "prefix:/"}
+        - {from: "Document.FIToFICstmrCdtTrf.CdtTrfTxInf[0].Cdtr.Nm", transform: "max:35"}
+        - {from: "Document.FIToFICstmrCdtTrf.CdtTrfTxInf[0].Cdtr.PstlAdr.AdrLine", transform: "max:35"}
+    - {from: "Document.FIToFICstmrCdtTrf.CdtTrfTxInf[0].RmtInf.Ustrd", to: block4.70, transform: "max:35"}
+    - from: "Document.FIToFICstmrCdtTrf.CdtTrfTxInf[0].ChrgBr"
+      to: block4.71A
+      lookup: {SHAR: SHA, DEBT: OUR, CRED: BEN, "*": SHA}
+sample: |
+  <Document>
+    <FIToFICstmrCdtTrf>
+      <GrpHdr><MsgId>MX-20261211-0001</MsgId><CreDtTm>2026-12-11T10:00:00</CreDtTm><NbOfTxs>1</NbOfTxs>
+        <SttlmInf><SttlmMtd>INDA</SttlmMtd></SttlmInf>
+        <InstgAgt><FinInstnId><BICFI>TESTSGSGXXX</BICFI></FinInstnId></InstgAgt>
+        <InstdAgt><FinInstnId><BICFI>DEMOSGSG</BICFI></FinInstnId></InstdAgt></GrpHdr>
+      <CdtTrfTxInf>
+        <PmtId><InstrId>INSTR-88001</InstrId><EndToEndId>INV-5521</EndToEndId></PmtId>
+        <IntrBkSttlmAmt Ccy="SGD">1500.00</IntrBkSttlmAmt><IntrBkSttlmDt>2026-12-11</IntrBkSttlmDt>
+        <ChrgBr>SHAR</ChrgBr>
+        <Dbtr><Nm>ACME IMPORTS LTD</Nm><PstlAdr><AdrLine>2 HARBOUR ROAD</AdrLine></PstlAdr></Dbtr>
+        <DbtrAcct><Id><Othr><Id>700100200</Id></Othr></Id></DbtrAcct>
+        <DbtrAgt><FinInstnId><BICFI>TESTSGSGXXX</BICFI></FinInstnId></DbtrAgt>
+        <CdtrAgt><FinInstnId><BICFI>DEMOSGSG</BICFI></FinInstnId></CdtrAgt>
+        <Cdtr><Nm>DEMO TRADING PTE LTD</Nm></Cdtr>
+        <CdtrAcct><Id><Othr><Id>100200300</Id></Othr></Id></CdtrAcct>
+        <RmtInf><Ustrd>INVOICE 5521</Ustrd></RmtInf>
+      </CdtTrfTxInf>
+    </FIToFICstmrCdtTrf>
+  </Document>
+spec:
+  purpose: >-
+    Keep a legacy back office that reads MT103 working while the payment network moves to ISO 20022:
+    each incoming pacs.008 is delivered to it as an MT103 text message.
+  assumptions: |-
+    - One credit transfer per pacs.008 (the first CdtTrfTxInf); split batches upstream if needed.
+    - MT text is produced in tag:value form with blocks 1, 2 and 4; Parley holds no SWIFT standards content. Confirm the field use against your own MT/MX usage guidelines in the format directory.
+    - Names and address lines are cut to 35 characters, the remittance text to one 35-character line.
+    - Charges: SHAR → SHA, DEBT → OUR, CRED → BEN.
+    - Truncation loses data; if your guidelines require it, add a warning rule or reject long values instead.
+  volumes: Single messages; any volume.

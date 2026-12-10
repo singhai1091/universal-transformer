@@ -1,0 +1,45 @@
+id: legacy-csv-to-pain001
+name: Payments file (CSV) → ISO 20022 pain.001
+order: 2
+category: Payments · initiation
+flow: Legacy / proprietary → ISO 20022
+summary: >-
+  A finance system exports payments as a CSV file, one row per payment with the batch details
+  repeated on each row. Parley produces one pain.001.001.09 message per file.
+standard: {side: target, name: ISO 20022, message: pain.001, version: "001.09", match: [pain.001, CstmrCdtTrfInitn]}
+source: {format: csv, options: {delimiter: ","}}
+target: {format: xml, options: {pretty: true}}
+mapping:
+  mode: explicit
+  fields:
+    - {from: "rows[0].batch_id", to: Document.CstmrCdtTrfInitn.GrpHdr.MsgId, required: true, transform: "max:35"}
+    - {value: x, to: Document.CstmrCdtTrfInitn.GrpHdr.CreDtTm, transform: now}
+    - {from: rows, to: Document.CstmrCdtTrfInitn.GrpHdr.NbOfTxs, transform: count}
+    - {from: "rows[0].debtor_name", to: Document.CstmrCdtTrfInitn.GrpHdr.InitgPty.Nm, transform: "max:140"}
+    - {from: "rows[0].batch_id", to: Document.CstmrCdtTrfInitn.PmtInf.PmtInfId, transform: "max:35"}
+    - {to: Document.CstmrCdtTrfInitn.PmtInf.PmtMtd, value: TRF}
+    - {from: "rows[0].execution_date", to: Document.CstmrCdtTrfInitn.PmtInf.ReqdExctnDt.Dt, transform: "date:%d/%m/%Y->%Y-%m-%d"}
+    - {from: "rows[0].debtor_name", to: Document.CstmrCdtTrfInitn.PmtInf.Dbtr.Nm, transform: "max:140"}
+    - {from: "rows[0].debtor_account", to: Document.CstmrCdtTrfInitn.PmtInf.DbtrAcct.Id.Othr.Id, required: true, transform: trim}
+    - {from: "rows[0].debtor_bic", to: Document.CstmrCdtTrfInitn.PmtInf.DbtrAgt.FinInstnId.BICFI, transform: [trim, upper]}
+    - {from: "rows[*].reference", to: "Document.CstmrCdtTrfInitn.PmtInf.CdtTrfTxInf[*].PmtId.EndToEndId", required: true, transform: [trim, "max:35"]}
+    - {from: "rows[*].amount", to: "Document.CstmrCdtTrfInitn.PmtInf.CdtTrfTxInf[*].Amt.InstdAmt.#text", transform: "fixed:2"}
+    - {from: "rows[*].currency", to: "Document.CstmrCdtTrfInitn.PmtInf.CdtTrfTxInf[*].Amt.InstdAmt.@Ccy", transform: [trim, upper]}
+    - {from: "rows[*].creditor_bic", to: "Document.CstmrCdtTrfInitn.PmtInf.CdtTrfTxInf[*].CdtrAgt.FinInstnId.BICFI", transform: [trim, upper]}
+    - {from: "rows[*].creditor_name", to: "Document.CstmrCdtTrfInitn.PmtInf.CdtTrfTxInf[*].Cdtr.Nm", transform: [trim, "max:140"]}
+    - {from: "rows[*].creditor_account", to: "Document.CstmrCdtTrfInitn.PmtInf.CdtTrfTxInf[*].CdtrAcct.Id.Othr.Id", transform: trim}
+    - {from: "rows[*].remittance", to: "Document.CstmrCdtTrfInitn.PmtInf.CdtTrfTxInf[*].RmtInf.Ustrd", transform: "max:140"}
+sample: |
+  batch_id,execution_date,debtor_name,debtor_account,debtor_bic,reference,amount,currency,creditor_name,creditor_account,creditor_bic,remittance
+  FILE-20261210-07,11/12/2026,Demo Trading Pte Ltd,100200300,DEMOSGSG,INV-7781,1250.5,SGD,Lim Supplies,900800700,TESTSGSG,Invoice 7781
+  FILE-20261210-07,11/12/2026,Demo Trading Pte Ltd,100200300,DEMOSGSG,INV-7782,88,SGD,Tan Logistics,900800711,TESTSGSG,Invoice 7782
+spec:
+  purpose: >-
+    Turn the finance system's daily payments file into one ISO 20022 pain.001.001.09 message for
+    the bank, so payments no longer need to be keyed into internet banking.
+  assumptions: |-
+    - The file has a header row; batch, date and debtor columns hold the same value on every row (the first row is used).
+    - Execution dates are DD/MM/YYYY in the file.
+    - The message creation time is the time Parley converts the file.
+    - Check the mapping against your bank's own pain.001 usage guideline in the format directory.
+  volumes: One file per day, up to 10,000 rows.

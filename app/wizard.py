@@ -309,7 +309,7 @@ def build_config(*, integration_id: str, name: str, description: str = "", tenan
     for f in fields:
         if not f.get("to") or not (f.get("from") or "value" in f):
             continue
-        rule = {k: f[k] for k in ("from", "to", "value", "default", "transform", "lookup", "required", "description", "note") if
+        rule = {k: f[k] for k in ("from", "to", "value", "default", "prepare", "transform", "lookup", "join", "required", "description", "note") if
                 f.get(k) not in (None, "", False)}
         rules.append(rule)
     if not rules:
@@ -350,7 +350,10 @@ def mapping_sheet(integ_text: str, fmt: str = "xlsx") -> tuple[bytes, str]:
             desc = [r.get("description") or "", r.get("note") or ""]
             if r.get("lookup"):
                 desc.append("Translate: " + "; ".join(f"{k}={v}" for k, v in r["lookup"].items()))
-            out.append([r.get("from") or "", r.get("to") or "", ", ".join(tr) if isinstance(tr, list) else (tr or ""),
+            src = r.get("from")
+            if isinstance(src, list):
+                src = " + ".join(p if isinstance(p, str) else str(p.get("from") or repr(p.get("value"))) for p in src)
+            out.append([src or "", r.get("to") or "", ", ".join(tr) if isinstance(tr, list) else (tr or ""),
                         r.get("value", "") if r.get("value") is not None else "", r.get("default", "") or "",
                         "Y" if r.get("required") else "", " · ".join(d for d in desc if d)])
         return out

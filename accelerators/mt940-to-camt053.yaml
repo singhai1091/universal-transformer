@@ -1,0 +1,67 @@
+id: mt940-to-camt053
+name: SWIFT MT940 → ISO 20022 camt.053
+order: 7
+category: Cash management · statements
+flow: SWIFT MT → MX
+summary: >-
+  A bank or legacy system still delivers end-of-day statements as MT940. Parley turns each one into
+  a camt.053.001.08 statement with opening and closing balances and one entry per :61: line.
+standard: {side: target, name: ISO 20022, message: camt.053, version: "001.08", match: [camt.053, BkToCstmrStmt]}
+source: {format: txt, options: {mode: swift_mt}}
+target: {format: xml, options: {pretty: true}}
+mapping:
+  mode: explicit
+  fields:
+    - {from: block4.20, to: Document.BkToCstmrStmt.GrpHdr.MsgId}
+    - {value: x, to: Document.BkToCstmrStmt.GrpHdr.CreDtTm, transform: now}
+    - {from: block4.20, to: Document.BkToCstmrStmt.Stmt.Id}
+    - {from: block4.28C, to: Document.BkToCstmrStmt.Stmt.ElctrncSeqNb, transform: "regex:^(\\d+)"}
+    - {value: x, to: Document.BkToCstmrStmt.Stmt.CreDtTm, transform: now}
+    - {from: block4.25, to: Document.BkToCstmrStmt.Stmt.Acct.Id.Othr.Id, transform: "regex:([^/]+)$"}
+    - {value: OPBD, to: "Document.BkToCstmrStmt.Stmt.Bal[0].Tp.CdOrPrtry.Cd"}
+    - {from: block4.60F, to: "Document.BkToCstmrStmt.Stmt.Bal[0].Amt.#text", transform: ["slice:10", decimal_comma, "fixed:2"]}
+    - {from: block4.60F, to: "Document.BkToCstmrStmt.Stmt.Bal[0].Amt.@Ccy", transform: "slice:7:10"}
+    - {from: block4.60F, to: "Document.BkToCstmrStmt.Stmt.Bal[0].CdtDbtInd", prepare: "slice:0:1", lookup: {C: CRDT, D: DBIT}}
+    - {from: block4.60F, to: "Document.BkToCstmrStmt.Stmt.Bal[0].Dt.Dt", transform: ["slice:1:7", "date:%y%m%d->%Y-%m-%d"]}
+    - {value: CLBD, to: "Document.BkToCstmrStmt.Stmt.Bal[1].Tp.CdOrPrtry.Cd"}
+    - {from: block4.62F, to: "Document.BkToCstmrStmt.Stmt.Bal[1].Amt.#text", transform: ["slice:10", decimal_comma, "fixed:2"]}
+    - {from: block4.62F, to: "Document.BkToCstmrStmt.Stmt.Bal[1].Amt.@Ccy", transform: "slice:7:10"}
+    - {from: block4.62F, to: "Document.BkToCstmrStmt.Stmt.Bal[1].CdtDbtInd", prepare: "slice:0:1", lookup: {C: CRDT, D: DBIT}}
+    - {from: block4.62F, to: "Document.BkToCstmrStmt.Stmt.Bal[1].Dt.Dt", transform: ["slice:1:7", "date:%y%m%d->%Y-%m-%d"]}
+    - {from: "block4.61[*]", to: "Document.BkToCstmrStmt.Stmt.Ntry[*].NtryRef", transform: ["regex:N[A-Z0-9]{3}([^/\\n]+)", "max:35"]}
+    - {from: "block4.61[*]", to: "Document.BkToCstmrStmt.Stmt.Ntry[*].Amt.#text", transform: ["regex:^\\d{6}(?:\\d{4})?R?[CD][A-Z]?([\\d,]+)", decimal_comma, "fixed:2"]}
+    - to: "Document.BkToCstmrStmt.Stmt.Ntry[*].Amt.@Ccy"
+      from: [{from: "block4.61[*]", transform: "slice:0:0"}, {from: block4.60F, transform: "slice:7:10"}]
+    - from: "block4.61[*]"
+      to: "Document.BkToCstmrStmt.Stmt.Ntry[*].CdtDbtInd"
+      prepare: "regex:^\\d{6}(?:\\d{4})?(R?[CD])"
+      lookup: {C: CRDT, D: DBIT, RC: DBIT, RD: CRDT}
+    - {value: BOOK, to: "Document.BkToCstmrStmt.Stmt.Ntry[*].Sts.Cd"}
+    - {from: "block4.61[*]", to: "Document.BkToCstmrStmt.Stmt.Ntry[*].BookgDt.Dt", transform: ["slice:0:6", "date:%y%m%d->%Y-%m-%d"]}
+    - {from: "block4.61[*]", to: "Document.BkToCstmrStmt.Stmt.Ntry[*].ValDt.Dt", transform: ["slice:0:6", "date:%y%m%d->%Y-%m-%d"]}
+    - {from: "block4.61[*]", to: "Document.BkToCstmrStmt.Stmt.Ntry[*].AcctSvcrRef", transform: "regex://([^\\n]+)"}
+    - {from: "block4.61[*]", to: "Document.BkToCstmrStmt.Stmt.Ntry[*].BkTxCd.Prtry.Cd", transform: "regex:[CD][A-Z]?[\\d,]+([A-Z][A-Z0-9]{3})"}
+    - {from: "block4.86[*]", to: "Document.BkToCstmrStmt.Stmt.Ntry[*].AddtlNtryInf", transform: ["lines:0:", "max:500"]}
+sample: |
+  {1:F01DEMOSGSGAXXX0000000000}{2:O9401200261210TESTSGSGAXXX00000000002612101200N}{4:
+  :20:STMT261210
+  :25:DEMOSGSG/100200300
+  :28C:00345/001
+  :60F:C261209SGD10000,00
+  :61:2612101210C1500,00NTRFINV-5521//BK-88121
+  :86:PAYMENT INVOICE 5521 FROM ACME IMPORTS
+  :61:2612101210D250,75NCHGNONREF//BK-88122
+  :86:BANK CHARGES DECEMBER
+  :62F:C261210SGD11249,25
+  -}
+spec:
+  purpose: >-
+    Move statement processing to ISO 20022 while some banks or systems still deliver MT940: each MT940
+    becomes a camt.053.001.08 that the ERP or reconciliation tool reads in one format.
+  assumptions: |-
+    - The MT940 is read as tag:value text; Parley holds no SWIFT standards content. Confirm the field use against your own usage guidelines in the format directory.
+    - Each :61: line is followed by exactly one :86: line; a statement-level :86: at the end would shift the information by one entry.
+    - Booking date = value date from :61: (the optional entry date is not used). Entry currency = currency of the opening balance.
+    - :61: transaction type codes (e.g. NTRF) are passed as proprietary bank transaction codes.
+    - Intermediate balances (:60M:/:62M:) and available balances (:64:, :65:) are not mapped yet.
+  volumes: One statement per account per day.

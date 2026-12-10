@@ -1,0 +1,68 @@
+id: mt103-to-pacs008
+name: SWIFT MT103 → ISO 20022 pacs.008
+order: 5
+category: Payments · cross-border
+flow: SWIFT MT → MX
+summary: >-
+  A legacy system still produces single customer credit transfers in MT103 layout. Parley reads the
+  MT text (blocks 1, 2 and 4) and produces an FI-to-FI customer credit transfer (pacs.008.001.08).
+standard: {side: target, name: ISO 20022, message: pacs.008, version: "001.08", match: [pacs.008, FIToFICstmrCdtTrf]}
+source: {format: txt, options: {mode: swift_mt}}
+target: {format: xml, options: {pretty: true}}
+mapping:
+  mode: explicit
+  fields:
+    - {from: block4.20, to: Document.FIToFICstmrCdtTrf.GrpHdr.MsgId, required: true}
+    - {value: x, to: Document.FIToFICstmrCdtTrf.GrpHdr.CreDtTm, transform: now}
+    - {value: "1", to: Document.FIToFICstmrCdtTrf.GrpHdr.NbOfTxs}
+    - {value: INDA, to: Document.FIToFICstmrCdtTrf.GrpHdr.SttlmInf.SttlmMtd}
+    - to: Document.FIToFICstmrCdtTrf.GrpHdr.InstgAgt.FinInstnId.BICFI
+      from: [{from: block1, transform: "slice:3:11"}, {from: block1, transform: "slice:12:15"}]
+    - to: Document.FIToFICstmrCdtTrf.GrpHdr.InstdAgt.FinInstnId.BICFI
+      from: [{from: block2, transform: "slice:4:12"}, {from: block2, transform: "slice:13:16"}]
+    - {from: block4.20, to: Document.FIToFICstmrCdtTrf.CdtTrfTxInf.PmtId.InstrId}
+    - {value: NOTPROVIDED, to: Document.FIToFICstmrCdtTrf.CdtTrfTxInf.PmtId.EndToEndId}
+    - {from: block4.32A, to: Document.FIToFICstmrCdtTrf.CdtTrfTxInf.IntrBkSttlmAmt.#text, transform: ["slice:9", decimal_comma, "fixed:2"]}
+    - {from: block4.32A, to: Document.FIToFICstmrCdtTrf.CdtTrfTxInf.IntrBkSttlmAmt.@Ccy, transform: "slice:6:9"}
+    - {from: block4.32A, to: Document.FIToFICstmrCdtTrf.CdtTrfTxInf.IntrBkSttlmDt, transform: ["slice:0:6", "date:%y%m%d->%Y-%m-%d"]}
+    - from: block4.71A
+      to: Document.FIToFICstmrCdtTrf.CdtTrfTxInf.ChrgBr
+      lookup: {SHA: SHAR, OUR: DEBT, BEN: CRED, "*": SHAR}
+    - {from: block4.50K, to: Document.FIToFICstmrCdtTrf.CdtTrfTxInf.Dbtr.Nm, transform: ["line:1", "max:140"]}
+    - {from: block4.50K, to: Document.FIToFICstmrCdtTrf.CdtTrfTxInf.Dbtr.PstlAdr.AdrLine, transform: ["lines:2:", "max:70"]}
+    - {from: block4.50K, to: Document.FIToFICstmrCdtTrf.CdtTrfTxInf.DbtrAcct.Id.Othr.Id, transform: ["line:0", "regex:^/(.+)"]}
+    - to: Document.FIToFICstmrCdtTrf.CdtTrfTxInf.DbtrAgt.FinInstnId.BICFI
+      from: [{from: block1, transform: "slice:3:11"}, {from: block1, transform: "slice:12:15"}]
+    - {from: block4.52A, to: Document.FIToFICstmrCdtTrf.CdtTrfTxInf.DbtrAgt.FinInstnId.BICFI, transform: "regex:([A-Z0-9]{8}(?:[A-Z0-9]{3})?)\\s*$"}
+    - to: Document.FIToFICstmrCdtTrf.CdtTrfTxInf.CdtrAgt.FinInstnId.BICFI
+      from: [{from: block2, transform: "slice:4:12"}, {from: block2, transform: "slice:13:16"}]
+    - {from: block4.57A, to: Document.FIToFICstmrCdtTrf.CdtTrfTxInf.CdtrAgt.FinInstnId.BICFI, transform: "regex:([A-Z0-9]{8}(?:[A-Z0-9]{3})?)\\s*$"}
+    - {from: block4.59, to: Document.FIToFICstmrCdtTrf.CdtTrfTxInf.Cdtr.Nm, transform: ["line:1", "max:140"]}
+    - {from: block4.59, to: Document.FIToFICstmrCdtTrf.CdtTrfTxInf.Cdtr.PstlAdr.AdrLine, transform: ["lines:2:", "max:70"]}
+    - {from: block4.59, to: Document.FIToFICstmrCdtTrf.CdtTrfTxInf.CdtrAcct.Id.Othr.Id, transform: ["line:0", "regex:^/(.+)"]}
+    - {from: block4.70, to: Document.FIToFICstmrCdtTrf.CdtTrfTxInf.RmtInf.Ustrd, transform: ["lines:0:", "max:140"]}
+sample: |
+  {1:F01DEMOSGSGAXXX0000000000}{2:I103TESTSGSGXXXXN}{4:
+  :20:LEGACY-0001
+  :23B:CRED
+  :32A:261211SGD1250,50
+  :50K:/100200300
+  DEMO TRADING PTE LTD
+  1 DEMO STREET SINGAPORE
+  :59:/900800700
+  LIM SUPPLIES
+  :70:INVOICE 7781
+  :71A:SHA
+  -}
+spec:
+  purpose: >-
+    Let a legacy system that only produces MT103 take part in ISO 20022 cross-border and domestic
+    RTGS flows: each MT103 becomes a pacs.008.001.08 with the same payment information.
+  assumptions: |-
+    - The MT103 is read as tag:value text; Parley holds no SWIFT standards content. Field meanings in this mapping are the Parley team's and must be confirmed against your own MT/MX usage guidelines (upload them to the format directory and use Compare).
+    - :50K: and :59: start with "/account" on the first line, then the name, then address lines.
+    - Debtor agent = sender BIC (block 1) unless :52A: is present; creditor agent = receiver BIC (block 2) unless :57A: is present.
+    - End-to-end id is NOTPROVIDED because MT103 has no such field; :20: becomes the instruction id and message id.
+    - Charges: SHA → SHAR, OUR → DEBT, BEN → CRED. Settlement method INDA (adjust to CLRG for a clearing system).
+    - Structured addresses, intermediary agents (:56a:), regulatory reporting (:77B:) and UETR (block 3, field 121) are not mapped yet.
+  volumes: Single messages; any volume.

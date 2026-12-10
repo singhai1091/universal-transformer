@@ -189,7 +189,7 @@ def learn(config_text: str | None, integration_id: str) -> int:
     n = 0
     with SessionLocal() as db:
         for r in rules:
-            if not isinstance(r, dict) or not r.get("from") or not r.get("to"):
+            if not isinstance(r, dict) or not isinstance(r.get("from"), str) or not r.get("to"):
                 continue
             sk, tk = key(r["from"]), key(r["to"])
             if not sk or not tk:

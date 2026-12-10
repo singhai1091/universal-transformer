@@ -22,12 +22,18 @@ Mapping config (all keys optional):
           to: Document.PmtInf.CdtTrfTxInf[*].Purp.Cd
           default: OTHR
           lookup: {salary: SALA, supplier: SUPP}  # value translation table
+        - from: stmt.line                 # 'prepare' runs before the lookup, 'transform' after it
+          to: Document.Ntry.CdtDbtInd
+          prepare: "slice:0:1"
+          lookup: {C: CRDT, D: DBIT}
+        - from: [a.date, {from: a.ccy, transform: upper}]   # several fields joined into one value
+          join: ""
 """
 from __future__ import annotations
 
 import copy
 import re
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Iterator
 
 _TOKEN = re.compile(r"([^.\[\]]+)|\[(\*|\d+)\]")
@@ -131,6 +137,8 @@ def apply_transform(value: Any, spec: str | list | None) -> Any:
     if spec is None or value is None:
         return value
     for s in spec if isinstance(spec, list) else [spec]:
+        if value is None:
+            break
         if s.startswith("date:"):
             value = _date(value, s)
         elif s.startswith("pad:"):  # pad:10:0  -> left-pad to 10 with "0" (account / branch codes)
@@ -143,6 +151,36 @@ def apply_transform(value: Any, spec: str | list | None) -> Any:
                 raise MappingError(f"Transform '{s}' failed on value {value!r}") from e
         elif s.startswith("prefix:"):
             value = s[7:] + str(value)
+        elif s.startswith("suffix:"):
+            value = str(value) + s[7:]
+        elif s.startswith("slice:"):     # slice:6:9 -> characters 6..8 (like Python s[6:9]); slice:9 -> from 9
+            a, _, b = s[6:].partition(":")
+            value = str(value)[int(a) if a else None:int(b) if b else None]
+        elif s.startswith("line:"):      # line:1 -> second line of a multi-line value
+            lines = str(value).split("\n")
+            n = int(s[5:])
+            value = lines[n] if -len(lines) <= n < len(lines) else None
+        elif s.startswith("lines:"):     # lines:1: -> lines 1..end joined with a space
+            a, _, b = s[6:].partition(":")
+            value = " ".join(str(value).split("\n")[int(a) if a else None:int(b) if b else None]) or None
+        elif s.startswith("strip:"):     # strip:/ -> remove these characters at both ends
+            value = str(value).strip(s[6:] or None)
+        elif s.startswith("max:"):       # max:35 -> cut to 35 characters
+            value = str(value)[:int(s[4:])]
+        elif s.startswith("regex:"):     # regex:^/(.*) -> first group (or the whole match); no match -> empty
+            m = re.search(s[6:], str(value))
+            value = (m.group(1) if m.groups() else m.group(0)) if m else None
+        elif s.startswith("now"):        # now / now:%Y-%m-%d -> current UTC time (use with value: x)
+            fmt = s[4:] if s.startswith("now:") else "%Y-%m-%dT%H:%M:%S"
+            value = datetime.now(timezone.utc).strftime(fmt)
+        elif s == "decimal_comma":       # "1250,50" -> "1250.50"
+            value = str(value).replace(",", ".")
+        elif s.startswith("comma_decimal"):   # 1250.5 -> "1250,50" (comma_decimal:2)
+            places = int(s.split(":")[1]) if ":" in s else 2
+            try:
+                value = f"{float(value):.{places}f}".replace(".", ",")
+            except (TypeError, ValueError) as e:
+                raise MappingError(f"Transform '{s}' failed on value {value!r}") from e
         elif s in TRANSFORMS:
             try:
                 value = TRANSFORMS[s](value)
@@ -174,6 +212,35 @@ def drop_keys(data: Any, drops: set[str]) -> Any:
     return data
 
 
+def _joined(data: Any, parts: list, sep: str) -> list[tuple[tuple, Any]]:
+    """from: [pathA, {from: pathB, transform: x}, {value: "/"}] + join: "" -> one value per repeat index.
+    Parts are lined up by their repeat index; a part without [*] is shared by every index."""
+    resolved = []
+    for p in parts:
+        if isinstance(p, dict) and "value" in p:
+            resolved.append({(): apply_transform(p["value"], p.get("transform"))})
+            continue
+        path, tf = (p, None) if isinstance(p, str) else (p.get("from"), p.get("transform"))
+        resolved.append({idx: apply_transform(v, tf) for idx, v in resolve(data, tokenize(path))})
+    keys: list[tuple] = []
+    for r in resolved:
+        for k in r:
+            if k and k not in keys:
+                keys.append(k)
+    out = []
+    for k in keys or [()]:
+        vals = []
+        for r in resolved:
+            v = r.get(k, r.get(()))
+            if v is None:
+                v = next((rv for rk, rv in r.items() if rk and k[:len(rk)] == rk), None)
+            if v not in (None, ""):
+                vals.append(str(v))
+        if vals:
+            out.append((k, sep.join(vals)))
+    return out
+
+
 def apply_mapping(data: Any, mapping: dict | None) -> Any:
     if not mapping:
         return data
@@ -187,6 +254,8 @@ def apply_mapping(data: Any, mapping: dict | None) -> Any:
         to_tokens = tokenize(to)
         if "value" in rule:
             matches = [((), rule["value"])]
+        elif isinstance(rule.get("from"), list):
+            matches = _joined(data, rule["from"], str(rule.get("join", "")))
         else:
             src = rule.get("from")
             if not src:
@@ -198,9 +267,14 @@ def apply_mapping(data: Any, mapping: dict | None) -> Any:
             raise MappingError(f"Required field '{rule.get('from')}' not found in source")
         lookup = rule.get("lookup")
         for idx, value in matches:
-            if lookup is not None:
+            original = value
+            if rule.get("prepare"):                 # transform applied before the lookup
+                value = apply_transform(value, rule["prepare"])
+            if lookup is not None and value is not None:
                 value = lookup.get(str(value), lookup.get("*", value))
             value = apply_transform(value, rule.get("transform"))
+            if value is None and original is not None:
+                continue                            # a transform found nothing (e.g. regex, line): leave it out
             wild = sum(1 for t in to_tokens if t == "*")
             if len(idx) < wild:
                 idx = idx + (0,) * (wild - len(idx))

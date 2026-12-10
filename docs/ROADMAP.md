@@ -81,14 +81,15 @@ signed, approved and deployed exactly what is running.
 
 ## D. Regional focus (India and Southeast Asia)
 
-### 8. Ready-made mappings ("accelerators") ⬜
+### 8. Ready-made mappings ("accelerators") ✅ (regional scheme flows need the bank's guidelines)
 **Why it stands out:** large vendors are generalists; specialists focus on SWIFT and the big markets.
 These are **our own** mapping templates and specs, not standards content: they work on top of the
 format definitions the customer uploads to the directory (item 9).
-- [ ] Common bank flows: legacy/proprietary → ISO 20022 payment initiation, status and statement messages
-- [ ] SWIFT MT ↔ MX style conversions (e.g. MT103 ↔ pacs.008, MT940 ↔ camt.053), using the customer's own definitions
-- [ ] Regional flows for Singapore (FAST, MEPS+) and India (NEFT / RTGS, UPI-related)
-- [ ] Each accelerator: our mapping, fictional sample files and a pre-written spec
+- [x] Common bank flows: legacy/proprietary → ISO 20022 payment initiation (JSON and CSV → pain.001), status (pain.002 → JSON) and statement (camt.053 → JSON ledger)
+- [x] SWIFT MT ↔ MX style conversions: MT103 → pacs.008, pacs.008 → MT103, MT940 → camt.053 (generic MT tag:value codec; field use confirmed against the customer's own definitions)
+- [ ] Regional flows for Singapore (FAST, MEPS+) and India (NEFT / RTGS, UPI-related): the schemes give their usage guidelines to member banks only. Path today: pain.001 / pacs.008 accelerator + the bank's uploaded guideline + Compare. Package them as accelerators with a pilot bank.
+- [x] Each accelerator: our mapping, fictional sample files and a pre-written spec; checked against the customer's directory entry (paths, mandatory fields, sample output validated against their XSD) before a draft integration and spec are created
+- [ ] Later: camt.053 → MT940, pain.002 / pacs.002 ↔ MT199-style status, structured addresses and UETR in MT ↔ MX
 
 ---
 

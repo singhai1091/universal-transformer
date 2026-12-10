@@ -1161,6 +1161,7 @@ function wizardDetails(sugId){
 const FMT_OPTS=f=>["json","xml","csv","txt"].map(x=>`<option ${x===f?"selected":""}>${x}</option>`).join("");
 $("#new-int").onclick=()=>{
   const m=modal(`<h3>New integration</h3><p class="muted" style="margin:0">How do you want to start?</p><div class="choices">
+    <button class="choice" data-c="accel"><span class="ic">★</span><b>From an accelerator</b><span>Ready-made bank flows: pain.001, pain.002, camt.053, MT103 ↔ pacs.008, MT940 → camt.053. Checked against your own format definitions.</span></button>
     <button class="choice" data-c="samples"><span class="ic">⇄</span><b>From sample files</b><span>Upload an example of the source message, and of the target if you have one. Fields are detected and matched for you.</span></button>
     <button class="choice" data-c="sheet"><span class="ic">▦</span><b>From a mapping spreadsheet</b><span>Excel or CSV with columns such as Source field, Target field, Rule, Default, Mandatory.</span></button>
     <button class="choice" data-c="import"><span class="ic">⇪</span><b>Import a config file</b><span>An integration YAML or JSON file, for example exported from another environment.</span></button>
@@ -1168,9 +1169,60 @@ $("#new-int").onclick=()=>{
     <div class="actions"><button class="btn" id="ch-x">Cancel</button></div>`);
   m.style.width="min(680px,94vw)";
   m.querySelector("#ch-x").onclick=closeModal;
-  m.querySelectorAll(".choice").forEach(b=>b.onclick=()=>({samples:wizardSamples,sheet:wizardSheet,import:wizardImport,
+  m.querySelectorAll(".choice").forEach(b=>b.onclick=()=>({accel:accelGallery,samples:wizardSamples,sheet:wizardSheet,import:wizardImport,
     blank:()=>{ closeModal(); openDraft("my-integration",TEMPLATE,null,true,"Blank template."); }})[b.dataset.c]());
 };
+/* ---------- accelerators (item 8) ---------- */
+async function accelGallery(){
+  try{
+    const list=await api("/api/v1/accelerators");
+    const m=modal(`<h3>Start from an accelerator</h3>
+      <p class="muted" style="margin-top:0">Ready-made mappings written by the Parley team, with fictional samples and a pre-written specification.
+      No standards content is included: you check each one against the format definitions your organisation holds in the format directory.</p>
+      <div class="choices">${list.map(a=>`<button class="choice" data-a="${esc(a.id)}"><span class="ic">★</span><b>${esc(a.name)}</b>
+        <span><span class="chip">${esc(a.category)}</span><span class="chip">${esc(a.flow)}</span><br>${esc(a.summary)}</span></button>`).join("")}</div>
+      <div class="actions"><button class="btn" id="ag-x">Cancel</button></div>`);
+    m.classList.add("wide"); m.querySelector("#ag-x").onclick=closeModal;
+    m.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>accelDetail(b.dataset.a));
+  }catch(e){ toast(e.message); }
+}
+async function accelDetail(id){
+  try{
+    const a=await api("/api/v1/accelerators/"+id), st=a.standard;
+    const fmtSide=st.side==="target"?`produces <b>${esc(st.name)} ${esc(st.message)}</b>${st.version?" ("+esc(st.version)+")":""}`:`reads <b>${esc(st.name)} ${esc(st.message)}</b>${st.version?" ("+esc(st.version)+")":""}`;
+    const m=modal(`<h3>${esc(a.name)}</h3><p class="muted" style="margin-top:0">${esc(a.summary)}</p>
+      <div id="ad2-err"></div>
+      <div class="panel" style="padding:12px 14px">
+        <b>1. Check it against your own definition</b>
+        <p class="muted" style="margin:4px 0 8px;font-size:12.5px">This accelerator ${fmtSide}. Pick that format from your format directory: Parley checks every field path${st.side==="target"?", validates the sample output against your schema, and attaches your schema as output validation":""}.</p>
+        ${a.entries.length?`<select id="ad2-e" style="max-width:420px">${a.entries.map(e=>`<option value="${e.id}">${esc(e.title)} · ${esc(e.message_type)} v${esc(e.version)}${e.match?" (suggested)":""}</option>`).join("")}<option value="">Don't check now</option></select>
+          <button class="btn" id="ad2-chk">Check</button>`
+          :`<div class="muted">Your format directory has no active formats yet. <a href="#" id="ad2-fd">Add your ${esc(st.message)} definition</a>, or continue without a check.</div>`}
+        <div id="ad2-res" style="margin-top:8px"></div></div>
+      <details style="margin-top:12px"><summary><b>Mapping</b> (${a.rules} rules) and fictional sample</summary>
+        <div class="grid2" style="margin-top:8px"><div><label>Sample input (${esc(a.source_format.toUpperCase())})</label><pre class="mono" style="max-height:260px;overflow:auto;background:#f7f5ef;padding:8px;border-radius:6px;font-size:12px">${esc(a.sample)}</pre></div>
+        <div><label>Output (${esc(a.target_format.toUpperCase())})</label><pre class="mono" style="max-height:260px;overflow:auto;background:#f7f5ef;padding:8px;border-radius:6px;font-size:12px">${esc(a.sample_output||a.sample_error||"")}</pre></div></div>
+        ${a.spec.assumptions?`<label>Assumptions in the specification</label><div class="muted" style="font-size:12.5px;white-space:pre-wrap">${esc(a.spec.assumptions)}</div>`:""}</details>
+      ${can("integrations.edit")?`<div class="panel" style="padding:12px 14px;margin-top:12px"><b>2. Create the draft integration</b>
+        <div style="display:grid;grid-template-columns:1fr 1.4fr;gap:10px" class="vstack"><div><label>Integration ID</label><input id="ad2-id" value="${esc(a.id)}" style="width:100%"></div>
+        <div><label>Name</label><input id="ad2-n" value="${esc(a.name)}" style="width:100%"></div></div>
+        <p class="muted" style="font-size:12.5px;margin:6px 0 0">Goes live only after approval (maker–checker). A specification with the pre-written text${a.entries.length?" and the check results":""} is created for sign-off.</p></div>`:""}
+      <div class="actions"><button class="btn" id="ad2-back">Back</button>${can("integrations.edit")?'<button class="btn primary" id="ad2-use">Create and send for approval</button>':""}</div>`);
+    m.classList.add("wide");
+    m.querySelector("#ad2-back").onclick=accelGallery;
+    const fd=$("#ad2-fd"); if(fd) fd.onclick=ev=>{ ev.preventDefault(); closeModal(); showTab("formats"); };
+    const show=r=>{ const sc=r.schema_check;
+      $("#ad2-res").innerHTML=`<div class="alert ${r.verdict==="fits"?"ok":""}" style="${r.verdict==="fits"?"":"background:#fbf0dc;color:#8a5a00"}"><b>${r.verdict==="fits"?"Fits your definition.":"Needs changes for your definition."}</b> ${r.paths_found} of ${r.paths_used} field paths found in ${esc(r.entry)}.${sc?(sc.ok?" Sample output is valid against your schema.":" Sample output is <b>not</b> valid against your schema."):""}${r.unknown_paths.length?`<div style="margin-top:4px">Not in your definition: <span class="mono" style="font-size:12px">${r.unknown_paths.slice(0,12).map(esc).join(", ")}${r.unknown_paths.length>12?" …":""}</span></div>`:""}${r.missing_mandatory.length?`<div style="margin-top:4px">Mandatory in your definition, not produced: <span class="mono" style="font-size:12px">${r.missing_mandatory.slice(0,12).map(esc).join(", ")}${r.missing_mandatory.length>12?" …":""}</span></div>`:""}${sc&&!sc.ok?`<div style="margin-top:4px;font-size:12px">${sc.errors.slice(0,5).map(esc).join("<br>")}</div>`:""}<div style="margin-top:4px;font-size:12px">The draft keeps these findings in its specification; adjust the mapping before approval.</div></div>`; };
+    const chk=$("#ad2-chk"); if(chk) chk.onclick=async()=>{ const eid=$("#ad2-e").value; if(!eid){ $("#ad2-res").innerHTML=""; return; }
+      try{ show(await api(`/api/v1/accelerators/${id}/check`,{method:"POST",body:JSON.stringify({entry_id:+eid})})); }catch(e){ $("#ad2-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
+    const use=$("#ad2-use"); if(use) use.onclick=async()=>{
+      const eSel=$("#ad2-e"), eid=eSel&&eSel.value?+eSel.value:null;
+      try{ const o=await api(`/api/v1/accelerators/${id}/use`,{method:"POST",body:JSON.stringify({integration_id:$("#ad2-id").value,name:$("#ad2-n").value,entry_id:eid})});
+        closeModal(); toast(`Draft ${o.integration_id} sent for approval as change #${o.change_id}`); refreshPending(); await loadIntegrations();
+        showTab("integrations"); openIntegration(o.integration_id); }
+      catch(e){ $("#ad2-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
+  }catch(e){ toast(e.message); }
+}
 function wizardSamples(){
   const m=modal(`<h3>New integration from sample files</h3>
     <p class="muted" style="margin:0">Use real-looking examples. They stay in your browser until you create the integration; nothing is sent to other systems.</p><div id="wz-err"></div>

@@ -111,10 +111,42 @@ TRANSFORM_WORDS = {"upper": "convert to upper case", "lower": "convert to lower 
                    "bool": "convert to true/false", "list": "make a list", "count": "count the items"}
 
 
+def _describe_transform(t: str) -> str:
+    if t.startswith("date:"):
+        a, b = t[5:].split("->")
+        return f"reformat date {a} → {b}"
+    if t.startswith("pad:"):
+        bits = t.split(":")
+        return f"left-pad to {bits[1]} with '{bits[2] if len(bits) > 2 else '0'}'"
+    simple = {"fixed:": "format with {} decimals", "prefix:": "add prefix '{}'", "suffix:": "add suffix '{}'",
+              "max:": "cut to {} characters", "line:": "take line {} (0 = first)", "lines:": "take lines {} joined",
+              "slice:": "take characters {}", "strip:": "strip '{}'", "regex:": "extract with pattern {}",
+              "now:": "current time as {}", "comma_decimal:": "decimal comma with {} decimals"}
+    for k, text in simple.items():
+        if t.startswith(k):
+            return text.format(t[len(k):])
+    return {"decimal_comma": "decimal comma → point", "now": "current time", "comma_decimal": "decimal comma"}.get(
+        t, TRANSFORM_WORDS.get(t, t))
+
+
+def _source_text(rule: dict) -> str:
+    src = rule.get("from")
+    if isinstance(src, list):
+        bits = [p if isinstance(p, str) else (f"'{p['value']}'" if "value" in p else p.get("from", "?")) for p in src]
+        sep = rule.get("join", "")
+        return " + ".join(bits) + (f" (joined with {sep!r})" if sep else "")
+    return src or "—"
+
+
 def describe_rule(rule: dict) -> str:
     parts = []
     if "value" in rule:
         parts.append(f"Fixed value '{rule['value']}'")
+    if isinstance(rule.get("from"), list):
+        parts.append("Combine " + _source_text(rule))
+    prep = rule.get("prepare")
+    for t in (prep if isinstance(prep, list) else [prep] if prep else []):
+        parts.append(_describe_transform(t))
     if rule.get("lookup"):
         pairs = [f"{k} → {v}" for k, v in rule["lookup"].items() if k != "*"]
         s = "Translate " + ", ".join(pairs[:8]) + (" …" if len(pairs) > 8 else "")
@@ -123,18 +155,7 @@ def describe_rule(rule: dict) -> str:
         parts.append(s)
     tr = rule.get("transform")
     for t in (tr if isinstance(tr, list) else [tr] if tr else []):
-        if t.startswith("date:"):
-            a, b = t[5:].split("->")
-            parts.append(f"reformat date {a} → {b}")
-        elif t.startswith("pad:"):
-            bits = t.split(":")
-            parts.append(f"left-pad to {bits[1]} with '{bits[2] if len(bits) > 2 else '0'}'")
-        elif t.startswith("fixed:"):
-            parts.append(f"format with {t[6:]} decimals")
-        elif t.startswith("prefix:"):
-            parts.append(f"add prefix '{t[7:]}'")
-        else:
-            parts.append(TRANSFORM_WORDS.get(t, t))
+        parts.append(_describe_transform(t))
     if "default" in rule:
         parts.append(f"default '{rule['default']}' when missing")
     if rule.get("note"):
@@ -151,7 +172,7 @@ def _mapping_blocks(mapping: dict | None, empty_text: str) -> list[dict]:
     blocks = []
     fields = mapping.get("fields") or []
     if fields:
-        rows = [[str(i + 1), r.get("from") or "—", r["to"], describe_rule(r), "Yes" if r.get("required") else "",
+        rows = [[str(i + 1), _source_text(r) if not isinstance(r.get("from"), list) else "(several)", r["to"], describe_rule(r), "Yes" if r.get("required") else "",
                  r.get("description", "")] for i, r in enumerate(fields)]
         blocks.append({"type": "table", "header": ["#", "Source field", "Target field", "Rule", "Required", "Notes"],
                        "rows": rows, "widths": [5, 23, 26, 25, 11, 10]})

@@ -256,3 +256,70 @@ def get_source(entry_id: int, _: Principal = Depends(can_view)):
 def propose(entry_id: int, body: ProposeBody, p: Principal = Depends(can_manage)):
     payload = {k: v for k, v in {"title": body.title, "description": body.description}.items() if v is not None}
     return directory.propose(entry_id, body.action, p.username, p.ip, payload, body.comment)
+
+
+# ------------------------------------------------------------------ accelerators (item 8)
+class AccCheckBody(BaseModel):
+    entry_id: int
+
+
+class AccUseBody(BaseModel):
+    integration_id: str
+    name: str
+    entry_id: Optional[int] = None
+    with_spec: bool = True
+    comment: Optional[str] = None
+
+
+@router.get("/api/v1/accelerators")
+def list_accelerators(_: Principal = Depends(can_view)):
+    from . import accelerators as acc
+    return [acc.summary(a) for a in acc.all_accelerators().values()]
+
+
+@router.get("/api/v1/accelerators/{acc_id}")
+def get_accelerator(acc_id: str, _: Principal = Depends(can_view)):
+    from . import accelerators as acc
+    return acc.detail(acc.get(acc_id))
+
+
+@router.post("/api/v1/accelerators/{acc_id}/check")
+def check_accelerator(acc_id: str, body: AccCheckBody, p: Principal = Depends(can_view)):
+    from . import accelerators as acc
+    r = acc.check(acc.get(acc_id), body.entry_id)
+    audit.record(p.username, "accelerator.checked", acc_id, {"entry": body.entry_id, "verdict": r["verdict"]}, p.ip)
+    return r
+
+
+@router.post("/api/v1/accelerators/{acc_id}/use", status_code=202)
+def use_accelerator(acc_id: str, body: AccUseBody, p: Principal = Depends(can_edit_integrations)):
+    from . import accelerators as acc
+    from . import changes as changes_mod
+    a = acc.get(acc_id)
+    iid = wizard.slug(body.integration_id)
+    if registry.raw_text(iid) is not None:
+        raise HTTPException(409, f"An integration called '{iid}' already exists. Choose another ID.")
+    chk = acc.check(a, body.entry_id) if body.entry_id else None
+    text = acc.build_config(a, iid, body.name, body.entry_id, chk)
+    cr = changes_mod.propose(iid, "create", text, p.username, body.comment or f"From accelerator {a.id}")
+    audit.record(p.username, "change.proposed", iid, {"change_id": cr.id, "action": cr.action,
+                                                     "accelerator": a.id}, p.ip)
+    out = {"integration_id": iid, "change_id": cr.id, "content": text, "spec_id": None, "check": chk}
+    if body.with_spec and p.can("specs.edit"):
+        assumptions = a.spec.get("assumptions", "")
+        if chk:
+            notes = [f"- Checked against your format '{chk['entry']}': {chk['paths_found']} of {chk['paths_used']} "
+                     "paths found in it."]
+            notes += [f"- Not in your format: {x}" for x in chk["unknown_paths"][:30]]
+            notes += [f"- Mandatory in your format, not produced yet: {x}" for x in chk["missing_mandatory"][:30]]
+            if chk.get("schema_check") and not chk["schema_check"]["ok"]:
+                notes += [f"- Sample output fails your schema: {x}" for x in chk["schema_check"]["errors"][:10]]
+            assumptions = (assumptions + "\n" + "\n".join(notes)).strip()
+        else:
+            assumptions = (assumptions + "\n- Not yet checked against a format from your format directory.").strip()
+        spec = specs_mod.create(iid, p.username, prefill={
+            "purpose": a.spec.get("purpose", a.summary), "assumptions": assumptions,
+            "volumes": a.spec.get("volumes", ""), "sample_input": a.sample[:6000]})
+        audit.record(p.username, "spec.created", iid, {"spec_id": spec.id, "accelerator": a.id}, p.ip)
+        out["spec_id"] = spec.id
+    return out

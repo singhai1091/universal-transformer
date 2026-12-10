@@ -1,0 +1,49 @@
+id: pain002-to-json-status
+name: ISO 20022 pain.002 status report → JSON status
+order: 3
+category: Payments · status
+flow: ISO 20022 → internal
+summary: >-
+  The bank returns a customer payment status report (pain.002). Parley turns it into a small JSON
+  document the ERP or channel can read: one status per batch and per payment, with reason codes.
+standard: {side: source, name: ISO 20022, message: pain.002, version: "001.10", match: [pain.002, CstmrPmtStsRpt]}
+source: {format: xml}
+target: {format: json}
+mapping:
+  mode: explicit
+  fields:
+    - {from: Document.CstmrPmtStsRpt.GrpHdr.MsgId, to: reportId}
+    - {from: Document.CstmrPmtStsRpt.GrpHdr.CreDtTm, to: createdAt}
+    - {from: Document.CstmrPmtStsRpt.OrgnlGrpInfAndSts.OrgnlMsgId, to: batchId}
+    - from: Document.CstmrPmtStsRpt.OrgnlGrpInfAndSts.GrpSts
+      to: batchStatus
+      lookup: {ACCP: accepted, ACTC: accepted, ACSP: in progress, ACSC: completed, PART: partly accepted, RJCT: rejected, PDNG: pending, "*": unknown}
+    - {from: "Document.CstmrPmtStsRpt.OrgnlPmtInfAndSts[*].OrgnlPmtInfId", to: "paymentGroups[*].groupId"}
+    - {from: "Document.CstmrPmtStsRpt.OrgnlPmtInfAndSts[*].TxInfAndSts[*].OrgnlEndToEndId", to: "paymentGroups[*].payments[*].reference"}
+    - from: "Document.CstmrPmtStsRpt.OrgnlPmtInfAndSts[*].TxInfAndSts[*].TxSts"
+      to: "paymentGroups[*].payments[*].status"
+      lookup: {ACCP: accepted, ACTC: accepted, ACSP: in progress, ACSC: completed, ACWC: completed with change, RJCT: rejected, PDNG: pending, "*": unknown}
+    - {from: "Document.CstmrPmtStsRpt.OrgnlPmtInfAndSts[*].TxInfAndSts[*].StsRsnInf.Rsn.Cd", to: "paymentGroups[*].payments[*].reasonCode"}
+    - {from: "Document.CstmrPmtStsRpt.OrgnlPmtInfAndSts[*].TxInfAndSts[*].StsRsnInf.AddtlInf", to: "paymentGroups[*].payments[*].reasonText"}
+sample: |
+  <Document>
+    <CstmrPmtStsRpt>
+      <GrpHdr><MsgId>STS-20261211-0001</MsgId><CreDtTm>2026-12-11T08:00:05</CreDtTm></GrpHdr>
+      <OrgnlGrpInfAndSts><OrgnlMsgId>BATCH-20261210-001</OrgnlMsgId><OrgnlMsgNmId>pain.001.001.09</OrgnlMsgNmId><GrpSts>PART</GrpSts></OrgnlGrpInfAndSts>
+      <OrgnlPmtInfAndSts>
+        <OrgnlPmtInfId>BATCH-20261210-001</OrgnlPmtInfId>
+        <TxInfAndSts><OrgnlEndToEndId>E2E-0001</OrgnlEndToEndId><TxSts>ACSC</TxSts></TxInfAndSts>
+        <TxInfAndSts><OrgnlEndToEndId>E2E-0002</OrgnlEndToEndId><TxSts>RJCT</TxSts>
+          <StsRsnInf><Rsn><Cd>AC04</Cd></Rsn><AddtlInf>Account closed</AddtlInf></StsRsnInf></TxInfAndSts>
+      </OrgnlPmtInfAndSts>
+    </CstmrPmtStsRpt>
+  </Document>
+spec:
+  purpose: >-
+    Give the ERP / channel the outcome of every payment it sent, in a simple JSON form, as soon as
+    the bank's pain.002 status report arrives.
+  assumptions: |-
+    - Status codes are translated to plain words; the original reason code is passed through.
+    - Reason codes follow the ISO external code list your bank uses; keep the translation table in step with it.
+    - XML namespaces in the incoming report are ignored, so pain.002 versions 001.03 to 001.10 are all read.
+  volumes: One report per batch, sometimes several (intermediate and final).
