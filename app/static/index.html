@@ -121,6 +121,9 @@
   .diff .add{background:#e3f1e6;color:#1e6b34}.diff .del{background:#f9e3e1;color:#a3261c}.diff .hunk{color:#7fa0a1;background:#f3f7f5}
   .banner{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:8px;background:#fbf0dc;color:#8a5a00;margin-bottom:12px;font-size:13px}
   .banner a{color:#0a5f5e;font-weight:600}
+  .s-retry_scheduled,.s-retrying{background:#fbf0dc;color:#8a5a00}.s-dead{background:#5c1a14;color:#fff}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+  .chart{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:16px}
   .s-pending{background:#fbf0dc;color:#8a5a00}.s-approved{background:#e3f1e6;color:#1e6b34}
   .s-rejected{background:#f9e3e1;color:#a3261c}.s-withdrawn{background:#eeeae0;color:#4a5a5b}.s-conflict{background:#f9e3e1;color:#a3261c}
   .perm-grid td,.perm-grid th{text-align:center}.perm-grid td:first-child,.perm-grid th:first-child{text-align:left}
@@ -136,6 +139,7 @@
 <header>
   <h1 class="brand"><svg class="mark" viewBox="0 0 32 24" aria-hidden="true"><path d="M3 4.5A3.5 3.5 0 0 1 6.5 1h11A3.5 3.5 0 0 1 21 4.5v6a3.5 3.5 0 0 1-3.5 3.5H10l-4.5 4v-4H6.5A3.5 3.5 0 0 1 3 10.5z" fill="#d4a84b"/><path d="M14 10.5h11.5A3.5 3.5 0 0 1 29 14v5a3.5 3.5 0 0 1-3.5 3.5H25v1.5l-3-1.5h-4.5A3.5 3.5 0 0 1 14 19z" fill="#0e7c7b" stroke="#0b2f35" stroke-width="1.2"/></svg>Parley</h1>
   <nav>
+    <button data-tab="dashboard" data-perm="messages.view">Dashboard</button>
     <button data-tab="messages" class="active" data-perm="messages.view">Messages</button>
     <button data-tab="integrations" data-perm="integrations.view">Integrations</button>
     <button data-tab="playground" data-perm="integrations.view">Playground</button>
@@ -155,6 +159,19 @@
 </header>
 
 <main>
+  <!-- DASHBOARD -->
+  <section id="tab-dashboard" class="hidden">
+    <div class="toolbar"><b style="font-size:15px">Operations dashboard</b>
+      <select id="db-hours"><option value="1">Last hour</option><option value="24" selected>Last 24 hours</option><option value="168">Last 7 days</option><option value="720">Last 30 days</option></select>
+      <button class="btn" id="db-refresh">Refresh</button></div>
+    <div class="kpis" id="db-kpis"></div>
+    <div class="chart"><b>Messages per hour</b> <span class="muted" style="font-size:12.5px">green = succeeded, red = failed, amber = waiting</span><div id="db-chart" style="margin-top:8px"></div></div>
+    <div class="grid2">
+      <div class="panel"><div style="padding:12px 14px;border-bottom:1px solid var(--line)"><b>By integration</b></div><table id="db-int"></table></div>
+      <div class="panel"><div style="padding:12px 14px;border-bottom:1px solid var(--line)"><b>By partner (tenant)</b></div><table id="db-ten"></table></div>
+    </div>
+  </section>
+
   <!-- MESSAGES -->
   <section id="tab-messages">
     <div class="stats" id="stats"></div>
@@ -162,7 +179,7 @@
       <select id="f-integration"><option value="">All integrations</option></select>
       <select id="f-status">
         <option value="">Any status</option><option>delivered</option><option>transformed</option>
-        <option>failed</option><option>received</option>
+        <option>failed</option><option value="retry_scheduled">waiting for retry</option><option value="dead">dead letter</option><option>received</option>
       </select>
       <select id="f-since">
         <option value="">Any time</option><option value="1">Last hour</option>
@@ -171,10 +188,11 @@
       <input id="f-q" placeholder="Search id, correlation id, payload, error…" style="min-width:300px">
       <button class="btn" id="refresh">Refresh</button>
       <label class="muted"><input type="checkbox" id="auto"> auto-refresh</label>
+      <button class="btn primary hidden" id="bulk-resend">Resend selected</button>
     </div>
     <div class="panel">
       <table>
-        <thead><tr><th>Time</th><th>Status</th><th>Integration</th><th>Channel</th><th>Formats</th>
+        <thead><tr><th style="width:28px"><input type="checkbox" id="sel-all" title="Select all on this page"></th><th>Time</th><th>Status</th><th>Integration</th><th>Channel</th><th>Formats</th>
           <th>Target</th><th>ms</th><th>Correlation</th><th>Error</th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
@@ -300,6 +318,11 @@
         <button class="btn" id="rt-save">Save</button><button class="btn" id="rt-run">Run now</button></div>
     </div>
 
+    <div class="toolbar" style="margin-top:22px" data-perm="roles.manage"><b style="font-size:15px">Alerts</b>
+      <span class="muted">E-mail (your SMTP relay) or webhooks to Microsoft Teams, Slack or any internal endpoint.</span><span style="margin-left:auto"></span>
+      <button class="btn" id="al-new">+ Add alert</button></div>
+    <div class="panel" data-perm="roles.manage"><table id="al-table"></table></div>
+
     <div class="toolbar" style="margin-top:22px" data-perm="roles.manage"><b style="font-size:15px">Roles and permissions</b><span style="margin-left:auto"></span>
       <button class="btn" id="r-new">+ Add role</button></div>
     <p class="muted" style="margin-top:0" data-perm="roles.manage">Only the <b>admin</b> role can change integrations, users and roles.
@@ -353,9 +376,10 @@ function fmtTime(iso){ if(!iso) return ""; const d=new Date(iso); return d.toLoc
 /* ---------- tabs ---------- */
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x===b));
-  ["messages","integrations","playground","approvals","audit","users"].forEach(t=>$("#tab-"+t).classList.toggle("hidden",t!==b.dataset.tab));
-  if(b.dataset.tab==="users") { loadUsers(); if(can("roles.manage")) { loadRoles(); loadRetention(); } }
+  ["dashboard","messages","integrations","playground","approvals","audit","users"].forEach(t=>$("#tab-"+t).classList.toggle("hidden",t!==b.dataset.tab));
+  if(b.dataset.tab==="users") { loadUsers(); if(can("roles.manage")) { loadRoles(); loadRetention(); loadAlerts(); } }
   if(b.dataset.tab==="audit") { auOffset=0; loadAudit(); }
+  if(b.dataset.tab==="dashboard") loadDashboard();
   if(b.dataset.tab==="approvals") (aview==="changes"?loadChanges():loadSpecInbox());
 });
 function showTab(t){ document.querySelector(`nav button[data-tab="${t}"]`).click(); }
@@ -382,21 +406,34 @@ async function loadMessages(){
   try{
     const r = await api("/api/v1/messages?"+p);
     $("#rows").innerHTML = r.items.map(m=>`<tr data-id="${m.id}">
+      <td onclick="event.stopPropagation()">${can("messages.resend")?`<input type="checkbox" class="sel" value="${m.id}">`:""}</td>
       <td>${fmtTime(m.created_at)}</td><td>${badge(m.status)}</td><td>${esc(m.integration_id)}</td>
       <td>${esc(m.channel)}${m.parent_id?' <span class="chip">resend</span>':''}</td>
       <td class="mono">${esc(m.source_format)} → ${esc(m.target_format)}</td>
       <td>${m.target_status??'<span class="muted">–</span>'}</td><td>${m.duration_ms??''}</td>
       <td class="mono muted">${esc((m.correlation_id||"").slice(0,13))}</td>
       <td class="err">${esc(m.error||"")}</td></tr>`).join("") ||
-      `<tr><td colspan="9" class="muted" style="padding:30px;text-align:center">No messages yet. Send one to <span class="mono">POST /api/v1/ingest/{integration}</span>.</td></tr>`;
+      `<tr><td colspan="10" class="muted" style="padding:30px;text-align:center">No messages yet. Send one to <span class="mono">POST /api/v1/ingest/{integration}</span>.</td></tr>`;
     $("#count").textContent = r.total? `${state.offset+1}–${state.offset+r.items.length} of ${r.total}` : "";
     $("#prev").disabled = state.offset===0; $("#next").disabled = state.offset+r.items.length>=r.total;
     document.querySelectorAll("#rows tr[data-id]").forEach(tr=>tr.onclick=()=>openMessage(tr.dataset.id));
+    $("#sel-all").checked=false; updateBulk();
+    document.querySelectorAll("#rows .sel").forEach(c=>c.onchange=updateBulk);
   }catch(e){ $("#rows").innerHTML = `<tr><td colspan="9"><div class="alert">${esc(e.message)}</div></td></tr>`; }
 }
 ["#f-integration","#f-status","#f-since"].forEach(s=>$(s).onchange=()=>{state.offset=0;loadMessages();loadStats();});
 $("#f-q").addEventListener("keydown",e=>{ if(e.key==="Enter"){state.offset=0;loadMessages();} });
 $("#refresh").onclick=()=>{loadMessages();loadStats();};
+function updateBulk(){ const n=document.querySelectorAll("#rows .sel:checked").length; const b=$("#bulk-resend");
+  b.classList.toggle("hidden",!n||!can("messages.resend")); b.textContent=`Resend selected (${n})`; }
+$("#sel-all").onchange=e=>{ document.querySelectorAll("#rows .sel").forEach(c=>c.checked=e.target.checked); updateBulk(); };
+$("#bulk-resend").onclick=async()=>{
+  const ids=[...document.querySelectorAll("#rows .sel:checked")].map(c=>c.value);
+  if(!confirm(`Resend the original payload of ${ids.length} message(s)?`)) return;
+  try{ const r=await api("/api/v1/messages/bulk-resend",{method:"POST",body:JSON.stringify({ids})});
+       toast(`Resent ${r.requested}: ${r.ok} succeeded, ${r.failed} failed`); loadMessages(); loadStats(); }
+  catch(e){ toast(e.message); }
+};
 $("#prev").onclick=()=>{state.offset=Math.max(0,state.offset-state.limit);loadMessages();};
 $("#next").onclick=()=>{state.offset+=state.limit;loadMessages();};
 setInterval(()=>{ if($("#auto").checked && !$("#tab-messages").classList.contains("hidden")){loadMessages();loadStats();} },5000);
@@ -413,6 +450,8 @@ async function openMessage(id){
     $("#d-edit").textContent = "Edit & resend";
     $("#d-body").innerHTML = `
       ${m.error?`<div class="alert"><b>${esc(m.error_stage||"error")}:</b> ${esc(m.error)}</div>`:""}
+      ${(m.status==="dead"||m.status==="retry_scheduled")&&can("messages.resend")?`<div class="banner" style="${m.status==="dead"?"background:#f9e3e1;color:#a3261c":""}">${m.status==="dead"?`In the dead-letter queue after ${m.retry_count} scheduled retries.`:`Delivery failed; automatic retry ${m.retry_count+1} at ${fmtTime(m.next_retry_at)}.`}
+        <button class="btn" id="d-retry" style="margin-left:auto">Retry delivery now</button></div>`:""}
       <div class="meta">
         <div><span>Message id</span><span class="mono">${esc(m.id)}</span></div>
         <div><span>Correlation id</span><span class="mono">${esc(m.correlation_id)}</span></div>
@@ -437,6 +476,8 @@ async function openMessage(id){
       <ul class="events">${m.events.map(e=>`<li><span class="muted mono">${fmtTime(e.at)}</span> &nbsp;<b>${esc(e.event)}</b> ${esc(e.detail||"")}</li>`).join("")}</ul>
       ${m.children.length?`<h4 class="muted" style="margin:18px 0 6px">RESENDS</h4><ul class="events">${m.children.map(c=>`<li><a href="#" data-open="${c.id}" class="mono">${c.id.slice(0,8)}</a> ${badge(c.status)} <span class="muted">${fmtTime(c.created_at)}</span></li>`).join("")}</ul>`:""}
       <details style="margin-top:14px"><summary class="muted">Request headers</summary><pre>${esc(JSON.stringify(m.request_headers||{},null,2))}</pre></details>`;
+    const rb=$("#d-retry"); if(rb) rb.onclick=async()=>{ try{ const x=await api(`/api/v1/messages/${m.id}/retry-delivery`,{method:"POST"});
+      toast(x.status==="delivered"?"Delivered":"Retry failed: "+(x.status==="dead"?"still in dead-letter queue":"rescheduled")); openMessage(m.id); loadMessages(); }catch(e){ toast(e.message); } };
     $("#d-body").querySelectorAll("[data-open-repair]").forEach(a=>a.onclick=e=>{ e.preventDefault(); $("#drawer").classList.remove("open"); showTab("approvals"); setAView("repairs"); openRepair(+a.dataset.openRepair); });
     $("#d-body").querySelectorAll("[data-open]").forEach(a=>a.onclick=e=>{e.preventDefault();openMessage(a.dataset.open);});
     $("#d-body").querySelectorAll("[data-copy]").forEach(a=>a.onclick=e=>{e.preventDefault();navigator.clipboard.writeText($("#"+a.dataset.copy).textContent).then(()=>toast("Copied"));});
@@ -1001,6 +1042,74 @@ $("#au-next").onclick=()=>{ auOffset+=50; loadAudit(); };
 $("#au-verify").onclick=async()=>{ try{ const r=await api("/api/v1/audit/verify");
   $("#au-msg").innerHTML = r.ok ? `<div class="alert ok">Audit chain intact: ${r.checked} events checked, nothing changed or removed.</div>`
     : `<div class="alert"><b>${esc(r.message)}</b> (${r.checked} events checked)</div>`; }catch(e){ toast(e.message); } };
+
+/* ---------- dashboard ---------- */
+async function loadDashboard(){
+  try{
+    const d=await api("/api/v1/dashboard?hours="+$("#db-hours").value), o=d.overall;
+    const tile=(n,l,c)=>`<div class="panel stat"><div class="n" ${c?`style="color:${c}"`:""}>${n??"–"}</div><div class="l">${l}</div></div>`;
+    $("#db-kpis").innerHTML=tile(o.total,"Messages")+tile(o.success_rate==null?"–":o.success_rate+"%","Success rate")+tile(o.failed,"Failed","#a3261c")
+      +tile(o.waiting_retry,"Waiting for retry","#8a5a00")+tile(o.dead,"Dead letters","#5c1a14")+tile(o.avg_ms==null?"–":o.avg_ms+" ms","Average time")+tile(o.p95_ms==null?"–":o.p95_ms+" ms","95% within");
+    const W=1100,H=160,n=d.series.length,bw=Math.max(2,Math.floor(W/n)-3), mx=Math.max(1,...d.series.map(b=>b.ok+b.failed+b.other));
+    $("#db-chart").innerHTML=`<svg viewBox="0 0 ${W} ${H+22}" style="width:100%;height:auto">`+d.series.map((b,i)=>{
+      const x=i*(W/n), h1=H*b.ok/mx, h2=H*b.failed/mx, h3=H*b.other/mx, t=new Date(b.at);
+      return `<g><title>${t.toLocaleString()} · ${b.ok} ok, ${b.failed} failed, ${b.other} waiting</title>
+        <rect x="${x}" y="${H-h1}" width="${bw}" height="${h1}" fill="#1e6b34" rx="1"/>
+        <rect x="${x}" y="${H-h1-h2}" width="${bw}" height="${h2}" fill="#a3261c" rx="1"/>
+        <rect x="${x}" y="${H-h1-h2-h3}" width="${bw}" height="${h3}" fill="#d4a84b" rx="1"/>
+        ${i%Math.ceil(n/12)===0?`<text x="${x}" y="${H+16}" font-size="11" fill="#5e6b6c">${t.toLocaleString(undefined,{month:"short",day:"numeric",hour:"2-digit"})}</text>`:""}</g>`;}).join("")
+      +`<line x1="0" y1="${H}" x2="${W}" y2="${H}" stroke="#e2ddd2"/></svg>`;
+    const tbl=obj=>`<thead><tr><th>Name</th><th>Messages</th><th>Success</th><th>Failed</th><th>Retry</th><th>Dead</th><th>Avg ms</th><th>95% ms</th></tr></thead><tbody>`+
+      (Object.entries(obj).map(([k,v])=>`<tr style="cursor:default"><td><b>${esc(k)}</b></td><td>${v.total}</td><td>${v.success_rate??"–"}%</td><td style="color:${v.failed?"#a3261c":"inherit"}">${v.failed}</td><td>${v.waiting_retry}</td><td>${v.dead}</td><td>${v.avg_ms??"–"}</td><td>${v.p95_ms??"–"}</td></tr>`).join("")
+       ||'<tr><td colspan="8" class="muted" style="padding:18px">No messages in this period.</td></tr>')+`</tbody>`;
+    $("#db-int").innerHTML=tbl(d.integrations); $("#db-ten").innerHTML=tbl(d.partners);
+  }catch(e){ $("#db-kpis").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
+}
+$("#db-hours").onchange=loadDashboard; $("#db-refresh").onclick=loadDashboard;
+
+/* ---------- alerts ---------- */
+const ALERT_KINDS={failures:"Failed messages ≥ threshold",failure_rate:"Failure rate ≥ threshold %",dead_letters:"Messages in dead-letter queue",no_traffic:"No traffic"};
+async function loadAlerts(){
+  try{ const rules=await api("/api/v1/alerts");
+    $("#al-table").innerHTML=`<thead><tr><th>Name</th><th>Scope</th><th>Condition</th><th>Channels</th><th>Last fired</th><th></th></tr></thead><tbody>`+
+      (rules.map(r=>`<tr data-al="${r.id}" style="cursor:default"><td><b>${esc(r.name)}</b>${r.enabled?"":' <span class="chip">off</span>'}</td><td>${esc(r.integration_id||"all integrations")}</td>
+        <td>${esc(ALERT_KINDS[r.kind])}${r.kind==="dead_letters"||r.kind==="no_traffic"?"":` ${r.threshold}${r.kind==="failure_rate"?"%":""}`} in ${r.window_minutes} min</td>
+        <td>${r.channels.map(c=>c.type==="email"?"e-mail":c.format||"webhook").join(", ")}</td>
+        <td>${r.last_fired_at?`${fmtTime(r.last_fired_at)}<div class="muted" style="font-size:12px;white-space:normal">${esc(r.last_message||"")}</div>`:'<span class="muted">never</span>'}</td>
+        <td style="text-align:right"><button class="btn" data-a="test">Send test</button> <button class="btn" data-a="edit">Edit</button> <button class="btn danger" data-a="del">Delete</button></td></tr>`).join("")
+       ||'<tr><td colspan="6" class="muted" style="padding:18px">No alerts yet.</td></tr>')+`</tbody>`;
+    document.querySelectorAll("#al-table tr[data-al]").forEach(tr=>{ const r=rules.find(x=>x.id===+tr.dataset.al);
+      tr.querySelector('[data-a="test"]').onclick=async()=>{ try{ const t=await api(`/api/v1/alerts/${r.id}/test`,{method:"POST"}); toast(t.results.join("; ")); }catch(e){ toast(e.message); } };
+      tr.querySelector('[data-a="edit"]').onclick=()=>alertDialog(r);
+      tr.querySelector('[data-a="del"]').onclick=async()=>{ if(!confirm(`Delete alert "${r.name}"?`)) return; try{ await api(`/api/v1/alerts/${r.id}`,{method:"DELETE"}); loadAlerts(); }catch(e){ toast(e.message); } };
+    });
+  }catch(e){ $("#al-table").innerHTML=`<tr><td><div class="alert">${esc(e.message)}</div></td></tr>`; }
+}
+function alertDialog(r){
+  r=r||{name:"",integration_id:"",kind:"failures",threshold:5,window_minutes:15,min_messages:10,cooldown_minutes:60,channels:[],enabled:true};
+  const email=(r.channels.find(c=>c.type==="email")||{}).to||[], hook=r.channels.find(c=>c.type==="webhook")||{};
+  const m=modal(`<h3>${r.id?"Edit":"Add"} alert</h3><div id="ad-err"></div>
+    <label>Name</label><input id="ad-n" value="${esc(r.name)}" placeholder="Payment failures">
+    <div class="grid-form"><div><label>Integration</label><select id="ad-i"><option value="">All integrations</option>${state.integrations.filter(i=>!i.proposed).map(i=>`<option ${i.id===r.integration_id?"selected":""} value="${esc(i.id)}">${esc(i.id)}</option>`).join("")}</select></div>
+      <div><label>Condition</label><select id="ad-k">${Object.entries(ALERT_KINDS).map(([k,v])=>`<option value="${k}" ${k===r.kind?"selected":""}>${v}</option>`).join("")}</select></div>
+      <div><label>Threshold</label><input id="ad-t" type="number" value="${r.threshold}"></div><div><label>Time window (minutes)</label><input id="ad-w" type="number" value="${r.window_minutes}"></div>
+      <div><label>Quiet period after an alert (minutes)</label><input id="ad-c" type="number" value="${r.cooldown_minutes}"></div><div><label>Minimum messages (for failure rate)</label><input id="ad-m" type="number" value="${r.min_messages??10}"></div></div>
+    <label>E-mail to (comma separated, optional)</label><input id="ad-e" value="${esc(email.join(", "))}" placeholder="payments-ops@bank.example">
+    <div class="grid-form"><div><label>Webhook URL (optional)</label><input id="ad-u" value="${esc(hook.url||"")}" placeholder="https://teams.bank.internal/webhook/..."></div>
+      <div><label>Webhook format</label><select id="ad-f">${["teams","slack","generic"].map(f=>`<option ${f===(hook.format||"teams")?"selected":""}>${f}</option>`).join("")}</select></div></div>
+    <div class="switch" style="margin-top:10px"><input type="checkbox" id="ad-on" ${r.enabled?"checked":""}><label for="ad-on">Enabled</label></div>
+    <div class="actions"><button class="btn" id="ad-x">Cancel</button><button class="btn primary" id="ad-s">Save</button></div>`);
+  m.style.width="min(620px,94vw)"; m.querySelector("#ad-x").onclick=closeModal;
+  m.querySelector("#ad-s").onclick=async()=>{
+    const ch=[]; const to=$("#ad-e").value.split(",").map(x=>x.trim()).filter(Boolean); if(to.length) ch.push({type:"email",to});
+    if($("#ad-u").value.trim()) ch.push({type:"webhook",url:$("#ad-u").value.trim(),format:$("#ad-f").value});
+    const body={name:$("#ad-n").value,integration_id:$("#ad-i").value||null,kind:$("#ad-k").value,threshold:+$("#ad-t").value,
+      window_minutes:+$("#ad-w").value,cooldown_minutes:+$("#ad-c").value,min_messages:+$("#ad-m").value,channels:ch,enabled:$("#ad-on").checked};
+    try{ await api(r.id?`/api/v1/alerts/${r.id}`:"/api/v1/alerts",{method:r.id?"PUT":"POST",body:JSON.stringify(body)}); closeModal(); toast("Alert saved"); loadAlerts(); }
+    catch(e){ $("#ad-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
+  };
+}
+$("#al-new").onclick=()=>alertDialog(null);
 
 /* ---------- retention ---------- */
 async function loadRetention(){ try{ const r=await api("/api/v1/retention"); $("#rt-p").value=r.payload_days||""; $("#rt-m").value=r.message_days||""; }catch(e){} }

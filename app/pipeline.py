@@ -119,6 +119,13 @@ def process(integ: Integration, raw: str | bytes, *, headers: dict | None = None
                 if last_err.result:
                     msg.target_status = last_err.result.status
                     msg.target_response = _clip(last_err.result.body)
+                if last_err.retryable and integ.retry.max_attempts > 0:
+                    from .ops import schedule_retry
+                    schedule_retry(db, msg, integ, result.output, result.content_type, str(last_err))
+                    msg.duration_ms = round((time.perf_counter() - started) * 1000, 2)
+                    db.commit()
+                    return Outcome(msg.id, False, 202, f"Delivery failed ({last_err}); scheduled for automatic "
+                                                       f"retry at {msg.next_retry_at:%H:%M:%S} UTC", "text/plain")
                 return fail("delivery", str(last_err), 502)
             msg.target_status = delivery.status
             msg.target_response = _clip(mask(delivery.body, integ.mask_fields)) if store else None

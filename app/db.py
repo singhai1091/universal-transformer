@@ -55,6 +55,12 @@ class Message(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
     created_by: Mapped[str | None] = mapped_column(String(128))
     payload_purged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # scheduled delivery retries / dead letter
+    retry_count: Mapped[int | None] = mapped_column(Integer, default=0)
+    next_retry_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+    retry_payload: Mapped[str | None] = mapped_column(Text)          # encrypted transformed payload
+    retry_content_type: Mapped[str | None] = mapped_column(String(128))
+    dedup_key: Mapped[str | None] = mapped_column(String(256), index=True)
 
     events: Mapped[list["MessageEvent"]] = relationship(
         back_populates="message", cascade="all, delete-orphan", order_by="MessageEvent.id")
@@ -67,6 +73,8 @@ class Message(Base):
             "error": (self.error or "")[:300] or None,
             "source_format": self.source_format, "target_format": self.target_format,
             "target_status": self.target_status, "attempts": self.attempts, "duration_ms": self.duration_ms,
+            "retry_count": self.retry_count or 0,
+            "next_retry_at": self.next_retry_at.isoformat() if self.next_retry_at else None,
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "created_by": self.created_by,
         }
@@ -226,6 +234,31 @@ class MappingMemory(Base):
     integration_id: Mapped[str] = mapped_column(String(64))
     uses: Mapped[int] = mapped_column(Integer, default=1)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class AlertRule(Base):
+    __tablename__ = "alert_rules"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(128))
+    integration_id: Mapped[str | None] = mapped_column(String(64))      # None = all integrations
+    kind: Mapped[str] = mapped_column(String(32))     # failures | failure_rate | dead_letters | no_traffic
+    threshold: Mapped[float] = mapped_column(Float, default=1)
+    window_minutes: Mapped[int] = mapped_column(Integer, default=15)
+    min_messages: Mapped[int | None] = mapped_column(Integer, default=10)
+    cooldown_minutes: Mapped[int] = mapped_column(Integer, default=60)
+    channels: Mapped[list] = mapped_column(JSON, default=list)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_by: Mapped[str | None] = mapped_column(String(128))
+    last_fired_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_message: Mapped[str | None] = mapped_column(Text)
+
+    def public(self) -> dict:
+        return {"id": self.id, "name": self.name, "integration_id": self.integration_id, "kind": self.kind,
+                "threshold": self.threshold, "window_minutes": self.window_minutes, "min_messages": self.min_messages,
+                "cooldown_minutes": self.cooldown_minutes, "channels": self.channels, "enabled": self.enabled,
+                "last_fired_at": self.last_fired_at.isoformat() if self.last_fired_at else None,
+                "last_message": self.last_message}
 
 
 class AuditEvent(Base):

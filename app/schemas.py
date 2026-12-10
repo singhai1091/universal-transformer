@@ -99,6 +99,13 @@ class Retention(BaseModel):
     message_days: Optional[int] = Field(default=None, ge=1)   # delete whole messages after N days
 
 
+class RetryPolicy(BaseModel):
+    """Scheduled delivery retries after the immediate retries fail. 0 = off."""
+    max_attempts: int = Field(default=0, ge=0, le=50)
+    backoff_seconds: int = Field(default=60, ge=5)
+    max_backoff_seconds: int = Field(default=3600, ge=5)
+
+
 class Integration(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -118,6 +125,7 @@ class Integration(BaseModel):
     mask_fields: list[str] = []    # keys whose values are masked in the stored copy (PII)
     require_repair_approval: bool = False   # edited messages need a second person's approval before resend
     retention: Retention = Retention()      # overrides the global retention defaults
+    retry: RetryPolicy = RetryPolicy()      # scheduled retries, then dead-letter queue
 
     @field_validator("mapping")
     @classmethod

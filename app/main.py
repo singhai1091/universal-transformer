@@ -50,7 +50,10 @@ async def lifespan(_app):
     ensure_initial_admin()
     _restore_configs_from_db()
     from . import jobs, retention
+    from . import ops
     jobs.register("retention", 3600, retention.run)
+    jobs.register("retries", 15, ops.run_retries)
+    jobs.register("alerts", 60, ops.run_alerts)
     jobs.start()
     yield
     jobs.stop()

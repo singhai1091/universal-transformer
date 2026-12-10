@@ -55,3 +55,11 @@ OIDC_ROLE_CLAIM = os.getenv("UT_OIDC_ROLE_CLAIM", "groups")
 OIDC_ROLE_MAP = os.getenv("UT_OIDC_ROLE_MAP", "{}")
 OIDC_DEFAULT_ROLE = os.getenv("UT_OIDC_DEFAULT_ROLE", "")      # empty = people with no mapped group are refused
 OIDC_LABEL = os.getenv("UT_OIDC_LABEL", "Sign in with single sign-on")
+
+# ---- Alert e-mail (an SMTP relay inside the bank's network)
+SMTP_HOST = os.getenv("UT_SMTP_HOST", "")
+SMTP_PORT = int(os.getenv("UT_SMTP_PORT", "25"))
+SMTP_FROM = os.getenv("UT_SMTP_FROM", "parley@localhost")
+SMTP_USER = os.getenv("UT_SMTP_USER", "")
+SMTP_PASSWORD_ENV = os.getenv("UT_SMTP_PASSWORD_ENV", "UT_SMTP_PASSWORD")
+SMTP_STARTTLS = os.getenv("UT_SMTP_STARTTLS", "false").lower() in ("1", "true", "yes")

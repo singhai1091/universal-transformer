@@ -66,11 +66,11 @@ signed, approved and deployed exactly what is running.
 
 ## C. Built for operations teams
 
-### 6. Operations console ⬜
-- [ ] Failed-message queue with bulk resend (respecting four-eyes)
-- [ ] Alerts by email / Microsoft Teams / Slack on failure spikes or stuck queues
-- [ ] Dashboards: volume, success rate, latency per integration and per partner
-- [ ] Dead-letter queue and scheduled automatic retries
+### 6. Operations console ✅
+- [x] Failed-message queue with bulk resend (respecting four-eyes)
+- [x] Alerts by email / Microsoft Teams / Slack on failure spikes or stuck queues
+- [x] Dashboards: volume, success rate, latency per integration and per partner
+- [x] Dead-letter queue and scheduled automatic retries
 
 ### 7. Validation and safety ⬜
 - [ ] Validate input and output against XSD / JSON Schema per integration
