@@ -110,7 +110,20 @@ evidence is never overwritten. Edits record who made them and an optional note.
   doesn't resolve external entities, credentials are redacted from stored headers,
   PII fields are masked, and the admin API is token-protected.
 
-## 7. Roadmap
+## 7. Technology plan
+
+| Stage | Stack | Purpose |
+|---|---|---|
+| Now | Python 3.12, FastAPI, SQLAlchemy, SQLite (dev) / PostgreSQL | Build a complete, working product quickly and settle the behaviour |
+| Later | Java 21, Spring Boot 3, Spring Security, Spring Kafka/AMQP/JMS (IBM MQ), Saxon, Flyway; enterprise DB (e.g. Oracle or PostgreSQL) | Production platform for banks and large enterprises |
+
+To keep the move cheap, these stay **stable contracts** across both stacks:
+the integration YAML format, the REST API paths and payloads, the database tables,
+and the web UI (plain HTML/JS calling the REST API). The HTTP-level tests in
+`tests/test_api.py` define the expected behaviour that the Java version must also pass.
+All DB access goes through SQLAlchemy, so changing the database is a connection-string change.
+
+## 8. Roadmap
 
 | Phase | Scope |
 |---|---|
