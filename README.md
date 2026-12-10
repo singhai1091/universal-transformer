@@ -121,7 +121,11 @@ and must change it at first sign-in. For automation, the `X-Admin-Token` header
 ## Operations and validation
 
 **Operations console.** The **Dashboard** tab shows volume, success rate, failures, retries,
-dead letters and response times per integration and per partner. In **Messages** you can select
+dead letters and response times per integration and per partner. Three charts show passed vs failed,
+why messages failed (input schema, business rules, mapping, delivery...) and messages per
+integration; click any slice to open those messages. A **calendar** shows every day of the month with
+its passed / failed counts in your own time zone; click a day to list all of its transactions
+(50 per page) with their status. In **Messages** you can select
 failed messages and resend them in bulk (original payloads). Give an integration a retry policy
 and failed deliveries are retried automatically with back-off, then moved to the dead-letter
 queue, where an operator can **Retry delivery now**. **Alerts** (Users & roles) notify by e-mail

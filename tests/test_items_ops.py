@@ -116,3 +116,27 @@ def test_alert_rules_fire_once_per_cooldown(client, monkeypatch):
     assert listed[0]["last_message"] and listed[0]["last_fired_at"]
     assert any(e["action"] == "alert.fired" for e in admin.get("/api/v1/audit?action=alert").json()["items"])
     admin.delete(f"/api/v1/alerts/{rule['id']}", headers=CSRF)
+
+
+def test_dashboard_pies_calendar_and_day_listing(client):
+    from datetime import date
+    from zoneinfo import ZoneInfo
+    tok = {"X-Admin-Token": "admin-secret"}
+    for i in range(3):
+        client.post("/api/v1/ingest/kyc-customers-csv", content=f"cif;full_name;risk\nC{i};A;LOW\n")
+    d = client.get("/api/v1/dashboard?hours=24", headers=tok).json()
+    assert d["outcome"]["passed"] >= 3 and isinstance(d["failure_reasons"], list)
+    assert any(x["integration"] == "kyc-customers-csv" for x in d["by_integration"])
+    today = datetime.now(ZoneInfo("Asia/Singapore")).date()
+    cal = client.get(f"/api/v1/dashboard/calendar?month={today:%Y-%m}&tz=Asia/Singapore", headers=tok).json()
+    day = next(x for x in cal["days"] if x["date"] == today.isoformat())
+    assert day["total"] >= 3 and day["passed"] >= 3
+    assert len(cal["days"]) >= 28
+    lst = client.get(f"/api/v1/messages?day={today.isoformat()}&tz=Asia/Singapore&limit=50", headers=tok).json()
+    assert lst["total"] == day["total"] and len(lst["items"]) <= 50
+    other = client.get("/api/v1/messages?day=2001-01-01&tz=Asia/Singapore", headers=tok).json()
+    assert other["total"] == 0
+    passed = client.get(f"/api/v1/messages?day={today.isoformat()}&tz=Asia/Singapore&status=passed", headers=tok).json()
+    assert passed["total"] == day["passed"]
+    assert client.get("/api/v1/dashboard/calendar?month=bad", headers=tok).status_code == 422
+    assert client.get("/api/v1/messages?day=10-12-2026", headers=tok).status_code == 422

@@ -151,14 +151,27 @@ async def ingest(integration_id: str, request: Request):
 @app.get("/api/v1/messages")
 def list_messages(integration: Optional[str] = None, status: Optional[str] = None, tenant: Optional[str] = None,
                   q: Optional[str] = None, since_hours: Optional[float] = None,
+                  day: Optional[str] = None, tz: Optional[str] = None, error_stage: Optional[str] = None,
                   limit: int = 50, offset: int = 0, _: Principal = Depends(can_view_messages)):
+    """status may be a comma-separated list or a group: passed, failed_all, in_progress.
+    day=YYYY-MM-DD with tz (IANA name, e.g. Asia/Singapore) lists one calendar day in that time zone."""
+    from .ops import STATUS_GROUPS, day_bounds
     limit = max(1, min(limit, 500))
     with SessionLocal() as db:
         stmt = select(Message)
         if integration:
             stmt = stmt.where(Message.integration_id == integration)
         if status:
-            stmt = stmt.where(Message.status == status)
+            wanted = [x for s in status.split(",") for x in STATUS_GROUPS.get(s.strip(), (s.strip(),))]
+            stmt = stmt.where(Message.status.in_(wanted))
+        if error_stage:
+            stmt = stmt.where(Message.error_stage == error_stage)
+        if day:
+            try:
+                start, end = day_bounds(day, tz)
+            except ValueError as e:
+                raise HTTPException(422, str(e)) from e
+            stmt = stmt.where(Message.created_at >= start, Message.created_at < end)
         if tenant:
             stmt = stmt.where(Message.tenant == tenant)
         if since_hours:

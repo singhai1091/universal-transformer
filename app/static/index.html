@@ -122,6 +122,19 @@
   .banner{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:8px;background:#fbf0dc;color:#8a5a00;margin-bottom:12px;font-size:13px}
   .banner a{color:#0a5f5e;font-weight:600}
   .vstack label{display:block;margin-bottom:4px}
+  .pies{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+  .pie{display:flex;gap:14px;align-items:center}
+  .pie svg{flex:none}.pie path{cursor:pointer;transition:opacity .15s}.pie path:hover{opacity:.8}
+  .legend{font-size:12.5px;line-height:1.9;min-width:0}.legend a{color:var(--ink);text-decoration:none;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .legend a:hover{text-decoration:underline}.legend i{width:10px;height:10px;border-radius:2px;flex:none;display:inline-block}
+  .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+  .cal .dow{font-size:11.5px;color:var(--muted);text-align:center;padding-bottom:2px}
+  .cal a.day{display:block;min-height:64px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;text-decoration:none;color:var(--ink);background:#fff;position:relative}
+  .cal a.day:hover{border-color:var(--accent);box-shadow:0 0 0 2px rgba(14,116,114,.12)}
+  .cal a.day .d{font-weight:600;font-size:13px}.cal a.day.today .d{color:#fff;background:var(--accent);border-radius:999px;padding:0 6px}
+  .cal a.day .t{font-size:12px;margin-top:4px}.cal a.day .bar{position:absolute;left:8px;right:8px;bottom:6px;height:4px;border-radius:2px;background:#eeeae0;overflow:hidden;display:flex}
+  .cal a.day.empty{background:#faf8f3}.cal a.day.empty .t{color:var(--muted)}
+  @media (max-width:1000px){.pies{grid-template-columns:1fr}}
   #v-rules select{width:100%}
   .s-retry_scheduled,.s-retrying{background:#fbf0dc;color:#8a5a00}.s-dead{background:#5c1a14;color:#fff}
   .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-bottom:16px}
@@ -171,6 +184,19 @@
       <select id="db-hours"><option value="1">Last hour</option><option value="24" selected>Last 24 hours</option><option value="168">Last 7 days</option><option value="720">Last 30 days</option></select>
       <button class="btn" id="db-refresh">Refresh</button></div>
     <div class="kpis" id="db-kpis"></div>
+    <div class="pies">
+      <div class="chart"><b>Passed and failed</b><div class="pie" id="pie-outcome" style="margin-top:10px"></div></div>
+      <div class="chart"><b>Why messages failed</b><div class="pie" id="pie-reasons" style="margin-top:10px"></div></div>
+      <div class="chart"><b>By integration</b><div class="pie" id="pie-int" style="margin-top:10px"></div></div>
+    </div>
+    <div class="chart">
+      <div class="toolbar" style="margin-bottom:8px"><b>Calendar</b><span class="muted" style="font-size:12.5px">Click a day to see all its transactions.</span>
+        <span style="margin-left:auto"></span><button class="btn" id="cal-prev">‹</button><b id="cal-title" style="min-width:140px;text-align:center"></b><button class="btn" id="cal-next">›</button><button class="btn" id="cal-today">This month</button></div>
+      <div class="cal" id="cal"></div>
+      <div class="muted" style="font-size:12px;margin-top:8px"><i style="display:inline-block;width:10px;height:10px;background:#1e6b34;border-radius:2px"></i> passed
+        <i style="display:inline-block;width:10px;height:10px;background:#a3261c;border-radius:2px;margin-left:10px"></i> failed
+        <i style="display:inline-block;width:10px;height:10px;background:#d4a84b;border-radius:2px;margin-left:10px"></i> in progress / waiting · times in your time zone (<span id="cal-tz"></span>)</div>
+    </div>
     <div class="chart"><b>Messages per hour</b> <span class="muted" style="font-size:12.5px">green = succeeded, red = failed, amber = waiting</span><div id="db-chart" style="margin-top:8px"></div></div>
     <div class="grid2">
       <div class="panel"><div style="padding:12px 14px;border-bottom:1px solid var(--line)"><b>By integration</b></div><table id="db-int"></table></div>
@@ -191,6 +217,7 @@
         <option value="">Any time</option><option value="1">Last hour</option>
         <option value="24" selected>Last 24 h</option><option value="168">Last 7 days</option>
       </select>
+      <span id="f-day" class="hidden"></span>
       <input id="f-q" placeholder="Search id, correlation id, payload, error…" style="min-width:300px">
       <button class="btn" id="refresh">Refresh</button>
       <label class="muted"><input type="checkbox" id="auto"> auto-refresh</label>
@@ -428,7 +455,11 @@ async function loadMessages(){
   const p = new URLSearchParams({limit:state.limit, offset:state.offset});
   if($("#f-integration").value) p.set("integration",$("#f-integration").value);
   if($("#f-status").value) p.set("status",$("#f-status").value);
-  if($("#f-since").value) p.set("since_hours",$("#f-since").value);
+  if(state.day){ p.set("day",state.day); p.set("tz",USER_TZ); }
+  else if($("#f-since").value) p.set("since_hours",$("#f-since").value);
+  if(state.stage) p.set("error_stage",state.stage);
+  if(state.statusGroup && !$("#f-status").value) p.set("status",state.statusGroup);
+  renderDayChip();
   if($("#f-q").value.trim()) p.set("q",$("#f-q").value.trim());
   try{
     const r = await api("/api/v1/messages?"+p);
@@ -1428,9 +1459,80 @@ async function loadDashboard(){
       (Object.entries(obj).map(([k,v])=>`<tr style="cursor:default"><td><b>${esc(k)}</b></td><td>${v.total}</td><td>${v.success_rate??"–"}%</td><td style="color:${v.failed?"#a3261c":"inherit"}">${v.failed}</td><td>${v.waiting_retry}</td><td>${v.dead}</td><td>${v.avg_ms??"–"}</td><td>${v.p95_ms??"–"}</td></tr>`).join("")
        ||'<tr><td colspan="8" class="muted" style="padding:18px">No messages in this period.</td></tr>')+`</tbody>`;
     $("#db-int").innerHTML=tbl(d.integrations); $("#db-ten").innerHTML=tbl(d.partners);
+    renderPies(d); loadCalendar();
   }catch(e){ $("#db-kpis").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
 }
 $("#db-hours").onchange=loadDashboard; $("#db-refresh").onclick=loadDashboard;
+
+/* ---------- pies + calendar ---------- */
+const USER_TZ=(Intl.DateTimeFormat().resolvedOptions().timeZone)||"UTC";
+const PIE_COLORS=["#0e7472","#d4a84b","#5b6f8a","#b5603a","#7a8f4b","#8a5a9b","#3f8fa8","#c9824a","#6b6b6b"];
+function pie(el, slices, onPick){
+  const total=slices.reduce((a,s)=>a+s.value,0);
+  if(!total){ el.innerHTML='<span class="muted" style="padding:28px 0">No messages in this period.</span>'; return; }
+  const R=62, r=38, C=72; let a0=-Math.PI/2, paths="";
+  slices.forEach((s,i)=>{ if(!s.value) return;
+    const frac=s.value/total, a1=a0+frac*2*Math.PI;
+    if(frac>=0.9999){ paths+=`<path data-i="${i}" fill="${s.color}" d="M${C} ${C-R}A${R} ${R} 0 1 1 ${C-0.01} ${C-R}L${C-0.01} ${C-r}A${r} ${r} 0 1 0 ${C} ${C-r}Z"><title>${esc(s.label)}: ${s.value}</title></path>`; a0=a1; return; }
+    const big=a1-a0>Math.PI?1:0, p=(rad,ang)=>[C+rad*Math.cos(ang),C+rad*Math.sin(ang)];
+    const [x0,y0]=p(R,a0),[x1,y1]=p(R,a1),[x2,y2]=p(r,a1),[x3,y3]=p(r,a0);
+    paths+=`<path data-i="${i}" fill="${s.color}" d="M${x0} ${y0}A${R} ${R} 0 ${big} 1 ${x1} ${y1}L${x2} ${y2}A${r} ${r} 0 ${big} 0 ${x3} ${y3}Z"><title>${esc(s.label)}: ${s.value} (${Math.round(100*frac)}%)</title></path>`;
+    a0=a1; });
+  el.innerHTML=`<svg width="144" height="144" viewBox="0 0 144 144">${paths}<text x="72" y="70" text-anchor="middle" font-size="20" font-weight="600" fill="#1d2b2c">${total}</text><text x="72" y="88" text-anchor="middle" font-size="11" fill="#5e6b6c">messages</text></svg>
+    <div class="legend">${slices.map((s,i)=>s.value?`<a href="#" data-i="${i}" title="Show these messages"><i style="background:${s.color}"></i>${esc(s.label)} <b style="margin-left:auto;padding-left:8px">${s.value}</b><span class="muted">&nbsp;${Math.round(100*s.value/total)}%</span></a>`:"").join("")}</div>`;
+  el.querySelectorAll("[data-i]").forEach(x=>x.onclick=ev=>{ ev.preventDefault(); onPick(slices[+x.dataset.i]); });
+}
+function openMessagesFiltered(f){
+  // f: {statusGroup?, status?, stage?, integration?, day?, hours?}
+  state.offset=0; state.day=f.day||null; state.stage=f.stage||null; state.statusGroup=f.statusGroup||null;
+  $("#f-status").value=f.status||""; $("#f-integration").value=f.integration||"";
+  if(!f.day){ const h=String(f.hours||""); $("#f-since").value=[...$("#f-since").options].some(o=>o.value===h)?h:""; }
+  showTab("messages"); loadMessages();
+}
+function renderDayChip(){
+  const parts=[];
+  if(state.day) parts.push(`Day: ${new Date(state.day+"T00:00:00").toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short",year:"numeric"})}`);
+  if(state.statusGroup) parts.push({passed:"Passed",failed_all:"Failed",in_progress:"In progress"}[state.statusGroup]||state.statusGroup);
+  if(state.stage) parts.push("Reason: "+(STAGE_NAMES[state.stage]||state.stage));
+  const el=$("#f-day"); el.classList.toggle("hidden",!parts.length);
+  el.innerHTML=parts.length?`<span class="chip" style="font-size:12.5px;padding:5px 10px;background:#e3f0ef;color:#0b5655">${esc(parts.join(" · "))} <a href="#" id="f-day-x" style="margin-left:6px;color:inherit;text-decoration:none" title="Clear">✕</a></span>`:"";
+  const x=$("#f-day-x"); if(x) x.onclick=ev=>{ ev.preventDefault(); state.day=state.stage=state.statusGroup=null; state.offset=0; loadMessages(); };
+  $("#f-since").disabled=!!state.day;
+}
+const STAGE_NAMES={};
+let calMonth=null;
+function ym(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"); }
+async function loadCalendar(){
+  if(!calMonth) calMonth=ym(new Date());
+  const [y,m]=calMonth.split("-").map(Number);
+  $("#cal-title").textContent=new Date(y,m-1,1).toLocaleDateString(undefined,{month:"long",year:"numeric"}); $("#cal-tz").textContent=USER_TZ;
+  try{
+    const r=await api(`/api/v1/dashboard/calendar?month=${calMonth}&tz=${encodeURIComponent(USER_TZ)}`);
+    const first=(new Date(y,m-1,1).getDay()+6)%7, today=new Date(), todayKey=`${ym(today)}-${String(today.getDate()).padStart(2,"0")}`;
+    const dows=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(d=>`<div class="dow">${d}</div>`).join("");
+    const pad=Array(first).fill('<div></div>').join("");
+    $("#cal").innerHTML=dows+pad+r.days.map(d=>{ const n=+d.date.slice(8), t=d.total||1;
+      return `<a href="#day=${d.date}" class="day ${d.total?"":"empty"} ${d.date===todayKey?"today":""}" data-day="${d.date}" title="Show all transactions on ${d.date}">
+        <span class="d">${n}</span>
+        <div class="t">${d.total?`<b>${d.total}</b> <span class="muted">msg</span>${d.failed?` · <span style="color:#a3261c">${d.failed} failed</span>`:""}`:"no messages"}</div>
+        ${d.total?`<div class="bar"><span style="width:${100*d.passed/t}%;background:#1e6b34"></span><span style="width:${100*d.failed/t}%;background:#a3261c"></span><span style="width:${100*d.in_progress/t}%;background:#d4a84b"></span></div>`:""}</a>`; }).join("");
+    document.querySelectorAll("#cal a.day").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); openMessagesFiltered({day:a.dataset.day}); });
+  }catch(e){ $("#cal").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
+}
+function shiftMonth(n){ const [y,m]=calMonth.split("-").map(Number); calMonth=ym(new Date(y,m-1+n,1)); loadCalendar(); }
+$("#cal-prev").onclick=()=>shiftMonth(-1); $("#cal-next").onclick=()=>shiftMonth(1); $("#cal-today").onclick=()=>{ calMonth=ym(new Date()); loadCalendar(); };
+function renderPies(d){
+  const hours=+$("#db-hours").value, o=d.outcome;
+  pie($("#pie-outcome"),[{label:"Passed",value:o.passed,color:"#1e6b34",f:{statusGroup:"passed"}},{label:"Failed",value:o.failed,color:"#a3261c",f:{status:"failed"}},
+    {label:"Dead letter",value:o.dead,color:"#5c1a14",f:{status:"dead"}},{label:"In progress / waiting",value:o.in_progress,color:"#d4a84b",f:{statusGroup:"in_progress"}}],
+    s=>openMessagesFiltered({...s.f,hours}));
+  d.failure_reasons.forEach(x=>STAGE_NAMES[x.stage]=x.label);
+  pie($("#pie-reasons"),d.failure_reasons.map((x,i)=>({label:x.label,value:x.count,color:PIE_COLORS[(i+1)%PIE_COLORS.length],f:{statusGroup:"failed_all",stage:x.stage}})),
+    s=>openMessagesFiltered({...s.f,hours}));
+  if(!d.failure_reasons.length) $("#pie-reasons").innerHTML='<span class="muted" style="padding:28px 0">No failures in this period. 🎉</span>';
+  pie($("#pie-int"),d.by_integration.map((x,i)=>({label:`${x.integration}${x.failed?` (${x.failed} failed)`:""}`,value:x.total,color:PIE_COLORS[i%PIE_COLORS.length],f:{integration:x.integration}})),
+    s=>openMessagesFiltered({...s.f,hours}));
+}
 
 /* ---------- alerts ---------- */
 const ALERT_KINDS={failures:"Failed messages ≥ threshold",failure_rate:"Failure rate ≥ threshold %",dead_letters:"Messages in dead-letter queue",no_traffic:"No traffic"};

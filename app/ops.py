@@ -134,11 +134,63 @@ def retry_now(message_id: str, user: str, ip: str | None) -> Message:
 
 
 # ------------------------------------------------------------------ dashboards
+STATUS_GROUPS = {"passed": ("delivered", "transformed"), "failed_all": ("failed", "dead"),
+                 "in_progress": ("received", "retry_scheduled", "retrying")}
+STAGE_LABELS = {"validation": "Input schema", "rules": "Business rules", "duplicate": "Duplicate",
+                "parse": "Unreadable input", "mapping": "Mapping", "serialize": "Output format", "xslt": "XSLT",
+                "delivery": "Delivery to target", "output_validation": "Output schema",
+                "output_rules": "Output business rules", "transform": "Transformation"}
+
+
+def _zone(tz: str | None):
+    from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+    try:
+        return ZoneInfo(tz) if tz else timezone.utc
+    except (ZoneInfoNotFoundError, ValueError):
+        return timezone.utc
+
+
+def day_bounds(day: str, tz: str | None) -> tuple[datetime, datetime]:
+    """UTC start/end of a calendar day in the given time zone."""
+    from datetime import date
+    try:
+        d = date.fromisoformat(day)
+    except ValueError as e:
+        raise ValueError("day must be YYYY-MM-DD") from e
+    z = _zone(tz)
+    start = datetime(d.year, d.month, d.day, tzinfo=z)
+    end = start + timedelta(days=1)
+    return start.astimezone(timezone.utc), end.astimezone(timezone.utc)
+
+
+def calendar(month: str, tz: str | None) -> dict:
+    """Per-day counts for one month (YYYY-MM) in the user's time zone: one indexed count query per day."""
+    from calendar import monthrange
+    try:
+        y, m = (int(x) for x in month.split("-"))
+        ndays = monthrange(y, m)[1]
+    except (ValueError, TypeError) as e:
+        raise ValueError("month must be YYYY-MM") from e
+    days = []
+    with SessionLocal() as db:
+        for d in range(1, ndays + 1):
+            key = f"{y:04d}-{m:02d}-{d:02d}"
+            start, end = day_bounds(key, tz)
+            counts = dict(db.execute(select(Message.status, func.count()).where(
+                Message.created_at >= start, Message.created_at < end).group_by(Message.status)).all())
+            passed = sum(counts.get(s, 0) for s in STATUS_GROUPS["passed"])
+            failed = sum(counts.get(s, 0) for s in STATUS_GROUPS["failed_all"])
+            total = sum(counts.values())
+            days.append({"date": key, "total": total, "passed": passed, "failed": failed,
+                         "in_progress": total - passed - failed})
+    return {"month": f"{y:04d}-{m:02d}", "tz": tz or "UTC", "days": days}
+
+
 def dashboard(hours: float = 24) -> dict:
     since = _now() - timedelta(hours=hours)
     with SessionLocal() as db:
         rows = db.execute(select(Message.integration_id, Message.tenant, Message.status, Message.duration_ms,
-                                 Message.created_at).where(Message.created_at >= since)).all()
+                                 Message.created_at, Message.error_stage).where(Message.created_at >= since)).all()
     def summarise(items):
         n = len(items)
         failed = sum(1 for r in items if r.status in ("failed", "dead"))
@@ -163,7 +215,22 @@ def dashboard(hours: float = 24) -> dict:
         series.append({"at": b0.isoformat(), "ok": sum(1 for r in items if r.status in ("delivered", "transformed")),
                        "failed": sum(1 for r in items if r.status in ("failed", "dead")),
                        "other": sum(1 for r in items if r.status not in ("delivered", "transformed", "failed", "dead"))})
-    return {"hours": hours, "overall": summarise(rows),
+    outcome = {"passed": sum(1 for r in rows if r.status in STATUS_GROUPS["passed"]),
+               "failed": sum(1 for r in rows if r.status == "failed"),
+               "dead": sum(1 for r in rows if r.status == "dead"),
+               "in_progress": sum(1 for r in rows if r.status in STATUS_GROUPS["in_progress"])}
+    reasons: dict[str, int] = {}
+    for r in rows:
+        if r.status in ("failed", "dead"):
+            stage = r.error_stage or ("delivery" if r.status == "dead" else "other")
+            reasons[stage] = reasons.get(stage, 0) + 1
+    return {"hours": hours, "overall": summarise(rows), "outcome": outcome,
+            "failure_reasons": [{"stage": k, "label": STAGE_LABELS.get(k, k.replace("_", " ").capitalize()), "count": v}
+                                for k, v in sorted(reasons.items(), key=lambda kv: -kv[1])],
+            "by_integration": [{"integration": k, "total": len(v),
+                                "passed": sum(1 for r in v if r.status in STATUS_GROUPS["passed"]),
+                                "failed": sum(1 for r in v if r.status in STATUS_GROUPS["failed_all"])}
+                               for k, v in sorted(by_int.items(), key=lambda kv: -len(kv[1]))],
             "integrations": {k: summarise(v) for k, v in sorted(by_int.items())},
             "partners": {k: summarise(v) for k, v in sorted(by_ten.items())}, "series": series}
 

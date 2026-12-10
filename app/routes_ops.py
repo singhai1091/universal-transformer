@@ -151,6 +151,14 @@ def retry_delivery(message_id: str, p: Principal = Depends(can_resend)):
     return m.summary()
 
 
+@router.get("/api/v1/dashboard/calendar")
+def get_calendar(month: str, tz: Optional[str] = None, _: Principal = Depends(can_view_messages)):
+    try:
+        return ops.calendar(month, tz)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+
+
 @router.get("/api/v1/dashboard")
 def get_dashboard(hours: float = 24, _: Principal = Depends(can_view_messages)):
     return ops.dashboard(max(1, min(hours, 24 * 31)))
