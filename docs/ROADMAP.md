@@ -79,46 +79,56 @@ signed, approved and deployed exactly what is running.
 
 ## D. Regional focus (India and Southeast Asia)
 
-### 8. Format packs ⬜
+### 8. Ready-made mappings ("accelerators") ⬜
 **Why it stands out:** large vendors are generalists; specialists focus on SWIFT and the big markets.
-- [ ] ISO 20022 starter pack: pain.001, pain.002, pacs.008, pacs.002, camt.053, camt.054 templates with validation
-- [ ] SWIFT MT ↔ MX (MT103 ↔ pacs.008, MT940 ↔ camt.053)
-- [ ] Singapore: FAST and MEPS+ message templates
-- [ ] India: NEFT / RTGS (ISO 20022) and common UPI-related formats
-- [ ] Each pack ships with sample files, a ready mapping and a pre-written spec
-- [ ] Packs feed the format directory (item 9)
+These are **our own** mapping templates and specs, not standards content: they work on top of the
+format definitions the customer uploads to the directory (item 9).
+- [ ] Common bank flows: legacy/proprietary → ISO 20022 payment initiation, status and statement messages
+- [ ] SWIFT MT ↔ MX style conversions (e.g. MT103 ↔ pacs.008, MT940 ↔ camt.053), using the customer's own definitions
+- [ ] Regional flows for Singapore (FAST, MEPS+) and India (NEFT / RTGS, UPI-related)
+- [ ] Each accelerator: our mapping, fictional sample files and a pre-written spec
 
-### 9. Format directory with gap analysis, fully offline ⬜
-**Why it stands out:** banks juggle many standards (ISO 20022, CBPR+, MEPS+, FAST, SWIFT MT,
-NEFT/RTGS, NACHA…). Parley keeps them in one local library, shows how the bank's own format differs
-from each standard, and writes the spec for the gap. Nothing leaves the bank's environment.
+---
 
-- [ ] **Format directory**: a browsable library of message formats inside Parley. Each entry has the
-      message type and version, every field with its path, data type, length, whether it's mandatory,
-      allowed codes and a description. Searchable by standard, message type and field
-- [ ] **Bundled starter content** shipped with the installer (for example the ISO 20022 base messages:
-      pain.001, pacs.008, pacs.002, camt.053), stored locally
-- [ ] **Bring your own standards**: import the definitions a bank already holds or is licensed for
-      (XSD files, usage-guideline exports such as CBPR+ or MEPS+ specs, MT field specs, or a spreadsheet),
-      so the directory grows with the bank's own library
+## D2. Format directory
+
+### 9. Format directory with gap analysis, customer-owned and fully offline ⬜
+**Why it stands out:** banks and enterprises juggle many standards (ISO 20022, CBPR+, MEPS+, FAST,
+SWIFT MT, NEFT/RTGS, NACHA, EDI, HL7…). Parley gives them one local library of the formats **they
+already hold**, shows how their own format differs from each one, and writes the spec for the gap.
+Nothing leaves their environment.
+
+**Principle: the customer owns the directory.** Parley ships an **empty** directory plus the tools
+to fill it. The bank (or any company, in any industry) uploads and maintains the format
+definitions it has licences or memberships for. Parley uses them as they are. We never bundle,
+download or update standards content ourselves. This keeps Parley industry-neutral, avoids
+licensing issues, and stops us becoming the bottleneck for every standard in every industry.
+
+- [ ] **Format directory**: a browsable, searchable library inside Parley. Each entry records the
+      standard, message type and version, and every field with its path, data type, length, whether it's
+      mandatory, allowed codes and description
+- [ ] **Upload formats**: import the customer's own definitions: XSD files, JSON Schema, usage-guideline
+      exports (e.g. CBPR+ or MEPS+ specs), MT field specs, or a spreadsheet in a simple template
+- [ ] **Maintain**: edit, version and retire entries; who uploaded what and when; older versions stay
+      available for integrations that still use them
+- [ ] **Control**: managing the directory needs its own permission (e.g. `formats.manage`), and changes go
+      through maker–checker like integrations
 - [ ] **Compare**: the user uploads their existing format (sample file, XSD or mapping sheet) and picks a
       directory format. Parley shows a side-by-side gap report:
       - fields that match (with the suggested mapping)
-      - mandatory standard fields the bank's format is missing
-      - fields the bank sends that the standard has no place for
+      - mandatory fields of the chosen format that their format is missing
+      - fields they send that the chosen format has no place for
       - type, length and code-list conflicts (e.g. name longer than 140 characters, currency not ISO 4217)
 - [ ] **Generate a spec** from the comparison: gap analysis, proposed mapping, open points; it goes through
       the existing sign-off flow and exports to PDF/Word
 - [ ] **One click to an integration**: turn the proposed mapping into a config (then normal maker–checker)
-- [ ] **Offline by design**: no calls to the internet at any point; directory updates come as signed
-      offline packages the bank imports itself; versioned so older formats stay available
-- [ ] **Licensing check** before shipping content: confirm which standards we may bundle (ISO 20022
-      base schemas are published openly by ISO; SWIFT MT/CBPR+ usage guidelines and scheme specs such
-      as MEPS+ may need the bank's own licence or membership, in which case the bank imports them)
+- [ ] **Offline by design**: no internet calls anywhere in this feature; works in air-gapped installs
+- [ ] **Directory export/import** between the customer's own environments (e.g. test → production)
+- [ ] For demos only: a few small **fictional** formats we write ourselves, clearly marked as samples
 
-**Done when:** a bank analyst can upload their legacy payment file, compare it against, say,
-CBPR+ pacs.008 from the local directory, and get a signed-off gap-analysis spec and a draft
-integration, without the machine ever connecting to the internet.
+**Done when:** a bank uploads its own CBPR+ pacs.008 definition, an analyst compares their legacy
+payment file against it, and gets a signed-off gap-analysis spec and a draft integration, with the
+machine never connecting to the internet.
 
 ---
 
