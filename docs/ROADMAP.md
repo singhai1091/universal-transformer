@@ -276,6 +276,96 @@ The use-case library (`test-automation/reports/COVERAGE.md`) shows which of the 
 
 ---
 
+## I. Enterprise features (next 12 months)
+
+Agreed 11 Dec 2026. Built one at a time, **in this order** (tier 1 first). Where Parley already has a
+piece of an item, the item says so and builds on it.
+
+### Tier 1: visibility and developer trust
+
+### 23. Integration dependency map ⬜
+**Why it matters:** customers of MuleSoft, IBM and TIBCO buy visibility, not only transformation.
+- [ ] A drawn map of systems, integrations, routes, partner templates and reference tables, built from the live configurations
+- [ ] A system name on each source and target (`inbound.system`, `outbound.system`), derived from the address when not given
+- [ ] Click a system: what breaks if it goes down (integrations that read from it, everything downstream through routes)
+- [ ] Click an integration: what feeds it, what it feeds, its message volume and failures in the last 24 hours
+- [ ] "Which messages reached Oracle?": a system's messages in the message list
+
+**Done when:** an operator can answer "what breaks if SAP goes down?" in one click.
+
+### 24. Data lineage ⬜
+**Why it matters:** auditors and banks want to see how a reported number was produced.
+- [ ] Field-level lineage from the mapping: source field → transforms, lookups, calculations → target field, across routed integrations
+- [ ] Lineage of one message: the actual values at each step (e.g. invoice amount → FX conversion with the rate used → accounting amount → ledger)
+- [ ] Shown in the specification and the audit pack
+
+### 25. Impact analysis ⬜
+- [ ] Before changing a field (e.g. `customer_name`), show where it is used: mappings, partner integrations, routes, reference tables, validation rules, schemas and format-directory entries
+- [ ] Shown in the change request, so the approver sees the impact too
+
+### 26. Git integration ⬜
+- [ ] Integrations stored as `integration.yaml` in the customer's GitHub, GitLab, Bitbucket or Azure DevOps repository
+- [ ] Changes as pull requests; a merge creates the Parley change request (maker-checker stays)
+- [ ] Sync status and the commit shown on each integration
+
+### 27. Environment promotion (CI/CD) ⬜
+- [ ] Dev → Test → UAT → Production, each a Parley environment; promotion is a signed, approved step
+- [ ] Promotion carries the configuration, spec, reference tables and format-directory entries it depends on
+- [ ] Command-line tool and API for pipelines
+
+### 28. Regression testing suite ⬜
+**Builds on:** the use-case library and format catalogue runners, message repair and resend.
+- [ ] Before a change goes live, rerun stored historical messages (e.g. the last 4,000) through the new configuration and compare with what was delivered
+- [ ] Result in the change request: "3,998 same, 2 different", with the differences shown
+- [ ] Saved test sets per integration, run on every change and on promotion
+
+### Tier 2: operations and security
+
+### 29. Canonical data model framework ⬜
+**Why it matters:** MT103, pacs.008, NEFT, FAST and MEPS+ all map to one "Parley Payment"; fewer mappings, faster onboarding, harder to copy.
+- [ ] Canonical models as versioned, approved definitions (payment, order, invoice, shipment, patient, customer)
+- [ ] Integrations map format → canonical and canonical → format; Parley composes the two
+- [ ] Validation and business rules written once on the canonical model
+
+### 30. SLA monitoring ⬜
+- [ ] Business SLAs per integration or partner: "payment file must arrive by 10:00", "delivered within 10 minutes"
+- [ ] Green / amber / breached on the dashboard; alerts before and at breach
+
+### 31. Business metrics dashboard ⬜
+- [ ] Business measures from the messages (value, count by type: payments, invoices, orders), per currency, per day
+- [ ] Measures defined per integration from message fields
+
+### 32. Data masking and field-level encryption ⬜
+**Builds on:** `mask_fields` (stored copies masked today).
+- [ ] Masking by role in the UI and API: operators see `XXXX-XXXX-1234`
+- [ ] Field-level encryption at rest for NRIC, passport, account numbers, patient IDs (keys outside the database)
+- [ ] Who unmasked what, in the audit log
+
+### 33. Secrets manager support ⬜
+- [ ] HashiCorp Vault, AWS Secrets Manager, Azure Key Vault alongside environment variables
+
+### 34. Replay environment ⬜
+**Builds on:** resend and bulk resend.
+- [ ] Replay all messages of a period (e.g. 5–8 Dec) through a new mapping in a sandbox, without delivering
+- [ ] Compare replay output with what was delivered
+
+### Tier 3: AI assistance and evidence
+
+### 35. AI mapping assistant, rule generator and gap assistant ⬜
+**Builds on:** item 17 and the smart matcher. AI stays optional and is never marketed as the engine.
+- [ ] Draft most of a mapping with a confidence and reason per rule, for a person to accept
+- [ ] Rule from plain words ("convert INR paise to rupees, round to 2 decimals")
+- [ ] Gap report suggestions ("missing DebtorAccount; suggested source AcctNo; confidence 92%")
+
+### 36. Partner self-service portal ⬜
+(Same as the open point in item 21.)
+
+### 37. Regulatory evidence pack ⬜
+**Builds on:** the audit pack (item 1).
+- [ ] One ZIP for MAS, RBI, internal audit or ISO audits: signed spec, mapping, approvals, sample messages, test runs (item 28), audit trail, deployment history (item 27)
+
+---
+
 ### Working agreement
 - One item at a time, in the order we choose together.
 - Each item ends with tests, a short demo and an update to this file.
