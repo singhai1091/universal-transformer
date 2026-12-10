@@ -228,6 +228,8 @@
     <div class="toolbar"><b style="font-size:15px">Operations dashboard</b>
       <select id="db-hours"><option value="1">Last hour</option><option value="24" selected>Last 24 hours</option><option value="168">Last 7 days</option><option value="720">Last 30 days</option></select>
       <button class="btn" id="db-refresh">Refresh</button></div>
+    <div id="db-biz" style="margin-bottom:16px"></div>
+    <div class="muted" style="font-size:12px;letter-spacing:.06em;margin:0 0 8px">OPERATIONS</div>
     <div class="kpis" id="db-kpis"></div>
     <div class="pies">
       <div class="chart"><b>Passed and failed</b><div class="pie" id="pie-outcome" style="margin-top:10px"></div></div>
@@ -488,6 +490,13 @@
     <div class="panel" style="padding:14px 16px;margin-top:10px" data-perm="roles.manage">
       <div class="switch"><input type="checkbox" id="s-repair"><label for="s-repair"><b>Edited messages need a second person's approval before resend (all integrations)</b></label>
         <span class="muted">Can also be set per integration with <span class="mono">require_repair_approval: true</span>.</span></div>
+    </div>
+
+    <div class="panel" style="padding:14px 16px;margin-top:10px" data-perm="roles.manage">
+      <b>Business dashboard</b>
+      <p class="muted" style="margin:4px 0 8px;font-size:12.5px">Values are added up in one reporting currency. Rates come from your own reference table (key column: currency code; a <span class="mono">rate</span> column = value of 1 unit in the reporting currency; dated rows use today's rate). What each integration counts is set with <span class="mono">metrics:</span> in its configuration.</p>
+      <div class="toolbar" style="margin:0">Reporting currency <input id="s-bcur" maxlength="3" style="width:70px;text-transform:uppercase">
+        FX reference table <input id="s-bfx" style="width:170px"> <button class="btn" id="s-bsave">Save</button></div>
     </div>
 
     <div class="panel" style="padding:14px 16px;margin-top:10px" data-perm="roles.manage">
@@ -1460,6 +1469,31 @@ async function openDocReview(id){
   }catch(e){ box.innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
 }
 
+/* ---------- business metrics (roadmap item 31) ---------- */
+function bizNum(n,dec){ if(n==null) return "–"; const a=Math.abs(n);
+  if(a>=1e9) return (n/1e9).toFixed(a>=1e10?0:1)+"B"; if(a>=1e6) return (n/1e6).toFixed(a>=1e7?0:1)+"M";
+  if(a>=1e4&&dec) return (n/1e3).toFixed(a>=1e5?0:1)+"K"; return n.toLocaleString(undefined,{maximumFractionDigits:dec?2:0}); }
+async function loadBusiness(){
+  const box=$("#db-biz"); if(!box) return;
+  try{
+    const b=await api("/api/v1/business?hours="+$("#db-hours").value);
+    if(!b.kinds.length){
+      box.innerHTML=b.configured.length?`<div class="muted" style="font-size:13px">Business metrics: no completed ${b.configured.flatMap(c=>c.kinds).map(esc).join(", ")} in this period.</div>`
+        :`<div class="panel" style="padding:12px 14px;font-size:13px"><b>Business view.</b> <span class="muted">Show what the messages are worth (payments and their value, invoices, orders) instead of message counts: add <span class="mono">metrics:</span> to an integration, e.g. <span class="mono">- {kind: Payments, items: "batch.payments[*]", amount: amount, currency: currency}</span>.</span></div>`;
+      return;
+    }
+    const valued=b.kinds.some(k=>k.value!=null);
+    const tile=(big,label,sub,title)=>`<div class="panel stat" title="${esc(title||"")}"><div class="n">${big}</div><div class="l">${label}</div>${sub?`<div class="muted" style="font-size:11.5px;margin-top:2px">${sub}</div>`:""}</div>`;
+    let tiles=valued?tile(`${esc(b.currency)} ${bizNum(b.value,true)}`,"Value",b.unconverted.length?`+ ${b.unconverted.map(esc).join(", ")} without a rate`:"completed in this period",`${b.currency} ${b.value.toLocaleString()}`):"";
+    tiles+=b.kinds.map(k=>tile(bizNum(k.count),esc(k.kind),k.value!=null?`${esc(b.currency)} ${bizNum(k.value,true)}`:"",
+      Object.entries(k.by_currency).map(([c,v])=>`${c} ${v.toLocaleString()}`).join(" · "))).join("");
+    const rows=b.kinds.filter(k=>Object.keys(k.by_currency).length).map(k=>`<tr><td>${esc(k.kind)}</td><td style="text-align:right">${k.count.toLocaleString()}</td><td>${Object.entries(k.by_currency).map(([c,v])=>`${esc(c)} ${v.toLocaleString(undefined,{maximumFractionDigits:2})}`).join(" · ")}</td><td style="text-align:right">${k.value!=null?esc(b.currency)+" "+k.value.toLocaleString(undefined,{maximumFractionDigits:2}):"–"}</td></tr>`).join("");
+    box.innerHTML=`<div class="muted" style="font-size:12px;letter-spacing:.06em;margin:0 0 8px">BUSINESS <span style="letter-spacing:0;text-transform:none">· completed messages only${b.fx_table_found?"":` · FX table "${esc(b.fx_table)}" not found, so only ${esc(b.currency)} amounts are in the value`}</span></div>
+      <div class="kpis" style="margin-bottom:${rows?8:0}px">${tiles}</div>
+      ${rows?`<details><summary class="muted" style="font-size:12.5px;cursor:pointer">Value by currency</summary><table style="font-size:13px;margin-top:6px"><tr><th>Kind</th><th style="text-align:right">Count</th><th>By currency</th><th style="text-align:right">In ${esc(b.currency)}</th></tr>${rows}</table></details>`:""}`;
+  }catch(e){ box.innerHTML=""; }
+}
+if($("#s-bsave")) $("#s-bsave").onclick=async()=>{ try{ await api("/api/v1/settings",{method:"PUT",body:JSON.stringify({business_currency:$("#s-bcur").value.trim().toUpperCase(),business_fx_table:$("#s-bfx").value.trim()})}); toast("Business dashboard settings saved"); }catch(e){ toast(e.message); } };
 /* ---------- impact analysis (roadmap item 25) ---------- */
 const IMPACT_RISK={high:["s-failed","High risk: something breaks"],medium:["s-pending","Check: other places use these fields"],low:["s-approved","Low risk"]};
 function renderWhereUsedCounts(w){
@@ -1979,6 +2013,7 @@ async function openChange(id){
 async function loadPolicies(){
   try{
     const st=await api("/api/v1/settings");
+    if($("#s-bcur")){ $("#s-bcur").value=st.business_currency||"SGD"; $("#s-bfx").value=st.business_fx_table||"fx-rates"; }
     $("#s-2fa").checked=st.require_2fa; $("#s-2fa").disabled=st.require_2fa_forced_by_env; $("#s-spec").checked=st.require_signed_spec; $("#s-repair").checked=st.require_repair_approval;
     if(st.require_2fa_forced_by_env) $("#s-2fa-note").textContent="Turned on by the server setting UT_REQUIRE_2FA.";
   }catch(e){ toast(e.message); }
@@ -2115,6 +2150,7 @@ $("#au-verify").onclick=async()=>{ try{ const r=await api("/api/v1/audit/verify"
 
 /* ---------- dashboard ---------- */
 async function loadDashboard(){
+  loadBusiness();
   try{
     const d=await api("/api/v1/dashboard?hours="+$("#db-hours").value), o=d.overall;
     const tile=(n,l,c)=>`<div class="panel stat"><div class="n" ${c?`style="color:${c}"`:""}>${n??"–"}</div><div class="l">${l}</div></div>`;

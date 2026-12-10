@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 
 import logging
 
-from sqlalchemy import (JSON, Boolean, DateTime, Float, ForeignKey, Integer, String, Text,
+from sqlalchemy import (JSON, Boolean, DateTime, Float, ForeignKey, Integer, Numeric, String, Text,
                         create_engine, event, inspect, text)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
 
@@ -262,6 +262,21 @@ class AlertRule(Base):
                 "cooldown_minutes": self.cooldown_minutes, "channels": self.channels, "enabled": self.enabled,
                 "last_fired_at": self.last_fired_at.isoformat() if self.last_fired_at else None,
                 "last_message": self.last_message}
+
+
+class BusinessMetric(Base):
+    """Business measures taken from a processed message (roadmap item 31): one row per kind and currency."""
+    __tablename__ = "business_metrics"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    message_id: Mapped[str] = mapped_column(String(36), index=True)
+    integration_id: Mapped[str] = mapped_column(String(64), index=True)
+    tenant: Mapped[str | None] = mapped_column(String(64))
+    kind: Mapped[str] = mapped_column(String(40), index=True)         # e.g. Payments, Invoices, Orders
+    currency: Mapped[str | None] = mapped_column(String(3))
+    count: Mapped[int] = mapped_column(Integer, default=0)
+    amount: Mapped[float | None] = mapped_column(Numeric(24, 6))
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
 
 
 class FormatEntry(Base):

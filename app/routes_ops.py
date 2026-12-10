@@ -484,3 +484,10 @@ def impact_preview(body: ImpactPreview, _: Principal = Depends(require("integrat
     from .registry import registry
     return impact.change_impact(body.integration_id, body.action, registry.raw_text(body.integration_id),
                                 body.content)
+
+
+# ------------------------------------------------------------------ business metrics (roadmap item 31)
+@router.get("/api/v1/business")
+def business_metrics(hours: float = 24, _: Principal = Depends(require("messages.view"))):
+    from . import business
+    return business.summary(max(1.0, min(hours, 24 * 366)))

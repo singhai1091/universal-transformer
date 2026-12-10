@@ -364,6 +364,10 @@ whole output (JSON Patch).
 like CSV (`rows[*].Column`); `all_sheets: true` gives `sheets.<name>[*]`. Formulas give their saved results;
 dates become ISO text.
 
+**Business metrics:** `metrics: [{kind: Payments, items: "batch.payments[*]", amount: amount, currency: currency, side: input}]`
+records what each completed message is worth; the dashboard adds it up in the reporting currency set in Admin › Settings,
+using the rates in your own FX reference table (key column `currency`, column `rate`).
+
 **PDF and scanned documents:** `source: {format: pdf, options: {fields: [...], tables: [...]}}` reads text
 PDFs exactly and scanned pages through OCR (needs the `tesseract` program; it is in the Docker image).
 Field rules take a value after a label (`after: "Invoice No"`, `next_line: true`) or by pattern
@@ -385,6 +389,7 @@ person checks them against the original PDF, corrects and approves (processing c
 | GET | `/api/v1/dependencies/impact?node=sys:sap-s-4hana` | viewer (what breaks if it goes down; recent messages need messages.view) |
 | GET | `/api/v1/impact/where-used?field=customer_name` | viewer (where a field is used: mappings, partners, routes, checks, schemas, tables, directory, specs) |
 | POST | `/api/v1/impact/preview` `{integration_id, content, action}` | viewer (what a change would break, before submitting) |
+| GET | `/api/v1/business?hours=` | viewer (business value and counts per kind, in the reporting currency) |
 | GET | `/api/v1/messages/{id}/original` | viewer (the received file, e.g. the PDF) |
 | GET | `/api/v1/reviews`, `/api/v1/reviews/{id}` | viewer (documents waiting for review) |
 | POST | `/api/v1/reviews/{id}` `{approve, fields, tables, note}` | operator (`messages.resend`) |

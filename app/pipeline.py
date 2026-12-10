@@ -220,6 +220,15 @@ def process(integ: Integration, raw: str | bytes, *, headers: dict | None = None
         msg.status = "transformed"
         msg.transformed_payload = _clip(mask(result.output, integ.mask_fields)) if store else None
         _event(db, msg, "transformed", f"timings_ms={result.timings_ms}")
+        if integ.metrics:                # business measures (roadmap item 31); never fail a message
+            from . import business
+            src_tree = None
+            if any(m.side == "input" for m in integ.metrics):
+                try:
+                    src_tree = validation.parse_input(integ, raw)
+                except Exception:  # noqa: BLE001
+                    src_tree = None
+            business.record(db, msg, integ, result.tree, src_tree)
         db.commit()
 
         # 2. deliver to target (with retries)

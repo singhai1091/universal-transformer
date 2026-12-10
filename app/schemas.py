@@ -183,6 +183,18 @@ class DocumentReview(BaseModel):
     when: Literal["always", "uncertain", "never"] = "uncertain"   # uncertain: something missing, OCR or AI
 
 
+class Metric(BaseModel):
+    """A business measure taken from each processed message (roadmap item 31), e.g. payments and their value.
+    With `items`, every item counts once and amount/currency are read inside each item."""
+    model_config = ConfigDict(extra="forbid")
+    kind: str = Field(min_length=1, max_length=40)       # shown on the dashboard: Payments, Invoices, Orders…
+    items: Optional[str] = None                          # e.g. batch.payments[*]; none: the message counts once
+    amount: Optional[str] = None                         # path (inside each item when items is set)
+    currency: Optional[str] = None                       # path to an ISO 4217 code
+    currency_code: Optional[str] = Field(default=None, pattern=r"^[A-Z]{3}$")   # fixed currency
+    side: Literal["input", "output"] = "output"
+
+
 class Route(BaseModel):
     """Send the message (or each item of it) on to another integration (roadmap item 18)."""
     model_config = ConfigDict(extra="forbid")
@@ -227,6 +239,7 @@ class Integration(BaseModel):
     params: dict[str, Any] = {}             # per-partner values, used in mappings as $params.name
     routing: Optional[Routing] = None       # one-to-many / content-based routing (roadmap item 18)
     document_review: DocumentReview = DocumentReview()   # PDF sources: person checks the extracted fields
+    metrics: list[Metric] = []              # business measures for the business dashboard (roadmap item 31)
 
     @field_validator("mapping")
     @classmethod

@@ -7,7 +7,7 @@ import re
 from typing import Optional
 
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 
 from . import audit
@@ -454,6 +454,8 @@ class SettingsBody(BaseModel):
     require_2fa: Optional[bool] = None
     require_signed_spec: Optional[bool] = None
     require_repair_approval: Optional[bool] = None
+    business_currency: Optional[str] = Field(default=None, pattern=r"^[A-Z]{3}$")
+    business_fx_table: Optional[str] = Field(default=None, min_length=1, max_length=64)
 
 
 @router.get("/api/v1/settings")
@@ -462,7 +464,9 @@ def get_settings(_: Principal = Depends(signed_in)):
     from .security import get_setting
     return {"require_2fa": require_2fa_for_all(), "require_2fa_forced_by_env": settings.REQUIRE_2FA,
             "require_signed_spec": require_signed_spec(),
-            "require_repair_approval": get_setting("require_repair_approval", "false") == "true"}
+            "require_repair_approval": get_setting("require_repair_approval", "false") == "true",
+            "business_currency": get_setting("business_currency", "SGD") or "SGD",
+            "business_fx_table": get_setting("business_fx_table", "fx-rates") or "fx-rates"}
 
 
 @router.put("/api/v1/settings")
@@ -477,6 +481,10 @@ def put_settings(body: SettingsBody, p: Principal = Depends(can_manage_roles)):
     audit.record(p.username, "settings.updated", None, body.model_dump(exclude_none=True), p.ip)
     if body.require_repair_approval is not None:
         set_setting("require_repair_approval", "true" if body.require_repair_approval else "false")
+    if body.business_currency is not None:
+        set_setting("business_currency", body.business_currency)
+    if body.business_fx_table is not None:
+        set_setting("business_fx_table", body.business_fx_table.strip())
     if body.require_signed_spec is not None:
         set_setting("require_signed_spec", "true" if body.require_signed_spec else "false")
         log.warning("require_signed_spec set to %s by %s", body.require_signed_spec, p.username)

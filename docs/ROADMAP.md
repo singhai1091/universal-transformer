@@ -335,9 +335,13 @@ piece of an item, the item says so and builds on it.
 - [ ] Business SLAs per integration or partner: "payment file must arrive by 10:00", "delivered within 10 minutes"
 - [ ] Green / amber / breached on the dashboard; alerts before and at breach
 
-### 31. Business metrics dashboard ⬜
-- [ ] Business measures from the messages (value, count by type: payments, invoices, orders), per currency, per day
-- [ ] Measures defined per integration from message fields
+### 31. Business metrics dashboard ✅
+**Why it matters:** executives want "SGD 120M, 22,000 payments, 7,000 invoices", not "messages processed".
+- [x] Business measures per integration (`metrics:`): a kind (Payments, Invoices, Orders…), what counts (`items`, e.g. `batch.payments[*]`, or the message), the amount and the currency (a path or a fixed `currency_code`), read from the input or the output
+- [x] Recorded when a message is transformed; only messages that went through count (failed and dead ones don't)
+- [x] Dashboard "Business" row: total value in one reporting currency, a tile per kind with its count and value, and value by currency; same period selector as the operations view (`GET /api/v1/business`)
+- [x] Reporting currency and FX reference table set in Admin › Settings; rates come from the customer's own approved reference table (dated rates use today's rate); currencies without a rate are shown, not guessed
+- [ ] Later: trend chart per kind, per-partner and per-tenant breakdowns, scheduled e-mail summary for executives
 
 ### 32. Data masking and field-level encryption ⬜
 **Builds on:** `mask_fields` (stored copies masked today).
