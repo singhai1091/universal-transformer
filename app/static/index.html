@@ -69,8 +69,8 @@
   .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
   input,select,textarea{font:inherit;border:1px solid var(--line);border-radius:6px;padding:7px 10px;background:#fff;color:var(--ink)}
   textarea{font-family:var(--mono);font-size:12.5px;width:100%;resize:vertical;line-height:1.5}
-  button.btn{font:inherit;border:1px solid var(--line);background:#fff;border-radius:6px;padding:7px 14px;cursor:pointer}
-  button.btn:hover{border-color:#cfc8b8}
+  button.btn,a.btn{font:inherit;border:1px solid var(--line);background:#fff;border-radius:6px;padding:7px 14px;cursor:pointer}
+  button.btn:hover,a.btn:hover{border-color:#cfc8b8}
   button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
   button.primary:hover{background:#0a5f5e}
   button.danger{color:var(--bad)}
@@ -126,6 +126,9 @@
   .s-retry_scheduled,.s-retrying{background:#fbf0dc;color:#8a5a00}.s-dead{background:#5c1a14;color:#fff}
   .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-bottom:16px}
   .chart{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:16px}
+  .s-active{background:#e3f1e6;color:#1e6b34}.s-retired{background:#eeeae0;color:#4a5a5b}
+  .gap-tiles .stat .n{font-size:22px}
+  .find{font-size:12.5px;margin:2px 0}.find.c{color:#a3261c}.find.w{color:#8a5a00}
   .s-pending{background:#fbf0dc;color:#8a5a00}.s-approved{background:#e3f1e6;color:#1e6b34}
   .s-rejected{background:#f9e3e1;color:#a3261c}.s-withdrawn{background:#eeeae0;color:#4a5a5b}.s-conflict{background:#f9e3e1;color:#a3261c}
   .perm-grid td,.perm-grid th{text-align:center}.perm-grid td:first-child,.perm-grid th:first-child{text-align:left}
@@ -144,6 +147,7 @@
     <button data-tab="dashboard" data-perm="messages.view">Dashboard</button>
     <button data-tab="messages" class="active" data-perm="messages.view">Messages</button>
     <button data-tab="integrations" data-perm="integrations.view">Integrations</button>
+    <button data-tab="formats" data-perm="integrations.view">Format directory</button>
     <button data-tab="playground" data-perm="integrations.view">Playground</button>
     <button data-tab="approvals" data-perm="integrations.view">Approvals<span class="count hidden" id="pending-count"></span></button>
     <button data-tab="audit" data-perm="audit.view">Audit</button>
@@ -237,6 +241,25 @@
     </div>
   </section>
 
+  <!-- FORMAT DIRECTORY -->
+  <section id="tab-formats" class="hidden">
+    <div class="toolbar">
+      <input id="fd-q" placeholder="Search standard, message type, version…" style="width:280px">
+      <select id="fd-status"><option value="">Active, retired and pending</option><option value="active">Active</option><option value="pending">Waiting for approval</option><option value="retired">Retired</option></select>
+      <span style="margin-left:auto"></span>
+      <a class="btn" href="/api/v1/formats/template" download title="Spreadsheet template for defining a format">Template</a>
+      <a class="btn" href="/api/v1/formats/samples/demo.zip" download title="Small made-up formats for training">Fictional demo files</a>
+      <a class="btn" id="fd-export" data-perm="formats.manage" href="/api/v1/formats/export" download>Export</a>
+      <button class="btn" id="fd-import" data-perm="formats.manage">Import</button>
+      <button class="btn primary" id="fd-add" data-perm="formats.manage">+ Add format</button>
+    </div>
+    <div id="fd-banner"></div>
+    <div class="split">
+      <div class="panel ilist"><div id="fd-list"></div></div>
+      <div class="panel" style="padding:16px" id="fd-detail"><p class="muted">Select a format to see its fields, compare your own format with it, or manage it.</p></div>
+    </div>
+  </section>
+
   <!-- PLAYGROUND -->
   <section id="tab-playground" class="hidden">
     <div class="toolbar">
@@ -253,7 +276,7 @@
   </section>
   <!-- APPROVALS (maker-checker) -->
   <section id="tab-approvals" class="hidden">
-    <div class="toolbar"><span class="seg" id="a-views"><button data-v="changes" class="on">Config changes <span class="count hidden" id="cnt-changes"></span></button><button data-v="specs">Spec sign-offs <span class="count hidden" id="cnt-specs"></span></button><button data-v="repairs">Message repairs <span class="count hidden" id="cnt-repairs"></span></button></span>
+    <div class="toolbar"><span class="seg" id="a-views"><button data-v="changes" class="on">Config changes <span class="count hidden" id="cnt-changes"></span></button><button data-v="specs">Spec sign-offs <span class="count hidden" id="cnt-specs"></span></button><button data-v="repairs">Message repairs <span class="count hidden" id="cnt-repairs"></span></button><button data-v="formats">Format directory <span class="count hidden" id="cnt-formats"></span></button></span>
       <select id="r-filter" class="hidden"><option value="pending" selected>Waiting for approval</option><option value="">All</option>
         <option value="approved">Approved</option><option value="rejected">Rejected</option><option value="withdrawn">Withdrawn</option></select>
       <select id="s-filter" class="hidden"><option value="mine" selected>Waiting for my sign-off</option><option value="in_review">All in review</option>
@@ -379,11 +402,12 @@ function fmtTime(iso){ if(!iso) return ""; const d=new Date(iso); return d.toLoc
 /* ---------- tabs ---------- */
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x===b));
-  ["dashboard","messages","integrations","playground","approvals","audit","users"].forEach(t=>$("#tab-"+t).classList.toggle("hidden",t!==b.dataset.tab));
+  ["dashboard","messages","integrations","formats","playground","approvals","audit","users"].forEach(t=>$("#tab-"+t).classList.toggle("hidden",t!==b.dataset.tab));
   if(b.dataset.tab==="users") { loadUsers(); if(can("roles.manage")) { loadRoles(); loadRetention(); loadAlerts(); } }
   if(b.dataset.tab==="audit") { auOffset=0; loadAudit(); }
   if(b.dataset.tab==="dashboard") loadDashboard();
-  if(b.dataset.tab==="approvals") (aview==="changes"?loadChanges():loadSpecInbox());
+  if(b.dataset.tab==="approvals") setAView(aview);
+  if(b.dataset.tab==="formats") loadFormats();
 });
 function showTab(t){ document.querySelector(`nav button[data-tab="${t}"]`).click(); }
 
@@ -655,11 +679,12 @@ function applyRoles(){
 async function refreshPending(){
   if(!can("integrations.view")) return;
   try{
-    const [c, sp, rp] = await Promise.all([api("/api/v1/changes?status=pending&limit=1"), api("/api/v1/specs?mine=true"),
-      can("messages.view")?api("/api/v1/repairs?status=pending"):Promise.resolve({pending:0})]);
+    const [c, sp, rp, fc] = await Promise.all([api("/api/v1/changes?status=pending&limit=1"), api("/api/v1/specs?mine=true"),
+      can("messages.view")?api("/api/v1/repairs?status=pending"):Promise.resolve({pending:0}), api("/api/v1/formats/changes")]);
     const n1 = canAny("integrations.approve|integrations.edit") ? c.pending : 0, n2 = sp.waiting_for_me, n3 = can("messages.approve") ? rp.pending : 0;
+    const n4 = can("formats.approve") ? fc.filter(x=>x.requested_by!==state.me.username).length : 0;
     const set=(el,n)=>{ el.textContent=n; el.classList.toggle("hidden",!n); };
-    set($("#pending-count"), n1+n2+n3); set($("#cnt-changes"), c.pending); set($("#cnt-specs"), n2); set($("#cnt-repairs"), rp.pending);
+    set($("#pending-count"), n1+n2+n3+n4); set($("#cnt-changes"), c.pending); set($("#cnt-specs"), n2); set($("#cnt-repairs"), rp.pending); set($("#cnt-formats"), fc.length);
   }catch(e){}
 }
 async function loadChanges(){
@@ -680,9 +705,10 @@ function setAView(v){
   $("#a-status").classList.toggle("hidden",v!=="changes"); $("#s-filter").classList.toggle("hidden",v!=="specs"); $("#r-filter").classList.toggle("hidden",v!=="repairs");
   $("#a-help").textContent = {changes:"An admin proposes a change; a different person with approval rights checks and approves it.",
     specs:"Specifications are signed off by the reviewers the author chose. Every reviewer must approve.",
-    repairs:"An operator's edited message is resent only after a different person approves the change."}[v];
-  $("#a-detail").innerHTML=`<p class="muted">Select ${{changes:"a change",specs:"a specification",repairs:"a repair"}[v]} to review it.</p>`;
-  ({changes:loadChanges,specs:loadSpecInbox,repairs:loadRepairs})[v]();
+    repairs:"An operator's edited message is resent only after a different person approves the change.",
+    formats:"Additions, edits and retirements in the format directory need a second person's approval."}[v];
+  $("#a-detail").innerHTML=`<p class="muted">Select ${{changes:"a change",specs:"a specification",repairs:"a repair",formats:"a format change"}[v]} to review it.</p>`;
+  ({changes:loadChanges,specs:loadSpecInbox,repairs:loadRepairs,formats:loadFormatChanges})[v]();
 }
 document.querySelectorAll("#a-views button").forEach(b=>b.onclick=()=>setAView(b.dataset.v));
 $("#s-filter").onchange=loadSpecInbox;
@@ -721,6 +747,216 @@ async function openRepair(id){
     box.querySelectorAll("[data-msg]").forEach(a=>a.onclick=e=>{ e.preventDefault(); openMessage(a.dataset.msg); });
   }catch(e){ box.innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
 }
+/* ---------- format directory (item 9) ---------- */
+const FD_TYPES={xsd:"XSD",json_schema:"JSON Schema",template:"Spreadsheet",sample:"Sample message",mapping_sheet:"Mapping sheet"};
+let fdSel=null, fdTimer=null;
+async function loadFormats(){
+  try{
+    const q=$("#fd-q").value.trim(), st=$("#fd-status").value;
+    const rows=await api("/api/v1/formats?"+new URLSearchParams({...(q?{q}:{}),...(st?{status:st}:{})}));
+    const empty=!rows.length&&!q&&!st;
+    $("#fd-banner").innerHTML=empty?`<div class="banner" style="display:block;margin-bottom:12px"><b>Your format directory is empty.</b>
+      Parley ships no standards content. Add the format definitions your organisation holds (XSD, JSON Schema, or the
+      <a href="/api/v1/formats/template" download>spreadsheet template</a>), for example ISO 20022, CBPR+, MEPS+, NEFT/RTGS or your partners' formats.
+      Everything stays on this server and nothing is downloaded from the internet. For training, use the
+      <a href="/api/v1/formats/samples/demo.zip" download>fictional demo files</a>.</div>`:"";
+    $("#fd-list").innerHTML=rows.map(x=>`<div class="item ${x.id===fdSel?"sel":""}" data-fid="${x.id}"><b>${esc(x.title)}</b>
+      <div style="margin:3px 0"><span class="chip">${esc(x.standard)}</span><span class="chip">${esc(x.message_type)}</span><span class="chip">v ${esc(x.version)}</span>
+      <span class="badge s-${esc(x.status)}">${esc(x.status)}</span>${x.pending_change&&x.status!=="pending"?` <span class="badge s-pending">${esc(x.pending_change.action)} pending</span>`:""}${x.is_demo?' <span class="chip">FICTIONAL</span>':""}</div>
+      <div class="muted" style="font-size:12px">${x.field_count} fields · ${x.mandatory_count} mandatory · ${esc(FD_TYPES[x.definition_type]||x.definition_type)}</div></div>`).join("")
+      ||`<p class="muted" style="padding:14px">${empty?"No formats yet.":"Nothing matches."}</p>`;
+    document.querySelectorAll("#fd-list .item").forEach(el=>el.onclick=()=>openFormat(+el.dataset.fid));
+  }catch(e){ $("#fd-list").innerHTML=`<div class="alert" style="margin:10px">${esc(e.message)}</div>`; }
+}
+$("#fd-q").oninput=()=>{ clearTimeout(fdTimer); fdTimer=setTimeout(loadFormats,250); };
+$("#fd-status").onchange=loadFormats;
+function fieldRow(f){
+  return `<tr style="cursor:default"><td class="mono" style="font-size:12.5px">${esc(f.path)}</td><td>${esc(f.type||"")}</td><td>${f.mandatory?"<b>yes</b>":"no"}</td>
+    <td>${f.max_length??""}</td><td style="font-size:12px">${f.codes?esc(f.codes.slice(0,12).join(", "))+(f.codes.length>12?"…":""):""}${f.pattern?`<div class="mono muted">${esc(f.pattern)}</div>`:""}</td>
+    <td class="muted" style="font-size:12px;white-space:normal">${esc(f.description||"")}</td></tr>`;
+}
+async function openFormat(id, keepCompare){
+  fdSel=id; document.querySelectorAll("#fd-list .item").forEach(el=>el.classList.toggle("sel",+el.dataset.fid===id));
+  const box=$("#fd-detail");
+  try{
+    const x=await api("/api/v1/formats/"+id), pc=x.pending_change;
+    box.innerHTML=`<div class="toolbar"><b style="font-size:15px">${esc(x.title)}</b> <span class="badge s-${esc(x.status)}">${esc(x.status)}</span>${x.is_demo?' <span class="chip">FICTIONAL SAMPLE</span>':""}
+        <span style="margin-left:auto"></span>
+        ${x.status!=="rejected"?'<button class="btn primary" id="fd-cmp">Compare my format</button>':""}
+        <a class="btn" href="/api/v1/formats/${id}/source" download>Original file</a>
+        ${can("formats.manage")&&!pc&&x.status!=="pending"?`<button class="btn" id="fd-edit">Edit details</button>`:""}
+        ${can("formats.manage")&&!pc&&x.status==="active"?`<button class="btn danger" id="fd-retire">Retire</button>`:""}
+        ${can("formats.manage")&&!pc&&x.status==="retired"?`<button class="btn" id="fd-restore">Restore</button>`:""}</div>
+      ${pc?`<div class="banner" style="display:block">${esc({add:"Waiting for approval to be added",edit:"Edit of details waiting for approval",retire:"Retirement waiting for approval",restore:"Restore waiting for approval"}[pc.action])} (requested by ${esc(pc.requested_by)}).
+        ${pc.requested_by===state.me.username?'<button class="btn" id="fd-wd" style="margin-left:8px">Withdraw</button>':can("formats.approve")?' Review it in <a href="#" id="fd-goapp">Approvals</a>.':""}</div>`:""}
+      ${x.description?`<p>${esc(x.description)}</p>`:""}
+      <div class="meta"><div><span>Standard</span>${esc(x.standard)}</div><div><span>Message type</span>${esc(x.message_type)}</div><div><span>Version</span>${esc(x.version)}</div>
+        <div><span>Defined by</span>${esc(FD_TYPES[x.definition_type]||x.definition_type)} · ${esc(x.source_name||"")}</div>
+        <div><span>Message syntax</span>${esc((x.format||"not stated").toUpperCase())}${x.root_element?" · root "+esc(x.root_element):""}</div>
+        <div><span>Uploaded</span>${esc(x.uploaded_by)} · ${fmtTime(x.uploaded_at)}</div>
+        <div><span>Approved</span>${x.approved_by?esc(x.approved_by)+" · "+fmtTime(x.approved_at):"–"}</div>
+        ${x.retired_at?`<div><span>Retired</span>${fmtTime(x.retired_at)}</div>`:""}</div>
+      <div id="fd-cmpbox"></div>
+      ${x.versions.length>1?`<h4 class="muted" style="margin:16px 0 6px">VERSIONS</h4><div>${x.versions.map(v=>`<a href="#" data-ver="${v.id}" class="chip" style="${v.id===id?"background:var(--petrol);color:#fff":""}">v ${esc(v.version)} · ${esc(v.status)}</a>`).join(" ")}</div>`:""}
+      <h4 class="muted" style="margin:16px 0 6px">FIELDS (${x.field_count}, ${x.mandatory_count} mandatory)</h4>
+      <input id="fd-ff" placeholder="Filter fields…" style="width:260px;margin-bottom:8px">
+      <div class="panel" style="max-height:460px;overflow:auto"><table><thead><tr><th>Path</th><th>Type</th><th>Mandatory</th><th>Max</th><th>Codes / pattern</th><th>Description</th></tr></thead>
+        <tbody id="fd-fields">${x.fields.map(fieldRow).join("")}</tbody></table></div>
+      ${x.history.length?`<h4 class="muted" style="margin:16px 0 6px">HISTORY</h4><table>${x.history.map(h=>`<tr style="cursor:default"><td>${fmtTime(h.requested_at)}</td><td>${esc(h.action)}</td><td>${esc(h.requested_by)}</td><td><span class="badge s-${esc(h.status)}">${esc(h.status)}</span></td><td>${esc(h.decided_by||"")}</td><td class="muted">${esc(h.decision_comment||h.comment||"")}</td></tr>`).join("")}</table>`:""}`;
+    $("#fd-ff").oninput=e=>{ const q=e.target.value.toLowerCase(); $("#fd-fields").innerHTML=x.fields.filter(f=>(f.path+" "+(f.description||"")).toLowerCase().includes(q)).map(fieldRow).join(""); };
+    box.querySelectorAll("[data-ver]").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); openFormat(+a.dataset.ver); });
+    const prop=async(body,msg)=>{ try{ await api(`/api/v1/formats/${id}/changes`,{method:"POST",body:JSON.stringify(body)}); toast(msg); refreshPending(); loadFormats(); openFormat(id); }catch(e){ toast(e.message); } };
+    const b=(sel,fn)=>{ const el=$(sel); if(el) el.onclick=fn; };
+    b("#fd-cmp",()=>compareDialog(x));
+    b("#fd-retire",()=>commentDialog("Retire format",`"${x.title}" v${x.version} will be retired after approval. Integrations keep working; it just can't be picked for new work.`,"Request retirement",c=>prop({action:"retire",comment:c},"Retirement sent for approval")));
+    b("#fd-restore",()=>prop({action:"restore"},"Restore sent for approval"));
+    b("#fd-wd",async()=>{ try{ await api(`/api/v1/formats/changes/${pc.id}/withdraw`,{method:"POST"}); toast("Withdrawn"); refreshPending(); loadFormats(); openFormat(id); }catch(e){ toast(e.message); } });
+    b("#fd-goapp",ev=>{ ev.preventDefault(); aview="formats"; showTab("approvals"); });
+    b("#fd-edit",()=>{ const m=modal(`<h3>Edit details</h3><div id="fe-err"></div><label>Title</label><input id="fe-t" value="${esc(x.title)}">
+        <label>Description</label><textarea id="fe-d" rows="4" style="font-family:inherit">${esc(x.description||"")}</textarea>
+        <p class="muted" style="font-size:12.5px">To change the fields, upload a new version. Changes need a second person's approval.</p>
+        <div class="actions"><button class="btn" id="fe-x">Cancel</button><button class="btn primary" id="fe-s">Send for approval</button></div>`);
+      m.querySelector("#fe-x").onclick=closeModal;
+      m.querySelector("#fe-s").onclick=async()=>{ try{ await api(`/api/v1/formats/${id}/changes`,{method:"POST",body:JSON.stringify({action:"edit",title:$("#fe-t").value,description:$("#fe-d").value})}); closeModal(); toast("Sent for approval"); refreshPending(); loadFormats(); openFormat(id); }catch(e){ $("#fe-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } }; });
+  }catch(e){ box.innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
+}
+$("#fd-add").onclick=()=>{
+  const m=modal(`<h3>Add a format to the directory</h3><div id="fa-err"></div>
+    <p class="muted" style="margin-top:0">Upload a definition your organisation holds: XSD, JSON Schema, Parley's spreadsheet template (Excel/CSV), or a sample message. It is read on this server; nothing is downloaded.</p>
+    <label>File</label><input type="file" id="fa-f" accept=".xsd,.json,.xml,.xlsx,.xlsm,.csv,.txt">
+    <div id="fa-prev" class="muted" style="font-size:12.5px;margin-top:6px"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 0.6fr;gap:10px" class="vstack">
+      <div><label>Standard / scheme</label><input id="fa-s" placeholder="e.g. ISO 20022 (CBPR+)" style="width:100%"></div>
+      <div><label>Message type</label><input id="fa-m" placeholder="e.g. pacs.008.001.08" style="width:100%"></div>
+      <div><label>Version</label><input id="fa-v" placeholder="e.g. SR2025" style="width:100%"></div></div>
+    <label>Title (optional)</label><input id="fa-t" placeholder="Shown in the directory">
+    <label>Description (optional)</label><textarea id="fa-d" rows="2" style="font-family:inherit"></textarea>
+    <label>Comment for the approver</label><input id="fa-c" placeholder="Where the definition comes from, licence, etc.">
+    <div class="actions"><button class="btn" id="fa-x">Cancel</button><button class="btn primary" id="fa-ok">Send for approval</button></div>`);
+  m.style.width="min(680px,94vw)"; m.querySelector("#fa-x").onclick=closeModal;
+  let file=null, root=null, sheet=null;
+  const preview=async()=>{
+    try{ const r=await api("/api/v1/formats/read",{method:"POST",body:JSON.stringify({file,root_element:root,sheet})});
+      $("#fa-prev").innerHTML=`Read as <b>${esc(FD_TYPES[r.definition_type])}</b>: ${r.fields.length} fields, ${r.fields.filter(f=>f.mandatory).length} mandatory`+
+        (r.roots&&r.roots.length>1?` · message element <select id="fa-root">${r.roots.map(x=>`<option ${x===r.root?"selected":""}>${esc(x)}</option>`).join("")}</select>`:"")+
+        (r.sheets&&r.sheets.length>1?` · sheet <select id="fa-sheet">${r.sheets.map(x=>`<option ${x===sheet?"selected":""}>${esc(x)}</option>`).join("")}</select>`:"");
+      const rs=$("#fa-root"); if(rs) rs.onchange=()=>{ root=rs.value; preview(); };
+      const ss=$("#fa-sheet"); if(ss) ss.onchange=()=>{ sheet=ss.value; preview(); };
+      if(!$("#fa-m").value && r.root) $("#fa-m").value=r.root;
+      $("#fa-err").innerHTML=""; }
+    catch(e){ $("#fa-prev").textContent=""; $("#fa-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
+  };
+  $("#fa-f").onchange=async()=>{ try{ file=await readUpload($("#fa-f")); root=null; sheet=null; if(file) preview(); }catch(e){ $("#fa-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
+  m.querySelector("#fa-ok").onclick=async()=>{
+    if(!file){ $("#fa-err").innerHTML=`<div class="alert">Choose a file</div>`; return; }
+    try{ const r=await api("/api/v1/formats",{method:"POST",body:JSON.stringify({file,root_element:root,sheet,standard:$("#fa-s").value,message_type:$("#fa-m").value,
+           version:$("#fa-v").value,title:$("#fa-t").value||null,description:$("#fa-d").value||null,comment:$("#fa-c").value||null})});
+      closeModal(); toast("Sent for approval"); refreshPending(); await loadFormats(); openFormat(r.id); }
+    catch(e){ $("#fa-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
+  };
+};
+$("#fd-import").onclick=()=>{
+  const m=modal(`<h3>Import a directory export</h3><div id="fi-err"></div>
+    <p class="muted" style="margin-top:0">Use a file exported from another Parley environment of your organisation (for example test → production).
+    Each format arrives as a pending addition and needs approval here too. Formats already present are skipped; altered files are refused.</p>
+    <input type="file" id="fi-f" accept=".json"><div id="fi-res" style="margin-top:8px"></div>
+    <div class="actions"><button class="btn" id="fi-x">Close</button><button class="btn primary" id="fi-ok">Import</button></div>`);
+  m.querySelector("#fi-x").onclick=closeModal;
+  m.querySelector("#fi-ok").onclick=async()=>{
+    try{ const f=await readUpload($("#fi-f")); if(!f) return;
+      const r=await api("/api/v1/formats/import",{method:"POST",body:JSON.stringify({file:f})});
+      $("#fi-res").innerHTML=`<div class="alert ok">${r.added.length} added for approval, ${r.skipped.length} skipped.</div>`+(r.errors.length?`<div class="alert">${r.errors.map(esc).join("<br>")}</div>`:"");
+      refreshPending(); loadFormats(); }
+    catch(e){ $("#fi-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
+  };
+};
+function compareDialog(x){
+  const m=modal(`<h3>Compare your format with ${esc(x.message_type)} v${esc(x.version)}</h3><div id="fc-err"></div>
+    <p class="muted" style="margin-top:0">Upload your own format: a sample message, an XSD or JSON Schema, a spreadsheet in the template, or a mapping sheet (Source field / Target field). It is analysed on this server.</p>
+    <label>Your file</label><input type="file" id="fc-f" accept=".json,.xml,.csv,.txt,.xsd,.xlsx,.xlsm">
+    <label>Direction</label><select id="fc-dir"><option value="to_directory">My format → ${esc(x.message_type)} (we send this format)</option><option value="from_directory">${esc(x.message_type)} → my format (we receive this format)</option></select>
+    <div class="actions"><button class="btn" id="fc-x">Cancel</button><button class="btn primary" id="fc-ok">Compare</button></div>`);
+  m.querySelector("#fc-x").onclick=closeModal;
+  m.querySelector("#fc-ok").onclick=async()=>{
+    try{ const f=await readUpload($("#fc-f")); if(!f){ $("#fc-err").innerHTML=`<div class="alert">Choose a file</div>`; return; }
+      $("#fc-ok").disabled=true; $("#fc-ok").textContent="Comparing…";
+      const r=await api(`/api/v1/formats/${x.id}/compare`,{method:"POST",body:JSON.stringify({file:f,direction:$("#fc-dir").value})});
+      closeModal(); renderGap(r); }
+    catch(e){ $("#fc-ok").disabled=false; $("#fc-ok").textContent="Compare"; $("#fc-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
+  };
+}
+function renderGap(r){
+  const s=r.summary, box=$("#fd-cmpbox"), tile=(n,l,c)=>`<div class="panel stat"><div class="n" ${c?`style="color:${c}"`:""}>${n}</div><div class="l">${l}</div></div>`;
+  const findings=mm=>mm.conflicts.map(c=>`<div class="find c">✕ ${esc(c)}</div>`).join("")+mm.warnings.map(w=>`<div class="find w">! ${esc(w)}</div>`).join("")+(mm.transforms.length?`<div class="find">→ transform: <span class="mono">${esc(mm.transforms.join(", "))}</span></div>`:"");
+  box.innerHTML=`<div class="panel" style="padding:14px 16px;margin:14px 0;border-color:var(--brass)">
+    <div class="toolbar" style="margin-bottom:8px"><b>Gap analysis #${r.id}: ${esc(r.your_format.name)} ${r.direction==="to_directory"?"→":"←"} ${esc(r.format.message_type)} v${esc(r.format.version)}</b>
+      <span class="badge ${s.verdict==="ready"?"s-approved":"s-pending"}">${s.verdict==="ready"?"no gaps":"gaps to resolve"}</span><span style="margin-left:auto"></span>
+      <a class="btn" href="/api/v1/formats/comparisons/${r.id}/report?format=pdf" download>PDF</a><a class="btn" href="/api/v1/formats/comparisons/${r.id}/report?format=docx" download>Word</a>
+      ${can("integrations.edit")?`<button class="btn primary" id="gp-draft">Create draft integration + spec</button>`:""}</div>
+    <div class="kpis gap-tiles">${tile(s.mandatory_coverage+"%","Mandatory fields covered ("+s.mandatory_covered+"/"+s.mandatory_total+")")}${tile(s.matched,"Fields matched")}
+      ${tile(s.missing_mandatory,"Mandatory fields missing",s.missing_mandatory?"#a3261c":"")}${tile(s.conflicts,"Conflicts",s.conflicts?"#a3261c":"")}${tile(s.extra,"Your fields not used",s.extra?"#8a5a00":"")}</div>
+    ${r.missing_mandatory.length?`<h4 class="muted" style="margin:10px 0 6px">MANDATORY IN ${esc(r.format.message_type.toUpperCase())}, NO SOURCE</h4><table>${r.missing_mandatory.map(mm=>`<tr style="cursor:default"><td class="mono" style="font-size:12.5px">${esc(mm.path)}</td><td>${esc(mm.type||"")}${mm.max_length?" (max "+mm.max_length+")":""}</td><td class="muted" style="font-size:12px;white-space:normal">${esc(mm.description||mm.note||"")}</td></tr>`).join("")}</table>`:""}
+    <h4 class="muted" style="margin:14px 0 6px">PROPOSED MAPPING</h4>
+    <table><thead><tr><th>Your field</th><th>${esc(r.format.message_type)} field</th><th>Why</th><th>Findings</th></tr></thead><tbody>
+      ${r.matched.map(mm=>`<tr style="cursor:default"><td class="mono" style="font-size:12.5px">${esc(mm.your_field)}${mm.your_sample?`<div class="muted">e.g. ${esc(String(mm.your_sample))}</div>`:""}</td>
+        <td class="mono" style="font-size:12.5px">${esc(mm.format_field)}${mm.mandatory?' <span class="chip">required</span>':""}</td>
+        <td class="muted" style="font-size:12px;white-space:normal">${esc(mm.reason||"")}</td><td style="white-space:normal">${findings(mm)||'<span class="muted">OK</span>'}</td></tr>`).join("")}</tbody></table>
+    ${r.extra.length?`<h4 class="muted" style="margin:14px 0 6px">YOUR FIELDS WITH NO PLACE IN THE FORMAT</h4><div>${r.extra.map(e=>`<span class="chip mono">${esc(e.path)}</span>`).join(" ")}</div>`:""}
+    ${r.open_points.length?`<h4 class="muted" style="margin:14px 0 6px">OPEN POINTS</h4><ul style="margin:0;padding-left:18px">${r.open_points.map(o=>`<li>${esc(o)}</li>`).join("")}</ul>`:""}
+  </div>`;
+  box.scrollIntoView({behavior:"smooth",block:"start"});
+  const d=$("#gp-draft"); if(d) d.onclick=()=>draftDialog(r);
+}
+function draftDialog(r){
+  const needFmt=!r.your_format.format||!r.format.format, slugBase=(r.your_format.name.replace(/\.[^.]+$/,"")+"-to-"+r.format.message_type).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,60);
+  const fmtSel=(id,v)=>`<select id="${id}">${["json","xml","csv","txt"].map(f=>`<option ${f===v?"selected":""}>${f}</option>`).join("")}</select>`;
+  const src=r.direction==="to_directory"?r.your_format.format:r.format.format, tgt=r.direction==="to_directory"?r.format.format:r.your_format.format;
+  const m=modal(`<h3>Create draft integration and specification</h3><div id="dd-err"></div>
+    <p class="muted" style="margin-top:0">Parley builds the integration from the proposed mapping and sends it for approval (maker–checker).
+    Mandatory fields without a source get a <b>TODO</b> value to resolve. A specification is created with this gap analysis and the open points, ready for sign-off.</p>
+    <label>Integration ID</label><input id="dd-id" value="${esc(slugBase)}"><label>Name</label><input id="dd-n" value="${esc(r.your_format.name+" → "+r.format.message_type+" "+r.format.version)}">
+    ${needFmt?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px" class="vstack"><div><label>Source syntax</label>${fmtSel("dd-sf",src||"json")}</div><div><label>Target syntax</label>${fmtSel("dd-tf",tgt||"xml")}</div></div>`:""}
+    <div class="actions"><button class="btn" id="dd-x">Cancel</button><button class="btn primary" id="dd-ok">Create and send for approval</button></div>`);
+  m.querySelector("#dd-x").onclick=closeModal;
+  m.querySelector("#dd-ok").onclick=async()=>{
+    try{ const o=await api(`/api/v1/formats/comparisons/${r.id}/integration`,{method:"POST",body:JSON.stringify({integration_id:$("#dd-id").value,name:$("#dd-n").value,
+           source_format:needFmt?$("#dd-sf").value:null,target_format:needFmt?$("#dd-tf").value:null,with_spec:true})});
+      closeModal(); toast(`Draft ${o.integration_id} sent for approval as change #${o.change_id}`); refreshPending(); await loadIntegrations();
+      showTab("integrations"); openIntegration(o.integration_id); if(o.spec_id) setIView("spec"); }
+    catch(e){ $("#dd-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
+  };
+}
+async function loadFormatChanges(){
+  try{
+    const rows=await api("/api/v1/formats/changes");
+    $("#a-list").innerHTML=rows.map(c=>`<div class="item" data-fc="${c.id}"><b>#${c.id} · ${esc(c.entry.title)}</b> <span class="chip">${esc(c.action)}</span>
+      <div class="muted" style="font-size:12px">${esc(c.entry.message_type)} v${esc(c.entry.version)} · by ${esc(c.requested_by)} · ${fmtTime(c.requested_at)}</div></div>`).join("")
+      ||'<p class="muted" style="padding:14px">No format directory changes are waiting.</p>';
+    document.querySelectorAll("#a-list .item").forEach(el=>el.onclick=()=>openFormatChange(rows.find(c=>c.id===+el.dataset.fc)));
+    refreshPending();
+  }catch(e){ $("#a-list").innerHTML=`<div class="alert" style="margin:10px">${esc(e.message)}</div>`; }
+}
+async function openFormatChange(c){
+  document.querySelectorAll("#a-list .item").forEach(el=>el.classList.toggle("sel",+el.dataset.fc===c.id));
+  const e=c.entry, box=$("#a-detail"), mine=c.requested_by===state.me.username, canDecide=can("formats.approve")&&!mine;
+  let fields=""; try{ const full=await api("/api/v1/formats/"+e.id); fields=full.fields.slice(0,400).map(fieldRow).join(""); }catch(x){}
+  box.innerHTML=`<div class="toolbar"><b style="font-size:15px">#${c.id} · ${esc({add:"Add",edit:"Edit",retire:"Retire",restore:"Restore"}[c.action])}: ${esc(e.title)}</b>${e.is_demo?' <span class="chip">FICTIONAL</span>':""}</div>
+    <div class="meta"><div><span>Standard</span>${esc(e.standard)}</div><div><span>Message type</span>${esc(e.message_type)}</div><div><span>Version</span>${esc(e.version)}</div>
+      <div><span>File</span>${esc(e.source_name||"")} · ${esc(FD_TYPES[e.definition_type]||"")}</div><div><span>Fields</span>${e.field_count} (${e.mandatory_count} mandatory)</div>
+      <div><span>Requested by</span>${esc(c.requested_by)} · ${fmtTime(c.requested_at)}</div></div>
+    ${c.comment?`<p><b>Comment:</b> ${esc(c.comment)}</p>`:""}
+    ${c.action==="edit"?`<h4 class="muted">NEW DETAILS</h4><div class="meta">${Object.entries(c.payload||{}).map(([k,v])=>`<div><span>${esc(k)}</span>${esc(v)}</div>`).join("")}</div>`:""}
+    ${c.action==="add"?`<h4 class="muted" style="margin:14px 0 6px">FIELDS READ FROM THE FILE</h4><div class="panel" style="max-height:360px;overflow:auto"><table><thead><tr><th>Path</th><th>Type</th><th>Mandatory</th><th>Max</th><th>Codes / pattern</th><th>Description</th></tr></thead><tbody>${fields}</tbody></table></div>
+      <p><a href="/api/v1/formats/${e.id}/source" download>Download the original file</a></p>`:""}
+    <div id="fx-err"></div>
+    ${canDecide?`<label style="display:block;margin:14px 0 6px;font-weight:600">Your comment</label><textarea id="fx-c" rows="2" style="font-family:inherit" placeholder="Required when rejecting"></textarea>
+      <div class="toolbar" style="margin-top:10px;justify-content:flex-end"><button class="btn danger" id="fx-rej">Reject</button><button class="btn primary" id="fx-ok">Approve</button></div>`
+      : mine?'<p class="muted">You requested this change, so someone else must approve it.</p>':'<p class="muted">You don\'t have the right to approve format directory changes.</p>'}`;
+  const act=async(path)=>{ try{ await api(`/api/v1/formats/changes/${c.id}/${path}`,{method:"POST",body:JSON.stringify({comment:$("#fx-c").value||null})}); toast(path==="approve"?"Approved":"Rejected"); loadFormatChanges(); $("#a-detail").innerHTML='<p class="muted">Done.</p>'; }
+    catch(x){ $("#fx-err").innerHTML=`<div class="alert">${esc(x.message)}</div>`; } };
+  if(canDecide){ $("#fx-ok").onclick=()=>act("approve"); $("#fx-rej").onclick=()=>act("reject"); }
+}
+
 async function loadSpecInbox(){
   try{
     const f=$("#s-filter").value; const r=await api("/api/v1/specs"+(f==="mine"?"?mine=true":f?`?status=${f}`:""));

@@ -34,6 +34,7 @@ from .audit_pack import build as build_audit_pack, signed_status
 from .pipeline import process
 from .registry import ConfigError, Registry, registry
 from .routes_build import router as build_router
+from .routes_formats import router as formats_router
 from .routes_ops import router as ops_router
 from .routes_security import router as security_router
 from .security import Principal, ensure_builtin_roles, ensure_initial_admin, require, session_principal
@@ -88,6 +89,7 @@ STATIC = Path(__file__).parent / "static"
 app.include_router(security_router)
 app.include_router(build_router)
 app.include_router(ops_router)
+app.include_router(formats_router)
 
 can_view_messages = require("messages.view")
 can_resend = require("messages.resend")

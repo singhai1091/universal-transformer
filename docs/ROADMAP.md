@@ -94,7 +94,7 @@ format definitions the customer uploads to the directory (item 9).
 
 ## D2. Format directory
 
-### 9. Format directory with gap analysis, customer-owned and fully offline ⬜
+### 9. Format directory with gap analysis, customer-owned and fully offline ✅
 **Why it stands out:** banks and enterprises juggle many standards (ISO 20022, CBPR+, MEPS+, FAST,
 SWIFT MT, NEFT/RTGS, NACHA, EDI, HL7…). Parley gives them one local library of the formats **they
 already hold**, shows how their own format differs from each one, and writes the spec for the gap.
@@ -106,27 +106,29 @@ definitions it has licences or memberships for. Parley uses them as they are. We
 download or update standards content ourselves. This keeps Parley industry-neutral, avoids
 licensing issues, and stops us becoming the bottleneck for every standard in every industry.
 
-- [ ] **Format directory**: a browsable, searchable library inside Parley. Each entry records the
+- [x] **Format directory**: a browsable, searchable library inside Parley. Each entry records the
       standard, message type and version, and every field with its path, data type, length, whether it's
       mandatory, allowed codes and description
-- [ ] **Upload formats**: import the customer's own definitions: XSD files, JSON Schema, usage-guideline
+- [x] **Upload formats**: import the customer's own definitions: XSD files, JSON Schema, usage-guideline
       exports (e.g. CBPR+ or MEPS+ specs), MT field specs, or a spreadsheet in a simple template
-- [ ] **Maintain**: edit, version and retire entries; who uploaded what and when; older versions stay
+      (usage-guideline and MT field specs go in through the spreadsheet template; ISO type names like
+      Max35Text and multiplicities like [0..n] are understood)
+- [x] **Maintain**: edit, version and retire entries; who uploaded what and when; older versions stay
       available for integrations that still use them
-- [ ] **Control**: managing the directory needs its own permission (e.g. `formats.manage`), and changes go
+- [x] **Control**: managing the directory needs its own permission (e.g. `formats.manage`), and changes go
       through maker–checker like integrations
-- [ ] **Compare**: the user uploads their existing format (sample file, XSD or mapping sheet) and picks a
+- [x] **Compare**: the user uploads their existing format (sample file, XSD or mapping sheet) and picks a
       directory format. Parley shows a side-by-side gap report:
       - fields that match (with the suggested mapping)
       - mandatory fields of the chosen format that their format is missing
       - fields they send that the chosen format has no place for
       - type, length and code-list conflicts (e.g. name longer than 140 characters, currency not ISO 4217)
-- [ ] **Generate a spec** from the comparison: gap analysis, proposed mapping, open points; it goes through
+- [x] **Generate a spec** from the comparison: gap analysis, proposed mapping, open points; it goes through
       the existing sign-off flow and exports to PDF/Word
-- [ ] **One click to an integration**: turn the proposed mapping into a config (then normal maker–checker)
-- [ ] **Offline by design**: no internet calls anywhere in this feature; works in air-gapped installs
-- [ ] **Directory export/import** between the customer's own environments (e.g. test → production)
-- [ ] For demos only: a few small **fictional** formats we write ourselves, clearly marked as samples
+- [x] **One click to an integration**: turn the proposed mapping into a config (then normal maker–checker)
+- [x] **Offline by design**: no internet calls anywhere in this feature; works in air-gapped installs
+- [x] **Directory export/import** between the customer's own environments (e.g. test → production)
+- [x] For demos only: a few small **fictional** formats we write ourselves, clearly marked as samples
 
 **Done when:** a bank uploads its own CBPR+ pacs.008 definition, an analyst compares their legacy
 payment file against it, and gets a signed-off gap-analysis spec and a draft integration, with the

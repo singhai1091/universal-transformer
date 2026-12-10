@@ -166,6 +166,7 @@ class Spec(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
     submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     signed_off_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    gap_analysis: Mapped[dict | None] = mapped_column(JSON)     # snapshot of a format-directory comparison
 
 
 class SpecSignoff(Base):
@@ -259,6 +260,73 @@ class AlertRule(Base):
                 "cooldown_minutes": self.cooldown_minutes, "channels": self.channels, "enabled": self.enabled,
                 "last_fired_at": self.last_fired_at.isoformat() if self.last_fired_at else None,
                 "last_message": self.last_message}
+
+
+class FormatEntry(Base):
+    """One version of a message format in the customer's own format directory."""
+    __tablename__ = "format_entries"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    key: Mapped[str] = mapped_column(String(200), index=True)        # family + version
+    family: Mapped[str] = mapped_column(String(160), index=True)     # standard + message type
+    standard: Mapped[str] = mapped_column(String(120))               # e.g. ISO 20022 (CBPR+)
+    message_type: Mapped[str] = mapped_column(String(120))           # e.g. pacs.008.001.08
+    version: Mapped[str] = mapped_column(String(60))                 # e.g. SR2025
+    title: Mapped[str] = mapped_column(String(200))
+    description: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(16), index=True, default="pending")  # pending|active|retired|rejected
+    definition_type: Mapped[str] = mapped_column(String(20))         # xsd|json_schema|template|sample
+    format: Mapped[str | None] = mapped_column(String(8))            # json|xml|csv|txt (message syntax)
+    options: Mapped[dict | None] = mapped_column(JSON)               # e.g. {namespace: ...}
+    root_element: Mapped[str | None] = mapped_column(String(200))
+    source_name: Mapped[str | None] = mapped_column(String(255))
+    source_content: Mapped[str | None] = mapped_column(Text)         # text, or base64 for spreadsheets
+    source_encoding: Mapped[str] = mapped_column(String(10), default="text")
+    content_sha: Mapped[str] = mapped_column(String(64))
+    fields: Mapped[list] = mapped_column(JSON)
+    field_count: Mapped[int] = mapped_column(Integer, default=0)
+    is_demo: Mapped[bool] = mapped_column(Boolean, default=False)
+    uploaded_by: Mapped[str] = mapped_column(String(128))
+    uploaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    approved_by: Mapped[str | None] = mapped_column(String(128))
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    retired_by: Mapped[str | None] = mapped_column(String(128))
+    retired_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class FormatChange(Base):
+    """Maker-checker request on the format directory: add, edit (details) or retire an entry."""
+    __tablename__ = "format_changes"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    entry_id: Mapped[int] = mapped_column(Integer, index=True)
+    action: Mapped[str] = mapped_column(String(10))                  # add|edit|retire|restore
+    payload: Mapped[dict | None] = mapped_column(JSON)
+    status: Mapped[str] = mapped_column(String(12), index=True, default="pending")  # pending|approved|rejected|withdrawn
+    requested_by: Mapped[str] = mapped_column(String(128))
+    requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    comment: Mapped[str | None] = mapped_column(Text)
+    decided_by: Mapped[str | None] = mapped_column(String(128))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    decision_comment: Mapped[str | None] = mapped_column(Text)
+
+
+class FormatComparison(Base):
+    """A gap analysis of a user's own format against a directory entry."""
+    __tablename__ = "format_comparisons"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    entry_id: Mapped[int] = mapped_column(Integer, index=True)
+    direction: Mapped[str] = mapped_column(String(24))               # to_directory | from_directory
+    user_source_name: Mapped[str] = mapped_column(String(255))
+    user_format: Mapped[str | None] = mapped_column(String(8))
+    user_options: Mapped[dict | None] = mapped_column(JSON)
+    user_sample: Mapped[str | None] = mapped_column(Text)
+    report: Mapped[dict] = mapped_column(JSON)
+    created_by: Mapped[str] = mapped_column(String(128))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    integration_id: Mapped[str | None] = mapped_column(String(64))   # draft integration made from it
+    spec_id: Mapped[int | None] = mapped_column(Integer)
 
 
 class AuditEvent(Base):

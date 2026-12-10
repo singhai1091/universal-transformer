@@ -58,6 +58,8 @@ PERMISSIONS: dict[str, str] = {
     "integrations.edit": "Propose new, changed or deleted integrations (maker)",
     "users.manage": "Add users, change roles, reset passwords and 2FA",
     "roles.manage": "Create and edit roles and security settings",
+    "formats.manage": "Upload, update and retire formats in the format directory (maker)",
+    "formats.approve": "Approve or reject format directory changes (checker)",
 }
 RESERVED = {"integrations.edit", "users.manage", "roles.manage"}      # admin role only
 ASSIGNABLE = [p for p in PERMISSIONS if p not in RESERVED]
@@ -66,16 +68,18 @@ BUILTIN_ROLES = {
     "viewer": ("Read-only access to messages and integrations", ["messages.view", "integrations.view"]),
     "operator": ("Support team: can also resend messages", ["messages.view", "integrations.view", "messages.resend"]),
     "approver": ("Checker: reviews and approves integration changes and message repairs",
-                 ["messages.view", "integrations.view", "integrations.approve", "messages.approve", "audit.view"]),
+                 ["messages.view", "integrations.view", "integrations.approve", "messages.approve", "audit.view",
+                  "formats.approve"]),
     "admin": ("Full access; the only role that can change integrations, users and roles", list(PERMISSIONS)),
-    "analyst": ("Business analyst: writes specifications and sends them for sign-off",
-                ["messages.view", "integrations.view", "specs.edit"]),
+    "analyst": ("Business analyst: writes specifications and maintains the format directory",
+                ["messages.view", "integrations.view", "specs.edit", "formats.manage"]),
 }
 
 
 # Permissions added to built-in roles in later releases: applied once per release,
 # so an admin who later removes one from a role is not overridden on every restart.
-ROLE_UPGRADES = {2: {"approver": ["messages.approve", "audit.view"]}}
+ROLE_UPGRADES = {2: {"approver": ["messages.approve", "audit.view"]},
+                 3: {"approver": ["formats.approve"], "analyst": ["formats.manage"]}}
 
 
 def ensure_builtin_roles() -> None:
@@ -396,7 +400,7 @@ def current_principal(request: Request, ut_session: Optional[str] = Cookie(defau
     if x_admin_token and settings.ADMIN_TOKEN and hmac.compare_digest(x_admin_token, settings.ADMIN_TOKEN):
         # automation token: may propose changes, but never approve them (approval needs a person)
         return Principal("api-token", "admin", "token", None,
-                         set(PERMISSIONS) - {"integrations.approve", "messages.approve"}, ip=client_ip(request))
+                         set(PERMISSIONS) - {"integrations.approve", "messages.approve", "formats.approve"}, ip=client_ip(request))
     p = session_principal(ut_session)
     if p is None:
         raise HTTPException(401, "Login required")

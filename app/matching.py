@@ -64,7 +64,7 @@ GLOSSARY = {
     "orgnlgrpinfandsts": "original group status", "acctsvcrref": "servicer reference",
 }
 # words that carry little meaning on their own
-STOP = {"of", "the", "and", "information", "details", "data", "record", "row", "rows", "item", "items", "text",
+STOP = {"of", "on", "at", "the", "and", "information", "details", "data", "record", "row", "rows", "item", "items", "text",
         "list", "document", "body", "root", "group", "header"}
 # generic element names (Id, Othr, Cd...): the meaning comes from the nearest specific ancestor
 GENERIC = {"id", "other", "code", "proprietary", "value", "identification", "number", "type", "scheme", "name_"}

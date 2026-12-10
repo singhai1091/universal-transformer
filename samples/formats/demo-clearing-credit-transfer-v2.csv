@@ -1,0 +1,15 @@
+Path,Type,Mandatory,Multiplicity,Max length,Codes,Pattern,Description
+CT.Hdr,,M,1..1,,,,FICTIONAL demo format - batch header
+CT.Hdr.BatchId,Max16Text,M,1..1,,,,Batch identifier
+CT.Hdr.SendDate,ISODate,M,1..1,,,,Date the batch is sent
+CT.Hdr.Count,Number,O,0..1,,,,Number of transfers in the batch
+CT.Item,,M,1..n,,,,One entry per transfer
+CT.Item.Ref,Max16Text,M,1..1,,,,Reference of each transfer
+CT.Item.Amount,Amount,M,1..1,,,,Amount with 2 decimals
+CT.Item.Currency,Code,M,1..1,3,SGD,,Only SGD is accepted by this fictional scheme
+CT.Item.DbtrAcct,Max20Text,M,1..1,,,,Payer (debtor) account number
+CT.Item.CdtrAcct,Max20Text,M,1..1,,,,Payee (creditor) account number
+CT.Item.CdtrNm,Max35Text,M,1..1,,,,Payee name
+CT.Item.CdtrAgtBIC,Code,M,1..1,11,,[A-Z0-9]{8}([A-Z0-9]{3})?,Payee bank identifier code
+CT.Item.Purpose,Code,O,0..1,4,SALA;SUPP;OTHR,,Purpose code
+CT.Item.Note,Max70Text,O,0..1,,,,Free-text note to the payee

@@ -156,6 +156,33 @@ Schemas are kept inside the config, so the approved config fingerprint and the s
 specification cover them. Nothing is downloaded: XSD imports are not fetched over the network and
 JSON Schema follows only local references. The specification lists every check in plain words.
 
+## Format directory (customer-owned, offline)
+
+Parley ships an **empty** format directory. Your organisation adds the format definitions it
+holds licences or memberships for (ISO 20022 / CBPR+ usage guidelines, MEPS+, NEFT/RTGS, partner
+formats, EDI, HL7...). Parley never bundles, downloads or updates standards content, and nothing
+in this feature connects to the internet, so it works in air-gapped installs.
+
+- **Add a format**: upload an XSD, a JSON Schema, a spreadsheet in Parley's template
+  (`Path, Type, Mandatory, Multiplicity, Max length, Codes, Pattern, Description`; ISO-style type
+  names such as `Max35Text` are understood) or a sample message. Each addition, edit of details,
+  retirement or restore needs a second person's approval (`formats.manage` proposes,
+  `formats.approve` approves; analysts and approvers have these by default).
+- **Versions**: upload a new version label for the same standard and message type; older versions
+  stay available. Retired versions can be restored.
+- **Compare**: upload your own format (sample, XSD/JSON Schema, template, or a mapping sheet with
+  Source/Target columns) and pick a directory format. The gap report shows matched fields with the
+  reason, mandatory fields with no source, your fields with no place, and type, length, code-list
+  and pattern conflicts, with suggested fixes (for example upper-casing a currency). Download it
+  as PDF or Word.
+- **One click to an integration**: create a draft integration from the proposed mapping (sent for
+  approval, with the directory XSD/JSON Schema attached as output validation) and a specification
+  that includes the gap analysis and the open points, ready for sign-off.
+- **Export / import** the directory between your own environments (test → production). Imports
+  are checked for tampering and arrive as pending additions that need approval again.
+- `samples/formats/` holds a few small **fictional** formats for training (also downloadable from
+  the directory screen).
+
 ## Quick start (local)
 
 ```bash

@@ -169,6 +169,17 @@ def _mapping_blocks(mapping: dict | None, empty_text: str) -> list[dict]:
 
 
 # ------------------------------------------------------------------ the document
+def _gap_blocks(spec: Spec) -> list[dict]:
+    if not spec.gap_analysis:
+        return []
+    from .directory import gap_document
+    f = spec.gap_analysis["format"]
+    return [{"type": "h2", "text": f"2a. Gap analysis against {f['message_type']} {f['version']}"},
+            {"type": "p", "text": "The source format was compared with the format definition held in this "
+                                  "organisation's format directory. Findings at the time of the comparison:"},
+            *gap_document(spec.gap_analysis)]
+
+
 def _safety_bullets(integ: Integration) -> list[str]:
     from .validation import describe_rule
     v, d, out = integ.validation, integ.duplicates, []
@@ -220,6 +231,7 @@ def build_document(spec: Spec, integ: Integration, signoffs: list[SpecSignoff] |
         ] + ([["XSLT", ", ".join(x for x in (integ.xslt.pre and f"before mapping: {integ.xslt.pre}",
                                                integ.xslt.post and f"after mapping: {integ.xslt.post}") if x)]]
              if integ.xslt.pre or integ.xslt.post else [])},
+        *_gap_blocks(spec),
         {"type": "h2", "text": "3. Field mapping (request)"},
         *_mapping_blocks(integ.mapping, "No field mapping: the message is converted between formats unchanged."
                          if not (integ.xslt.pre or integ.xslt.post) else "The XSLT stylesheet defines the mapping."),
@@ -498,7 +510,8 @@ def current_signoffs(db, spec: Spec) -> list[SpecSignoff]:
                       .order_by(SpecSignoff.id)).all() if spec.round else []
 
 
-def create(integration_id: str, author: str) -> Spec:
+def create(integration_id: str, author: str, gap_analysis: dict | None = None,
+           prefill: dict | None = None) -> Spec:
     text, source = _config_for(integration_id)
     parse_config(text)
     with SessionLocal() as db:
@@ -509,8 +522,14 @@ def create(integration_id: str, author: str) -> Spec:
                                      "Finish or edit that one first.")
         last = db.scalar(select(Spec).where(Spec.integration_id == integration_id).order_by(Spec.version.desc()))
         fields = dict(last.fields or {}) if last else {k: "" for k in EDITABLE}
+        for k, v in (prefill or {}).items():
+            if k in EDITABLE and v and not (fields.get(k) or "").strip():
+                fields[k] = v
+        if gap_analysis is None and last is not None:
+            gap_analysis = last.gap_analysis           # a new version keeps the gap analysis it was based on
         s = Spec(integration_id=integration_id, version=(last.version + 1) if last else 1, status="draft",
-                 fields=fields, config_text=text, config_hash=config_hash(text), config_source=source, author=author)
+                 fields=fields, config_text=text, config_hash=config_hash(text), config_source=source, author=author,
+                 gap_analysis=gap_analysis)
         db.add(s)
         db.commit()
         db.refresh(s)
