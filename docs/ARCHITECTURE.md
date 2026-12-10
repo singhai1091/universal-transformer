@@ -1,12 +1,11 @@
-# Universal Transformer: Architecture
+# Parley: Architecture
 
 ## 1. Problem
 
 In every industry, from banking and insurance to retail, logistics, healthcare,
 telecom and the public sector, many applications (core systems, channels, ERPs,
 CRMs, partner and regulator interfaces) exchange data, but their request and
-response formats rarely match. Every new connection usually needs custom middleware code. The Universal
-Transformer replaces that custom code with **configuration**:
+response formats rarely match. Every new connection usually needs custom middleware code. Parley replaces that custom code with **configuration**:
 
 * any input (JSON, XML, CSV, TXT flat files) to any output, plus XSLT
 * field mapping, tag/key renames, constants, lookups and value conversions, all in a config file
@@ -17,7 +16,7 @@ Transformer replaces that custom code with **configuration**:
 ## 2. Component view
 
 ```
-                  ┌──────────────────────────── Universal Transformer ────────────────────────────┐
+                  ┌─────────────────────────────────── Parley ────────────────────────────────────┐
  Source apps      │                                                                               │   Target apps
  (HTTP callers)──►│ Ingest API ─► Inbound auth ─┐                                                 │
                   │                             ├─► Pipeline ─► Transform engine ─► Outbound ─────┼─► HTTP (JWT/OAuth2…)

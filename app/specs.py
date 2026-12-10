@@ -356,7 +356,7 @@ def render_pdf(doc: list[dict]) -> bytes:
         canvas.rect(0, A4[1] - 9 * mm, A4[0], 9 * mm, stroke=0, fill=1)
         canvas.setFillColor(colors.white)
         canvas.setFont("Helvetica-Bold", 9)
-        canvas.drawString(18 * mm, A4[1] - 6 * mm, "Universal Transformer")
+        canvas.drawString(18 * mm, A4[1] - 6 * mm, "Parley - Where every system meets.")
         canvas.setFillColor(colors.HexColor(MUTED))
         canvas.setFont("Helvetica", 8)
         canvas.drawString(18 * mm, 10 * mm, doc[0]["text"] if doc else "")

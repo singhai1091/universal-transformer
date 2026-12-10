@@ -39,4 +39,4 @@ SECRET_KEY = os.getenv("UT_SECRET_KEY", "")
 # Force every user to set up two-factor authentication (can also be switched on in the UI).
 REQUIRE_2FA = os.getenv("UT_REQUIRE_2FA", "false").lower() in ("1", "true", "yes")
 # Name shown in authenticator apps
-TOTP_ISSUER = os.getenv("UT_TOTP_ISSUER", "Universal Transformer")
+TOTP_ISSUER = os.getenv("UT_TOTP_ISSUER", "Parley")

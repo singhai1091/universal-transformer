@@ -69,7 +69,7 @@ def _restore_configs_from_db() -> None:
             log.error("could not restore %s: %s", v.integration_id, e)
 
 
-app = FastAPI(title="Universal Transformer", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="Parley", version="0.1.0", lifespan=lifespan)
 STATIC = Path(__file__).parent / "static"
 
 

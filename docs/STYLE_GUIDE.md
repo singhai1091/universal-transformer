@@ -1,6 +1,6 @@
 # Style guide: "Petrol and brass"
 
-Use these colours in every Universal Transformer UI, including the future Spring Boot version.
+Use these colours in every Parley UI, including the future Spring Boot version.
 They are defined as CSS variables at the top of `app/static/index.html` and `app/static/login.html`.
 
 ## Brand

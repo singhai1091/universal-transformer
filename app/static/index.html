@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Universal Transformer</title>
+<title>Parley</title>
 <style>
   :root{
     --bg:#f6f4ef; --panel:#fff; --ink:#1b2a2c; --muted:#5e6b6c; --line:#e2ddd2;
@@ -14,6 +14,8 @@
   *{box-sizing:border-box}
   body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
   header{display:flex;align-items:center;gap:24px;padding:0 24px;height:56px;background:#0b2f35;color:#fff}
+  header h1.brand{display:flex;align-items:center;gap:9px;font-size:18px;letter-spacing:.2px}
+  .mark{width:26px;height:20px}
   header h1{font-size:16px;font-weight:600;margin:0;letter-spacing:.2px}
   header h1 span{color:#d4a84b}
   nav{display:flex;gap:4px}
@@ -132,7 +134,7 @@
 </head>
 <body>
 <header>
-  <h1>Universal <span>Transformer</span></h1>
+  <h1 class="brand"><svg class="mark" viewBox="0 0 32 24" aria-hidden="true"><path d="M3 4.5A3.5 3.5 0 0 1 6.5 1h11A3.5 3.5 0 0 1 21 4.5v6a3.5 3.5 0 0 1-3.5 3.5H10l-4.5 4v-4H6.5A3.5 3.5 0 0 1 3 10.5z" fill="#d4a84b"/><path d="M14 10.5h11.5A3.5 3.5 0 0 1 29 14v5a3.5 3.5 0 0 1-3.5 3.5H25v1.5l-3-1.5h-4.5A3.5 3.5 0 0 1 14 19z" fill="#0e7c7b" stroke="#0b2f35" stroke-width="1.2"/></svg>Parley</h1>
   <nav>
     <button data-tab="messages" class="active" data-perm="messages.view">Messages</button>
     <button data-tab="integrations" data-perm="integrations.view">Integrations</button>
@@ -905,7 +907,7 @@ function showRecoveryCodes(codes, after){
     <p class="muted" style="margin:0">If you lose your phone, each of these codes lets you sign in once. Store them somewhere safe, such as a password manager. They won't be shown again.</p>
     <div class="codes">${codes.map(c=>`<span>${esc(c)}</span>`).join("")}</div>
     <div class="actions"><button class="btn" id="rc-copy">Copy</button><button class="btn" id="rc-dl">Download</button><button class="btn primary" id="rc-ok">I've saved them</button></div>`);
-  const text="Universal Transformer recovery codes for "+state.me.username+"\n\n"+codes.join("\n")+"\n";
+  const text="Parley recovery codes for "+state.me.username+"\n\n"+codes.join("\n")+"\n";
   m.querySelector("#rc-copy").onclick=()=>navigator.clipboard.writeText(text).then(()=>toast("Copied"));
   m.querySelector("#rc-dl").onclick=()=>{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([text],{type:"text/plain"})); a.download="ut-recovery-codes.txt"; a.click(); };
   m.querySelector("#rc-ok").onclick=()=>{ closeModal(); if(after) after(); };

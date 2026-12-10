@@ -1,6 +1,11 @@
-# Universal Transformer
+# Parley
 
-An industry-neutral, configurable B2B middleware for any landscape where applications
+**Where every system meets.**
+
+> Parley turns your mapping sheets and sample files into governed, signed-off
+> integrations in days, not months, at a price mid-size banks can afford.
+
+Parley is an industry-neutral, configurable B2B middleware for any landscape where applications
 need to exchange data: banking, insurance, retail, logistics, healthcare, telecom or
 the public sector. It takes requests in **JSON, XML, CSV or TXT** (including
 fixed-width flat files and XSLT), transforms them into whatever format the target
@@ -13,7 +18,12 @@ Everything about an integration, including formats, field mapping, **tag names**
 and queues, lives in a YAML file. Changing a tag name means editing the file (or
 the UI editor), not the code.
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design and
+[docs/ROADMAP.md](docs/ROADMAP.md) for what we're building next to stand out.
+
+*Parley was first developed under the working name "Universal Transformer". Technical
+identifiers from that time (the `UT_` environment variables, the `universal-transformer`
+service name on Render) are kept so existing deployments keep working.*
 
 ## Try it online (free, about 5 minutes)
 
