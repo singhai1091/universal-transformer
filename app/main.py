@@ -27,8 +27,9 @@ from sqlalchemy import func, or_, select
 
 from . import settings
 from .connectors.auth import AuthError, verify_inbound
-from .db import IntegrationVersion, Message, MessageEvent, SessionLocal, init_db
+from .db import IntegrationVersion, Message, MessageEvent, RepairRequest, SessionLocal, init_db
 from . import audit
+from . import repairs as repairs_mod
 from .audit_pack import build as build_audit_pack, signed_status
 from .pipeline import process
 from .registry import ConfigError, Registry, registry
@@ -168,7 +169,10 @@ def get_message(message_id: str, _: Principal = Depends(can_view_messages)):
         d = m.detail()
         d["children"] = [c.summary() for c in db.scalars(
             select(Message).where(Message.parent_id == message_id).order_by(Message.created_at)).all()]
-        return d
+        d["repairs"] = [r.public() for r in db.scalars(
+            select(RepairRequest).where(RepairRequest.message_id == message_id).order_by(RepairRequest.id)).all()]
+    d["repair_approval_required"] = repairs_mod.required_for(d["integration_id"])
+    return d
 
 
 class ResendBody(BaseModel):
@@ -183,6 +187,12 @@ def resend(message_id: str, body: ResendBody, p: Principal = Depends(can_resend)
         m = db.get(Message, message_id)
         if not m:
             raise HTTPException(404, "Message not found")
+        if body.payload is not None and body.payload != m.request_payload and repairs_mod.required_for(m.integration_id):
+            db.expunge(m)
+            r = repairs_mod.request(m, body.payload, user, body.note, p.ip)
+            return JSONResponse({"repair_id": r.id, "status": "pending",
+                                 "message": "Edited message sent for approval. It will be resent after a second "
+                                            "person approves it."}, status_code=202)
         payload = body.payload if body.payload is not None else m.request_payload
         integ_id, corr, hdrs = m.integration_id, m.correlation_id, dict(m.request_headers or {})
         edited = body.payload is not None and body.payload != m.request_payload
@@ -196,8 +206,57 @@ def resend(message_id: str, body: ResendBody, p: Principal = Depends(can_resend)
         raise HTTPException(404, f"Integration '{integ_id}' no longer exists")
     out = process(integ, payload, headers=hdrs, channel="resend", parent_id=message_id,
                   user=user, correlation_id=corr)
+    audit.record(user, "message.resent", integ_id, {"message_id": message_id, "edited": edited,
+                                                    "result_message_id": out.message_id, "ok": out.ok}, p.ip)
     return {"message_id": out.message_id, "ok": out.ok, "http_status": out.http_status,
             "body": out.body, "content_type": out.content_type}
+
+
+# ------------------------------------------------------------------ four-eyes message repair
+@app.get("/api/v1/repairs")
+def list_repairs(status: Optional[str] = None, _: Principal = Depends(can_view_messages)):
+    with SessionLocal() as db:
+        stmt = select(RepairRequest)
+        if status:
+            stmt = stmt.where(RepairRequest.status == status)
+        rows = db.scalars(stmt.order_by(RepairRequest.id.desc()).limit(200)).all()
+        pending = db.scalar(select(func.count()).select_from(RepairRequest).where(RepairRequest.status == "pending"))
+        return {"pending": pending, "items": [r.public() for r in rows]}
+
+
+@app.get("/api/v1/repairs/{repair_id}")
+def get_repair(repair_id: int, p: Principal = Depends(can_view_messages)):
+    with SessionLocal() as db:
+        r = db.get(RepairRequest, repair_id)
+        if not r:
+            raise HTTPException(404, "Repair request not found")
+        d = r.public(full=True)
+        d["diff"] = repairs_mod.diff(r)
+    d["can_approve"] = d["status"] == "pending" and p.can("messages.approve") and p.username != d["maker"] \
+        and p.via == "session"
+    d["can_withdraw"] = d["status"] == "pending" and p.username == d["maker"]
+    return d
+
+
+class RepairDecision(BaseModel):
+    comment: Optional[str] = None
+
+
+@app.post("/api/v1/repairs/{repair_id}/approve")
+def approve_repair(repair_id: int, body: RepairDecision, p: Principal = Depends(require("messages.approve"))):
+    if p.via != "session":
+        raise HTTPException(403, "Repairs must be approved by a person")
+    return repairs_mod.approve(repair_id, p.username, body.comment, p.ip).public()
+
+
+@app.post("/api/v1/repairs/{repair_id}/reject")
+def reject_repair(repair_id: int, body: RepairDecision, p: Principal = Depends(require("messages.approve"))):
+    return repairs_mod.reject(repair_id, p.username, body.comment, p.ip).public()
+
+
+@app.post("/api/v1/repairs/{repair_id}/withdraw")
+def withdraw_repair(repair_id: int, p: Principal = Depends(can_resend)):
+    return repairs_mod.withdraw(repair_id, p.username, p.ip).public()
 
 
 # ------------------------------------------------------------------ integrations (read; writes go through approvals)

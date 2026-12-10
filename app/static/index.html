@@ -230,7 +230,9 @@
   </section>
   <!-- APPROVALS (maker-checker) -->
   <section id="tab-approvals" class="hidden">
-    <div class="toolbar"><span class="seg" id="a-views"><button data-v="changes" class="on">Config changes <span class="count hidden" id="cnt-changes"></span></button><button data-v="specs">Spec sign-offs <span class="count hidden" id="cnt-specs"></span></button></span>
+    <div class="toolbar"><span class="seg" id="a-views"><button data-v="changes" class="on">Config changes <span class="count hidden" id="cnt-changes"></span></button><button data-v="specs">Spec sign-offs <span class="count hidden" id="cnt-specs"></span></button><button data-v="repairs">Message repairs <span class="count hidden" id="cnt-repairs"></span></button></span>
+      <select id="r-filter" class="hidden"><option value="pending" selected>Waiting for approval</option><option value="">All</option>
+        <option value="approved">Approved</option><option value="rejected">Rejected</option><option value="withdrawn">Withdrawn</option></select>
       <select id="s-filter" class="hidden"><option value="mine" selected>Waiting for my sign-off</option><option value="in_review">All in review</option>
         <option value="signed_off">Signed off</option><option value="changes_requested">Changes requested</option><option value="">All</option></select>
       <select id="a-status"><option value="pending" selected>Waiting for approval</option><option value="">All</option>
@@ -259,6 +261,11 @@
     <div class="panel" style="padding:14px 16px;margin-top:10px" data-perm="roles.manage">
       <div class="switch"><input type="checkbox" id="s-spec"><label for="s-spec"><b>Require a signed-off specification before a config change can go live</b></label>
         <span class="muted">The spec must describe exactly the proposed config.</span></div>
+    </div>
+
+    <div class="panel" style="padding:14px 16px;margin-top:10px" data-perm="roles.manage">
+      <div class="switch"><input type="checkbox" id="s-repair"><label for="s-repair"><b>Edited messages need a second person's approval before resend (all integrations)</b></label>
+        <span class="muted">Can also be set per integration with <span class="mono">require_repair_approval: true</span>.</span></div>
     </div>
 
     <div class="toolbar" style="margin-top:22px" data-perm="roles.manage"><b style="font-size:15px">Roles and permissions</b><span style="margin-left:auto"></span>
@@ -384,6 +391,8 @@ async function openMessage(id){
         <div><span>By</span>${esc(m.created_by||"–")}</div>
         ${m.parent_id?`<div><span>Resend of</span><a href="#" data-open="${m.parent_id}" class="mono">${m.parent_id.slice(0,8)}</a></div>`:""}
       </div>
+      ${(m.repairs||[]).filter(x=>x.status==="pending").map(x=>`<div class="banner">Repair #${x.id} by ${esc(x.maker)} is waiting for approval. <a href="#" data-open-repair="${x.id}">Review it</a></div>`).join("")}
+      ${m.repair_approval_required?`<p class="muted" style="font-size:12.5px;margin:0 0 10px">Edited messages for this integration need a second person's approval before they are resent.</p>`:""}
       <div id="edit-area"></div>
       <div class="grid2">
         ${payloadBox("1 · Request received ("+esc(m.source_format)+")", m.request_payload, "pv-req")}
@@ -395,6 +404,7 @@ async function openMessage(id){
       <ul class="events">${m.events.map(e=>`<li><span class="muted mono">${fmtTime(e.at)}</span> &nbsp;<b>${esc(e.event)}</b> ${esc(e.detail||"")}</li>`).join("")}</ul>
       ${m.children.length?`<h4 class="muted" style="margin:18px 0 6px">RESENDS</h4><ul class="events">${m.children.map(c=>`<li><a href="#" data-open="${c.id}" class="mono">${c.id.slice(0,8)}</a> ${badge(c.status)} <span class="muted">${fmtTime(c.created_at)}</span></li>`).join("")}</ul>`:""}
       <details style="margin-top:14px"><summary class="muted">Request headers</summary><pre>${esc(JSON.stringify(m.request_headers||{},null,2))}</pre></details>`;
+    $("#d-body").querySelectorAll("[data-open-repair]").forEach(a=>a.onclick=e=>{ e.preventDefault(); $("#drawer").classList.remove("open"); showTab("approvals"); setAView("repairs"); openRepair(+a.dataset.openRepair); });
     $("#d-body").querySelectorAll("[data-open]").forEach(a=>a.onclick=e=>{e.preventDefault();openMessage(a.dataset.open);});
     $("#d-body").querySelectorAll("[data-copy]").forEach(a=>a.onclick=e=>{e.preventDefault();navigator.clipboard.writeText($("#"+a.dataset.copy).textContent).then(()=>toast("Copied"));});
     $("#drawer").classList.add("open");
@@ -416,6 +426,7 @@ async function doResend(payload){
   const m=state.current; if(!m) return;
   try{
     const r = await api(`/api/v1/messages/${m.id}/resend`,{method:"POST",body:JSON.stringify({payload, note: payload!==null? ($("#edit-note")||{}).value : null})});
+    if(r.status==="pending"){ toast(`Sent for approval as repair #${r.repair_id}`); refreshPending(); openMessage(m.id); return; }
     toast(r.ok? "Resent: "+r.http_status : "Resend failed: "+r.body.slice(0,80));
     loadMessages(); loadStats(); openMessage(r.message_id);
   }catch(e){ toast(e.message); }
@@ -564,10 +575,11 @@ function applyRoles(){
 async function refreshPending(){
   if(!can("integrations.view")) return;
   try{
-    const [c, sp] = await Promise.all([api("/api/v1/changes?status=pending&limit=1"), api("/api/v1/specs?mine=true")]);
-    const n1 = canAny("integrations.approve|integrations.edit") ? c.pending : 0, n2 = sp.waiting_for_me;
+    const [c, sp, rp] = await Promise.all([api("/api/v1/changes?status=pending&limit=1"), api("/api/v1/specs?mine=true"),
+      can("messages.view")?api("/api/v1/repairs?status=pending"):Promise.resolve({pending:0})]);
+    const n1 = canAny("integrations.approve|integrations.edit") ? c.pending : 0, n2 = sp.waiting_for_me, n3 = can("messages.approve") ? rp.pending : 0;
     const set=(el,n)=>{ el.textContent=n; el.classList.toggle("hidden",!n); };
-    set($("#pending-count"), n1+n2); set($("#cnt-changes"), c.pending); set($("#cnt-specs"), n2);
+    set($("#pending-count"), n1+n2+n3); set($("#cnt-changes"), c.pending); set($("#cnt-specs"), n2); set($("#cnt-repairs"), rp.pending);
   }catch(e){}
 }
 async function loadChanges(){
@@ -585,14 +597,50 @@ $("#a-status").onchange=loadChanges;
 let aview="changes";
 function setAView(v){
   aview=v; document.querySelectorAll("#a-views button").forEach(x=>x.classList.toggle("on",x.dataset.v===v));
-  $("#a-status").classList.toggle("hidden",v!=="changes"); $("#s-filter").classList.toggle("hidden",v!=="specs");
-  $("#a-help").textContent = v==="changes" ? "An admin proposes a change; a different person with approval rights checks and approves it."
-    : "Specifications are signed off by the reviewers the author chose. Every reviewer must approve.";
-  $("#a-detail").innerHTML=`<p class="muted">Select ${v==="changes"?"a change":"a specification"} to review it.</p>`;
-  v==="changes" ? loadChanges() : loadSpecInbox();
+  $("#a-status").classList.toggle("hidden",v!=="changes"); $("#s-filter").classList.toggle("hidden",v!=="specs"); $("#r-filter").classList.toggle("hidden",v!=="repairs");
+  $("#a-help").textContent = {changes:"An admin proposes a change; a different person with approval rights checks and approves it.",
+    specs:"Specifications are signed off by the reviewers the author chose. Every reviewer must approve.",
+    repairs:"An operator's edited message is resent only after a different person approves the change."}[v];
+  $("#a-detail").innerHTML=`<p class="muted">Select ${{changes:"a change",specs:"a specification",repairs:"a repair"}[v]} to review it.</p>`;
+  ({changes:loadChanges,specs:loadSpecInbox,repairs:loadRepairs})[v]();
 }
 document.querySelectorAll("#a-views button").forEach(b=>b.onclick=()=>setAView(b.dataset.v));
 $("#s-filter").onchange=loadSpecInbox;
+$("#r-filter").onchange=()=>loadRepairs();
+async function loadRepairs(){
+  try{
+    const st=$("#r-filter").value; const r=await api("/api/v1/repairs"+(st?`?status=${st}`:""));
+    $("#a-list").innerHTML = r.items.map(x=>`<div class="item" data-rid="${x.id}"><b>#${x.id} · ${esc(x.integration_id)}</b>
+      <span class="badge s-${esc(x.status)}">${esc(x.status)}</span>
+      <div class="muted" style="font-size:12px">by ${esc(x.maker)} · ${fmtTime(x.created_at)}</div></div>`).join("")
+      || `<p class="muted" style="padding:14px">${st==="pending"?"No repairs are waiting for approval.":"No repairs."}</p>`;
+    document.querySelectorAll("#a-list .item").forEach(el=>el.onclick=()=>openRepair(+el.dataset.rid));
+    refreshPending();
+  }catch(e){ $("#a-list").innerHTML=`<div class="alert" style="margin:10px">${esc(e.message)}</div>`; }
+}
+async function openRepair(id){
+  document.querySelectorAll("#a-list .item").forEach(el=>el.classList.toggle("sel",+el.dataset.rid===id));
+  const box=$("#a-detail");
+  try{
+    const x=await api("/api/v1/repairs/"+id);
+    box.innerHTML=`<div class="toolbar"><b style="font-size:15px">Repair #${x.id} · ${esc(x.integration_id)}</b> <span class="badge s-${esc(x.status)}">${esc(x.status)}</span></div>
+      <div class="meta"><div><span>Requested by</span>${esc(x.maker)}</div><div><span>Requested</span>${fmtTime(x.created_at)}</div>
+        <div><span>Decided by</span>${esc(x.checker||"–")}</div><div><span>Original message</span><a href="#" data-msg="${x.message_id}" class="mono">${x.message_id.slice(0,8)}</a></div>
+        ${x.result_message_id?`<div><span>Resent as</span><a href="#" data-msg="${x.result_message_id}" class="mono">${x.result_message_id.slice(0,8)}</a> ${x.result_ok?badge("delivered"):badge("failed")}</div>`:""}</div>
+      ${x.maker_comment?`<p><b>Why:</b> ${esc(x.maker_comment)}</p>`:""}${x.checker_comment?`<p><b>Checker's comment:</b> ${esc(x.checker_comment)}</p>`:""}
+      <h4 class="muted" style="margin:14px 0 6px">PAYLOAD CHANGES (red = original, green = edited)</h4>${renderDiff(x.diff)}
+      <div id="rx-err" style="margin-top:12px"></div>
+      ${x.can_approve?`<label style="display:block;margin:14px 0 6px;font-weight:600">Your comment</label><textarea id="rx-c" rows="2" style="font-family:inherit" placeholder="Required when rejecting"></textarea>
+        <div class="toolbar" style="margin-top:10px;justify-content:flex-end"><button class="btn danger" id="rx-rej">Reject</button><button class="btn primary" id="rx-ok">Approve and resend</button></div>`:""}
+      ${x.status==="pending"&&!x.can_approve&&x.maker===state.me.username?`<p class="muted">You requested this repair, so someone else must approve it.</p>`:""}
+      ${x.can_withdraw?`<div class="toolbar" style="justify-content:flex-end"><button class="btn" id="rx-wd">Withdraw</button></div>`:""}`;
+    const act=async(path,body,msg)=>{ try{ await api(`/api/v1/repairs/${id}/${path}`,{method:"POST",body:JSON.stringify(body||{})}); toast(msg); loadRepairs(); openRepair(id); loadMessages(); }
+      catch(e){ $("#rx-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
+    if(x.can_approve){ $("#rx-ok").onclick=()=>act("approve",{comment:$("#rx-c").value},"Approved and resent"); $("#rx-rej").onclick=()=>act("reject",{comment:$("#rx-c").value},"Repair rejected"); }
+    if(x.can_withdraw) $("#rx-wd").onclick=()=>act("withdraw",null,"Repair withdrawn");
+    box.querySelectorAll("[data-msg]").forEach(a=>a.onclick=e=>{ e.preventDefault(); openMessage(a.dataset.msg); });
+  }catch(e){ box.innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
+}
 async function loadSpecInbox(){
   try{
     const f=$("#s-filter").value; const r=await api("/api/v1/specs"+(f==="mine"?"?mine=true":f?`?status=${f}`:""));
@@ -865,7 +913,7 @@ async function openChange(id){
 async function loadRoles(){
   try{
     const [r, st] = await Promise.all([api("/api/v1/roles"), api("/api/v1/settings")]);
-    $("#s-2fa").checked=st.require_2fa; $("#s-2fa").disabled=st.require_2fa_forced_by_env; $("#s-spec").checked=st.require_signed_spec;
+    $("#s-2fa").checked=st.require_2fa; $("#s-2fa").disabled=st.require_2fa_forced_by_env; $("#s-spec").checked=st.require_signed_spec; $("#s-repair").checked=st.require_repair_approval;
     if(st.require_2fa_forced_by_env) $("#s-2fa-note").textContent="Turned on by the server setting UT_REQUIRE_2FA.";
     const perms=r.permissions;
     $("#r-table").innerHTML=`<thead><tr><th>Role</th>${perms.map(p=>`<th title="${esc(p.description)}" class="mono" style="font-size:11.5px">${esc(p.id)}${p.reserved?" *":""}</th>`).join("")}<th>Users</th><th></th></tr></thead><tbody>`+
@@ -883,6 +931,12 @@ async function loadRoles(){
     });
   }catch(e){ $("#r-table").innerHTML=`<tr><td><div class="alert">${esc(e.message)}</div></td></tr>`; }
 }
+$("#s-repair").onchange=async e=>{
+  const on=e.target.checked;
+  try{ await api("/api/v1/settings",{method:"PUT",body:JSON.stringify({require_repair_approval:on})});
+       toast(on?"Edited messages now need approval before resend":"Edited messages can be resent directly"); }
+  catch(err){ e.target.checked=!on; toast(err.message); }
+};
 $("#s-spec").onchange=async e=>{
   const on=e.target.checked;
   try{ await api("/api/v1/settings",{method:"PUT",body:JSON.stringify({require_signed_spec:on})});

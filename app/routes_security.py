@@ -411,13 +411,16 @@ def delete_role(name: str, p: Principal = Depends(can_manage_roles)):
 class SettingsBody(BaseModel):
     require_2fa: Optional[bool] = None
     require_signed_spec: Optional[bool] = None
+    require_repair_approval: Optional[bool] = None
 
 
 @router.get("/api/v1/settings")
 def get_settings(_: Principal = Depends(signed_in)):
     from .specs import require_signed_spec
+    from .security import get_setting
     return {"require_2fa": require_2fa_for_all(), "require_2fa_forced_by_env": settings.REQUIRE_2FA,
-            "require_signed_spec": require_signed_spec()}
+            "require_signed_spec": require_signed_spec(),
+            "require_repair_approval": get_setting("require_repair_approval", "false") == "true"}
 
 
 @router.put("/api/v1/settings")
@@ -430,6 +433,8 @@ def put_settings(body: SettingsBody, p: Principal = Depends(can_manage_roles)):
         set_setting("require_2fa", "true" if body.require_2fa else "false")
         log.warning("require_2fa set to %s by %s", body.require_2fa, p.username)
     audit.record(p.username, "settings.updated", None, body.model_dump(exclude_none=True), p.ip)
+    if body.require_repair_approval is not None:
+        set_setting("require_repair_approval", "true" if body.require_repair_approval else "false")
     if body.require_signed_spec is not None:
         set_setting("require_signed_spec", "true" if body.require_signed_spec else "false")
         log.warning("require_signed_spec set to %s by %s", body.require_signed_spec, p.username)

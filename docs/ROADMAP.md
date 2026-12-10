@@ -30,11 +30,11 @@ signed-off spec to the exact config by its fingerprint.
 **Done when:** an auditor can open any live integration and see, in one place, who specified,
 signed, approved and deployed exactly what is running.
 
-### 2. Four-eyes on message repair ⬜
+### 2. Four-eyes on message repair ✅
 **Why it stands out:** editing and resending a failed payment is the riskiest daily operation in a bank.
-- [ ] Setting: "Edited messages need approval before resend" (per integration)
-- [ ] Repair request with before/after diff, approved by a second person
-- [ ] Original, edit and approval kept in the message timeline
+- [x] Setting: "Edited messages need approval before resend" (per integration, or for all integrations)
+- [x] Repair request with before/after diff, approved by a second person
+- [x] Original, edit and approval kept in the message timeline
 
 **Done when:** an operator's edited payment cannot leave Parley without a second person's approval.
 

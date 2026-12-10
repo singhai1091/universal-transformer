@@ -181,6 +181,38 @@ class Role(Base):
     locked: Mapped[bool] = mapped_column(Boolean, default=False)   # permissions cannot be edited
 
 
+class RepairRequest(Base):
+    """Four-eyes message repair: an edited payload waiting for a second person before it is resent."""
+    __tablename__ = "repair_requests"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    message_id: Mapped[str] = mapped_column(ForeignKey("messages.id"), index=True)
+    integration_id: Mapped[str] = mapped_column(String(64), index=True)
+    original_payload: Mapped[str | None] = mapped_column(Text)
+    edited_payload: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(16), index=True, default="pending")
+    # pending | approved | rejected | withdrawn
+    maker: Mapped[str] = mapped_column(String(128))
+    maker_comment: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
+    checker: Mapped[str | None] = mapped_column(String(128))
+    checker_comment: Mapped[str | None] = mapped_column(Text)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    result_message_id: Mapped[str | None] = mapped_column(String(36))
+    result_ok: Mapped[bool | None] = mapped_column(Boolean)
+
+    def public(self, full: bool = False) -> dict:
+        d = {"id": self.id, "message_id": self.message_id, "integration_id": self.integration_id,
+             "status": self.status, "maker": self.maker, "maker_comment": self.maker_comment,
+             "created_at": self.created_at.isoformat() if self.created_at else None, "checker": self.checker,
+             "checker_comment": self.checker_comment,
+             "decided_at": self.decided_at.isoformat() if self.decided_at else None,
+             "result_message_id": self.result_message_id, "result_ok": self.result_ok}
+        if full:
+            d.update({"original_payload": self.original_payload, "edited_payload": self.edited_payload})
+        return d
+
+
 class AuditEvent(Base):
     """Tamper-evident audit log: each row's hash covers the previous row's hash."""
     __tablename__ = "audit_events"

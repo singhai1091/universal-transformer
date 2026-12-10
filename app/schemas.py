@@ -111,6 +111,7 @@ class Integration(BaseModel):
     response: Optional[ResponseSpec] = None
     store_payloads: bool = True
     mask_fields: list[str] = []    # keys whose values are masked in the stored copy (PII)
+    require_repair_approval: bool = False   # edited messages need a second person's approval before resend
 
     @field_validator("mapping")
     @classmethod
