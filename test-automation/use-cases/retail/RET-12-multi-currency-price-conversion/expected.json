@@ -1,0 +1,60 @@
+{
+  "prices": [
+    {
+      "sku": "TSH-001",
+      "channel": "online",
+      "valid_from": "2026-12-12",
+      "valid_to": "2026-12-26",
+      "amounts": [
+        {
+          "currency": "SGD",
+          "list": 19.9,
+          "sale": 15.9
+        },
+        {
+          "currency": "MYR",
+          "list": 69.05,
+          "sale": 55.17
+        },
+        {
+          "currency": "THB",
+          "list": 523.25,
+          "sale": 418.25
+        },
+        {
+          "currency": "IDR",
+          "list": 237200,
+          "sale": 189500
+        }
+      ]
+    },
+    {
+      "sku": "MUG-014",
+      "channel": "online",
+      "valid_from": "2026-12-12",
+      "valid_to": "2026-12-19",
+      "amounts": [
+        {
+          "currency": "SGD",
+          "list": 12.5,
+          "sale": 9.9
+        },
+        {
+          "currency": "MYR",
+          "list": 43.38,
+          "sale": 34.35
+        },
+        {
+          "currency": "THB",
+          "list": 328.75,
+          "sale": 260.25
+        },
+        {
+          "currency": "IDR",
+          "list": 149000,
+          "sale": 118000
+        }
+      ]
+    }
+  ]
+}

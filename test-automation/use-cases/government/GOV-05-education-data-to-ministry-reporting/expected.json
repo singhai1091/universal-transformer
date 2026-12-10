@@ -26,5 +26,14 @@
       "male": 16,
       "teachers": 2
     }
-  ]
+  ],
+  "totals": {
+    "enrolment": 96,
+    "teachers": 6,
+    "pupils_per_teacher": 16,
+    "by_level": {
+      "P1": 63,
+      "P2": 33
+    }
+  }
 }

@@ -135,11 +135,38 @@ def _source_text(rule: dict) -> str:
         bits = [p if isinstance(p, str) else (f"'{p['value']}'" if "value" in p else p.get("from", "?")) for p in src]
         sep = rule.get("join", "")
         return " + ".join(bits) + (f" (joined with {sep!r})" if sep else "")
+    if not src and "calc" in rule:
+        import re as _re
+        return ", ".join(dict.fromkeys(_re.findall(r"\{([^{}]+)\}", str(rule["calc"])))) or "(calculated)"
     return src or "—"
+
+
+def _describe_calc(expr: str) -> str:
+    """Plain-words version of a calculation: fields named by their last part, functions in words."""
+    import re as _re
+    text = _re.sub(r"\{([^{}]+)\}", lambda m: "[" + m.group(1).split(".")[-1].replace("[*]", "") + "]", expr)
+    words = {"round_to(": "round to nearest step(", "round_even(": "round half-even(", "ref_at(": "reference value on date(",
+             "ref(": "reference value(", "sum_if(": "sum where(", "count_if(": "count where(", "coalesce(": "first present(",
+             "**": "^", "//": " whole-divide "}
+    for k, v in words.items():
+        text = text.replace(k, v)
+    return text
+
+
+def _describe_table(spec) -> str:
+    spec = {"table": spec} if isinstance(spec, str) else dict(spec or {})
+    s = f"Look up in reference table '{spec.get('table')}'" + (f" (column {spec['column']})" if spec.get("column") else "")
+    action = spec.get("on_missing", "default" if "default" in spec else "reject")
+    s += {"reject": "; reject the message if not found", "keep": "; keep the original value if not found",
+          "skip": "; leave the field out if not found",
+          "default": f"; use '{spec.get('default')}' if not found"}.get(action, "")
+    return s
 
 
 def describe_rule(rule: dict) -> str:
     parts = []
+    if "calc" in rule:
+        parts.append("Calculate " + _describe_calc(str(rule["calc"])) + " (exact decimals)")
     if "value" in rule:
         parts.append(f"Fixed value '{rule['value']}'")
     if isinstance(rule.get("from"), list):
@@ -153,6 +180,8 @@ def describe_rule(rule: dict) -> str:
         if "*" in rule["lookup"]:
             s += f"; anything else → {rule['lookup']['*']}"
         parts.append(s)
+    if rule.get("lookup_table"):
+        parts.append(_describe_table(rule["lookup_table"]))
     tr = rule.get("transform")
     for t in (tr if isinstance(tr, list) else [tr] if tr else []):
         parts.append(_describe_transform(t))

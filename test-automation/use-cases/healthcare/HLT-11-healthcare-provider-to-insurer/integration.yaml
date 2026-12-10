@@ -48,3 +48,10 @@ mapping:
     to: item[*].productOrService.text
   - from: TreatmentRecord.Procedure[*].@date
     to: item[*].servicedDate
+  - to: item[*].unitPrice.value
+    calc: num(ref('tariffs', 'price', {TreatmentRecord.Procedure[*].@code}))
+  - from: TreatmentRecord.Procedure[*].@code
+    to: item[*].unitPrice.currency
+    lookup_table:
+      table: tariffs
+      column: currency

@@ -12,8 +12,8 @@ target:
   format: json
 shows:
 - CSV to JSON with numbers
-gaps:
-- Totals per level (sums) — calculation transforms, roadmap item 19
+- totals and totals per level (sum, sum_if)
+- pupils per teacher ratio
 test:
   kind: transform
   input: input.csv

@@ -1,0 +1,20 @@
+{
+  "prices": [
+    {
+      "sku": "TSH-001",
+      "currency": "SGD",
+      "gst_rate": 0.09,
+      "net_price": 18.26,
+      "net_sale_price": 14.59,
+      "gst_amount": 1.64
+    },
+    {
+      "sku": "MUG-014",
+      "currency": "SGD",
+      "gst_rate": 0.09,
+      "net_price": 11.47,
+      "net_sale_price": 9.08,
+      "gst_amount": 1.03
+    }
+  ]
+}

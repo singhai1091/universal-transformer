@@ -2,15 +2,20 @@ id: RET-13
 title: Tax-inclusive → tax-exclusive price format
 industry: Retail
 group: Pricing
-status: roadmap
-summary: Convert GST-inclusive shelf prices to net prices for B2B channels.
+status: ready
+summary: Tax-inclusive shelf prices converted to tax-exclusive prices for the ERP, using the GST rate valid on each price's
+  start date (rates kept in a reference table).
 source:
   system: Shelf price list (GST inclusive)
   format: csv
 target:
   system: B2B price list (net of GST)
   format: json
-gaps:
-- Dividing by (1 + tax rate) and rounding — calculation transforms, roadmap item 19
+shows:
+- dated tax rates from a reference table
+- dividing by (1 + rate) with business rounding
 test:
-  kind: none
+  kind: transform
+  input: input.csv
+  integration: integration.yaml
+  expected: expected.json

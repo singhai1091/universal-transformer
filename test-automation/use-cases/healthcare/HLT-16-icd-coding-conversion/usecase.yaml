@@ -2,8 +2,9 @@ id: HLT-16
 title: ICD coding conversion
 industry: Healthcare
 group: Compliance
-status: partial
-summary: Historic ICD-9 diagnoses converted to ICD-10 for reporting (small fictional map shown).
+status: ready
+summary: Historic ICD-9 diagnoses converted to ICD-10 for reporting through the hospital's own code map held as a reference
+  table (a small fictional extract is shown; Parley ships no code maps).
 source:
   system: Historic diagnoses (ICD-9)
   format: json
@@ -13,8 +14,7 @@ target:
 shows:
 - code conversion with lookup
 - unmapped codes flagged
-gaps:
-- Full code maps (tens of thousands of codes) belong in reference tables — enrichment, roadmap item 16
+- code map as a maintained reference table
 test:
   kind: transform
   input: input.json

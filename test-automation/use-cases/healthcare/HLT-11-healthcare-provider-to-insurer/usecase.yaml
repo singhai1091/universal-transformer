@@ -13,8 +13,7 @@ target:
 shows:
 - XML to FHIR Claim
 - repeating procedures
-gaps:
-- Charge amounts per procedure come from the tariff table — enrichment, roadmap item 16
+- charges from the hospital's tariff table (reference table)
 test:
   kind: transform
   input: input.xml

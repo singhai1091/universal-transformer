@@ -40,3 +40,5 @@ mapping:
     to: tile.kpis.performance
   - from: oee.quality
     to: tile.kpis.quality
+  - to: tile.kpis.oee
+    calc: round({oee.availability} * {oee.performance} * {oee.quality} * 100, 1)

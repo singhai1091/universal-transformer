@@ -1,0 +1,56 @@
+# Use case RET-12: Multi-currency price conversion
+# Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run RET-12
+id: uc-ret-12
+name: RET-12 Multi-currency price conversion
+description: 'Parley use-case library: Publish SGD prices in MYR, THB and IDR using the FX rate valid on each price''s start
+  date, with each market''s rounding rule (FX rates are fictional, kept in a reference table).'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: csv
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: rows[*].sku
+    to: prices[*].sku
+  - from: rows[*].channel
+    to: prices[*].channel
+  - from: rows[*].valid_from
+    to: prices[*].valid_from
+    transform: date:%Y%m%d->%Y-%m-%d
+  - from: rows[*].valid_to
+    to: prices[*].valid_to
+    transform: date:%Y%m%d->%Y-%m-%d
+  - from: rows[*].currency
+    to: prices[*].amounts[0].currency
+  - from: rows[*].list_price
+    to: prices[*].amounts[0].list
+    transform: float
+  - from: rows[*].sale_price
+    to: prices[*].amounts[0].sale
+    transform: float
+  - value: MYR
+    to: prices[*].amounts[1].currency
+  - to: prices[*].amounts[1].list
+    calc: round({rows[*].list_price} * ref_at('fx-rates', 'rate', {rows[*].valid_from}, {rows[*].currency}, 'MYR'), 2)
+  - to: prices[*].amounts[1].sale
+    calc: round({rows[*].sale_price} * ref_at('fx-rates', 'rate', {rows[*].valid_from}, {rows[*].currency}, 'MYR'), 2)
+  - value: THB
+    to: prices[*].amounts[2].currency
+  - to: prices[*].amounts[2].list
+    calc: round_to({rows[*].list_price} * ref_at('fx-rates', 'rate', {rows[*].valid_from}, {rows[*].currency}, 'THB'), 0.25)
+  - to: prices[*].amounts[2].sale
+    calc: round_to({rows[*].sale_price} * ref_at('fx-rates', 'rate', {rows[*].valid_from}, {rows[*].currency}, 'THB'), 0.25)
+  - value: IDR
+    to: prices[*].amounts[3].currency
+  - to: prices[*].amounts[3].list
+    calc: round_to({rows[*].list_price} * ref_at('fx-rates', 'rate', {rows[*].valid_from}, {rows[*].currency}, 'IDR'), 100)
+  - to: prices[*].amounts[3].sale
+    calc: round_to({rows[*].sale_price} * ref_at('fx-rates', 'rate', {rows[*].valid_from}, {rows[*].currency}, 'IDR'), 100)

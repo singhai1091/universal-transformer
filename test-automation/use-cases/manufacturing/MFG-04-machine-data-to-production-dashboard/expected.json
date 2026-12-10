@@ -9,7 +9,8 @@
       "temperature": 41.5,
       "availability": 0.91,
       "performance": 0.88,
-      "quality": 0.97
+      "quality": 0.97,
+      "oee": 77.7
     }
   }
 }

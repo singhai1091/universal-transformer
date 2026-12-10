@@ -1,7 +1,7 @@
 """Format codecs: every payload is parsed into a canonical Python tree
 (dicts / lists / scalars) and serialized back out of it.
 
-Supported formats: json, xml, csv, txt (lines | key_value | fixed_width | swift_mt), yaml.
+Supported formats: json, xml, csv, txt (lines | key_value | fixed_width | swift_mt), yaml, xlsx (input).
 XSLT is a transformation step, handled in engine.py.
 
 XML <-> tree convention (same idea as xmltodict):
@@ -319,11 +319,81 @@ def serialize_yaml(data: Any, options: dict) -> str:
     return yaml.safe_dump(data, sort_keys=False, allow_unicode=True, default_flow_style=False)
 
 
-PARSERS = {"json": parse_json, "xml": parse_xml, "csv": parse_csv, "txt": parse_txt, "yaml": parse_yaml}
+def parse_xlsx(raw: str | bytes, options: dict) -> Any:
+    """Excel workbook as a message, read like CSV: {"rows": [{header: value, ...}, ...]}.
+    options: sheet (name or 1-based number; default the first), header_row (default 1),
+    all_sheets: true -> {"sheets": {name: [rows]}}. Formulas give their saved results; dates become
+    ISO text (2026-12-10, or 2026-12-10T09:30:00 with a time); whole numbers stay whole.
+    A text payload is taken as base64 (how Parley stores and resends binary messages)."""
+    import base64
+    import binascii
+    from datetime import date, datetime, time
+    from openpyxl import load_workbook
+
+    if isinstance(raw, str):
+        try:
+            raw = base64.b64decode(raw, validate=False)
+        except (binascii.Error, ValueError) as e:
+            raise FormatError("Excel message given as text must be base64") from e
+    try:
+        wb = load_workbook(io.BytesIO(raw), read_only=True, data_only=True)
+    except Exception as e:  # noqa: BLE001  (zip/xml errors of a damaged file)
+        raise FormatError(f"Not a readable Excel (.xlsx) file: {type(e).__name__}") from e
+
+    def cell(v: Any) -> Any:
+        if isinstance(v, datetime):
+            return v.strftime("%Y-%m-%d") if v.time() == time(0) else v.strftime("%Y-%m-%dT%H:%M:%S")
+        if isinstance(v, date):
+            return v.strftime("%Y-%m-%d")
+        if isinstance(v, float) and v.is_integer():
+            return int(v)
+        if isinstance(v, str):
+            return v.strip()
+        return v
+
+    head = int(options.get("header_row", 1))
+
+    def rows_of(ws) -> list[dict]:
+        out, header = [], None
+        for n, r in enumerate(ws.iter_rows(values_only=True), start=1):
+            if n < head:
+                continue
+            vals = [cell(v) for v in r]
+            if header is None:
+                header = [str(v).strip() if v not in (None, "") else f"col{i + 1}" for i, v in enumerate(vals)]
+                continue
+            if all(v in (None, "") for v in vals):
+                continue
+            out.append({h: v for h, v in zip(header, vals) if not (h.startswith("col") and v in (None, ""))})
+        return out
+
+    try:
+        if options.get("all_sheets"):
+            return {"sheets": {ws.title: rows_of(ws) for ws in wb.worksheets}}
+        sheet = options.get("sheet")
+        if sheet in (None, ""):
+            ws = wb.worksheets[0]
+        elif isinstance(sheet, int) or str(sheet).isdigit():
+            ws = wb.worksheets[int(sheet) - 1]
+        else:
+            if sheet not in wb.sheetnames:
+                raise FormatError(f"No sheet '{sheet}' in the workbook (sheets: {', '.join(wb.sheetnames)})")
+            ws = wb[sheet]
+        return {"rows": rows_of(ws)}
+    except IndexError as e:
+        raise FormatError(f"The workbook has no sheet {sheet}") from e
+    finally:
+        wb.close()
+
+
+BINARY = {"xlsx"}     # formats read from bytes, never decoded as text
+PARSERS = {"json": parse_json, "xml": parse_xml, "csv": parse_csv, "txt": parse_txt, "yaml": parse_yaml,
+           "xlsx": parse_xlsx}
 SERIALIZERS = {"json": serialize_json, "xml": serialize_xml, "csv": serialize_csv, "txt": serialize_txt,
                "yaml": serialize_yaml}
 CONTENT_TYPES = {
     "yaml": "application/yaml",
+    "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     "json": "application/json",
     "xml": "application/xml",
     "csv": "text/csv",
@@ -353,7 +423,7 @@ def decode_text(raw: bytes, encoding: str | None = None) -> str:
 def parse(raw: str | bytes, fmt: str, options: dict | None = None) -> Any:
     if fmt not in PARSERS:
         raise FormatError(f"Unsupported source format '{fmt}'")
-    if isinstance(raw, bytes) and fmt != "xml":
+    if isinstance(raw, bytes) and fmt != "xml" and fmt not in BINARY:
         raw = decode_text(raw, (options or {}).get("encoding"))
     return PARSERS[fmt](raw, options or {})
 

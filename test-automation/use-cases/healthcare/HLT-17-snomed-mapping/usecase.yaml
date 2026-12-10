@@ -2,8 +2,9 @@ id: HLT-17
 title: SNOMED mapping
 industry: Healthcare
 group: Compliance
-status: partial
-summary: Local problem-list codes mapped to the hospital's SNOMED CT codes (customer-owned map; codes shown are placeholders).
+status: ready
+summary: Local problem-list codes mapped to SNOMED CT codes through the hospital's own map held as a reference table (SNOMED
+  CT is licensed content the hospital holds; codes shown are placeholders).
 source:
   system: Local problem list codes (CSV)
   format: csv
@@ -13,8 +14,7 @@ target:
 shows:
 - terminology mapping
 - fixed system URI on every item
-gaps:
-- SNOMED CT is licensed content the hospital holds; large maps belong in reference tables — roadmap item 16
+- code map as a maintained reference table
 test:
   kind: transform
   input: input.csv

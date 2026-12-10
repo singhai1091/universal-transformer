@@ -2,7 +2,8 @@
 # Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run BNK-11
 id: uc-bnk-11
 name: BNK-11 Card system data → fraud system
-description: 'Parley use-case library: Card authorisations from the card switch (fixed-width) sent to the fraud system with the card number masked.'
+description: 'Parley use-case library: Card authorisations from the card switch (fixed-width) sent to the fraud system with
+  the card number masked.'
 tenant: use-cases
 inbound:
   type: http
@@ -52,13 +53,6 @@ mapping:
   - from: rows[*].ts
     to: events[*].time
     transform: date:%Y%m%d%H%M%S->%Y-%m-%dT%H:%M:%S
-  - from: rows[*].amount
-    to: events[*].amount
-    transform:
-    - int
-    - str
-    - regex:^(\d+)$
-    - float
   - from: rows[*].ccy
     to: events[*].currency
   - from: rows[*].mcc
@@ -73,3 +67,5 @@ mapping:
       APP: approved
       DEC: declined
       '*': unknown
+  - to: events[*].amount
+    calc: '{rows[*].amount} / 10 ** num(ref(''currency-minor-units'', ''digits'', {rows[*].ccy}))'

@@ -196,12 +196,14 @@ The use-case library (`test-automation/reports/COVERAGE.md`) shows which of the 
 
 **Done when:** a bank can move rows from an Oracle table into pain.001 files, and post the results back, without code.
 
-### 16. Enrichment ⬜
+### 16. Enrichment 🟡
 **Why it matters:** messages often need data the sender doesn't have (a BIC from an account, a customer's risk rating, an FX rate).
-- [ ] Reference tables inside Parley (upload CSV/Excel, versioned, maker-checker), used in mappings: `lookup_table: branch-bics`
+- [x] Reference tables inside Parley (upload CSV/Excel, versioned, maker-checker, audited), used in mappings: `lookup_table: branch-bics` and `ref()` in calculations
+- [x] Dated tables (`valid_from` / `valid_to`): the FX rate or tax rate valid on the transaction date
 - [ ] Live lookups during a transformation: call an API or run a database query, with caching and a timeout
-- [ ] Clear behaviour when a lookup fails: reject, use a default, or flag for repair
-- [ ] Enrichment steps shown in the specification and the message timeline
+- [x] Clear behaviour when a lookup fails: reject (message goes to repair), use a default, keep, or leave out
+- [x] Lookups and calculations explained in plain words in the specification
+- [ ] Enrichment steps shown in the message timeline
 
 ### 17. AI-assisted mapping ⬜
 **Why it matters:** "AI-assisted" must mean a real model helps; today's smart matching is a rule-based glossary that learns from approved mappings.
@@ -219,13 +221,13 @@ The use-case library (`test-automation/reports/COVERAGE.md`) shows which of the 
 - [ ] Visual flow view built from the configuration, with each step's status in the message timeline
 - [ ] Compensation when a later step fails (e.g. send a cancellation)
 
-### 19. More formats and calculations ⬜
+### 19. More formats and calculations 🟡
 **Why it matters:** found by the use-case library (`test-automation/use-cases/`): these gaps block or limit 30 of the 130 use cases.
 - [x] YAML as a source and target format; input character encodings honoured (UTF-8, UTF-16 with BOM, Windows-1252, ISO-8859-x) with a clear error on undecodable files
 - [ ] EDI codecs: ANSI X12 (850, 856, 810…), UN/EDIFACT (ORDERS, DESADV, INVOIC, DELFOR…) and TRADACOMS (UK retail), syntax only; message definitions come from the customer's format directory
 - [ ] HL7 v2 codec (pipe-delimited segments, read and write), so ADT/ORU messages can be mapped to and from FHIR
-- [ ] Native Excel (.xlsx) files as message input, not only as mapping sheets
-- [ ] Calculation transforms: add, subtract, multiply, divide, round, sum/count over a group (tax, FX conversion, totals, minor units → major units)
+- [x] Native Excel (.xlsx) files as message input, not only as mapping sheets (stored and resent as base64)
+- [x] Calculations (`calc:`): exact decimal arithmetic, rounding rules (half-up, half-even, cash rounding, ceil, floor), sum/count/avg/min/max and sum_if/count_if over groups, conditions; used for tax, FX conversion, totals, minor units → major units, OEE
 - [ ] EBCDIC encoding and COBOL copybooks (packed decimals) for mainframe files
 - [ ] Output shapes the mapping can't express today: element names taken from data (XBRL facts), a JSON list as the root (JSON Patch)
 - [ ] PDF, Word (.docx) and scanned images as input: text extraction / OCR, then AI field extraction (with item 17), always with a person reviewing

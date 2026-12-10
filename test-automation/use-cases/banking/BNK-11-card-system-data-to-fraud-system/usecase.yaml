@@ -14,8 +14,7 @@ shows:
 - card number masking
 - fixed-width text
 - timestamp reformat
-gaps:
-- Amounts in minor units (cents) need division — calculation transforms, roadmap item 19; shown here in whole units
+- minor units to amounts using each currency's decimals (reference table)
 test:
   kind: transform
   input: input.txt

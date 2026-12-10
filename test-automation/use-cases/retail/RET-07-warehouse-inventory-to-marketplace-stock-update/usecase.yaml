@@ -3,7 +3,7 @@ title: Warehouse inventory → marketplace stock update
 industry: Retail
 group: Inventory management
 status: ready
-summary: Warehouse stock report becomes the marketplace's stock update request (available = on hand − reserved is pre-computed by the WMS).
+summary: Warehouse stock report becomes the marketplace's stock update request; Parley calculates available = on hand − reserved.
 source:
   system: WMS inventory report
   format: xml
@@ -13,8 +13,7 @@ target:
 shows:
 - XML to JSON
 - attributes to fields
-gaps:
-- Calculating available = on hand − reserved inside Parley needs calculation transforms — roadmap item 19
+- calculation (available stock)
 test:
   kind: transform
   input: input.xml

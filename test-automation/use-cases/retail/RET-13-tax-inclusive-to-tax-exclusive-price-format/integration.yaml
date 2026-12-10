@@ -1,0 +1,33 @@
+# Use case RET-13: Tax-inclusive → tax-exclusive price format
+# Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run RET-13
+id: uc-ret-13
+name: RET-13 Tax-inclusive → tax-exclusive price format
+description: 'Parley use-case library: Tax-inclusive shelf prices converted to tax-exclusive prices for the ERP, using the
+  GST rate valid on each price''s start date (rates kept in a reference table).'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: csv
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: rows[*].sku
+    to: prices[*].sku
+  - from: rows[*].currency
+    to: prices[*].currency
+  - to: prices[*].gst_rate
+    calc: num(ref_at('gst-rates', 'rate', {rows[*].valid_from}, 'SG'))
+  - to: prices[*].net_price
+    calc: round({rows[*].list_price} / (1 + ref_at('gst-rates', 'rate', {rows[*].valid_from}, 'SG')), 2)
+  - to: prices[*].net_sale_price
+    calc: round({rows[*].sale_price} / (1 + ref_at('gst-rates', 'rate', {rows[*].valid_from}, 'SG')), 2)
+  - to: prices[*].gst_amount
+    calc: round({rows[*].list_price} - {rows[*].list_price} / (1 + ref_at('gst-rates', 'rate', {rows[*].valid_from}, 'SG')),
+      2)

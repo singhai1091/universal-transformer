@@ -190,6 +190,7 @@
     <button data-tab="messages" class="active" data-perm="messages.view">Messages</button>
     <button data-tab="integrations" data-perm="integrations.view">Integrations</button>
     <button data-tab="formats" data-perm="integrations.view">Format directory</button>
+    <button data-tab="reftables" data-perm="integrations.view">Reference tables<span class="count hidden" id="ref-count"></span></button>
     <button data-tab="playground" data-perm="integrations.view">Playground</button>
     <button data-tab="approvals" data-perm="integrations.view">Approvals<span class="count hidden" id="pending-count"></span></button>
     <button data-tab="audit" data-perm="audit.view">Audit</button>
@@ -320,6 +321,23 @@
     <div class="split">
       <div class="panel ilist"><div id="fd-list"></div></div>
       <div class="panel" style="padding:16px" id="fd-detail"><p class="muted">Select a format to see its fields, compare your own format with it, or manage it.</p></div>
+    </div>
+  </section>
+
+  <!-- REFERENCE TABLES -->
+  <section id="tab-reftables" class="hidden">
+    <div class="toolbar">
+      <input id="rt-q" placeholder="Search tables…" style="width:240px">
+      <span class="muted">FX rates, tax codes, code lists and other lookups your mappings use. Versioned, approved by a second person, kept on this server.</span>
+      <span style="margin-left:auto"></span>
+      <button class="btn primary" id="rt-add" data-perm="formats.manage">+ Upload table</button>
+    </div>
+    <div class="split">
+      <div class="panel ilist"><div id="rt-list"></div></div>
+      <div class="panel" style="padding:16px" id="rt-detail"><p class="muted">Select a table to see its rows, test a lookup or upload a new version.<br><br>
+        Use a table in a mapping with <span class="mono">lookup_table: {table: countries, column: name}</span>, or in a calculation:
+        <span class="mono">calc: "round({amount} * ref('fx-rates', 'rate', {currency}, 'SGD'), 2)"</span>.
+        A table with a <span class="mono">valid_from</span> column returns the row valid on the day (e.g. daily FX rates).</p></div>
     </div>
   </section>
 
@@ -471,12 +489,13 @@ function fmtTime(iso){ if(!iso) return ""; const d=new Date(iso); return d.toLoc
 /* ---------- tabs ---------- */
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x===b));
-  ["dashboard","messages","integrations","formats","playground","approvals","audit","users"].forEach(t=>$("#tab-"+t).classList.toggle("hidden",t!==b.dataset.tab));
+  ["dashboard","messages","integrations","formats","reftables","playground","approvals","audit","users"].forEach(t=>$("#tab-"+t).classList.toggle("hidden",t!==b.dataset.tab));
   if(b.dataset.tab==="users") { loadUsers(); if(can("roles.manage")) { loadRoles(); loadRetention(); loadAlerts(); } }
   if(b.dataset.tab==="audit") { auOffset=0; loadAudit(); }
   if(b.dataset.tab==="dashboard") loadDashboard();
   if(b.dataset.tab==="approvals") setAView(aview);
   if(b.dataset.tab==="formats") loadFormats();
+  if(b.dataset.tab==="reftables") loadRefTables();
 });
 function showTab(t){ document.querySelector(`nav button[data-tab="${t}"]`).click(); }
 
@@ -754,6 +773,9 @@ async function refreshPending(){
   try{
     const [c, sp, rp, fc] = await Promise.all([api("/api/v1/changes?status=pending&limit=1"), api("/api/v1/specs?mine=true"),
       can("messages.view")?api("/api/v1/repairs?status=pending"):Promise.resolve({pending:0}), api("/api/v1/formats/changes")]);
+    const rc = await api("/api/v1/reference-tables/changes").catch(()=>[]);
+    const n5 = can("formats.approve") ? rc.filter(x=>x.requested_by!==state.me.username).length : 0;
+    $("#ref-count").textContent=n5; $("#ref-count").classList.toggle("hidden",!n5);
     const n1 = canAny("integrations.approve|integrations.edit") ? c.pending : 0, n2 = sp.waiting_for_me, n3 = can("messages.approve") ? rp.pending : 0;
     const n4 = can("formats.approve") ? fc.filter(x=>x.requested_by!==state.me.username).length : 0;
     const set=(el,n)=>{ el.textContent=n; el.classList.toggle("hidden",!n); };
@@ -988,7 +1010,7 @@ function draftDialog(r){
     <p class="muted" style="margin-top:0">Parley builds the integration from the proposed mapping and sends it for approval (maker–checker).
     Mandatory fields without a source get a <b>TODO</b> value to resolve. A specification is created with this gap analysis and the open points, ready for sign-off.</p>
     <label>Integration ID</label><input id="dd-id" value="${esc(slugBase)}"><label>Name</label><input id="dd-n" value="${esc(r.your_format.name+" → "+r.format.message_type+" "+r.format.version)}">
-    ${needFmt?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px" class="vstack"><div><label>Source syntax</label>${fmtSel("dd-sf",src||"json")}</div><div><label>Target syntax</label>${fmtSel("dd-tf",tgt||"xml")}</div></div>`:""}
+    ${needFmt?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px" class="vstack"><div><label>Source syntax</label>${fmtSel("dd-sf",src||"json").replace("</select>","<option>xlsx</option></select>")}</div><div><label>Target syntax</label>${fmtSel("dd-tf",tgt||"xml")}</div></div>`:""}
     <div class="actions"><button class="btn" id="dd-x">Cancel</button><button class="btn primary" id="dd-ok">Create and send for approval</button></div>`);
   m.querySelector("#dd-x").onclick=closeModal;
   m.querySelector("#dd-ok").onclick=async()=>{
@@ -1206,6 +1228,82 @@ function renderValidation(){
 }
 document.querySelectorAll("#i-views button").forEach(b=>b.onclick=()=>setIView(b.dataset.v));
 
+/* ---------- reference tables (roadmap item 16) ---------- */
+let rtSel=null, rtAll=[];
+async function loadRefTables(){
+  try{
+    rtAll=await api("/api/v1/reference-tables");
+    const q=$("#rt-q").value.trim().toLowerCase();
+    const rows=rtAll.filter(x=>!q||(x.name+" "+(x.description||"")).toLowerCase().includes(q));
+    $("#rt-list").innerHTML=rows.map(x=>`<div class="item ${x.name===rtSel?"sel":""}" data-rt="${esc(x.name)}"><b class="mono">${esc(x.name)}</b>
+      <div style="margin:3px 0">${x.version?`<span class="chip">v ${x.version}</span>`:""}<span class="badge s-${esc(x.status==="new"?"pending":x.status)}">${esc(x.status==="new"?"new":x.status)}</span>${(x.pending||[]).length?` <span class="badge s-pending">${esc(x.pending[0].action)} pending</span>`:""}${x.dated?' <span class="chip">dated</span>':""}</div>
+      <div class="muted" style="font-size:12px">${x.row_count||0} rows · key ${esc((x.key_columns||[]).join(" + "))}${x.description?" · "+esc(x.description):""}</div></div>`).join("")
+      ||`<p class="muted" style="padding:14px">${q?"Nothing matches.":"No reference tables yet. Parley ships none: upload your own CSV or Excel tables (for example FX rates, tax codes or branch codes)."}</p>`;
+    document.querySelectorAll("#rt-list .item").forEach(el=>el.onclick=()=>openRefTable(el.dataset.rt));
+  }catch(e){ $("#rt-list").innerHTML=`<div class="alert" style="margin:10px">${esc(e.message)}</div>`; }
+}
+$("#rt-q").oninput=()=>loadRefTables();
+async function openRefTable(name){
+  rtSel=name; document.querySelectorAll("#rt-list .item").forEach(el=>el.classList.toggle("sel",el.dataset.rt===name));
+  const box=$("#rt-detail");
+  try{
+    const t=await api("/api/v1/reference-tables/"+encodeURIComponent(name)+"?rows=500"), cur=t.current;
+    const pend=t.history.find(h=>h.status==="pending");
+    const mine=pend&&pend.requested_by===state.me.username;
+    const cols=cur?cur.columns:(pend?pend.columns:[]);
+    box.innerHTML=`<div class="toolbar"><b class="mono" style="font-size:15px">${esc(name)}</b>${cur?` <span class="chip">v ${cur.version}</span> <span class="badge s-${esc(cur.status)}">${esc(cur.status)}</span>`:""}
+        <span style="margin-left:auto"></span>
+        ${cur?`<a class="btn" href="/api/v1/reference-tables/${encodeURIComponent(name)}/download" download>Download CSV</a>`:""}
+        ${can("formats.manage")&&!pend?`<button class="btn" id="rt-new">Upload new version</button>`:""}
+        ${can("formats.manage")&&!pend&&cur&&cur.status==="active"?`<button class="btn danger" id="rt-ret">Retire</button>`:""}</div>
+      ${pend?`<div class="banner" style="display:block">${pend.action==="retire"?"Retirement":"Version "+pend.version+" ("+pend.row_count+" rows from "+esc(pend.source_name||"upload")+")"} waiting for approval, requested by ${esc(pend.requested_by)}${pend.comment?": “"+esc(pend.comment)+"”":""}.
+        ${mine?'<button class="btn" id="rt-wd" style="margin-left:8px">Withdraw</button>':can("formats.approve")?'<div style="margin-top:8px"><input id="rt-dc" placeholder="Comment (needed to reject)" style="width:260px"> <button class="btn primary" id="rt-ok">Approve</button> <button class="btn danger" id="rt-no">Reject</button></div>':""}</div>`:""}
+      ${cur?`${cur.description?`<p>${esc(cur.description)}</p>`:""}
+      <div class="meta"><div><span>Key</span>${esc(cur.key_columns.join(" + "))}</div><div><span>Rows</span>${cur.row_count}</div>
+        <div><span>Uploaded</span>${esc(cur.requested_by)} · ${fmtTime(cur.requested_at)} · ${esc(cur.source_name||"")}</div>
+        <div><span>Approved</span>${cur.decided_by?esc(cur.decided_by)+" · "+fmtTime(cur.decided_at):"–"}</div>
+        ${cur.dated?'<div><span>Dated</span>valid_from: each lookup uses the row valid on the day</div>':""}</div>
+      <h4 class="muted" style="margin:16px 0 6px">TEST A LOOKUP</h4>
+      <div class="toolbar">${cur.key_columns.map(k=>`<input class="rt-k" placeholder="${esc(k)}" style="width:140px">`).join("")}
+        <select id="rt-col">${cur.columns.filter(c=>!cur.key_columns.includes(c)&&c!=="valid_from"&&c!=="valid_to").map(c=>`<option>${esc(c)}</option>`).join("")}</select>
+        ${cur.dated?'<input id="rt-asof" placeholder="on date YYYY-MM-DD" style="width:160px">':""}<button class="btn" id="rt-try">Look up</button><span id="rt-res"></span></div>
+      <h4 class="muted" style="margin:16px 0 6px">ROWS${cur.row_count>500?" (first 500 of "+cur.row_count+")":""}</h4>
+      <div class="panel" style="max-height:420px;overflow:auto"><table><thead><tr>${cols.map(c=>`<th>${esc(c)}</th>`).join("")}</tr></thead>
+        <tbody>${(cur.rows||[]).map(r=>`<tr style="cursor:default">${cols.map(c=>`<td>${esc(r[c])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`
+      :`<p class="muted">No approved version yet.</p>`}
+      <h4 class="muted" style="margin:16px 0 6px">HISTORY</h4><table>${t.history.map(h=>`<tr style="cursor:default"><td>${fmtTime(h.requested_at)}</td><td>${esc(h.action)} v${h.version}</td><td>${h.row_count||""}${h.row_count?" rows":""}</td><td>${esc(h.requested_by)}</td><td><span class="badge s-${esc(h.status)}">${esc(h.status)}</span></td><td>${esc(h.decided_by||"")}</td><td class="muted">${esc(h.decision_comment||h.comment||"")}</td></tr>`).join("")}</table>`;
+    const b=(sel,fn)=>{ const el=box.querySelector(sel); if(el) el.onclick=fn; };
+    const after=msg=>{ toast(msg); refreshPending(); loadRefTables(); openRefTable(name); };
+    b("#rt-new",()=>refUploadDialog(name, cur));
+    b("#rt-ret",()=>commentDialog("Retire reference table",`"${name}" will stop being available to mappings after approval. Mappings that use it will fail with a clear error.`,"Request retirement",
+      async c=>{ await api(`/api/v1/reference-tables/${encodeURIComponent(name)}/retire`,{method:"POST",body:JSON.stringify({comment:c||null})}); after("Retirement sent for approval"); }));
+    b("#rt-wd",async()=>{ try{ await api(`/api/v1/reference-tables/changes/${pend.id}/withdraw`,{method:"POST"}); after("Withdrawn"); }catch(e){ toast(e.message); } });
+    const decide=async(path)=>{ try{ await api(`/api/v1/reference-tables/changes/${pend.id}/${path}`,{method:"POST",body:JSON.stringify({comment:$("#rt-dc").value||null})}); after(path==="approve"?"Approved: mappings now use this version":"Rejected"); }catch(e){ toast(e.message); } };
+    b("#rt-ok",()=>decide("approve")); b("#rt-no",()=>decide("reject"));
+    b("#rt-try",async()=>{ try{
+      const r=await api(`/api/v1/reference-tables/${encodeURIComponent(name)}/test`,{method:"POST",body:JSON.stringify({keys:[...box.querySelectorAll(".rt-k")].map(i=>i.value),column:$("#rt-col").value||null,as_of:($("#rt-asof")||{}).value||null})});
+      $("#rt-res").innerHTML=r.found?` → <b>${esc(r.value)}</b>`:` <span class="muted">${esc(r.error)}</span>`; }catch(e){ $("#rt-res").innerHTML=` <span class="muted">${esc(e.message)}</span>`; } });
+  }catch(e){ box.innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
+}
+function refUploadDialog(name, cur){
+  const m=modal(`<h3>${name?"New version of "+esc(name):"Upload a reference table"}</h3><div id="ru-err"></div>
+    <p class="muted" style="margin-top:0">A CSV (UTF-8) or Excel file with a header row. Add a <span class="mono">valid_from</span> column (YYYY-MM-DD) for rates or prices that change over time. A second person approves it before mappings use it.</p>
+    <label>Table name</label><input id="ru-n" placeholder="fx-rates" value="${esc(name||"")}" ${name?"disabled":""}>
+    <label>File</label><input type="file" id="ru-f" accept=".csv,.txt,.xlsx,.xlsm">
+    <label>Key column(s)</label><input id="ru-k" placeholder="first column if empty; e.g. from_ccy, to_ccy" value="${esc(cur?cur.key_columns.join(", "):"")}">
+    <label>Description</label><input id="ru-d" value="${esc(cur&&cur.description||"")}" placeholder="What the table holds and who maintains it">
+    <label>Comment for the approver</label><textarea id="ru-c" rows="2" style="font-family:inherit" placeholder="What changed and why"></textarea>
+    <div class="actions"><button class="btn" id="ru-x">Cancel</button><button class="btn primary" id="ru-s">Send for approval</button></div>`);
+  m.querySelector("#ru-x").onclick=closeModal;
+  m.querySelector("#ru-s").onclick=async()=>{ try{
+    const file=await readUpload($("#ru-f")); if(!file) throw new Error("Choose a file");
+    const n=$("#ru-n").value.trim();
+    await api("/api/v1/reference-tables",{method:"POST",body:JSON.stringify({name:n,file,key:$("#ru-k").value.split(",").map(x=>x.trim()).filter(Boolean),description:$("#ru-d").value||null,comment:$("#ru-c").value||null})});
+    closeModal(); toast("Sent for approval"); refreshPending(); rtSel=n; await loadRefTables(); openRefTable(n);
+  }catch(e){ $("#ru-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
+}
+$("#rt-add").onclick=()=>refUploadDialog(null,null);
+
 /* ---------- new integration: from files ---------- */
 function readUpload(input){
   return new Promise((res,rej)=>{
@@ -1359,7 +1457,7 @@ function wizardSheet(){
   const m=modal(`<h3>New integration from a mapping spreadsheet</h3>
     <p class="muted" style="margin:0">For workbooks with several sheets you pick the sheet (one message type per sheet). It needs a header row with at least a <b>Target field</b> column; <b>Source field</b>, <b>Rule</b>, <b>Default</b>, <b>Mandatory</b> and <b>Description</b> are used when present.</p>
     <div id="wz-err"></div><label>Spreadsheet (.xlsx or .csv)</label><input type="file" id="wz-sheet" accept=".xlsx,.xlsm,.csv">
-    <div class="grid-form"><div><label>Source format</label><select id="wz-sf">${FMT_OPTS("json")}</select></div><div><label>Target format</label><select id="wz-tf">${FMT_OPTS("xml")}</select></div></div>
+    <div class="grid-form"><div><label>Source format</label><select id="wz-sf">${FMT_OPTS("json")}<option>xlsx</option></select></div><div><label>Target format</label><select id="wz-tf">${FMT_OPTS("xml")}</select></div></div>
     <div id="wz-rows"></div>
     <div class="actions"><button class="btn" id="wz-x">Cancel</button><button class="btn primary" id="wz-go">Read spreadsheet</button></div>`);
   m.classList.add("wide"); m.querySelector("#wz-x").onclick=closeModal;

@@ -3,22 +3,22 @@
     {
       "card": "************1111",
       "time": "2026-12-10T08:15:22",
-      "amount": 4999.0,
       "currency": "SGD",
       "mcc": "5411",
       "merchant": "NORTHWIND MART",
       "merchant_country": "SG",
-      "auth_result": "approved"
+      "auth_result": "approved",
+      "amount": 49.99
     },
     {
       "card": "************0004",
       "time": "2026-12-10T08:17:45",
-      "amount": 125000.0,
       "currency": "USD",
       "mcc": "4829",
       "merchant": "GLOBAL TRANSFER CO",
       "merchant_country": "US",
-      "auth_result": "declined"
+      "auth_result": "declined",
+      "amount": 1250
     }
   ]
 }

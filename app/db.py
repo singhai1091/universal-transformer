@@ -311,6 +311,30 @@ class FormatChange(Base):
     decision_comment: Mapped[str | None] = mapped_column(Text)
 
 
+class ReferenceTableVersion(Base):
+    """One version of a reference table (FX rates, tax codes, code maps) used by mappings (roadmap item 16).
+    Uploads and retirements are maker-checker requests: status pending until a second person decides."""
+    __tablename__ = "reference_tables"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(64), index=True)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    action: Mapped[str] = mapped_column(String(10), default="upload")     # upload | retire
+    status: Mapped[str] = mapped_column(String(12), index=True, default="pending")  # pending|active|retired|rejected|withdrawn|done
+    description: Mapped[str | None] = mapped_column(Text)
+    key_columns: Mapped[list] = mapped_column(JSON, default=list)
+    columns: Mapped[list] = mapped_column(JSON, default=list)
+    rows: Mapped[list] = mapped_column(JSON, default=list)
+    row_count: Mapped[int] = mapped_column(Integer, default=0)
+    source_name: Mapped[str | None] = mapped_column(String(255))
+    requested_by: Mapped[str] = mapped_column(String(128))
+    requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    comment: Mapped[str | None] = mapped_column(Text)
+    decided_by: Mapped[str | None] = mapped_column(String(128))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    decision_comment: Mapped[str | None] = mapped_column(Text)
+
+
 class FormatComparison(Base):
     """A gap analysis of a user's own format against a directory entry."""
     __tablename__ = "format_comparisons"

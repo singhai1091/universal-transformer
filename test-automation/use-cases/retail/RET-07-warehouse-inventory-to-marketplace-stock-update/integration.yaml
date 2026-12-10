@@ -2,8 +2,8 @@
 # Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run RET-07
 id: uc-ret-07
 name: RET-07 Warehouse inventory → marketplace stock update
-description: 'Parley use-case library: Warehouse stock report becomes the marketplace''s stock update request (available = on hand − reserved
-  is pre-computed by the WMS).'
+description: 'Parley use-case library: Warehouse stock report becomes the marketplace''s stock update request; Parley calculates
+  available = on hand − reserved.'
 tenant: use-cases
 inbound:
   type: http
@@ -30,3 +30,5 @@ mapping:
   - from: InventoryReport.Item[*].Reserved
     to: stock[*].reserved
     transform: int
+  - to: stock[*].available
+    calc: '{InventoryReport.Item[*].OnHand} - {InventoryReport.Item[*].Reserved}'

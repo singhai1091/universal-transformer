@@ -10,7 +10,7 @@ from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-Format = Literal["json", "xml", "csv", "txt", "yaml"]
+Format = Literal["json", "xml", "csv", "txt", "yaml", "xlsx"]
 
 
 class AuthConfig(BaseModel):
@@ -164,6 +164,7 @@ class Integration(BaseModel):
     retry: RetryPolicy = RetryPolicy()      # scheduled retries, then dead-letter queue
     validation: Validation = Validation()   # schemas and business rules
     duplicates: Duplicates = Duplicates()   # duplicate detection
+    reference_tables: dict[str, Any] = {}   # small inline tables for lookup_table / ref(); big ones live in Parley
 
     @field_validator("mapping")
     @classmethod
@@ -185,6 +186,7 @@ class Integration(BaseModel):
             "target": self.target.model_dump(),
             "mapping": self.mapping,
             "xslt": self.xslt.model_dump(),
+            "reference_tables": self.reference_tables,
         }
 
     def response_spec(self) -> dict | None:
@@ -192,4 +194,4 @@ class Integration(BaseModel):
             return None
         r = self.response
         return {"source": r.source.model_dump(), "target": r.target.model_dump(),
-                "mapping": r.mapping, "xslt": r.xslt.model_dump()}
+                "mapping": r.mapping, "xslt": r.xslt.model_dump(), "reference_tables": self.reference_tables}

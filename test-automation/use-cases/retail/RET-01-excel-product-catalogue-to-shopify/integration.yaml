@@ -2,7 +2,8 @@
 # Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run RET-01
 id: uc-ret-01
 name: RET-01 Excel product catalogue → Shopify
-description: 'Parley use-case library: Merchandisers keep the catalogue in Excel; Parley turns each row into a Shopify product payload.'
+description: 'Parley use-case library: Merchandisers keep the catalogue in Excel; Parley reads the workbook directly and turns
+  each row into a Shopify product payload.'
 tenant: use-cases
 inbound:
   type: http
@@ -11,7 +12,7 @@ inbound:
 outbound:
   type: none
 source:
-  format: csv
+  format: xlsx
 target:
   format: json
 mapping:
@@ -40,6 +41,7 @@ mapping:
     required: true
   - from: rows[*].price
     to: products[*].variants[0].price
+    transform: fixed:2
   - from: rows[*].stock
     to: products[*].variants[0].inventory_quantity
     transform: int

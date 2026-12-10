@@ -20,10 +20,10 @@ sections:
         today: >-
           Parley converts between JSON, XML, CSV (any delimiter), YAML, fixed-width flat files, key=value text
           and SWIFT MT, with XSLT for complex XML. Any source can become any target through one configurable
-          mapping, without code. Excel mapping workbooks are read directly.
-        gap: Excel files as messages, EDI (X12, EDIFACT, TRADACOMS) and PDF documents.
+          mapping, without code. Excel workbooks are read directly, both as messages and as mapping sheets.
+        gap: EDI (X12, EDIFACT, TRADACOMS) and PDF documents.
         roadmap: [19, 17]
-        proof: [RET-06, RET-10, BNK-02, BNK-17, MFG-09]
+        proof: [RET-01, RET-06, RET-10, BNK-02, BNK-17, MFG-09]
       - id: P02
         problem: Legacy systems cannot talk to modern systems
         pain: Mainframe and COBOL-era systems hold critical data that Salesforce, Dynamics 365, ServiceNow or Shopify cannot read.
@@ -76,14 +76,16 @@ sections:
       - id: P07
         problem: Multi-country standards
         pain: Date formats, currencies, tax fields, character sets and regulatory formats differ by country, causing silent data mismatches.
-        status: partial
+        status: solved
         today: >-
-          Date reformatting (e.g. DD/MM/YYYY to ISO), currency-code checks (ISO 4217), country-specific
-          business rules, any input character set (UTF-8, UTF-16, Windows code pages, ISO-8859), and
-          regulatory XML validated against the regulator's own schema held in the format directory.
-        gap: Currency conversion with daily rates, tax calculations and rounding rules.
-        roadmap: [16, 19]
-        proof: [RET-08, MFG-07, BNK-04, RET-12, RET-13]
+          Date reformatting (e.g. DD/MM/YYYY to ISO), currency-code checks (ISO 4217), currency conversion with
+          the FX rate valid on the transaction date, tax calculations with dated tax rates, each country's
+          rounding rule (2 decimals, cash rounding, nearest 100), amounts in each currency's decimals, any
+          input character set (UTF-8, UTF-16, Windows code pages, ISO-8859), and regulatory XML validated
+          against the regulator's own schema. Rates and codes live in reference tables your team maintains,
+          with maker-checker approval and version history.
+        roadmap: []
+        proof: [RET-12, RET-13, BNK-11, RET-08, MFG-07, BNK-04]
       - id: P08
         problem: Retail partner onboarding (one format, many retailers)
         pain: Suppliers must maintain a different integration for each retailer (JSON for Amazon, EDI for Walmart, XML for Target).
@@ -102,7 +104,8 @@ sections:
           Each supplier format is standardised into one internal format; new suppliers are set up from a sample
           file or spreadsheet in minutes, smart mapping learns from every approved mapping, and the format
           directory shows how a supplier's file differs from your standard.
-        gap: Excel and EDI files as messages; e-mail attachments; partner templates and bulk onboarding for thousands of suppliers.
+          Supplier Excel workbooks are read directly as messages.
+        gap: EDI files; e-mail attachments; partner templates and bulk onboarding for thousands of suppliers.
         roadmap: [19, 15, 21]
         proof: [MFG-06, MFG-07, LOG-16, RET-10]
       - id: P10
@@ -138,8 +141,10 @@ sections:
         problem: Purchase order processing
         pain: Orders arrive as EDI, XML, PDF and Excel and must be turned into ERP sales orders.
         status: partial
-        today: XML and JSON purchase orders are mapped into ERP sales orders with validation and duplicate checks.
-        gap: EDI, PDF and Excel orders.
+        today: >-
+          XML, JSON, CSV and Excel purchase orders are mapped into ERP sales orders with validation, duplicate
+          checks and calculated line and order totals.
+        gap: EDI and PDF orders.
         roadmap: [19, 17]
         proof: [RET-15, SAS-05, RET-17, RET-18]
 
@@ -161,18 +166,21 @@ sections:
         status: partial
         today: >-
           Stock updates are transformed and delivered in real time over HTTP or message queues, with automatic
-          retries and alerts when deliveries fail.
-        gap: Routing one stock update to every channel in one flow; calculating available stock inside Parley.
-        roadmap: [18, 19]
+          retries and alerts when deliveries fail. Parley calculates available stock (on hand minus reserved).
+        gap: Routing one stock update to every channel in one flow.
+        roadmap: [18]
         proof: [RET-07, RET-08, RET-09, LOG-07]
       - id: R03
         problem: Price synchronisation
         pain: Prices must be converted between currencies, tax-inclusive and tax-exclusive formats, and rounded per channel.
-        status: partial
-        today: Price lists and promotions with start and end dates are synchronised between ERP, shop and marketplaces.
-        gap: Currency conversion, tax calculation and rounding rules.
-        roadmap: [16, 19]
-        proof: [RET-11, RET-14, RET-12, RET-13]
+        status: solved
+        today: >-
+          Price lists and promotions with start and end dates are synchronised between ERP, shop and
+          marketplaces, converted into each market's currency with the FX rate valid on the price's start date,
+          switched between tax-inclusive and tax-exclusive prices with the tax rate valid on that date, and
+          rounded by each channel's rule. Exact decimal arithmetic, so totals always reconcile.
+        roadmap: []
+        proof: [RET-12, RET-13, RET-11, RET-14]
 
   - name: Banking and finance
     problems:
@@ -194,7 +202,8 @@ sections:
         today: >-
           Internal data is mapped to the regulator's XML or CSV format, validated against the regulator's schema,
           signed off and archived with a full audit trail.
-        gap: Full XBRL (taxonomy-driven element names) and Excel returns as input.
+          Excel returns are read directly.
+        gap: Full XBRL (taxonomy-driven element names).
         roadmap: [19]
         proof: [BNK-04, BNK-05, BNK-06]
 
@@ -206,10 +215,11 @@ sections:
         status: partial
         today: >-
           FHIR, XML and JSON exchanges between hospitals, clinics, labs, devices and insurers, with validation
-          against the hospital's FHIR profiles and code mapping (e.g. ICD-9 to ICD-10).
-        gap: HL7 v2 messages; patient matching across hospitals; large code maps as reference tables.
-        roadmap: [19, 16]
-        proof: [HLT-03, HLT-09, HLT-10, HLT-11, HLT-01]
+          against the hospital's FHIR profiles, code mapping through the hospital's own code maps held as
+          reference tables (ICD-9 to ICD-10, local codes to SNOMED CT), and claim charges from the tariff table.
+        gap: HL7 v2 messages; patient matching across hospitals.
+        roadmap: [19, 22]
+        proof: [HLT-03, HLT-09, HLT-10, HLT-11, HLT-16, HLT-17, HLT-01]
 
   - name: Logistics
     problems:

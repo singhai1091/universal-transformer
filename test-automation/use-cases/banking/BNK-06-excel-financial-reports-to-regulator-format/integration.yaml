@@ -2,7 +2,7 @@
 # Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run BNK-06
 id: uc-bnk-06
 name: BNK-06 Excel financial reports → regulator format
-description: 'Parley use-case library: Finance team''s Excel return (saved as CSV) mapped to the regulator''s XML template.'
+description: 'Parley use-case library: Finance team''s Excel return read directly and mapped to the regulator''s XML template.'
 tenant: use-cases
 inbound:
   type: http
@@ -11,7 +11,7 @@ inbound:
 outbound:
   type: none
 source:
-  format: csv
+  format: xlsx
 target:
   format: xml
 mapping:

@@ -2,20 +2,19 @@ id: BNK-06
 title: Excel financial reports → regulator format
 industry: Banking & financial services
 group: Regulatory reporting
-status: partial
-summary: Finance team's Excel return (saved as CSV) mapped to the regulator's XML template.
+status: ready
+summary: Finance team's Excel return read directly and mapped to the regulator's XML template.
 source:
-  system: Excel return (exported as CSV)
-  format: csv
+  system: Excel return (.xlsx)
+  format: xlsx
 target:
   system: Regulator return template (XML)
   format: xml
 shows:
 - line-item code mapping
-gaps:
-- 'Native .xlsx files as message input (today: save as CSV) — roadmap item 19'
+- Excel (.xlsx) workbook as input
 test:
   kind: transform
-  input: input.csv
+  input: input.xlsx
   integration: integration.yaml
   expected: expected.xml

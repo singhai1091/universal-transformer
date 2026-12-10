@@ -276,9 +276,32 @@ mapping:
     - {from: "batch.payments[*].currency", to: "Document.PmtInf.CdtTrfTxInf[*].Amt.InstdAmt.@Ccy", transform: upper}
     - {from: "batch.payments[*].purpose", to: "Document.PmtInf.CdtTrfTxInf[*].Purp.Cd", lookup: {salary: SALA, "*": OTHR}}
     - {to: Document.PmtInf.PmtMtd, value: TRF}        # constant
+    - {from: order.country, to: Country, lookup_table: {table: countries, column: name, on_missing: reject}}
+    - {to: "lines[*].total", calc: "round({items[*].qty} * {items[*].price}, 2)"}
+    - {to: total, calc: "sum({items[*].amount})"}
+    - {to: priceMyr, calc: "round({price} * ref_at('fx-rates', 'rate', {validFrom}, 'SGD', 'MYR'), 2)"}
   rename: {Ustrd: Unstructured}        # rename any tag/key, anywhere
   drop: [internalNotes]
 ```
+
+**Calculations (`calc:`)** use exact decimal arithmetic (0.1 + 0.2 = 0.3). Write fields as `{path}`.
+A field that repeats more deeply than the target becomes a list for `sum`, `count`, `avg`, `min`, `max`,
+`sum_if` and `count_if`. Rounding: `round` (half-up), `round_even`, `round_to(x, 0.05)` (cash rounding),
+`ceil`, `floor`. Also available: `coalesce`, `num`, `text`, `a if condition else b`, `x in ('A', 'B')`.
+Nothing else can run: there is no access to Python. A missing field leaves the target out (or uses `default:`).
+
+**Reference tables** hold FX rates, tax rates, code maps (ICD-9 → ICD-10), barcodes, tariffs and similar.
+Upload a CSV or Excel file under **Reference tables**; a second person approves it, and every mapping uses
+the new version at once (older versions stay for audit). A table with a `valid_from` column (and optionally
+`valid_to`) returns the row valid on the day: `ref_at(table, column, date, key…)` for a given date, `ref(...)`
+for today. `lookup_table:` decides what happens when a key isn't there: `reject` (the message fails and can
+be repaired), `default`, `keep` or `skip`. Small tables can also be written inline in the integration
+(`reference_tables: {name: {rows: [...]}}`), or kept as `reference/<name>.csv` next to the integrations.
+Parley ships no reference content: rates and codes are yours.
+
+**Excel as a message:** `source: {format: xlsx, options: {sheet: Orders, header_row: 1}}` reads a workbook
+like CSV (`rows[*].Column`); `all_sheets: true` gives `sheets.<name>[*]`. Formulas give their saved results;
+dates become ISO text.
 
 ## API
 
@@ -293,6 +316,10 @@ mapping:
 | GET | `/api/v1/integrations/{id}/versions` | viewer |
 | POST | `/api/v1/transform/preview` | viewer |
 | GET | `/api/v1/stats` | viewer |
+| GET | `/api/v1/reference-tables`, `/{name}`, `/{name}/download` | viewer |
+| POST | `/api/v1/reference-tables` (upload, 202), `/{name}/retire` | formats.manage (maker) |
+| POST | `/api/v1/reference-tables/changes/{id}/approve` · `/reject` | formats.approve (checker) |
+| POST | `/api/v1/reference-tables/{name}/test` `{keys, column?, as_of?}` | viewer |
 
 Management calls use the sign-in session cookie (with header `X-UT-CSRF: 1` on changes) or the
 `X-Admin-Token` header. Other endpoints:

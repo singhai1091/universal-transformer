@@ -60,7 +60,10 @@ def _event(db, msg: Message, event: str, detail: str | None = None) -> None:
 def process(integ: Integration, raw: str | bytes, *, headers: dict | None = None, channel: str = "http",
             parent_id: str | None = None, user: str | None = None, correlation_id: str | None = None) -> Outcome:
     headers = headers or {}
-    if isinstance(raw, bytes):
+    if integ.source.format == "xlsx":   # binary: stored (and resent) as base64
+        import base64
+        text = base64.b64encode(raw).decode() if isinstance(raw, bytes) else raw
+    elif isinstance(raw, bytes):
         try:   # stored copy in the message's own encoding, so operators see the real characters
             from .transform.formats import FormatError, decode_text
             text = decode_text(raw, (integ.source.options or {}).get("encoding")) if integ.source.format != "xml" \

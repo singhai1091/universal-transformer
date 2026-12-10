@@ -58,8 +58,8 @@ PERMISSIONS: dict[str, str] = {
     "integrations.edit": "Propose new, changed or deleted integrations (maker)",
     "users.manage": "Add users, change roles, reset passwords and 2FA",
     "roles.manage": "Create and edit roles and security settings",
-    "formats.manage": "Upload, update and retire formats in the format directory (maker)",
-    "formats.approve": "Approve or reject format directory changes (checker)",
+    "formats.manage": "Upload, update and retire formats and reference tables (maker)",
+    "formats.approve": "Approve or reject format directory and reference-table changes (checker)",
 }
 # Screen grouping and short names for the roles editor (order matters)
 PERMISSION_INFO: dict[str, tuple[str, str]] = {

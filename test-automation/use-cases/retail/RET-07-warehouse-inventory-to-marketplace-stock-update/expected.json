@@ -5,17 +5,20 @@
     {
       "sku": "TSH-001",
       "on_hand": 140,
-      "reserved": 20
+      "reserved": 20,
+      "available": 120
     },
     {
       "sku": "MUG-014",
       "on_hand": 36,
-      "reserved": 0
+      "reserved": 0,
+      "available": 36
     },
     {
       "sku": "CAP-207",
       "on_hand": 0,
-      "reserved": 0
+      "reserved": 0,
+      "available": 0
     }
   ]
 }

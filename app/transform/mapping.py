@@ -28,6 +28,11 @@ Mapping config (all keys optional):
           lookup: {C: CRDT, D: DBIT}
         - from: [a.date, {from: a.ccy, transform: upper}]   # several fields joined into one value
           join: ""
+        - from: order.country                 # translate through a maintained reference table
+          to: Order.CountryName
+          lookup_table: {table: countries, column: name, on_missing: reject}   # reject|default|keep|skip
+        - to: items[*].total                  # calculation (see calc.py): exact decimals, rounding, ref()
+          calc: "round({items[*].qty} * {items[*].price}, 2)"
 """
 from __future__ import annotations
 
@@ -39,8 +44,8 @@ from typing import Any, Iterator
 _TOKEN = re.compile(r"([^.\[\]]+)|\[(\*|\d+)\]")
 
 
-class MappingError(ValueError):
-    pass
+from . import calc, reference
+from .errors import MappingError  # noqa: F401  (re-exported: callers use mapping.MappingError)
 
 
 def tokenize(path: str) -> list[str | int]:
@@ -241,16 +246,42 @@ def _joined(data: Any, parts: list, sep: str) -> list[tuple[tuple, Any]]:
     return out
 
 
-def _rule_values(data: Any, rule: dict) -> list[tuple[tuple, Any]]:
+def _table_lookup(value: Any, spec: Any, data: Any) -> tuple[bool, Any]:
+    """lookup_table: name | {table, column, on_missing: reject|default|keep|skip, default, as_of}.
+    Returns (keep the field?, value)."""
+    spec = {"table": spec} if isinstance(spec, str) else dict(spec or {})
+    if not spec.get("table"):
+        raise MappingError("lookup_table needs a table name")
+    table = reference.get(str(spec["table"]))
+    as_of = get(data, spec["as_of"]) if spec.get("as_of") else None
+    keys = value if isinstance(value, list) and len(table.key) > 1 else [value]
+    try:
+        return True, table.lookup(spec.get("column"), keys, as_of)
+    except reference.LookupMissing as e:
+        action = spec.get("on_missing", "default" if "default" in spec else "reject")
+        if action == "default":
+            return True, spec.get("default")
+        if action == "keep":
+            return True, value
+        if action == "skip":
+            return False, None
+        raise MappingError(str(e)) from None
+
+
+def _rule_values(data: Any, rule: dict, wild: int = 0) -> list[tuple[tuple, Any]]:
     """Final (index, value) pairs one rule produces: lookups and transforms applied."""
-    if "value" in rule:
+    if "calc" in rule:
+        matches = calc.evaluate(data, str(rule["calc"]), wild, resolve, tokenize)
+        if not matches and "default" in rule:
+            matches = [((), rule["default"])]
+    elif "value" in rule:
         matches = [((), rule["value"])]
     elif isinstance(rule.get("from"), list):
         matches = _joined(data, rule["from"], str(rule.get("join", "")))
     else:
         src = rule.get("from")
         if not src:
-            raise MappingError(f"Mapping rule needs 'from' or 'value': {rule}")
+            raise MappingError(f"Mapping rule needs 'from', 'value' or 'calc': {rule}")
         matches = list(resolve(data, tokenize(src)))
         if not matches and "default" in rule:
             matches = [((), rule["default"])]
@@ -263,6 +294,10 @@ def _rule_values(data: Any, rule: dict) -> list[tuple[tuple, Any]]:
             value = apply_transform(value, rule["prepare"])
         if lookup is not None and value is not None:
             value = lookup.get(str(value), lookup.get("*", value))
+        if rule.get("lookup_table") and value is not None:
+            keep, value = _table_lookup(value, rule["lookup_table"], data)
+            if not keep:
+                continue
         value = apply_transform(value, rule.get("transform"))
         if value is None and original is not None:
             continue                            # a transform found nothing (e.g. regex, line): leave it out
@@ -283,7 +318,7 @@ def apply_mapping(data: Any, mapping: dict | None) -> Any:
             raise MappingError(f"Mapping rule missing 'to': {rule}")
         to_tokens = tokenize(to)
         wild = sum(1 for t in to_tokens if t == "*")
-        values = _rule_values(data, rule)
+        values = _rule_values(data, rule, wild)
         depth = max((len(idx) for idx, _ in values), default=0)
         planned.append((to_tokens, wild, values, bool(values) and depth < wild))
 

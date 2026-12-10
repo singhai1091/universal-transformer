@@ -13,8 +13,7 @@ target:
 shows:
 - status colours
 - flattening
-gaps:
-- OEE = availability × performance × quality needs calculation transforms — roadmap item 19
+- OEE calculated (availability × performance × quality)
 test:
   kind: transform
   input: input.json

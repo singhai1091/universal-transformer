@@ -1,4 +1,0 @@
-entity,period_end,line_item,amount,currency
-DEMOBANK-SG,2026-11-30,CashAndCashEquivalents,125000000,SGD
-DEMOBANK-SG,2026-11-30,LoansAndAdvances,840000000,SGD
-DEMOBANK-SG,2026-11-30,CustomerDeposits,910000000,SGD

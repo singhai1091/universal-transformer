@@ -52,7 +52,11 @@
         ],
         "text": "Diabetes education session"
       },
-      "servicedDate": "2026-12-10"
+      "servicedDate": "2026-12-10",
+      "unitPrice": {
+        "value": 85,
+        "currency": "SGD"
+      }
     },
     {
       "productOrService": {
@@ -63,7 +67,11 @@
         ],
         "text": "HbA1c test"
       },
-      "servicedDate": "2026-12-10"
+      "servicedDate": "2026-12-10",
+      "unitPrice": {
+        "value": 42.5,
+        "currency": "SGD"
+      }
     }
   ]
 }

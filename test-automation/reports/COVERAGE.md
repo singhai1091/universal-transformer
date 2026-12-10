@@ -2,13 +2,13 @@
 
 Generated 2026-12-10 by `python test-automation/run.py report`. Do not edit by hand.
 
-**130 use cases** across 8 industries: ✅ 88 ready · 🟡 23 ready with gaps · ⬜ 19 on the roadmap. Automated checks: **110 passed**, 0 failed.
+**130 use cases** across 8 industries: ✅ 94 ready · 🟡 19 ready with gaps · ⬜ 17 on the roadmap. Automated checks: **112 passed**, 0 failed.
 
 | Industry | Ready | Ready with gaps | Roadmap | Total |
 |---|---:|---:|---:|---:|
-| Retail | 15 | 1 | 4 | 20 |
-| Banking & financial services | 16 | 3 | 1 | 20 |
-| Healthcare | 13 | 4 | 3 | 20 |
+| Retail | 18 | 0 | 2 | 20 |
+| Banking & financial services | 17 | 2 | 1 | 20 |
+| Healthcare | 15 | 2 | 3 | 20 |
 | Logistics & supply chain | 16 | 3 | 1 | 20 |
 | Manufacturing | 14 | 5 | 1 | 20 |
 | Government & public sector | 6 | 3 | 1 | 10 |
@@ -21,19 +21,19 @@ Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (t
 
 | ID | Use case | Status | From → to | Check | Gaps |
 |---|---|---|---|---|---|
-| [RET-01](../use-cases/retail/RET-01-excel-product-catalogue-to-shopify/usecase.yaml) | Excel product catalogue → Shopify | 🟡 Ready with gaps | Excel catalogue (exported as CSV) → Shopify product API (illustrative shape) | ✔ passed | Native .xlsx files as message input (today: save as CSV) — roadmap item 19 |
+| [RET-01](../use-cases/retail/RET-01-excel-product-catalogue-to-shopify/usecase.yaml) | Excel product catalogue → Shopify | ✅ Ready | Excel catalogue (.xlsx) → Shopify product API (illustrative shape) | ✔ passed | — |
 | [RET-02](../use-cases/retail/RET-02-erp-product-data-to-amazon-marketplace/usecase.yaml) | ERP product data → Amazon marketplace | ✅ Ready | ERP product master → Amazon listings payload (illustrative) | ✔ passed | Calling the marketplace API directly needs the REST connector template — roadmap item 15 (HTTP delivery works today) |
 | [RET-03](../use-cases/retail/RET-03-erp-product-data-to-lazada/usecase.yaml) | ERP product data → Lazada | ✅ Ready | ERP product master → Lazada product create (illustrative) | ✔ passed | — |
 | [RET-04](../use-cases/retail/RET-04-erp-product-data-to-shopee/usecase.yaml) | ERP product data → Shopee | ✅ Ready | ERP product master → Shopee add item (illustrative) | ✔ passed | — |
 | [RET-05](../use-cases/retail/RET-05-pim-to-e-commerce-platform/usecase.yaml) | PIM → e-commerce platform | ✅ Ready | PIM export (XML) → E-commerce product import (JSON) | ✔ passed | — |
 | [RET-06](../use-cases/retail/RET-06-csv-product-feed-to-json-product-feed/usecase.yaml) | CSV product feed → JSON product feed | ✅ Ready | Supplier CSV feed → JSON product feed | ✔ passed | — |
-| [RET-07](../use-cases/retail/RET-07-warehouse-inventory-to-marketplace-stock-update/usecase.yaml) | Warehouse inventory → marketplace stock update | ✅ Ready | WMS inventory report → Marketplace stock update (illustrative) | ✔ passed | Calculating available = on hand − reserved inside Parley needs calculation transforms — roadmap item 19 |
+| [RET-07](../use-cases/retail/RET-07-warehouse-inventory-to-marketplace-stock-update/usecase.yaml) | Warehouse inventory → marketplace stock update | ✅ Ready | WMS inventory report → Marketplace stock update (illustrative) | ✔ passed | — |
 | [RET-08](../use-cases/retail/RET-08-pos-inventory-to-erp-inventory/usecase.yaml) | POS inventory → ERP inventory | ✅ Ready | POS end-of-day export → ERP inventory posting (XML) | ✔ passed | — |
 | [RET-09](../use-cases/retail/RET-09-erp-inventory-to-shopify/usecase.yaml) | ERP inventory → Shopify | ✅ Ready | ERP product master → Shopify inventory levels (illustrative) | ✔ passed | — |
 | [RET-10](../use-cases/retail/RET-10-supplier-stock-feed-to-internal-inventory/usecase.yaml) | Supplier stock feed → internal inventory | ✅ Ready | Supplier fixed-width stock file → Internal inventory (JSON) | ✔ passed | — |
 | [RET-11](../use-cases/retail/RET-11-erp-pricing-to-marketplace-pricing/usecase.yaml) | ERP pricing → marketplace pricing | ✅ Ready | ERP product master → Marketplace price update (illustrative) | ✔ passed | — |
-| [RET-12](../use-cases/retail/RET-12-multi-currency-price-conversion/usecase.yaml) | Multi-currency price conversion | ⬜ Roadmap | ERP price list → Regional price lists | — | Live FX-rate lookup (enrichment) — roadmap item 16; Multiplying and rounding amounts — roadmap item 19 |
-| [RET-13](../use-cases/retail/RET-13-tax-inclusive-to-tax-exclusive-price-format/usecase.yaml) | Tax-inclusive → tax-exclusive price format | ⬜ Roadmap | Shelf price list (GST inclusive) → B2B price list (net of GST) | — | Dividing by (1 + tax rate) and rounding — calculation transforms, roadmap item 19 |
+| [RET-12](../use-cases/retail/RET-12-multi-currency-price-conversion/usecase.yaml) | Multi-currency price conversion | ✅ Ready | ERP price list → Regional price lists | ✔ passed | — |
+| [RET-13](../use-cases/retail/RET-13-tax-inclusive-to-tax-exclusive-price-format/usecase.yaml) | Tax-inclusive → tax-exclusive price format | ✅ Ready | Shelf price list (GST inclusive) → B2B price list (net of GST) | ✔ passed | — |
 | [RET-14](../use-cases/retail/RET-14-promotional-pricing-synchronisation/usecase.yaml) | Promotional pricing synchronisation | ✅ Ready | Promotion plan → Shop sale-price schedule (JSON) | ✔ passed | — |
 | [RET-15](../use-cases/retail/RET-15-marketplace-order-to-erp-sales-order/usecase.yaml) | Marketplace order → ERP sales order | ✅ Ready | Marketplace order (JSON) → ERP sales order (XML) | ✔ passed | — |
 | [RET-16](../use-cases/retail/RET-16-website-order-to-warehouse-system/usecase.yaml) | Website order → warehouse system | ✅ Ready | Web shop order (XML) → WMS pick import (CSV) | ✔ passed | — |
@@ -51,12 +51,12 @@ Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (t
 | [BNK-03](../use-cases/banking/BNK-03-bank-payment-file-to-core-banking-system/usecase.yaml) | Bank payment file → core banking system | ✅ Ready | Payment CSV file → Core banking payment instruction (XML) | ✔ passed | — |
 | [BNK-04](../use-cases/banking/BNK-04-internal-transaction-data-to-regulatory-xml/usecase.yaml) | Internal transaction data → regulatory XML | ✅ Ready | Transaction data mart (JSON) → Regulatory return (XML, illustrative) | ✔ passed | Validate against the regulator's XSD by uploading it to the format directory (works today) |
 | [BNK-05](../use-cases/banking/BNK-05-csv-reports-to-xbrl-reporting/usecase.yaml) | CSV reports → XBRL reporting | 🟡 Ready with gaps | Finance report (CSV) → XBRL instance (simplified) | ✔ passed | Real XBRL uses one element per concept with taxonomy namespaces; dynamic element names — roadmap item 19; Taxonomy validation: upload the regulator's XSDs to the format directory |
-| [BNK-06](../use-cases/banking/BNK-06-excel-financial-reports-to-regulator-format/usecase.yaml) | Excel financial reports → regulator format | 🟡 Ready with gaps | Excel return (exported as CSV) → Regulator return template (XML) | ✔ passed | Native .xlsx files as message input (today: save as CSV) — roadmap item 19 |
+| [BNK-06](../use-cases/banking/BNK-06-excel-financial-reports-to-regulator-format/usecase.yaml) | Excel financial reports → regulator format | ✅ Ready | Excel return (.xlsx) → Regulator return template (XML) | ✔ passed | — |
 | [BNK-07](../use-cases/banking/BNK-07-crm-customer-data-to-core-banking/usecase.yaml) | CRM customer data → core banking | ✅ Ready | CRM customer (JSON) → Core banking CIF create (XML) | ✔ passed | — |
 | [BNK-08](../use-cases/banking/BNK-08-kyc-forms-to-structured-compliance-data/usecase.yaml) | KYC forms → structured compliance data | ✅ Ready | Online KYC form submission (JSON) → Compliance profile (JSON) | ✔ passed | — |
 | [BNK-09](../use-cases/banking/BNK-09-pdf-onboarding-forms-to-compliance-platform/usecase.yaml) | PDF onboarding forms → compliance platform | ⬜ Roadmap | PDF onboarding form → Compliance profile (JSON) | — | Reading PDFs and scanned documents (document understanding) — roadmap items 17 and 19 |
 | [BNK-10](../use-cases/banking/BNK-10-transaction-logs-to-risk-engine/usecase.yaml) | Transaction logs → risk engine | ✅ Ready | Channel transaction log (key=value) → Risk engine score request (JSON) | ✔ passed | Streaming log sources (Kafka works today; syslog/file tailing connector — roadmap item 15) |
-| [BNK-11](../use-cases/banking/BNK-11-card-system-data-to-fraud-system/usecase.yaml) | Card system data → fraud system | ✅ Ready | Card switch authorisation file (fixed width) → Fraud system event (JSON) | ✔ passed | Amounts in minor units (cents) need division — calculation transforms, roadmap item 19; shown here in whole units |
+| [BNK-11](../use-cases/banking/BNK-11-card-system-data-to-fraud-system/usecase.yaml) | Card system data → fraud system | ✅ Ready | Card switch authorisation file (fixed width) → Fraud system event (JSON) | ✔ passed | — |
 | [BNK-12](../use-cases/banking/BNK-12-aml-alerts-to-investigation-platform/usecase.yaml) | AML alerts → investigation platform | ✅ Ready | AML monitoring alerts (CSV) → Case management API (JSON) | ✔ passed | — |
 | [BNK-13](../use-cases/banking/BNK-13-treasury-data-to-erp/usecase.yaml) | Treasury data → ERP | ✅ Ready | Treasury management system deals (JSON) → ERP journal import (CSV) | ✔ passed | — |
 | [BNK-14](../use-cases/banking/BNK-14-fx-data-to-risk-system/usecase.yaml) | FX data → risk system | ✅ Ready | Market data FX rates (CSV) → Risk system market data (JSON) | ✔ passed | — |
@@ -81,14 +81,14 @@ Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (t
 | [HLT-08](../use-cases/healthcare/HLT-08-insurance-claim-form-to-hospital-billing/usecase.yaml) | Insurance claim form → hospital billing | ✅ Ready | Insurance claim form (JSON) → Hospital billing import (CSV) | ✔ passed | — |
 | [HLT-09](../use-cases/healthcare/HLT-09-hospital-a-to-hospital-b-data-exchange/usecase.yaml) | Hospital A → Hospital B data exchange | ✅ Ready | Hospital A FHIR Patient (JSON) → Hospital B FHIR Patient (JSON) | ✔ passed | Patient matching across hospitals (master patient index lookup) — enrichment, roadmap item 16 |
 | [HLT-10](../use-cases/healthcare/HLT-10-specialist-clinic-to-hospital/usecase.yaml) | Specialist clinic → hospital | ✅ Ready | Clinic referral (JSON) → FHIR ServiceRequest (JSON) | ✔ passed | — |
-| [HLT-11](../use-cases/healthcare/HLT-11-healthcare-provider-to-insurer/usecase.yaml) | Healthcare provider → insurer | ✅ Ready | Treatment record (XML) → FHIR Claim (JSON) | ✔ passed | Charge amounts per procedure come from the tariff table — enrichment, roadmap item 16 |
+| [HLT-11](../use-cases/healthcare/HLT-11-healthcare-provider-to-insurer/usecase.yaml) | Healthcare provider → insurer | ✅ Ready | Treatment record (XML) → FHIR Claim (JSON) | ✔ passed | — |
 | [HLT-12](../use-cases/healthcare/HLT-12-treatment-records-to-insurance-claims/usecase.yaml) | Treatment records → insurance claims | ✅ Ready | Treatment record (XML) → Insurer claim submission (XML) | ✔ passed | — |
 | [HLT-13](../use-cases/healthcare/HLT-13-billing-system-to-government-submission/usecase.yaml) | Billing system → government submission | ✅ Ready | Billing system export (CSV) → Government subsidy submission (XML, illustrative) | ✔ passed | Sending only subsidised visits (filtering rows) — orchestration, roadmap item 18 |
 | [HLT-14](../use-cases/healthcare/HLT-14-insurance-claims-to-erp/usecase.yaml) | Insurance claims → ERP | ✅ Ready | Insurer claim decisions (JSON) → ERP receivables update (CSV) | ✔ passed | — |
 | [HLT-15](../use-cases/healthcare/HLT-15-hl7-validation/usecase.yaml) | HL7 validation | 🟡 Ready with gaps | FHIR Patient (JSON) → Validated FHIR Patient (JSON) | ✔ passed | HL7 v2 message validation needs the HL7 v2 codec — roadmap item 19; FHIR validation with the hospital's JSON Schema works today |
-| [HLT-16](../use-cases/healthcare/HLT-16-icd-coding-conversion/usecase.yaml) | ICD coding conversion | 🟡 Ready with gaps | Historic diagnoses (ICD-9) → Diagnoses (ICD-10) | ✔ passed | Full code maps (tens of thousands of codes) belong in reference tables — enrichment, roadmap item 16 |
-| [HLT-17](../use-cases/healthcare/HLT-17-snomed-mapping/usecase.yaml) | SNOMED mapping | 🟡 Ready with gaps | Local problem list codes (CSV) → Coded problem list (JSON) | ✔ passed | SNOMED CT is licensed content the hospital holds; large maps belong in reference tables — roadmap item 16 |
-| [HLT-18](../use-cases/healthcare/HLT-18-clinical-audit-reports/usecase.yaml) | Clinical audit reports | ✅ Ready | Clinical audit results (JSON) → Quality report (CSV) | ✔ passed | Compliance percentage (compliant ÷ observed) — calculation transforms, roadmap item 19 |
+| [HLT-16](../use-cases/healthcare/HLT-16-icd-coding-conversion/usecase.yaml) | ICD coding conversion | ✅ Ready | Historic diagnoses (ICD-9) → Diagnoses (ICD-10) | ✔ passed | — |
+| [HLT-17](../use-cases/healthcare/HLT-17-snomed-mapping/usecase.yaml) | SNOMED mapping | ✅ Ready | Local problem list codes (CSV) → Coded problem list (JSON) | ✔ passed | — |
+| [HLT-18](../use-cases/healthcare/HLT-18-clinical-audit-reports/usecase.yaml) | Clinical audit reports | ✅ Ready | Clinical audit results (JSON) → Quality report (CSV) | ✔ passed | — |
 | [HLT-19](../use-cases/healthcare/HLT-19-medical-device-data-to-emr/usecase.yaml) | Medical device data → EMR | ✅ Ready | Patient monitor gateway (JSON) → FHIR Observations (JSON) | ✔ passed | — |
 | [HLT-20](../use-cases/healthcare/HLT-20-iot-monitoring-device-to-hospital-dashboard/usecase.yaml) | IoT monitoring device → hospital dashboard | 🟡 Ready with gaps | IoT monitor gateway (JSON) → Ward dashboard feed (JSON) | ✔ passed | High-frequency device streams (MQTT) connector — roadmap item 15; alert thresholds — business rules work today |
 
@@ -103,7 +103,7 @@ Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (t
 | [LOG-05](../use-cases/logistics/LOG-05-wms-to-erp/usecase.yaml) | WMS → ERP | ✅ Ready | WMS shipment confirmation (XML) → ERP goods issue (JSON) | ✔ passed | — |
 | [LOG-06](../use-cases/logistics/LOG-06-erp-to-wms/usecase.yaml) | ERP → WMS | ✅ Ready | ERP outbound delivery (JSON) → WMS pick order (XML) | ✔ passed | — |
 | [LOG-07](../use-cases/logistics/LOG-07-inventory-feed-to-logistics-partner/usecase.yaml) | Inventory feed → logistics partner | ✅ Ready | Inventory feed (CSV) → 3PL stock position (JSON) | ✔ passed | — |
-| [LOG-08](../use-cases/logistics/LOG-08-barcode-data-to-inventory-database/usecase.yaml) | Barcode data → inventory database | 🟡 Ready with gaps | Handheld scanner export (CSV) → Inventory count rows (JSON) | ✔ passed | Writing rows straight into the database — database connector, roadmap item 15; Barcode → SKU lookup — enrichment, roadmap item 16 |
+| [LOG-08](../use-cases/logistics/LOG-08-barcode-data-to-inventory-database/usecase.yaml) | Barcode data → inventory database | 🟡 Ready with gaps | Handheld scanner export (CSV) → Inventory count rows (JSON) | ✔ passed | Writing rows straight into the database — database connector, roadmap item 15 |
 | [LOG-09](../use-cases/logistics/LOG-09-asn-to-customer-format/usecase.yaml) | ASN → customer format | ✅ Ready | Supplier ASN (XML) → Customer receiving notice (JSON) | ✔ passed | EDI 856 / DESADV ASNs need the EDI codec — roadmap item 19 |
 | [LOG-10](../use-cases/logistics/LOG-10-bill-of-lading-to-erp/usecase.yaml) | Bill of lading → ERP | ✅ Ready | Electronic bill of lading (XML) → ERP inbound shipment (JSON) | ✔ passed | — |
 | [LOG-11](../use-cases/logistics/LOG-11-customs-documents-to-government-format/usecase.yaml) | Customs documents → government format | ✅ Ready | Export declaration (JSON) → Customs declaration (XML, illustrative) | ✔ passed | — |
@@ -124,7 +124,7 @@ Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (t
 | [MFG-01](../use-cases/manufacturing/MFG-01-mes-to-erp/usecase.yaml) | MES → ERP | ✅ Ready | MES confirmations (JSON) → ERP production confirmation (XML) | ✔ passed | — |
 | [MFG-02](../use-cases/manufacturing/MFG-02-erp-to-mes/usecase.yaml) | ERP → MES | ✅ Ready | ERP production orders (XML) → MES work order (JSON) | ✔ passed | — |
 | [MFG-03](../use-cases/manufacturing/MFG-03-production-schedule-to-plant-system/usecase.yaml) | Production schedule → plant system | ✅ Ready | Planning schedule (CSV) → Line control schedule (XML) | ✔ passed | — |
-| [MFG-04](../use-cases/manufacturing/MFG-04-machine-data-to-production-dashboard/usecase.yaml) | Machine data → production dashboard | ✅ Ready | Machine controller snapshot (JSON) → Dashboard tile feed (JSON) | ✔ passed | OEE = availability × performance × quality needs calculation transforms — roadmap item 19 |
+| [MFG-04](../use-cases/manufacturing/MFG-04-machine-data-to-production-dashboard/usecase.yaml) | Machine data → production dashboard | ✅ Ready | Machine controller snapshot (JSON) → Dashboard tile feed (JSON) | ✔ passed | — |
 | [MFG-05](../use-cases/manufacturing/MFG-05-supplier-edi-to-erp/usecase.yaml) | Supplier EDI → ERP | ⬜ Roadmap | EDIFACT DELFOR → ERP delivery schedule (XML) | — | EDI X12 / EDIFACT syntax codec — roadmap item 19 |
 | [MFG-06](../use-cases/manufacturing/MFG-06-supplier-xml-to-erp/usecase.yaml) | Supplier XML → ERP | ✅ Ready | Supplier e-invoice (XML) → ERP incoming invoice (JSON) | ✔ passed | Three-way match with the PO and goods receipt — enrichment, roadmap item 16 |
 | [MFG-07](../use-cases/manufacturing/MFG-07-supplier-csv-to-erp/usecase.yaml) | Supplier CSV → ERP | ✅ Ready | Supplier order confirmation (CSV) → ERP PO confirmation (XML) | ✔ passed | — |
@@ -150,7 +150,7 @@ Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (t
 | [GOV-02](../use-cases/government/GOV-02-pdf-applications-to-structured-records/usecase.yaml) | PDF applications → structured records | ⬜ Roadmap | Scanned PDF application → Case database record (JSON) | — | Reading PDFs and scanned documents (document understanding) — roadmap items 17 and 19 |
 | [GOV-03](../use-cases/government/GOV-03-tax-reports-to-government-xml/usecase.yaml) | Tax reports → government XML | ✅ Ready | Tax computation (CSV) → Corporate tax return (XML, illustrative) | ✔ passed | — |
 | [GOV-04](../use-cases/government/GOV-04-healthcare-data-to-national-registry/usecase.yaml) | Healthcare data → national registry | ✅ Ready | Hospital notifications (JSON) → National disease registry submission (XML, illustrative) | ✔ passed | — |
-| [GOV-05](../use-cases/government/GOV-05-education-data-to-ministry-reporting/usecase.yaml) | Education data → ministry reporting | ✅ Ready | School enrolment export (CSV) → Ministry enrolment return (JSON) | ✔ passed | Totals per level (sums) — calculation transforms, roadmap item 19 |
+| [GOV-05](../use-cases/government/GOV-05-education-data-to-ministry-reporting/usecase.yaml) | Education data → ministry reporting | ✅ Ready | School enrolment export (CSV) → Ministry enrolment return (JSON) | ✔ passed | — |
 | [GOV-06](../use-cases/government/GOV-06-land-registry-to-public-databases/usecase.yaml) | Land registry → public databases | 🟡 Ready with gaps | Land registry title update (XML) → Open-data property record (JSON) | ✔ passed | Writing to the public database — database connector, roadmap item 15 |
 | [GOV-07](../use-cases/government/GOV-07-procurement-data-to-audit-platform/usecase.yaml) | Procurement data → audit platform | ✅ Ready | e-Procurement awards (JSON) → Audit platform import (CSV) | ✔ passed | — |
 | [GOV-08](../use-cases/government/GOV-08-government-erp-to-regulatory-system/usecase.yaml) | Government ERP → regulatory system | ✅ Ready | Agency ERP GL extract (XML) → Central finance submission (JSON) | ✔ passed | — |
@@ -192,7 +192,7 @@ Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (t
 | Gap | Use cases |
 |---|---|
 | Roadmap 15 · Database, ERP, marketplace and IoT connectors | 15: RET-02, BNK-10, HLT-20, LOG-02, LOG-08, LOG-13, MFG-16, MFG-17, MFG-18, MFG-19, MFG-20, GOV-01, GOV-06, SAS-01, SAS-07 |
-| Roadmap 16 · Enrichment (reference tables, live lookups) | 8: RET-12, HLT-09, HLT-11, HLT-16, HLT-17, LOG-08, MFG-06, SAS-10 |
+| Roadmap 16 · Enrichment (reference tables, live lookups) | 3: HLT-09, MFG-06, SAS-10 |
 | Roadmap 17 · AI-assisted mapping and document understanding | 14: RET-18, BNK-09, HLT-07, GOV-02, AI-01, AI-02, AI-03, AI-04, AI-05, AI-06, AI-07, AI-08, AI-09, AI-10 |
 | Roadmap 18 · Orchestration (filtering, routing, merging, batching) | 6: RET-20, HLT-13, LOG-14, LOG-20, SAS-10, AI-09 |
-| Roadmap 19 · More formats and calculations (EDI, HL7 v2, Excel, PDF, EBCDIC, arithmetic) | 30: RET-01, RET-07, RET-12, RET-13, RET-17, RET-18, BNK-05, BNK-06, BNK-09, BNK-11, BNK-16, HLT-01, HLT-02, HLT-04, HLT-07, HLT-15, HLT-18, LOG-09, LOG-19, MFG-04, MFG-05, GOV-02, GOV-05, GOV-09, SAS-04, AI-01, AI-02, AI-03, AI-04, AI-05 |
+| Roadmap 19 · More formats and calculations (EDI, HL7 v2, Excel, PDF, EBCDIC, arithmetic) | 21: RET-17, RET-18, BNK-05, BNK-09, BNK-16, HLT-01, HLT-02, HLT-04, HLT-07, HLT-15, LOG-09, LOG-19, MFG-05, GOV-02, GOV-09, SAS-04, AI-01, AI-02, AI-03, AI-04, AI-05 |

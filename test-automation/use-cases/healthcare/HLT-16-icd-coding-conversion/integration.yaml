@@ -2,7 +2,8 @@
 # Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run HLT-16
 id: uc-hlt-16
 name: HLT-16 ICD coding conversion
-description: 'Parley use-case library: Historic ICD-9 diagnoses converted to ICD-10 for reporting (small fictional map shown).'
+description: 'Parley use-case library: Historic ICD-9 diagnoses converted to ICD-10 for reporting through the hospital''s
+  own code map held as a reference table (a small fictional extract is shown; Parley ships no code maps).'
 tenant: use-cases
 inbound:
   type: http
@@ -21,12 +22,11 @@ mapping:
     to: diagnoses[*].episode
   - from: diagnoses[*].icd9
     to: diagnoses[*].icd9
-  - from: diagnoses[*].icd9
-    to: diagnoses[*].icd10
-    lookup:
-      '250.00': E11.9
-      '401.9': I10
-      '486': J18.9
-      '*': UNMAPPED
   - from: diagnoses[*].desc
     to: diagnoses[*].description
+  - from: diagnoses[*].icd9
+    to: diagnoses[*].icd10
+    lookup_table:
+      table: icd9-icd10
+      column: icd10
+      default: UNMAPPED

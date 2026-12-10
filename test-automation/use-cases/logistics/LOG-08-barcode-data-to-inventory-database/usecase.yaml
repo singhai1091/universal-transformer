@@ -13,9 +13,9 @@ target:
 shows:
 - semicolon CSV
 - timestamp reformat
+- barcode → SKU from a reference table (unknown barcodes rejected for repair)
 gaps:
 - Writing rows straight into the database — database connector, roadmap item 15
-- Barcode → SKU lookup — enrichment, roadmap item 16
 test:
   kind: transform
   input: input.csv

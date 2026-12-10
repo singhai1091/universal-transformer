@@ -323,3 +323,81 @@ def use_accelerator(acc_id: str, body: AccUseBody, p: Principal = Depends(can_ed
         audit.record(p.username, "spec.created", iid, {"spec_id": spec.id, "accelerator": a.id}, p.ip)
         out["spec_id"] = spec.id
     return out
+
+
+# ------------------------------------------------------------------ reference tables (roadmap item 16)
+from . import reference_tables as ref_mod  # noqa: E402
+
+
+class RefUploadBody(BaseModel):
+    name: str
+    file: FileIn
+    key: Optional[list[str]] = None          # key column(s); default: the first column
+    description: Optional[str] = None
+    comment: Optional[str] = None
+    sheet: Optional[str] = None
+
+
+class RefRetireBody(BaseModel):
+    comment: Optional[str] = None
+
+
+class RefTestBody(BaseModel):
+    keys: list[str]
+    column: Optional[str] = None
+    as_of: Optional[str] = None
+
+
+@router.get("/api/v1/reference-tables")
+def ref_list(_: Principal = Depends(can_view)):
+    return ref_mod.list_tables()
+
+
+@router.get("/api/v1/reference-tables/changes")
+def ref_changes(_: Principal = Depends(can_view)):
+    return ref_mod.pending()
+
+
+@router.post("/api/v1/reference-tables", status_code=202)
+def ref_upload(body: RefUploadBody, p: Principal = Depends(can_manage)):
+    data = wizard.decode_upload(body.file.content, body.file.encoding)
+    return ref_mod.propose_upload(p.username, p.ip, body.name.strip(), body.file.name, data,
+                                  [k.strip() for k in body.key or [] if k.strip()], body.description,
+                                  body.comment, body.sheet)
+
+
+@router.post("/api/v1/reference-tables/changes/{change_id}/approve")
+def ref_approve(change_id: int, body: DecisionBody, p: Principal = Depends(can_approve)):
+    return ref_mod.decide(change_id, p.username, p.ip, True, body.comment)
+
+
+@router.post("/api/v1/reference-tables/changes/{change_id}/reject")
+def ref_reject(change_id: int, body: DecisionBody, p: Principal = Depends(can_approve)):
+    return ref_mod.decide(change_id, p.username, p.ip, False, body.comment)
+
+
+@router.post("/api/v1/reference-tables/changes/{change_id}/withdraw")
+def ref_withdraw(change_id: int, p: Principal = Depends(can_manage)):
+    return ref_mod.withdraw(change_id, p.username, p.ip)
+
+
+@router.get("/api/v1/reference-tables/{name}")
+def ref_get(name: str, rows: int = 500, _: Principal = Depends(can_view)):
+    return ref_mod.get_table(name, max(0, min(rows, 5000)))
+
+
+@router.get("/api/v1/reference-tables/{name}/download")
+def ref_download(name: str, version: Optional[int] = None, _: Principal = Depends(can_view)):
+    text, filename = ref_mod.download(name, version)
+    return Response(text, media_type="text/csv",
+                    headers={"Content-Disposition": f'attachment; filename="{filename}"'})
+
+
+@router.post("/api/v1/reference-tables/{name}/retire", status_code=202)
+def ref_retire(name: str, body: RefRetireBody, p: Principal = Depends(can_manage)):
+    return ref_mod.propose_retire(p.username, p.ip, name, body.comment)
+
+
+@router.post("/api/v1/reference-tables/{name}/test")
+def ref_test(name: str, body: RefTestBody, _: Principal = Depends(can_view)):
+    return ref_mod.test_lookup(name, body.keys, body.column, body.as_of)

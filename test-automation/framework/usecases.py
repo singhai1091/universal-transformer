@@ -78,7 +78,8 @@ def run_case(uc: dict) -> Result:
             from app.transform import transform
             from app import validation
             integ = Registry.parse_text((d / test["integration"]).read_text(encoding="utf-8"))
-            raw = (d / test["input"]).read_text(encoding="utf-8")
+            inp = d / test["input"]
+            raw = inp.read_bytes() if inp.suffix.lower() in (".xlsx", ".xlsm") else inp.read_text(encoding="utf-8")
             if validation.active(integ):
                 tree = validation.parse_input(integ, raw)
                 s_err, r_err = validation.check_input(integ, raw, tree)

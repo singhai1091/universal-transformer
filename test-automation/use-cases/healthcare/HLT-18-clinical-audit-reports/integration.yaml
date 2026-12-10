@@ -31,3 +31,5 @@ mapping:
     to: rows[*].compliant
   - from: audit.wards[*].auditor
     to: rows[*].auditor
+  - to: rows[*].compliance_pct
+    calc: round({audit.wards[*].compliant} * 100 / {audit.wards[*].observations}, 1)

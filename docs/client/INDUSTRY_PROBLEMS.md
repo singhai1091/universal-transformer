@@ -2,17 +2,17 @@
 
 Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate with `python docs/client/build.py`. The client version (PDF / Word) leaves out roadmap item numbers.
 
-**27 problems:** ✅ 8 solved today · 🟡 14 partly solved · ⬜ 4 planned · ➖ 1 out of scope
+**27 problems:** ✅ 10 solved today · 🟡 12 partly solved · ⬜ 4 planned · ➖ 1 out of scope
 
 | ID | Problem | Status | Roadmap | Proof (use cases) |
 |---|---|---|---|---|
-| P01 | Different data formats | 🟡 Partly solved | 19, 17 | RET-06, RET-10, BNK-02, BNK-17, MFG-09 |
+| P01 | Different data formats | 🟡 Partly solved | 19, 17 | RET-01, RET-06, RET-10, BNK-02, BNK-17, MFG-09 |
 | P02 | Legacy systems cannot talk to modern systems | 🟡 Partly solved | 19, 15 | BNK-16, GOV-09, BNK-01, SAS-01 |
 | P03 | EDI integration | ⬜ Planned | 19 | LOG-09, LOG-19, RET-17, MFG-05 |
 | P04 | API incompatibility | ✅ Solved today | 17 | SAS-02, SAS-03, RET-19, AI-06 |
 | P05 | Data trapped in PDFs | ⬜ Planned | 19, 17 | AI-01, AI-02, RET-18 |
 | P06 | ERP integration challenges | 🟡 Partly solved | 15 | RET-15, LOG-05, LOG-06, MFG-01, MFG-11, BNK-13 |
-| P07 | Multi-country standards | 🟡 Partly solved | 16, 19 | RET-08, MFG-07, BNK-04, RET-12, RET-13 |
+| P07 | Multi-country standards | ✅ Solved today | — | RET-12, RET-13, BNK-11, RET-08, MFG-07, BNK-04 |
 | P08 | Retail partner onboarding (one format, many retailers) | 🟡 Partly solved | 18, 19, 21 | RET-02, RET-03, RET-04, RET-11 |
 | P09 | Supplier integration at scale | 🟡 Partly solved | 19, 15, 21 | MFG-06, MFG-07, LOG-16, RET-10 |
 | P10 | Master data synchronisation | 🟡 Partly solved | 22 | RET-05, RET-19, MFG-13, BNK-07 |
@@ -20,11 +20,11 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 | D02 | Invoice processing | ⬜ Planned | 17, 19, 15 | MFG-06, AI-01 |
 | D03 | Purchase order processing | 🟡 Partly solved | 19, 17 | RET-15, SAS-05, RET-17, RET-18 |
 | R01 | Product catalogue syndication | ✅ Solved today | 15 | RET-01, RET-02, RET-03, RET-04, RET-05, RET-06 |
-| R02 | Inventory synchronisation | 🟡 Partly solved | 18, 19 | RET-07, RET-08, RET-09, LOG-07 |
-| R03 | Price synchronisation | 🟡 Partly solved | 16, 19 | RET-11, RET-14, RET-12, RET-13 |
+| R02 | Inventory synchronisation | 🟡 Partly solved | 18 | RET-07, RET-08, RET-09, LOG-07 |
+| R03 | Price synchronisation | ✅ Solved today | — | RET-12, RET-13, RET-11, RET-14 |
 | B01 | SWIFT message conversion (MT to MX / ISO 20022) | ✅ Solved today | 8 | BNK-01, BNK-02, BNK-15 |
 | B02 | Regulatory reporting | 🟡 Partly solved | 19 | BNK-04, BNK-05, BNK-06 |
-| H01 | Hospitals cannot exchange data | 🟡 Partly solved | 19, 16 | HLT-03, HLT-09, HLT-10, HLT-11, HLT-01 |
+| H01 | Hospitals cannot exchange data | 🟡 Partly solved | 19, 22 | HLT-03, HLT-09, HLT-10, HLT-11, HLT-16, HLT-17, HLT-01 |
 | L01 | Carriers use different standards | 🟡 Partly solved | 15, 19, 18 | LOG-02, LOG-03, LOG-04, LOG-09, LOG-10, LOG-11, LOG-14 |
 | T01 | Schema mismatch (missing or renamed fields) | ✅ Solved today | — | AI-06, HLT-15 |
 | T02 | Data type mismatch | ✅ Solved today | — | RET-02, BNK-02 |
@@ -40,11 +40,11 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **The problem:** Teams convert CSV, Excel, XML, JSON, EDI, flat files, PDF and proprietary formats by hand, which is slow and error-prone.
 
-**Parley today:** Parley converts between JSON, XML, CSV (any delimiter), YAML, fixed-width flat files, key=value text and SWIFT MT, with XSLT for complex XML. Any source can become any target through one configurable mapping, without code. Excel mapping workbooks are read directly.
+**Parley today:** Parley converts between JSON, XML, CSV (any delimiter), YAML, fixed-width flat files, key=value text and SWIFT MT, with XSLT for complex XML. Any source can become any target through one configurable mapping, without code. Excel workbooks are read directly, both as messages and as mapping sheets.
 
-**Still missing:** Excel files as messages, EDI (X12, EDIFACT, TRADACOMS) and PDF documents. → roadmap item 19, 17
+**Still missing:** EDI (X12, EDIFACT, TRADACOMS) and PDF documents. → roadmap item 19, 17
 
-**Shown in use cases:** RET-06, RET-10, BNK-02, BNK-17, MFG-09
+**Shown in use cases:** RET-01, RET-06, RET-10, BNK-02, BNK-17, MFG-09
 
 ### P02 · Legacy systems cannot talk to modern systems — 🟡 Partly solved
 
@@ -96,15 +96,13 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **Shown in use cases:** RET-15, LOG-05, LOG-06, MFG-01, MFG-11, BNK-13
 
-### P07 · Multi-country standards — 🟡 Partly solved
+### P07 · Multi-country standards — ✅ Solved today
 
 **The problem:** Date formats, currencies, tax fields, character sets and regulatory formats differ by country, causing silent data mismatches.
 
-**Parley today:** Date reformatting (e.g. DD/MM/YYYY to ISO), currency-code checks (ISO 4217), country-specific business rules, any input character set (UTF-8, UTF-16, Windows code pages, ISO-8859), and regulatory XML validated against the regulator's own schema held in the format directory.
+**Parley today:** Date reformatting (e.g. DD/MM/YYYY to ISO), currency-code checks (ISO 4217), currency conversion with the FX rate valid on the transaction date, tax calculations with dated tax rates, each country's rounding rule (2 decimals, cash rounding, nearest 100), amounts in each currency's decimals, any input character set (UTF-8, UTF-16, Windows code pages, ISO-8859), and regulatory XML validated against the regulator's own schema. Rates and codes live in reference tables your team maintains, with maker-checker approval and version history.
 
-**Still missing:** Currency conversion with daily rates, tax calculations and rounding rules. → roadmap item 16, 19
-
-**Shown in use cases:** RET-08, MFG-07, BNK-04, RET-12, RET-13
+**Shown in use cases:** RET-12, RET-13, BNK-11, RET-08, MFG-07, BNK-04
 
 ### P08 · Retail partner onboarding (one format, many retailers) — 🟡 Partly solved
 
@@ -120,9 +118,9 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **The problem:** Manufacturers receive Excel, CSV, XML, EDI and e-mail attachments from hundreds or thousands of suppliers with no standard.
 
-**Parley today:** Each supplier format is standardised into one internal format; new suppliers are set up from a sample file or spreadsheet in minutes, smart mapping learns from every approved mapping, and the format directory shows how a supplier's file differs from your standard.
+**Parley today:** Each supplier format is standardised into one internal format; new suppliers are set up from a sample file or spreadsheet in minutes, smart mapping learns from every approved mapping, and the format directory shows how a supplier's file differs from your standard. Supplier Excel workbooks are read directly as messages.
 
-**Still missing:** Excel and EDI files as messages; e-mail attachments; partner templates and bulk onboarding for thousands of suppliers. → roadmap item 19, 15, 21
+**Still missing:** EDI files; e-mail attachments; partner templates and bulk onboarding for thousands of suppliers. → roadmap item 19, 15, 21
 
 **Shown in use cases:** MFG-06, MFG-07, LOG-16, RET-10
 
@@ -162,9 +160,9 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **The problem:** Orders arrive as EDI, XML, PDF and Excel and must be turned into ERP sales orders.
 
-**Parley today:** XML and JSON purchase orders are mapped into ERP sales orders with validation and duplicate checks.
+**Parley today:** XML, JSON, CSV and Excel purchase orders are mapped into ERP sales orders with validation, duplicate checks and calculated line and order totals.
 
-**Still missing:** EDI, PDF and Excel orders. → roadmap item 19, 17
+**Still missing:** EDI and PDF orders. → roadmap item 19, 17
 
 **Shown in use cases:** RET-15, SAS-05, RET-17, RET-18
 
@@ -184,21 +182,19 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **The problem:** Slow or inconsistent stock updates cause overselling and stock mismatches.
 
-**Parley today:** Stock updates are transformed and delivered in real time over HTTP or message queues, with automatic retries and alerts when deliveries fail.
+**Parley today:** Stock updates are transformed and delivered in real time over HTTP or message queues, with automatic retries and alerts when deliveries fail. Parley calculates available stock (on hand minus reserved).
 
-**Still missing:** Routing one stock update to every channel in one flow; calculating available stock inside Parley. → roadmap item 18, 19
+**Still missing:** Routing one stock update to every channel in one flow. → roadmap item 18
 
 **Shown in use cases:** RET-07, RET-08, RET-09, LOG-07
 
-### R03 · Price synchronisation — 🟡 Partly solved
+### R03 · Price synchronisation — ✅ Solved today
 
 **The problem:** Prices must be converted between currencies, tax-inclusive and tax-exclusive formats, and rounded per channel.
 
-**Parley today:** Price lists and promotions with start and end dates are synchronised between ERP, shop and marketplaces.
+**Parley today:** Price lists and promotions with start and end dates are synchronised between ERP, shop and marketplaces, converted into each market's currency with the FX rate valid on the price's start date, switched between tax-inclusive and tax-exclusive prices with the tax rate valid on that date, and rounded by each channel's rule. Exact decimal arithmetic, so totals always reconcile.
 
-**Still missing:** Currency conversion, tax calculation and rounding rules. → roadmap item 16, 19
-
-**Shown in use cases:** RET-11, RET-14, RET-12, RET-13
+**Shown in use cases:** RET-12, RET-13, RET-11, RET-14
 
 ## Banking and finance
 
@@ -216,9 +212,9 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **The problem:** Each regulator wants its own XML, CSV or XBRL format, and conversions are error-prone.
 
-**Parley today:** Internal data is mapped to the regulator's XML or CSV format, validated against the regulator's schema, signed off and archived with a full audit trail.
+**Parley today:** Internal data is mapped to the regulator's XML or CSV format, validated against the regulator's schema, signed off and archived with a full audit trail. Excel returns are read directly.
 
-**Still missing:** Full XBRL (taxonomy-driven element names) and Excel returns as input. → roadmap item 19
+**Still missing:** Full XBRL (taxonomy-driven element names). → roadmap item 19
 
 **Shown in use cases:** BNK-04, BNK-05, BNK-06
 
@@ -228,11 +224,11 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **The problem:** Hospitals, clinics, labs and insurers use HL7 v2, FHIR, XML and JSON, so Hospital A cannot talk to Hospital B.
 
-**Parley today:** FHIR, XML and JSON exchanges between hospitals, clinics, labs, devices and insurers, with validation against the hospital's FHIR profiles and code mapping (e.g. ICD-9 to ICD-10).
+**Parley today:** FHIR, XML and JSON exchanges between hospitals, clinics, labs, devices and insurers, with validation against the hospital's FHIR profiles, code mapping through the hospital's own code maps held as reference tables (ICD-9 to ICD-10, local codes to SNOMED CT), and claim charges from the tariff table.
 
-**Still missing:** HL7 v2 messages; patient matching across hospitals; large code maps as reference tables. → roadmap item 19, 16
+**Still missing:** HL7 v2 messages; patient matching across hospitals. → roadmap item 19, 22
 
-**Shown in use cases:** HLT-03, HLT-09, HLT-10, HLT-11, HLT-01
+**Shown in use cases:** HLT-03, HLT-09, HLT-10, HLT-11, HLT-16, HLT-17, HLT-01
 
 ## Logistics
 
@@ -308,10 +304,9 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 |---|---|
 | 8 | B01 |
 | 15 | P02, P06, P09, D02, R01, L01 |
-| 16 | P07, R03, H01 |
 | 17 | P01, P04, P05, D01, D02, D03 |
 | 18 | P08, R02, L01 |
-| 19 | P01, P02, P03, P05, P07, P08, P09, D01, D02, D03, R02, R03, B02, H01, L01, T04 |
+| 19 | P01, P02, P03, P05, P08, P09, D01, D02, D03, B02, H01, L01, T04 |
 | 20 | T05 |
 | 21 | P08, P09 |
-| 22 | P10, T06 |
+| 22 | P10, H01, T06 |

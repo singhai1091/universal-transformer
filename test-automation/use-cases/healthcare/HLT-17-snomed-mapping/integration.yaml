@@ -2,8 +2,8 @@
 # Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run HLT-17
 id: uc-hlt-17
 name: HLT-17 SNOMED mapping
-description: 'Parley use-case library: Local problem-list codes mapped to the hospital''s SNOMED CT codes (customer-owned map; codes shown are
-  placeholders).'
+description: 'Parley use-case library: Local problem-list codes mapped to SNOMED CT codes through the hospital''s own map
+  held as a reference table (SNOMED CT is licensed content the hospital holds; codes shown are placeholders).'
 tenant: use-cases
 inbound:
   type: http
@@ -26,7 +26,7 @@ mapping:
     to: problems[*].system
   - from: rows[*].code
     to: problems[*].code
-    lookup:
-      LOC-DM2: SCT-PLACEHOLDER-1
-      LOC-HTN: SCT-PLACEHOLDER-2
-      '*': UNMAPPED
+    lookup_table:
+      table: snomed-map
+      column: snomed_code
+      default: UNMAPPED

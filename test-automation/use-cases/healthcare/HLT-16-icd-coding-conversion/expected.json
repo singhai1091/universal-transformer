@@ -3,20 +3,20 @@
     {
       "episode": "EP-1001",
       "icd9": "250.00",
-      "icd10": "E11.9",
-      "description": "Diabetes mellitus without complication"
+      "description": "Diabetes mellitus without complication",
+      "icd10": "E11.9"
     },
     {
       "episode": "EP-1002",
       "icd9": "401.9",
-      "icd10": "I10",
-      "description": "Essential hypertension"
+      "description": "Essential hypertension",
+      "icd10": "I10"
     },
     {
       "episode": "EP-1003",
       "icd9": "486",
-      "icd10": "J18.9",
-      "description": "Pneumonia, organism unspecified"
+      "description": "Pneumonia, organism unspecified",
+      "icd10": "J18.9"
     }
   ]
 }

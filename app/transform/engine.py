@@ -21,7 +21,7 @@ from typing import Any
 
 from lxml import etree
 
-from . import formats, mapping as mapping_mod
+from . import formats, mapping as mapping_mod, reference
 
 
 class TransformError(ValueError):
@@ -89,7 +89,7 @@ def transform(raw: str | bytes, spec: dict, base_dir: Path | None = None) -> Tra
         timings[name] = round((now - t0) * 1000, 3)
         t0 = now
 
-    if isinstance(raw, bytes) and src_fmt != "xml":
+    if isinstance(raw, bytes) and src_fmt not in formats.BINARY and src_fmt != "xml":
         try:
             raw = formats.decode_text(raw, (src.get("options") or {}).get("encoding"))
         except formats.FormatError as e:
@@ -114,7 +114,8 @@ def transform(raw: str | bytes, spec: dict, base_dir: Path | None = None) -> Tra
     lap("parse")
 
     try:
-        tree = mapping_mod.apply_mapping(tree, spec.get("mapping"))
+        with reference.scope(spec.get("reference_tables"), base_dir):
+            tree = mapping_mod.apply_mapping(tree, spec.get("mapping"))
     except mapping_mod.MappingError as e:
         raise TransformError("mapping", str(e)) from e
     lap("mapping")

@@ -12,8 +12,7 @@ target:
   format: csv
 shows:
 - audit header on every row
-gaps:
-- Compliance percentage (compliant ÷ observed) — calculation transforms, roadmap item 19
+- compliance percentage calculated
 test:
   kind: transform
   input: input.json

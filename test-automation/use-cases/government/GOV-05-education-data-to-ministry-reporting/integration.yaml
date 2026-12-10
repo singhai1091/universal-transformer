@@ -38,3 +38,13 @@ mapping:
   - from: rows[*].teachers
     to: classes[*].teachers
     transform: int
+  - to: totals.enrolment
+    calc: sum({rows[*].enrolled})
+  - to: totals.teachers
+    calc: sum({rows[*].teachers})
+  - to: totals.pupils_per_teacher
+    calc: round(sum({rows[*].enrolled}) / sum({rows[*].teachers}), 1)
+  - to: totals.by_level.P1
+    calc: sum_if({rows[*].enrolled}, {rows[*].level}, 'P1')
+  - to: totals.by_level.P2
+    calc: sum_if({rows[*].enrolled}, {rows[*].level}, 'P2')
