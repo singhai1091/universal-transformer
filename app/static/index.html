@@ -6,28 +6,29 @@
 <title>Universal Transformer</title>
 <style>
   :root{
-    --bg:#f6f7f9; --panel:#fff; --ink:#1c2230; --muted:#6b7385; --line:#e3e6ec;
-    --accent:#2754c5; --accent-soft:#e8eefc; --ok:#1f8a4c; --ok-soft:#e5f5ec;
-    --warn:#a86a00; --warn-soft:#fdf3dc; --bad:#c23434; --bad-soft:#fbe9e9;
-    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --bg:#f6f4ef; --panel:#fff; --ink:#1b2a2c; --muted:#5e6b6c; --line:#e2ddd2;
+    --accent:#0e7c7b; --accent-soft:#e0f2f1; --ok:#1e6b34; --ok-soft:#e3f1e6;
+    --warn:#8a5a00; --warn-soft:#fbf0dc; --bad:#a3261c; --bad-soft:#f9e3e1;
+    --brass:#d4a84b; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   }
   *{box-sizing:border-box}
   body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
-  header{display:flex;align-items:center;gap:24px;padding:0 24px;height:56px;background:#141a29;color:#fff}
+  header{display:flex;align-items:center;gap:24px;padding:0 24px;height:56px;background:#0b2f35;color:#fff}
   header h1{font-size:16px;font-weight:600;margin:0;letter-spacing:.2px}
-  header h1 span{color:#8fa8ff}
+  header h1 span{color:#d4a84b}
   nav{display:flex;gap:4px}
-  nav button{background:none;border:0;color:#b9c1d6;padding:8px 14px;border-radius:6px;cursor:pointer;font:inherit}
-  nav button.active,nav button:hover{background:#26304a;color:#fff}
+  nav button{background:none;border:0;color:#9dbdbe;padding:8px 14px;border-radius:6px;cursor:pointer;font:inherit}
+  nav button.active,nav button:hover{background:#16454c;color:#fff}
+  nav button.active{box-shadow:inset 0 -2px 0 var(--brass)}
   .user{margin-left:auto;position:relative}
-  .user > button{display:flex;gap:10px;align-items:center;background:#1e2740;border:1px solid #33405f;color:#fff;border-radius:8px;padding:6px 10px 6px 6px;cursor:pointer;font:inherit}
-  .avatar{width:28px;height:28px;border-radius:50%;background:#3b5bdb;display:grid;place-items:center;font-weight:600;font-size:13px}
-  .role{font-size:11px;padding:1px 7px;border-radius:999px;background:#33405f;color:#c8d2ec;text-transform:capitalize}
+  .user > button{display:flex;gap:10px;align-items:center;background:#11414a;border:1px solid #24585f;color:#fff;border-radius:8px;padding:6px 10px 6px 6px;cursor:pointer;font:inherit}
+  .avatar{width:28px;height:28px;border-radius:50%;background:#d4a84b;color:#3d2b05;display:grid;place-items:center;font-weight:600;font-size:13px}
+  .role{font-size:11px;padding:1px 7px;border-radius:999px;background:#24585f;color:#cfe3e2;text-transform:capitalize}
   .menu{position:absolute;right:0;top:44px;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.15);min-width:220px;padding:6px;z-index:30}
   .menu .who{padding:8px 10px 10px;border-bottom:1px solid var(--line);margin-bottom:4px}
   .menu .who small{color:var(--muted)}
   .menu button{display:block;width:100%;text-align:left;background:none;border:0;padding:8px 10px;border-radius:6px;font:inherit;cursor:pointer;color:var(--ink)}
-  .menu button:hover{background:#f3f6fd}
+  .menu button:hover{background:#eef5f3}
   .menu button.out{color:var(--bad)}
   .modal-bg{position:fixed;inset:0;background:rgba(15,20,34,.45);display:grid;place-items:center;z-index:40}
   .modal{background:#fff;border-radius:12px;padding:22px;width:min(420px,92vw)}
@@ -41,9 +42,9 @@
   input,select,textarea{font:inherit;border:1px solid var(--line);border-radius:6px;padding:7px 10px;background:#fff;color:var(--ink)}
   textarea{font-family:var(--mono);font-size:12.5px;width:100%;resize:vertical;line-height:1.5}
   button.btn{font:inherit;border:1px solid var(--line);background:#fff;border-radius:6px;padding:7px 14px;cursor:pointer}
-  button.btn:hover{border-color:#c5cbd8}
+  button.btn:hover{border-color:#cfc8b8}
   button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-  button.primary:hover{background:#1f45a6}
+  button.primary:hover{background:#0a5f5e}
   button.danger{color:var(--bad)}
   .stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-bottom:16px}
   .stat{padding:12px 14px}
@@ -51,9 +52,9 @@
   .stat .l{color:var(--muted);font-size:12px}
   table{width:100%;border-collapse:collapse}
   th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
-  th{font-size:12px;color:var(--muted);font-weight:600;background:#fafbfc}
+  th{font-size:12px;color:var(--muted);font-weight:600;background:#faf8f3}
   tbody tr{cursor:pointer}
-  tbody tr:hover{background:#f7f9fd}
+  tbody tr:hover{background:#f3f7f5}
   td.err{white-space:normal;color:var(--bad);max-width:360px;font-size:12.5px}
   .badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600}
   .s-delivered{background:var(--ok-soft);color:var(--ok)}
@@ -72,7 +73,7 @@
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
   .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
   .box h4{margin:0 0 6px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;display:flex;justify-content:space-between}
-  pre{margin:0;background:#0f1422;color:#dfe6f5;border-radius:8px;padding:12px;overflow:auto;max-height:360px;font:12.5px/1.5 var(--mono);white-space:pre-wrap;word-break:break-word}
+  pre{margin:0;background:#0d2a2f;color:#e3efee;border-radius:8px;padding:12px;overflow:auto;max-height:360px;font:12.5px/1.5 var(--mono);white-space:pre-wrap;word-break:break-word}
   .meta{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px 16px;margin-bottom:16px}
   .meta div span{display:block;font-size:11.5px;color:var(--muted)}
   .events{list-style:none;padding:0;margin:0}
@@ -82,11 +83,11 @@
   /* integrations */
   .split{display:grid;grid-template-columns:320px 1fr;gap:16px}
   .ilist .item{padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer}
-  .ilist .item:hover,.ilist .item.sel{background:#f3f6fd}
+  .ilist .item:hover,.ilist .item.sel{background:#eef5f3}
   .ilist .item b{display:block}
-  .chip{display:inline-block;font-size:11px;padding:1px 7px;border-radius:4px;background:#eef0f4;color:#4a5266;margin-right:4px}
+  .chip{display:inline-block;font-size:11px;padding:1px 7px;border-radius:4px;background:#eeeae0;color:#4a5a5b;margin-right:4px}
   .hidden{display:none!important}
-  #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#141a29;color:#fff;padding:10px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+  #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#0b2f35;color:#fff;padding:10px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
   #toast.show{opacity:1}
   @media (max-width:900px){.grid2,.grid3,.split{grid-template-columns:1fr}}
 </style>
@@ -284,7 +285,7 @@ $("#next").onclick=()=>{state.offset+=state.limit;loadMessages();};
 setInterval(()=>{ if($("#auto").checked && !$("#tab-messages").classList.contains("hidden")){loadMessages();loadStats();} },5000);
 
 function payloadBox(title, text, id){
-  return `<div class="box"><h4>${title} ${text?`<a href="#" data-copy="${id}">copy</a>`:''}</h4><pre id="${id}">${text?esc(pretty(text)):'<span style="color:#7b859c">— none —</span>'}</pre></div>`;
+  return `<div class="box"><h4>${title} ${text?`<a href="#" data-copy="${id}">copy</a>`:''}</h4><pre id="${id}">${text?esc(pretty(text)):'<span style="color:#7fa0a1">— none —</span>'}</pre></div>`;
 }
 async function openMessage(id){
   state.editing=null;
