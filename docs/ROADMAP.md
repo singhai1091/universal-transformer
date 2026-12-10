@@ -53,7 +53,7 @@ signed, approved and deployed exactly what is running.
 - [x] Smart suggestions for fields whose names don't match, with a reason shown ("Ustrd = remittance", "Dbtr.Nm = debtor name"): built-in ISO 20022 and banking glossary, meaning-based scoring, debtor/creditor and credit/debit conflict protection; runs fully offline (no external AI service)
 - [x] Learn from approved mappings: suggestions improve with every integration
 - [x] Explain every rule in plain words in the spec, including why a field was suggested
-- [ ] Optional: plug in a bank-approved AI model (on-premise) for the remaining hard cases
+- [ ] Optional: plug in a bank-approved AI model (on-premise) for the remaining hard cases (now item 17)
 
 ### 5. More starting points ✅
 - [x] Import XSD and JSON Schema as source/target definitions (no sample needed): mandatory flags, lengths, patterns, code lists, choices, repeating elements; XML output carries the schema namespace
@@ -166,13 +166,56 @@ machine never connecting to the internet.
 
 ## G. Go to market
 
-### 14. Brand and pitch ⬜
+### 14. Brand and pitch 🟡
 - [x] Name: **Parley**, tagline "Where every system meets."
+- [x] Category: **Enterprise Data Interoperability Platform**; positioning line and vision agreed (see `docs/BRAND.md`)
+- [ ] Use the category line on the login page, README and spec documents
 - [ ] Logo and favicon
 - [ ] One-page website and a 2-minute demo video
 - [ ] Pitch deck for mid-size banks, NBFCs and payment companies
 - [ ] Check trademark and domain availability for "Parley" in Singapore and India
 - [ ] First pilot customer
+
+---
+
+## H. Make every claim in our vision true
+
+Our vision (`docs/BRAND.md`) promises "any application, API, file, message, database or partner",
+AI-assisted mapping, enrichment and orchestration. These items close the gap between what we say
+and what Parley does today. Until each one is done, sales material describes it as "on the roadmap".
+
+### 15. Database and ERP connectors ⬜
+**Why it matters:** many integrations start or end in a database table or an ERP, not an API or a file.
+- [ ] Database source and target: PostgreSQL, Oracle, SQL Server, MySQL (read by query or polling a table; write by insert/upsert or a stored procedure), with credentials kept encrypted
+- [ ] Change capture by "last updated" column or status flag, so the same row isn't sent twice
+- [ ] ERP connectors through their official APIs: SAP (OData / IDoc over the bank's middleware), Oracle ERP Cloud, Microsoft Dynamics 365, NetSuite; plus generic SFTP/file drop for ERPs that only exchange files
+- [ ] Marketplace / partner APIs through a reusable "REST connector" template (pagination, rate limits, retries)
+- [ ] Each connector: a connection test button, audit of every change, and the same maker-checker as integrations
+
+**Done when:** a bank can move rows from an Oracle table into pain.001 files, and post the results back, without code.
+
+### 16. Enrichment ⬜
+**Why it matters:** messages often need data the sender doesn't have (a BIC from an account, a customer's risk rating, an FX rate).
+- [ ] Reference tables inside Parley (upload CSV/Excel, versioned, maker-checker), used in mappings: `lookup_table: branch-bics`
+- [ ] Live lookups during a transformation: call an API or run a database query, with caching and a timeout
+- [ ] Clear behaviour when a lookup fails: reject, use a default, or flag for repair
+- [ ] Enrichment steps shown in the specification and the message timeline
+
+### 17. AI-assisted mapping ⬜
+**Why it matters:** "AI-assisted" must mean a real model helps; today's smart matching is a rule-based glossary that learns from approved mappings.
+- [ ] Pluggable AI model for mapping suggestions: the bank's own on-premise model, or a cloud model the bank approves; switched off by default
+- [ ] Only field names, types and descriptions are sent to the model, never message payloads; every call is logged
+- [ ] AI suggestions are labelled as such, with a confidence and a reason, and always need a person to accept them
+- [ ] AI drafts of specification text (purpose, assumptions) and of business rules from a usage guideline, again for a person to approve
+- [ ] Measure it: share of suggestions accepted, compared with the built-in matcher
+
+### 18. Orchestration ⬜
+**Why it matters:** real flows are rarely one message in, one message out.
+- [ ] Multi-step flows: receive → validate → enrich → transform → deliver to one or more targets, with a step per stage
+- [ ] Routing by content (e.g. by currency or amount to different targets) and splitting/merging (one batch file into many messages, many status messages into one report)
+- [ ] Scheduled flows (e.g. collect a statement file every evening) and waiting for a reply (request/response correlation)
+- [ ] Visual flow view built from the configuration, with each step's status in the message timeline
+- [ ] Compensation when a later step fails (e.g. send a cancellation)
 
 ---
 
