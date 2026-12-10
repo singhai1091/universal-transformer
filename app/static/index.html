@@ -22,6 +22,12 @@
   nav button{background:none;border:0;color:#9dbdbe;padding:8px 14px;border-radius:6px;cursor:pointer;font:inherit}
   nav button.active,nav button:hover{background:#16454c;color:#fff}
   nav button.active{box-shadow:inset 0 -2px 0 var(--brass)}
+  .navdrop{position:relative}
+  .navdrop .caret{font-size:10px;opacity:.8}
+  .navmenu{position:absolute;left:0;top:42px;background:#0b2f35;border:1px solid #24585f;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.25);min-width:230px;padding:6px;z-index:40;display:flex;flex-direction:column;gap:2px}
+  .navmenu.hidden{display:none}
+  .navmenu button{text-align:left;width:100%;display:flex;justify-content:space-between;align-items:center}
+  .navmenu button.active{box-shadow:inset 3px 0 0 var(--brass)}
   .user{margin-left:auto;position:relative}
   .user > button{display:flex;gap:10px;align-items:center;background:#11414a;border:1px solid #24585f;color:#fff;border-radius:8px;padding:6px 10px 6px 6px;cursor:pointer;font:inherit}
   .avatar{width:28px;height:28px;border-radius:50%;background:#d4a84b;color:#3d2b05;display:grid;place-items:center;font-weight:600;font-size:13px}
@@ -186,16 +192,22 @@
 <header>
   <h1 class="brand"><svg class="mark" viewBox="0 0 32 24" aria-hidden="true"><path d="M3 4.5A3.5 3.5 0 0 1 6.5 1h11A3.5 3.5 0 0 1 21 4.5v6a3.5 3.5 0 0 1-3.5 3.5H10l-4.5 4v-4H6.5A3.5 3.5 0 0 1 3 10.5z" fill="#d4a84b"/><path d="M14 10.5h11.5A3.5 3.5 0 0 1 29 14v5a3.5 3.5 0 0 1-3.5 3.5H25v1.5l-3-1.5h-4.5A3.5 3.5 0 0 1 14 19z" fill="#0e7c7b" stroke="#0b2f35" stroke-width="1.2"/></svg>Parley</h1>
   <nav>
-    <button data-tab="dashboard" data-perm="messages.view">Dashboard</button>
-    <button data-tab="messages" class="active" data-perm="messages.view">Messages</button>
+    <button data-tab="dashboard" class="active" data-perm="messages.view">Dashboard</button>
+    <button data-tab="messages" data-perm="messages.view">Messages</button>
     <button data-tab="integrations" data-perm="integrations.view">Integrations</button>
     <button data-tab="formats" data-perm="integrations.view">Format directory</button>
     <button data-tab="reftables" data-perm="integrations.view">Reference tables<span class="count hidden" id="ref-count"></span></button>
     <button data-tab="matching" data-perm="integrations.view">Matching</button>
     <button data-tab="playground" data-perm="integrations.view">Playground</button>
-    <button data-tab="approvals" data-perm="integrations.view">Approvals<span class="count hidden" id="pending-count"></span></button>
-    <button data-tab="audit" data-perm="audit.view">Audit</button>
-    <button data-tab="users" data-perm="users.manage">Users &amp; roles</button>
+    <div class="navdrop" id="admin-menu" data-perm="users.manage|roles.manage|audit.view|integrations.view">
+      <button type="button" class="navtop" id="admin-btn" aria-haspopup="true" aria-expanded="false">Admin<span class="count hidden" id="admin-count"></span> <span class="caret">▾</span></button>
+      <div class="navmenu hidden" id="admin-items" role="menu">
+        <button data-tab="users" data-perm="users.manage" role="menuitem">Users</button>
+        <button data-tab="roles" data-perm="roles.manage" role="menuitem">Roles and permissions</button>
+        <button data-tab="audit" data-perm="audit.view" role="menuitem">Audit</button>
+        <button data-tab="approvals" data-perm="integrations.view" role="menuitem">Approvals<span class="count hidden" id="pending-count"></span></button>
+      </div>
+    </div>
   </nav>
   <div class="user">
     <button id="user-btn" aria-haspopup="true"><span class="avatar" id="user-avatar">?</span><span id="user-name">…</span><span class="role" id="user-role"></span></button>
@@ -210,7 +222,7 @@
 
 <main>
   <!-- DASHBOARD -->
-  <section id="tab-dashboard" class="hidden">
+  <section id="tab-dashboard">
     <div class="toolbar"><b style="font-size:15px">Operations dashboard</b>
       <select id="db-hours"><option value="1">Last hour</option><option value="24" selected>Last 24 hours</option><option value="168">Last 7 days</option><option value="720">Last 30 days</option></select>
       <button class="btn" id="db-refresh">Refresh</button></div>
@@ -243,7 +255,7 @@
   </section>
 
   <!-- MESSAGES -->
-  <section id="tab-messages">
+  <section id="tab-messages" class="hidden">
     <div class="stats" id="stats"></div>
     <div class="toolbar">
       <select id="f-integration"><option value="">All integrations</option></select>
@@ -417,7 +429,23 @@
       <thead><tr><th>Username</th><th>Name</th><th>Role</th><th>Status</th><th>2FA</th><th>Last sign-in</th><th></th></tr></thead>
       <tbody id="u-rows"></tbody></table></div>
 
-    <div class="panel" style="padding:14px 16px;margin-top:16px" data-perm="roles.manage">
+  </section>
+
+  <!-- ROLES AND PERMISSIONS (Admin) -->
+  <section id="tab-roles" class="hidden">
+    <div class="toolbar" data-perm="roles.manage"><b style="font-size:15px">Roles and permissions</b>
+      <span class="muted" style="font-size:12.5px">Only the admin role can change integrations, users and roles.</span><span style="margin-left:auto"></span>
+      <button class="btn" id="r-compare">Compare roles</button><button class="btn" id="r-all">Show all roles</button><button class="btn primary" id="r-new">+ Add role</button></div>
+    <div class="roles-ed" data-perm="roles.manage">
+      <div class="panel r-side">
+        <input id="r-q" placeholder="🔍 Search roles…" style="width:100%;box-sizing:border-box">
+        <select id="r-select" style="width:100%"></select>
+        <div id="r-list"></div>
+      </div>
+      <div class="panel" id="r-detail" style="padding:16px 20px"><p class="muted">Select a role.</p></div>
+    </div>
+    <div class="toolbar" style="margin-top:26px" data-perm="roles.manage"><b style="font-size:15px">Security and governance settings</b><span class="muted">Apply to everyone and every integration.</span></div>
+    <div class="panel" style="padding:14px 16px;margin-top:6px" data-perm="roles.manage">
       <div class="switch"><input type="checkbox" id="s-2fa"><label for="s-2fa"><b>Require two-factor authentication for everyone</b></label>
         <span class="muted" id="s-2fa-note">People without 2FA must set it up at their next sign-in.</span></div>
     </div>
@@ -444,17 +472,6 @@
       <button class="btn" id="al-new">+ Add alert</button></div>
     <div class="panel" data-perm="roles.manage"><table id="al-table"></table></div>
 
-    <div class="toolbar" style="margin-top:22px" data-perm="roles.manage"><b style="font-size:15px">Roles and permissions</b>
-      <span class="muted" style="font-size:12.5px">Only the admin role can change integrations, users and roles.</span><span style="margin-left:auto"></span>
-      <button class="btn" id="r-compare">Compare roles</button><button class="btn" id="r-all">Show all roles</button><button class="btn primary" id="r-new">+ Add role</button></div>
-    <div class="roles-ed" data-perm="roles.manage">
-      <div class="panel r-side">
-        <input id="r-q" placeholder="🔍 Search roles…" style="width:100%;box-sizing:border-box">
-        <select id="r-select" style="width:100%"></select>
-        <div id="r-list"></div>
-      </div>
-      <div class="panel" id="r-detail" style="padding:16px 20px"><p class="muted">Select a role.</p></div>
-    </div>
   </section>
 </main>
 <div id="modal-root"></div>
@@ -501,18 +518,29 @@ function badge(s){ return `<span class="badge s-${esc(s)}">${esc(s)}</span>`; }
 function fmtTime(iso){ if(!iso) return ""; const d=new Date(iso); return d.toLocaleString(undefined,{month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"}); }
 
 /* ---------- tabs ---------- */
-document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
-  document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x===b));
-  ["dashboard","messages","integrations","formats","reftables","matching","playground","approvals","audit","users"].forEach(t=>$("#tab-"+t).classList.toggle("hidden",t!==b.dataset.tab));
-  if(b.dataset.tab==="users") { loadUsers(); if(can("roles.manage")) { loadRoles(); loadRetention(); loadAlerts(); } }
-  if(b.dataset.tab==="audit") { auOffset=0; loadAudit(); }
-  if(b.dataset.tab==="dashboard") loadDashboard();
-  if(b.dataset.tab==="approvals") setAView(aview);
-  if(b.dataset.tab==="formats") loadFormats();
-  if(b.dataset.tab==="reftables") loadRefTables();
-  if(b.dataset.tab==="matching") loadMatchJobs();
+const TABS=["dashboard","messages","integrations","formats","reftables","matching","playground","approvals","audit","users","roles"];
+const ADMIN_TABS=["users","roles","audit","approvals"];
+function adminMenu(open){ $("#admin-items").classList.toggle("hidden",!open); $("#admin-btn").setAttribute("aria-expanded",open?"true":"false"); }
+$("#admin-btn").onclick=e=>{ e.stopPropagation(); adminMenu($("#admin-items").classList.contains("hidden")); };
+document.addEventListener("click",e=>{ if(!e.target.closest("#admin-menu")) adminMenu(false); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") adminMenu(false); });
+document.querySelectorAll("nav button[data-tab]").forEach(b=>b.onclick=()=>{
+  const tab=b.dataset.tab;
+  document.querySelectorAll("nav button[data-tab]").forEach(x=>x.classList.toggle("active",x===b));
+  $("#admin-btn").classList.toggle("active",ADMIN_TABS.includes(tab));
+  adminMenu(false);
+  TABS.forEach(t=>$("#tab-"+t).classList.toggle("hidden",t!==tab));
+  if(tab==="dashboard") loadDashboard();
+  if(tab==="messages") { loadStats(); loadMessages(); }
+  if(tab==="users") loadUsers();
+  if(tab==="roles" && can("roles.manage")) { loadRoles(); loadRetention(); loadAlerts(); }
+  if(tab==="audit") { auOffset=0; loadAudit(); }
+  if(tab==="approvals") setAView(aview);
+  if(tab==="formats") loadFormats();
+  if(tab==="reftables") loadRefTables();
+  if(tab==="matching") loadMatchJobs();
 });
-function showTab(t){ document.querySelector(`nav button[data-tab="${t}"]`).click(); }
+function showTab(t){ const b=document.querySelector(`nav button[data-tab="${t}"]`); if(b) b.click(); }
 
 /* ---------- messages ---------- */
 async function loadStats(){
@@ -779,8 +807,8 @@ function canAny(spec){ return spec.split("|").some(can); }
 function applyRoles(){
   document.querySelectorAll("[data-perm]").forEach(el=>el.classList.toggle("hidden",!canAny(el.dataset.perm)));
   $("#i-editor").readOnly = !can("integrations.edit");
-  const first=document.querySelector("nav button:not(.hidden)");
-  if(first && document.querySelector("nav button.active.hidden")) first.click();
+  const first=document.querySelector("nav button[data-tab]:not(.hidden)");
+  if(first && document.querySelector("nav button[data-tab].active.hidden")) first.click();
 }
 /* ---------- approvals (maker-checker) ---------- */
 async function refreshPending(){
@@ -794,7 +822,7 @@ async function refreshPending(){
     const n1 = canAny("integrations.approve|integrations.edit") ? c.pending : 0, n2 = sp.waiting_for_me, n3 = can("messages.approve") ? rp.pending : 0;
     const n4 = can("formats.approve") ? fc.filter(x=>x.requested_by!==state.me.username).length : 0;
     const set=(el,n)=>{ el.textContent=n; el.classList.toggle("hidden",!n); };
-    set($("#pending-count"), n1+n2+n3+n4); set($("#cnt-changes"), c.pending); set($("#cnt-specs"), n2); set($("#cnt-repairs"), rp.pending); set($("#cnt-formats"), fc.length);
+    set($("#pending-count"), n1+n2+n3+n4); set($("#admin-count"), n1+n2+n3+n4); set($("#cnt-changes"), c.pending); set($("#cnt-specs"), n2); set($("#cnt-repairs"), rp.pending); set($("#cnt-formats"), fc.length);
   }catch(e){}
 }
 async function loadChanges(){
@@ -1134,7 +1162,7 @@ function wireSpec(d, box, reload){
     let people=[]; try{ people=await api("/api/v1/reviewers"); }catch(e){ return err(e.message); }
     const m=modal(`<h3>Send for sign-off</h3><p class="muted" style="margin:0">Choose who must sign off. Every reviewer has to approve.</p><div id="rv-err"></div>
       <div style="max-height:320px;overflow:auto;margin-top:10px">${people.map(u=>`<div class="switch" style="margin:6px 0"><input type="checkbox" id="rv-${esc(u.username)}" value="${esc(u.username)}">
-        <label for="rv-${esc(u.username)}"><b>${esc(u.full_name||u.username)}</b> <span class="muted">${esc(u.username)} · ${esc(u.role)}</span></label></div>`).join("")||'<p class="muted">No other users can see integrations yet. Add reviewers in Users &amp; roles.</p>'}</div>
+        <label for="rv-${esc(u.username)}"><b>${esc(u.full_name||u.username)}</b> <span class="muted">${esc(u.username)} · ${esc(u.role)}</span></label></div>`).join("")||'<p class="muted">No other users can see integrations yet. Add reviewers under Admin › Users.</p>'}</div>
       <div class="actions"><button class="btn" id="rv-x">Cancel</button><button class="btn primary" id="rv-ok">Send</button></div>`);
     m.querySelector("#rv-x").onclick=closeModal;
     m.querySelector("#rv-ok").onclick=async()=>{ const list=[...m.querySelectorAll("input:checked")].map(x=>x.value);
@@ -2119,7 +2147,8 @@ async function loadMe(){
 
 async function loadAll(){ if(!(await loadMe())) return;
   if(can("integrations.view")) await loadIntegrations();
-  if(can("messages.view")) { loadStats(); loadMessages(); }
+  const active=document.querySelector("nav button[data-tab].active");
+  if(active) active.click();                       // the dashboard (or the first screen this role may see)
   refreshPending();
   if(!$("#p-input").value){ const s=SAMPLES[$("#p-integration").value]; if(s) $("#p-input").value=s; } }
 loadAll();
