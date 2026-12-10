@@ -374,7 +374,8 @@
     <div class="toolbar">
       <span class="muted">How systems, integrations, routes, partner templates and reference tables connect. Click a system to see what breaks if it goes down.</span>
       <span style="margin-left:auto"></span>
-      <input id="dm-q" placeholder="Find a system or integration" style="width:220px">
+      <input id="dm-q" placeholder="Find a system or integration" style="width:200px">
+      <form id="dm-wu" style="display:inline-flex;gap:6px"><input id="dm-field" placeholder="Where is a field used? e.g. customer_name" style="width:270px"><button class="btn">Find</button></form>
       <label class="muted" style="font-size:13px"><input type="checkbox" id="dm-shared" checked> Tables and templates</label>
       <label class="muted" style="font-size:13px"><input type="checkbox" id="dm-all"> Unconnected integrations</label>
       <select id="dm-hours"><option value="24">Last 24 hours</option><option value="168">Last 7 days</option><option value="720">Last 30 days</option></select>
@@ -765,7 +766,7 @@ async function openIntegration(id){
   if(iview==="validation") loadValidationPanel();
 }
 function commentDialog(title, text, okLabel, onOk){
-  const m=modal(`<h3>${esc(title)}</h3><p class="muted" style="margin:0">${esc(text)}</p><div id="cd-err"></div>
+  const m=modal(`<h3>${esc(title)}</h3><p class="muted" style="margin:0">${esc(text)}</p><div id="cd-err"></div><div id="cd-impact"></div>
     <label>Comment for the approver</label><textarea id="cd-c" rows="3" style="font-family:inherit" placeholder="What changed and why"></textarea>
     <div class="actions"><button class="btn" id="cd-x">Cancel</button><button class="btn primary" id="cd-ok">${esc(okLabel)}</button></div>`);
   m.querySelector("#cd-x").onclick=closeModal;
@@ -780,6 +781,7 @@ $("#i-save").onclick=()=>{
     $("#i-msg").innerHTML=`<div class="alert ok">Submitted as change #${r.change_id}. It goes live after approval. You can now write its specification.</div>`;
     toast("Submitted for approval"); await loadIntegrations(); refreshPending();
   });
+  showImpactPreview(m[1],"update",text);
 };
 $("#i-delete").onclick=()=>{
   if(!selectedInt) return;
@@ -787,6 +789,7 @@ $("#i-delete").onclick=()=>{
     const r=await api("/api/v1/integrations/"+selectedInt,{method:"DELETE",body:JSON.stringify({comment:c||null})});
     toast(`Deletion submitted as change #${r.change_id}`); await loadIntegrations(); refreshPending(); openIntegration(selectedInt);
   });
+  showImpactPreview(selectedInt,"delete",null);
 };
 $("#i-history").onclick=async()=>{
   if(!selectedInt) return; const box=$("#i-versions");
@@ -1457,6 +1460,61 @@ async function openDocReview(id){
   }catch(e){ box.innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
 }
 
+/* ---------- impact analysis (roadmap item 25) ---------- */
+const IMPACT_RISK={high:["s-failed","High risk: something breaks"],medium:["s-pending","Check: other places use these fields"],low:["s-approved","Low risk"]};
+function renderWhereUsedCounts(w){
+  const rows=Object.entries(w.counts).filter(([,n])=>n);
+  if(!rows.length) return '<span class="muted">Not used anywhere else.</span>';
+  return rows.map(([k,n])=>`<span class="chip" style="margin:0 6px 6px 0;display:inline-block"><b>${n}</b> ${esc((w.labels||IMPACT_LABELS)[k]||k)}</span>`).join("");
+}
+const IMPACT_LABELS={mappings:"mapping rules",partner_integrations:"partner integrations",routes:"routes and filters",validation:"validation and duplicate checks",masking:"masked fields",schemas:"schemas",reference_tables:"reference tables",format_directory:"format directory entries",signed_specs:"signed specs to re-sign"};
+function renderImpact(imp){
+  if(imp.error) return `<p class="muted">Impact could not be worked out: ${esc(imp.error)}</p>`;
+  const f=imp.fields||{}, [cls,txt]=IMPACT_RISK[imp.risk]||IMPACT_RISK.low;
+  const line=(label,arr,fmt)=>arr&&arr.length?`<div style="margin:3px 0"><span class="muted" style="display:inline-block;width:150px">${label}</span>${arr.map(fmt||(x=>`<code>${esc(x)}</code>`)).join(", ")}</div>`:"";
+  let h=`<div class="panel" style="padding:12px 14px;background:#fbfaf7"><span class="badge ${cls}">${txt}</span>`;
+  if(imp.action==="delete") h+=` <span class="muted">Deleting the integration.</span>`;
+  h+=`<div style="margin-top:8px;font-size:13px">`+
+    line("Fields removed",f.removed)+line("Fields renamed",f.renamed,r=>`<code>${esc(r.from)}</code> → <code>${esc(r.to)}</code>`)+
+    line("Fields changed",f.changed)+line("Fields added",f.added)+line("No longer read",f.no_longer_read)+line("Newly read",f.newly_read)+`</div>`;
+  if(imp.breaks&&imp.breaks.length) h+=`<div class="alert" style="margin-top:10px"><b>Breaks:</b><ul style="margin:4px 0 0;padding-left:18px">${imp.breaks.map(b=>`<li>${esc(b.text)}</li>`).join("")}</ul></div>`;
+  if(imp.partners_affected&&imp.partners_affected.length) h+=`<p style="margin:10px 0 0">This is a partner template: the change reaches <b>${imp.partners_affected.length}</b> partner integration${imp.partners_affected.length===1?"":"s"} (${imp.partners_affected.map(esc).join(", ")}).</p>`;
+  const el=Object.entries(imp.elsewhere||{});
+  if(el.length) h+=`<div style="margin-top:10px">${el.map(([fld,w])=>`<div style="margin:6px 0"><div style="margin-bottom:4px">Also used elsewhere: <code>${esc(fld)}</code></div>${renderWhereUsedCounts(w)}</div>`).join("")}</div>`;
+  if(imp.spec_needs_resign) h+=`<p class="muted" style="margin:8px 0 0">The live version has a signed specification; this change needs a new one signed.</p>`;
+  if(!(f.removed||[]).length&&!(f.renamed||[]).length&&!(f.changed||[]).length&&!(f.added||[]).length&&imp.action!=="delete"&&!(imp.breaks||[]).length)
+    h+=`<p class="muted" style="margin:8px 0 0">No mapping fields change.</p>`;
+  return h+`</div>`;
+}
+async function showImpactPreview(id,action,content){
+  const box=$("#cd-impact"); if(!box) return;
+  box.innerHTML='<p class="muted" style="margin:10px 0">Checking what this change affects…</p>';
+  try{ const imp=await api("/api/v1/impact/preview",{method:"POST",body:JSON.stringify({integration_id:id,action,content})});
+       box.innerHTML=`<div style="margin:10px 0">${renderImpact(imp)}</div>`; }
+  catch(e){ box.innerHTML=""; }
+}
+async function showWhereUsed(field){
+  const box=$("#dm-detail");
+  box.innerHTML='<p class="muted">Searching…</p>';
+  try{
+    const w=await api("/api/v1/impact/where-used?field="+encodeURIComponent(field)), d=w.details;
+    const it=(x)=>x.integration?`<a href="#" data-dmgo="int:${esc(x.integration)}">${esc(x.integration)}</a>`:"";
+    const sec=(k,fmt)=>d[k].length?`<h4 class="muted" style="margin:10px 0 2px">${esc((w.labels[k]||k).toUpperCase())} (${d[k].length})</h4><ul style="margin:2px 0;padding-left:18px">${d[k].slice(0,40).map(x=>`<li>${fmt(x)}</li>`).join("")}</ul>`:"";
+    box.innerHTML=`<h3 style="margin:0 0 4px">Where <code>${esc(w.term)}</code> is used</h3>
+      <p class="muted" style="margin:0 0 10px">${w.integrations.length} integration${w.integrations.length===1?"":"s"}${w.summary.length?": "+esc(w.summary.join(", ")):""}</p>
+      ${renderWhereUsedCounts(w)}
+      ${sec("mappings",x=>`${it(x)} ${x.side==="write"?"writes":"reads"} <code>${esc(x.path)}</code>${x.how!=="source"&&x.how!=="target"?" ("+esc(x.how)+")":""}${x.where==="response mapping"?" in the response":""}`)}
+      ${sec("partner_integrations",x=>`${it(x)} via template <code>${esc(x.template)}</code>`)}
+      ${sec("routes",x=>`${it(x)} ${esc(x.how)}${x.condition?": <code>"+esc(x.condition)+"</code>":""}`)}
+      ${sec("validation",x=>`${it(x)} ${esc(x.how)} <code>${esc(x.path)}</code>`)}
+      ${sec("masking",x=>`${it(x)} <code>${esc(x.path)}</code>`)}
+      ${sec("schemas",x=>`${it(x)} ${esc(x.how)}${x.name?" "+esc(x.name):""}`)}
+      ${sec("reference_tables",x=>`<b>${esc(x.table)}</b> v${x.version}, column ${esc(x.column)}`)}
+      ${sec("format_directory",x=>`${esc(x.title)} (${esc(x.message_type)} ${esc(x.version)}): ${x.paths.map(p=>"<code>"+esc(p)+"</code>").join(", ")}${x.count>x.paths.length?" …":""}`)}
+      ${sec("signed_specs",x=>`${esc(x.integration)} spec v${x.version}`)}`;
+    box.querySelectorAll("[data-dmgo]").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); dmSelect(a.dataset.dmgo); });
+  }catch(e){ box.innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
+}
 /* ---------- dependency map (roadmap item 23) ---------- */
 let DM={g:null,sel:null};
 const DM_W=196, DM_H=46, DM_CX=270, DM_RY=60, DM_PAD=16;
@@ -1467,6 +1525,7 @@ async function loadDepMap(){
 ["#dm-shared","#dm-all"].forEach(id=>$(id).onchange=()=>drawDepMap());
 $("#dm-hours").onchange=()=>loadDepMap();
 $("#dm-q").oninput=()=>dmHighlight();
+$("#dm-wu").onsubmit=ev=>{ ev.preventDefault(); const f=$("#dm-field").value.trim(); if(f){ DM.sel=null; dmHighlight(); showWhereUsed(f); } };
 function dmLayout(){
   const g=DM.g, showShared=$("#dm-shared").checked, showAll=$("#dm-all").checked;
   const byId=Object.fromEntries(g.nodes.map(n=>[n.id,n]));
@@ -1899,6 +1958,7 @@ async function openChange(id){
       ${c.action!=="delete"?`<p style="margin:10px 0">${c.spec_signed?`<span class="badge s-approved">Specification signed off</span> <a href="#" data-spec-link="${c.spec_id}">Open it</a>`
         :c.spec_required?`<span class="badge s-rejected">No signed-off specification</span> <span class="muted">This change can't go live until its specification is signed off.</span>`
         :`<span class="chip">No signed-off specification</span> <span class="muted">(not required)</span>`}</p>`:""}
+      ${c.impact?`<h4 class="muted" style="margin:14px 0 6px">IMPACT</h4>${renderImpact(c.impact)}`:""}
       <h4 class="muted" style="margin:14px 0 6px">CHANGES (red = removed, green = added)</h4>${renderDiff(c.diff)}
       ${c.can_approve||c.can_withdraw?`<div id="cx-err" style="margin-top:12px"></div>`:""}
       ${c.can_approve?`<label style="display:block;margin:14px 0 6px;font-weight:600">Your comment</label>

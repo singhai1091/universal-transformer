@@ -300,9 +300,12 @@ piece of an item, the item says so and builds on it.
 - [ ] Lineage of one message: the actual values at each step (e.g. invoice amount → FX conversion with the rate used → accounting amount → ledger)
 - [ ] Shown in the specification and the audit pack
 
-### 25. Impact analysis ⬜
-- [ ] Before changing a field (e.g. `customer_name`), show where it is used: mappings, partner integrations, routes, reference tables, validation rules, schemas and format-directory entries
-- [ ] Shown in the change request, so the approver sees the impact too
+### 25. Impact analysis ✅
+**Why it matters:** a renamed field can silently break a routed integration, a partner or a report; the approver should see that before approving, not after.
+- [x] Where used (Map tab › "Where is a field used?", `GET /api/v1/impact/where-used?field=customer_name`): mapping rules that read or write it (request and response), partner integrations through their template, routes and filters, validation and duplicate checks, masked fields, input and output schemas, reference-table columns, format-directory entries, and the signed specifications that will need re-signing
+- [x] Every change request shows its impact to the approver (Approvals › Config changes): fields removed, renamed, changed, added, no longer read and newly read; what breaks (routed integrations that read a removed field, its own route conditions, output rules and masked fields, the output schema, partners of a deleted template, routes to a deleted integration); where else the fields are used; a risk level (high / check / low)
+- [x] The maker sees the same impact in the submit dialog before submitting (`POST /api/v1/impact/preview`), for edits and deletions
+- [ ] Later: usage in downstream systems outside Parley (reports, data warehouses), once lineage (item 24) records them
 
 ### 26. Git integration ⬜
 - [ ] Integrations stored as `integration.yaml` in the customer's GitHub, GitLab, Bitbucket or Azure DevOps repository

@@ -459,3 +459,28 @@ def dependency_impact(node: str, hours: float = 24, p: Principal = Depends(requi
     if not p.can("messages.view"):
         out["recent_messages"] = []
     return out
+
+
+# ------------------------------------------------------------------ impact analysis (roadmap item 25)
+@router.get("/api/v1/impact/where-used")
+def impact_where_used(field: str, _: Principal = Depends(require("integrations.view"))):
+    from . import impact
+    try:
+        return impact.where_used(field)
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+
+
+class ImpactPreview(BaseModel):
+    integration_id: str = Field(min_length=2, max_length=64)
+    content: Optional[str] = None
+    action: str = "update"
+
+
+@router.post("/api/v1/impact/preview")
+def impact_preview(body: ImpactPreview, _: Principal = Depends(require("integrations.view"))):
+    """What a change would affect, before it is submitted (the editor shows this to the maker)."""
+    from . import impact
+    from .registry import registry
+    return impact.change_impact(body.integration_id, body.action, registry.raw_text(body.integration_id),
+                                body.content)

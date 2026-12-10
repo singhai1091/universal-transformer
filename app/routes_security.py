@@ -535,6 +535,7 @@ def get_change(change_id: int, p: Principal = Depends(can_view_integrations)):
             raise HTTPException(404, "Change request not found")
         d = cr.public(with_content=True)
         d["diff"] = changes_mod.diff(cr)
+        base_content, content, action = cr.base_content, cr.content, cr.action
         d["can_approve"] = cr.status == "pending" and p.can("integrations.approve") and p.username != cr.maker
         d["can_withdraw"] = cr.status == "pending" and p.username == cr.maker
     from .specs import require_signed_spec, signed_spec_for
@@ -542,6 +543,11 @@ def get_change(change_id: int, p: Principal = Depends(can_view_integrations)):
     d["spec_required"] = require_signed_spec() and d["action"] != "delete"
     d["spec_signed"] = signed is not None
     d["spec_id"] = signed.id if signed else None
+    from .impact import change_impact            # roadmap item 25: shown to the approver before approval
+    try:
+        d["impact"] = change_impact(d["integration_id"], action, base_content, content)
+    except Exception as e:                       # never block reviewing a change on the analysis
+        d["impact"] = {"error": str(e)}
     return d
 
 
