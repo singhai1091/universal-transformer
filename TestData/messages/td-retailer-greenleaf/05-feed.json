@@ -1,0 +1,17 @@
+{
+  "feed_id": "LEAF-005",
+  "products": [
+    {
+      "sku": "SOX-008",
+      "name": "Bamboo Socks (3 pairs)",
+      "price": 9.9,
+      "stock": 640
+    },
+    {
+      "sku": "BTL-500",
+      "name": "Steel Water Bottle 500ml",
+      "price": 28.0,
+      "stock": 54
+    }
+  ]
+}

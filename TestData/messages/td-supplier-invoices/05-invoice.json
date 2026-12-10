@@ -1,0 +1,9 @@
+{
+  "invoice": {
+    "number": "INV-88104",
+    "supplier": "Sunrise Foods Co Ltd",
+    "date": "09/12/2026",
+    "total": 8303.0,
+    "currency": "SGD"
+  }
+}

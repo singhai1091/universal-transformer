@@ -1,0 +1,17 @@
+{
+  "feed_id": "LEAF-002",
+  "products": [
+    {
+      "sku": "MUG-014",
+      "name": "Ceramic Coffee Mug",
+      "price": 12.5,
+      "stock": 300
+    },
+    {
+      "sku": "BAG-220",
+      "name": "Canvas Tote Bag",
+      "price": 24.0,
+      "stock": 75
+    }
+  ]
+}

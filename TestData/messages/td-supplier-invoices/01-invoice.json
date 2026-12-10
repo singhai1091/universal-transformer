@@ -1,0 +1,9 @@
+{
+  "invoice": {
+    "number": "INV-88100",
+    "supplier": "Northwind Trading Pte Ltd",
+    "date": "01/12/2026",
+    "total": 2180.0,
+    "currency": "SGD"
+  }
+}

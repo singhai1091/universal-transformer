@@ -1,0 +1,7 @@
+supplier_no,supplier_name,zip,tel,city,updated
+S500,NORTHWIND TRDG,049315,61234567,Singapore,2026-12-01
+S501,Acme Industry,018989,62221000,Singapore,2026-11-20
+S502,Global Logistic,50450,+60321005000,Kuala Lumpur,2026-12-05
+S503,Harbor Engineering,119963,67778899,Singapore,2026-10-02
+S504,Sunrise Food Company,10110,+6625550100,Bangkok,2026-12-07
+S505,Only In CRM Pte Ltd,888888,,Singapore,2026-09-15

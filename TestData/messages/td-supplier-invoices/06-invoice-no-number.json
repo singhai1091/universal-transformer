@@ -1,0 +1,8 @@
+{
+  "invoice": {
+    "supplier": "Precision Parts Pte Ltd",
+    "date": "11/12/2026",
+    "total": 9833.75,
+    "currency": "EUR"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "invoice": {
+    "number": "INV-88103",
+    "supplier": "Global Logistics Sdn Bhd",
+    "date": "07/12/2026",
+    "total": 6772.25,
+    "currency": "MYR"
+  }
+}

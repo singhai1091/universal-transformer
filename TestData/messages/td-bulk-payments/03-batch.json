@@ -1,0 +1,36 @@
+{
+  "batch": {
+    "id": "PAY-2026-12-03",
+    "debtor": "Demo Treasury Pte Ltd",
+    "payments": [
+      {
+        "ref": "PAY-2026-12-03-1",
+        "beneficiary": "Global Logistics Sdn Bhd",
+        "account": "MY78GLOB0004561230",
+        "amount": 4191.2,
+        "currency": "MYR"
+      },
+      {
+        "ref": "PAY-2026-12-03-2",
+        "beneficiary": "Acme Industries Pte Ltd",
+        "account": "SG34ACME0007654321",
+        "amount": 7132.4,
+        "currency": "USD"
+      },
+      {
+        "ref": "PAY-2026-12-03-3",
+        "beneficiary": "Example Analytics Pvt Ltd",
+        "account": "IN56EXAN0003216549",
+        "amount": 10073.6,
+        "currency": "INR"
+      },
+      {
+        "ref": "PAY-2026-12-03-4",
+        "beneficiary": "Harbour Engineering Pte Ltd",
+        "account": "SG12HBEN0001234567",
+        "amount": 13014.8,
+        "currency": "SGD"
+      }
+    ]
+  }
+}

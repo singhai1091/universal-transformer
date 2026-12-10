@@ -1,0 +1,23 @@
+{
+  "batch_id": "WEB-20261206",
+  "orders": [
+    {
+      "id": "SO-2026-1015",
+      "customer_name": "Maria Santos",
+      "country": "SG",
+      "total": 272.0
+    },
+    {
+      "id": "SO-2026-1016",
+      "customer_name": "Tan Wei Ming",
+      "country": "SG",
+      "total": -10.0
+    },
+    {
+      "id": "SO-2026-1017",
+      "customer_name": "Priya Nair",
+      "country": "MY",
+      "total": 719.0
+    }
+  ]
+}

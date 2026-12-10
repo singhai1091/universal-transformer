@@ -1,0 +1,36 @@
+{
+  "batch": {
+    "id": "PAY-2026-12-05",
+    "debtor": "Demo Treasury Pte Ltd",
+    "payments": [
+      {
+        "ref": "PAY-2026-12-05-1",
+        "beneficiary": "Example Analytics Pvt Ltd",
+        "account": "IN56EXAN0003216549",
+        "amount": 6152.0,
+        "currency": "INR"
+      },
+      {
+        "ref": "PAY-2026-12-05-2",
+        "beneficiary": "Harbour Engineering Pte Ltd",
+        "account": "SG12HBEN0001234567",
+        "amount": 11054.0,
+        "currency": "SGD"
+      },
+      {
+        "ref": "PAY-2026-12-05-3",
+        "beneficiary": "Sunrise Foods Co Ltd",
+        "account": "TH45SUNF0009876543",
+        "amount": 15956.0,
+        "currency": "THB"
+      },
+      {
+        "ref": "PAY-2026-12-05-4",
+        "beneficiary": "Global Logistics Sdn Bhd",
+        "account": "MY78GLOB0004561230",
+        "amount": 20858.0,
+        "currency": "MYR"
+      }
+    ]
+  }
+}

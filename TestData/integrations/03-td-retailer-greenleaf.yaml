@@ -1,0 +1,6 @@
+id: td-retailer-greenleaf
+name: TestData - GreenLeaf product feed
+tenant: testdata
+extends: td-retail-template
+params: {channel: GREENLEAF-MY}
+outbound: {type: none, system: GreenLeaf grocers}

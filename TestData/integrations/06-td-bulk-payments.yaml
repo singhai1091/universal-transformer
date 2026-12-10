@@ -1,0 +1,25 @@
+# Treasury payment batches to core banking. Counted as Payments (each payment, in its own currency).
+id: td-bulk-payments
+name: TestData - Bulk payments
+tenant: testdata
+inbound: {type: http, system: Treasury (Kyriba)}
+outbound: {type: none, system: Core banking (T24)}
+source: {format: json}
+target: {format: json}
+mask_fields: [account]
+metrics:
+  - {kind: Payments, items: "batch.payments[*]", amount: amount, currency: currency, side: input}
+validation:
+  rules:
+    - {field: "batch.payments[*].amount", check: positive}
+    - {field: "batch.payments[*].currency", check: iso_currency}
+duplicates: {fields: [batch.id], window_minutes: 1440}
+mapping:
+  fields:
+    - {from: batch.id, to: PmtInf.PmtInfId, required: true}
+    - {from: batch.debtor, to: PmtInf.Dbtr.Nm}
+    - {from: "batch.payments[*].ref", to: "PmtInf.CdtTrfTxInf[*].EndToEndId"}
+    - {from: "batch.payments[*].beneficiary", to: "PmtInf.CdtTrfTxInf[*].Cdtr.Nm"}
+    - {from: "batch.payments[*].account", to: "PmtInf.CdtTrfTxInf[*].CdtrAcct"}
+    - {from: "batch.payments[*].amount", to: "PmtInf.CdtTrfTxInf[*].Amt", transform: "fixed:2"}
+    - {from: "batch.payments[*].currency", to: "PmtInf.CdtTrfTxInf[*].Ccy"}
