@@ -1,0 +1,36 @@
+# Use case RET-14: Promotional pricing synchronisation
+# Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run RET-14
+id: uc-ret-14
+name: RET-14 Promotional pricing synchronisation
+description: 'Parley use-case library: Campaign prices with start/end dates sent to the online shop as sale-price schedules.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: csv
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: rows[*].sku
+    to: promotions[*].sku
+  - from: rows[*].sale_price
+    to: promotions[*].sale_price
+    transform: float
+  - from: rows[*].list_price
+    to: promotions[*].compare_at_price
+    transform: float
+  - from: rows[*].valid_from
+    to: promotions[*].starts_at
+    transform: date:%Y%m%d->%Y-%m-%dT00:00:00
+  - from: rows[*].valid_to
+    to: promotions[*].ends_at
+    transform: date:%Y%m%d->%Y-%m-%dT23:59:59
+  - from: rows[*].channel
+    to: promotions[*].channel
+    transform: upper

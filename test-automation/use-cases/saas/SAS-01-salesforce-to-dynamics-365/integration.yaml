@@ -1,0 +1,39 @@
+# Use case SAS-01: Salesforce → Dynamics 365
+# Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run SAS-01
+id: uc-sas-01
+name: SAS-01 Salesforce → Dynamics 365
+description: 'Parley use-case library: Salesforce accounts migrated or synced to Dynamics 365 accounts (illustrative field names).'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: json
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: records[*].Name
+    to: value[*].name
+  - from: records[*].Phone
+    to: value[*].telephone1
+  - from: records[*].BillingStreet
+    to: value[*].address1_line1
+  - from: records[*].BillingCity
+    to: value[*].address1_city
+  - from: records[*].BillingCountry
+    to: value[*].address1_country
+  - from: records[*].AnnualRevenue
+    to: value[*].revenue
+  - from: records[*].Industry
+    to: value[*].industrycode
+    lookup:
+      Retail: 33
+      Wholesale: 37
+      '*': 0
+  - from: records[*].Id
+    to: value[*].new_salesforceid

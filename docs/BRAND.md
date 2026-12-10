@@ -53,9 +53,9 @@ enterprise. Industry-neutral product, banking-first go-to-market.
 
 ## Proof points
 
-- **130 use cases across 8 industries** in the use-case library (`use-cases/`): 88 run today end to end,
+- **130 use cases across 8 industries** in the use-case library (`test-automation/use-cases/`): 88 run today end to end,
   23 run with a named gap, 19 are prepared for the roadmap. Every runnable one is re-tested on each
-  release. Client document: `use-cases/report/Parley use-case library.pdf` (regenerate before sending).
+  release. Client document: `test-automation/reports/client/Parley use-case library.pdf` (regenerate before sending).
 
 ## Claims check: what we can say today
 

@@ -1,0 +1,32 @@
+# Use case RET-07: Warehouse inventory → marketplace stock update
+# Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run RET-07
+id: uc-ret-07
+name: RET-07 Warehouse inventory → marketplace stock update
+description: 'Parley use-case library: Warehouse stock report becomes the marketplace''s stock update request (available = on hand − reserved
+  is pre-computed by the WMS).'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: xml
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: InventoryReport.@asOf
+    to: updated_at
+  - from: InventoryReport.@warehouse
+    to: location_id
+  - from: InventoryReport.Item[*].Sku
+    to: stock[*].sku
+  - from: InventoryReport.Item[*].OnHand
+    to: stock[*].on_hand
+    transform: int
+  - from: InventoryReport.Item[*].Reserved
+    to: stock[*].reserved
+    transform: int

@@ -211,13 +211,14 @@ Parley holds no SWIFT standards content. New mapping features that help with the
 
 A transform that finds nothing (for example, a regex with no match) leaves the field out.
 
-## Use-case library
+## Test automation and use-case library
 
-[`use-cases/`](use-cases/README.md) holds 130 business use cases across retail, banking, healthcare,
-logistics, manufacturing, government, SaaS and AI, each with fictional sample data and, where Parley
-runs it today, an importable integration config and the exact expected output. They run with the test
-suite (`pytest tests/test_usecases.py`) and produce the client report
-(`python -m tools.usecases report` → `use-cases/report/`). Coverage: [use-cases/COVERAGE.md](use-cases/COVERAGE.md).
+[`test-automation/`](test-automation/README.md) is the test-automation project: 130 business use cases
+across retail, banking, healthcare, logistics, manufacturing, government, SaaS and AI, each with
+fictional sample data and, where Parley runs it today, an importable integration config and the exact
+expected output, plus the framework that runs them. The engine suite runs with `pytest`; the client
+report comes from `python test-automation/run.py report` (`test-automation/reports/`).
+Coverage: [test-automation/reports/COVERAGE.md](test-automation/reports/COVERAGE.md).
 
 ## Quick start (local)
 

@@ -1,0 +1,40 @@
+# Use case BNK-05: CSV reports → XBRL reporting
+# Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run BNK-05
+id: uc-bnk-05
+name: BNK-05 CSV reports → XBRL reporting
+description: 'Parley use-case library: Balance-sheet figures from a CSV report written as an XBRL instance document (simplified).'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: csv
+target:
+  format: xml
+mapping:
+  mode: explicit
+  fields:
+  - value: c1
+    to: xbrl.context.@id
+  - from: rows[0].entity
+    to: xbrl.context.entity.identifier
+  - from: rows[0].period_end
+    to: xbrl.context.period.instant
+  - value: u1
+    to: xbrl.unit.@id
+  - from: rows[0].currency
+    to: xbrl.unit.measure
+    transform: 'prefix:iso4217:'
+  - from: rows[*].line_item
+    to: xbrl.fact[*].@concept
+  - value: c1
+    to: xbrl.fact[*].@contextRef
+  - value: u1
+    to: xbrl.fact[*].@unitRef
+  - value: '0'
+    to: xbrl.fact[*].@decimals
+  - from: rows[*].amount
+    to: xbrl.fact[*].#text

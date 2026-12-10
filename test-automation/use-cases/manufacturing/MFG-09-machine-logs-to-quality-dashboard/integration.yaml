@@ -1,0 +1,42 @@
+# Use case MFG-09: Machine logs → quality dashboard
+# Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run MFG-09
+id: uc-mfg-09
+name: MFG-09 Machine logs → quality dashboard
+description: 'Parley use-case library: Machine alarm log events forwarded to the quality dashboard.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: txt
+  options:
+    mode: key_value
+    separator: '='
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: machine
+    to: event.asset
+  - from: ts
+    to: event.time
+  - from: event
+    to: event.kind
+    transform: lower
+  - from: code
+    to: event.code
+  - from: text
+    to: event.message
+  - from: severity
+    to: event.severity
+    lookup:
+      '1': critical
+      '2': major
+      '3': minor
+      '*': info
+  - from: shift
+    to: event.shift

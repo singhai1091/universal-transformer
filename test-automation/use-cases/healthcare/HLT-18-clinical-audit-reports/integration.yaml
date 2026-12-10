@@ -1,0 +1,33 @@
+# Use case HLT-18: Clinical audit reports
+# Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run HLT-18
+id: uc-hlt-18
+name: HLT-18 Clinical audit reports
+description: 'Parley use-case library: Ward audit results exported as the quality department''s CSV report.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: json
+target:
+  format: csv
+mapping:
+  mode: explicit
+  fields:
+  - from: audit.id
+    to: rows[*].audit_id
+  - from: audit.topic
+    to: rows[*].topic
+  - from: audit.period
+    to: rows[*].period
+  - from: audit.wards[*].ward
+    to: rows[*].ward
+  - from: audit.wards[*].observations
+    to: rows[*].observed
+  - from: audit.wards[*].compliant
+    to: rows[*].compliant
+  - from: audit.wards[*].auditor
+    to: rows[*].auditor

@@ -1,0 +1,35 @@
+# Use case BNK-20: Credit scoring system ↔ ERP
+# Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run BNK-20
+id: uc-bnk-20
+name: BNK-20 Credit scoring system ↔ ERP
+description: 'Parley use-case library: Credit-scoring decisions returned to the ERP''s customer credit limits.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: xml
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: ScoreResponse.@requestId
+    to: batch
+  - from: ScoreResponse.Applicant[*].@id
+    to: limits[*].customer
+  - from: ScoreResponse.Applicant[*].Limit
+    to: limits[*].credit_limit
+    transform: int
+  - from: ScoreResponse.Applicant[*].Grade
+    to: limits[*].risk_class
+  - from: ScoreResponse.Applicant[*].Decision
+    to: limits[*].blocked
+    lookup:
+      APPROVE: false
+      '*': true
+  - from: ScoreResponse.@model
+    to: limits[*].source_model

@@ -1,0 +1,46 @@
+# Use case RET-02: ERP product data → Amazon marketplace
+# Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run RET-02
+id: uc-ret-02
+name: RET-02 ERP product data → Amazon marketplace
+description: 'Parley use-case library: Product master from the ERP becomes Amazon listing items (illustrative listing payload).'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: json
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: products[*].materialNo
+    to: listings[*].sku
+    required: true
+  - value: PRODUCT
+    to: listings[*].productType
+  - from: products[*].shortText
+    to: listings[*].attributes.item_name
+    transform: max:200
+  - from: products[*].brand
+    to: listings[*].attributes.brand
+  - from: products[*].ean
+    to: listings[*].attributes.externally_assigned_product_identifier.value
+  - value: ean
+    to: listings[*].attributes.externally_assigned_product_identifier.type
+  - from: products[*].longText
+    to: listings[*].attributes.bullet_point
+  - from: products[*].colour
+    to: listings[*].attributes.color
+    transform: lower
+  - from: products[*].listPrice
+    to: listings[*].attributes.list_price.value
+    transform: float
+  - from: products[*].currency
+    to: listings[*].attributes.list_price.currency
+  - from: products[*].qtyAvailable
+    to: listings[*].fulfillment.quantity
+    transform: int

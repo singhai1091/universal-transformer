@@ -1,0 +1,35 @@
+# Use case MFG-07: Supplier CSV → ERP
+# Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run MFG-07
+id: uc-mfg-07
+name: MFG-07 Supplier CSV → ERP
+description: 'Parley use-case library: Supplier order confirmations (CSV) recorded against purchase order lines in the ERP.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: csv
+target:
+  format: xml
+mapping:
+  mode: explicit
+  fields:
+  - from: rows[0].po_number
+    to: POConfirmation.@po
+  - from: rows[0].supplier_code
+    to: POConfirmation.@vendor
+  - from: rows[*].part_no
+    to: POConfirmation.Item[*].Material
+  - from: rows[*].confirmed_qty
+    to: POConfirmation.Item[*].ConfirmedQty
+  - from: rows[*].confirmed_date
+    to: POConfirmation.Item[*].DeliveryDate
+    transform: date:%d.%m.%Y->%Y-%m-%d
+  - from: rows[*].unit_price
+    to: POConfirmation.Item[*].Price
+  - from: rows[*].remark
+    to: POConfirmation.Item[*].Note
+    transform: regex:^(.+)$

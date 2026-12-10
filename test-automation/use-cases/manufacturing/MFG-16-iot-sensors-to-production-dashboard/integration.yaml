@@ -1,0 +1,36 @@
+# Use case MFG-16: IoT sensors → production dashboard
+# Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run MFG-16
+id: uc-mfg-16
+name: MFG-16 IoT sensors → production dashboard
+description: 'Parley use-case library: Sensor gateway readings shown on the production dashboard.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: json
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: line
+    to: line
+  - from: ts
+    to: at
+  - from: values[*].tag
+    to: metrics[*].name
+    transform: regex:\.([A-Z_]+)$
+  - from: values[*].tag
+    to: metrics[*].asset
+    transform: regex:^[^.]+\.([^.]+)\.
+  - from: values[*].v
+    to: metrics[*].value
+  - from: values[*].q
+    to: metrics[*].trusted
+    lookup:
+      GOOD: true
+      '*': false

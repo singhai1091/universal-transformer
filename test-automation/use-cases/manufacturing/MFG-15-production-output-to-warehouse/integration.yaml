@@ -1,0 +1,32 @@
+# Use case MFG-15: Production output → warehouse
+# Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run MFG-15
+id: uc-mfg-15
+name: MFG-15 Production output → warehouse
+description: 'Parley use-case library: Finished pallets from the line announced to the warehouse for put-away.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: json
+target:
+  format: csv
+mapping:
+  mode: explicit
+  fields:
+  - from: outputs[*].pallet
+    to: rows[*].lpn
+  - from: outputs[*].material
+    to: rows[*].sku
+  - from: outputs[*].qty
+    to: rows[*].qty
+  - from: outputs[*].batch
+    to: rows[*].lot
+  - from: outputs[*].line
+    to: rows[*].from_location
+    transform: prefix:PROD-
+  - from: outputs[*].ts
+    to: rows[*].produced_at

@@ -1,0 +1,58 @@
+# Use case HLT-06: Registration forms → patient record
+# Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run HLT-06
+id: uc-hlt-06
+name: HLT-06 Registration forms → patient record
+description: 'Parley use-case library: Self-registration kiosk forms turned into FHIR Patient records with emergency contact.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: json
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - value: Patient
+    to: resourceType
+  - from: patient.surname
+    to: name[0].family
+  - from: patient.given_names
+    to: name[0].given[0]
+  - from: patient.sex
+    to: gender
+    lookup:
+      F: female
+      M: male
+      '*': unknown
+  - from: patient.dob
+    to: birthDate
+    transform: date:%d/%m/%Y->%Y-%m-%d
+  - value: phone
+    to: telecom[0].system
+  - from: patient.phone
+    to: telecom[0].value
+  - value: email
+    to: telecom[1].system
+  - from: patient.email
+    to: telecom[1].value
+    transform: lower
+  - from: patient.address
+    to: address[0].line[0]
+  - from: patient.postcode
+    to: address[0].postalCode
+  - value: SG
+    to: address[0].country
+  - from: patient.emergency_contact.name
+    to: contact[0].name.text
+  - from: patient.emergency_contact.relation
+    to: contact[0].relationship[0].text
+  - from: patient.emergency_contact.phone
+    to: contact[0].telecom[0].value
+  - from: submission
+    to: meta.source
+    transform: prefix:kiosk/

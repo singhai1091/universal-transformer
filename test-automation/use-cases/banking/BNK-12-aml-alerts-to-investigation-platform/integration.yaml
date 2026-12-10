@@ -1,0 +1,55 @@
+# Use case BNK-12: AML alerts → investigation platform
+# Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run BNK-12
+id: uc-bnk-12
+name: BNK-12 AML alerts → investigation platform
+description: 'Parley use-case library: Alerts from the AML monitoring system opened as cases in the investigation platform.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: csv
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: rows[*].alert_id
+    to: cases[*].external_id
+  - from: rows[*].rule
+    to: cases[*].typology
+    prepare: regex:^([A-Z-]+?)-?\d*$
+    lookup:
+      STRUCTURING: Structuring
+      HIGH-RISK-GEO: High-risk geography
+      '*': Other
+  - from: rows[*].score
+    to: cases[*].priority
+    prepare:
+    - int
+    - str
+    - regex:^(\d)
+    lookup:
+      '9': P1
+      '8': P1
+      '7': P2
+      '6': P2
+      '*': P3
+  - from: rows[*].customer_id
+    to: cases[*].subject.id
+  - from: rows[*].customer_name
+    to: cases[*].subject.name
+  - from: rows[*].amount_total
+    to: cases[*].exposure.amount
+    transform: float
+  - from: rows[*].currency
+    to: cases[*].exposure.currency
+  - from: rows[*].txn_count
+    to: cases[*].exposure.transactions
+    transform: int
+  - from: rows[*].created
+    to: cases[*].alerted_at
+    transform: date:%Y-%m-%d %H:%M->%Y-%m-%dT%H:%M:00

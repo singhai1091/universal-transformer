@@ -1,0 +1,35 @@
+# Use case MFG-13: CAD metadata → ERP
+# Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run MFG-13
+id: uc-mfg-13
+name: MFG-13 CAD metadata → ERP
+description: 'Parley use-case library: Part metadata from CAD (title, material, mass) synchronised to the ERP material master.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: xml
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: CADMetadata.Part.@number
+    to: material.number
+  - from: CADMetadata.Part.@revision
+    to: material.revision
+  - from: CADMetadata.Part.Title
+    to: material.description
+    transform: max:40
+  - from: CADMetadata.Part.Material
+    to: material.basicMaterial
+  - from: CADMetadata.Part.MassKg
+    to: material.netWeight
+    transform: float
+  - value: KG
+    to: material.weightUnit
+  - from: CADMetadata.@file
+    to: material.documentLink

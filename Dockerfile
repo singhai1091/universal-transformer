@@ -8,6 +8,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app ./app
 COPY integrations ./integrations
+COPY accelerators ./accelerators
+COPY samples/formats ./samples/formats
 
 RUN useradd --create-home ut && chown -R ut /app
 USER ut

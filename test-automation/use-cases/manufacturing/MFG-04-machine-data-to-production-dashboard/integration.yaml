@@ -1,0 +1,42 @@
+# Use case MFG-04: Machine data → production dashboard
+# Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run MFG-04
+id: uc-mfg-04
+name: MFG-04 Machine data → production dashboard
+description: 'Parley use-case library: Machine status snapshot shown on the production dashboard.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: json
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: machine
+    to: tile.id
+  - from: plant
+    to: tile.plant
+  - from: ts
+    to: tile.updated
+  - from: state
+    to: tile.status
+    lookup:
+      RUNNING: green
+      IDLE: amber
+      STOPPED: red
+      '*': grey
+  - from: parts_count
+    to: tile.kpis.parts
+  - from: temperature_c
+    to: tile.kpis.temperature
+  - from: oee.availability
+    to: tile.kpis.availability
+  - from: oee.performance
+    to: tile.kpis.performance
+  - from: oee.quality
+    to: tile.kpis.quality

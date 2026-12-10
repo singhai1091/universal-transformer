@@ -1,0 +1,56 @@
+# Use case HLT-04: Laboratory results → EMR
+# Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run HLT-04
+id: uc-hlt-04
+name: HLT-04 Laboratory results → EMR
+description: 'Parley use-case library: Lab analyser results (CSV export) posted to the EMR as FHIR Observations.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: csv
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - value: Bundle
+    to: resourceType
+  - value: transaction
+    to: type
+  - value: Observation
+    to: entry[*].resource.resourceType
+  - value: final
+    to: entry[*].resource.status
+  - value: http://loinc.org
+    to: entry[*].resource.code.coding[0].system
+  - from: rows[*].test_code
+    to: entry[*].resource.code.coding[0].code
+  - from: rows[*].test_name
+    to: entry[*].resource.code.coding[0].display
+  - from: rows[*].mrn
+    to: entry[*].resource.subject.reference
+    transform: prefix:Patient/
+  - from: rows[*].collected
+    to: entry[*].resource.effectiveDateTime
+    transform: date:%Y-%m-%d %H:%M->%Y-%m-%dT%H:%M:00+08:00
+  - from: rows[*].value
+    to: entry[*].resource.valueQuantity.value
+    transform: float
+  - from: rows[*].unit
+    to: entry[*].resource.valueQuantity.unit
+  - from: rows[*].flag
+    to: entry[*].resource.interpretation[0].coding[0].code
+    lookup:
+      H: H
+      L: L
+      '*': N
+  - from: rows[*].ref_range
+    to: entry[*].resource.referenceRange[0].text
+  - value: POST
+    to: entry[*].request.method
+  - value: Observation
+    to: entry[*].request.url

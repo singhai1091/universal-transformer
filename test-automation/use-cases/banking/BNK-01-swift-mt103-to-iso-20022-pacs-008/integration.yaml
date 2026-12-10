@@ -1,0 +1,120 @@
+# Use case BNK-01: SWIFT MT103 → ISO 20022 pacs.008
+# Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run BNK-01
+id: uc-bnk-01
+name: BNK-01 SWIFT MT103 → ISO 20022 pacs.008
+description: 'Parley use-case library: Legacy MT103 single customer credit transfers converted to pacs.008 (Parley accelerator).'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: txt
+  options:
+    mode: swift_mt
+target:
+  format: xml
+  options:
+    pretty: true
+mapping:
+  mode: explicit
+  fields:
+  - from: block4.20
+    to: Document.FIToFICstmrCdtTrf.GrpHdr.MsgId
+    required: true
+  - value: '1'
+    to: Document.FIToFICstmrCdtTrf.GrpHdr.NbOfTxs
+  - value: INDA
+    to: Document.FIToFICstmrCdtTrf.GrpHdr.SttlmInf.SttlmMtd
+  - to: Document.FIToFICstmrCdtTrf.GrpHdr.InstgAgt.FinInstnId.BICFI
+    from:
+    - from: block1
+      transform: slice:3:11
+    - from: block1
+      transform: slice:12:15
+  - to: Document.FIToFICstmrCdtTrf.GrpHdr.InstdAgt.FinInstnId.BICFI
+    from:
+    - from: block2
+      transform: slice:4:12
+    - from: block2
+      transform: slice:13:16
+  - from: block4.20
+    to: Document.FIToFICstmrCdtTrf.CdtTrfTxInf.PmtId.InstrId
+  - value: NOTPROVIDED
+    to: Document.FIToFICstmrCdtTrf.CdtTrfTxInf.PmtId.EndToEndId
+  - from: block4.32A
+    to: Document.FIToFICstmrCdtTrf.CdtTrfTxInf.IntrBkSttlmAmt.#text
+    transform:
+    - slice:9
+    - decimal_comma
+    - fixed:2
+  - from: block4.32A
+    to: Document.FIToFICstmrCdtTrf.CdtTrfTxInf.IntrBkSttlmAmt.@Ccy
+    transform: slice:6:9
+  - from: block4.32A
+    to: Document.FIToFICstmrCdtTrf.CdtTrfTxInf.IntrBkSttlmDt
+    transform:
+    - slice:0:6
+    - date:%y%m%d->%Y-%m-%d
+  - from: block4.71A
+    to: Document.FIToFICstmrCdtTrf.CdtTrfTxInf.ChrgBr
+    lookup:
+      SHA: SHAR
+      OUR: DEBT
+      BEN: CRED
+      '*': SHAR
+  - from: block4.50K
+    to: Document.FIToFICstmrCdtTrf.CdtTrfTxInf.Dbtr.Nm
+    transform:
+    - line:1
+    - max:140
+  - from: block4.50K
+    to: Document.FIToFICstmrCdtTrf.CdtTrfTxInf.Dbtr.PstlAdr.AdrLine
+    transform:
+    - 'lines:2:'
+    - max:70
+  - from: block4.50K
+    to: Document.FIToFICstmrCdtTrf.CdtTrfTxInf.DbtrAcct.Id.Othr.Id
+    transform:
+    - line:0
+    - regex:^/(.+)
+  - to: Document.FIToFICstmrCdtTrf.CdtTrfTxInf.DbtrAgt.FinInstnId.BICFI
+    from:
+    - from: block1
+      transform: slice:3:11
+    - from: block1
+      transform: slice:12:15
+  - from: block4.52A
+    to: Document.FIToFICstmrCdtTrf.CdtTrfTxInf.DbtrAgt.FinInstnId.BICFI
+    transform: regex:([A-Z0-9]{8}(?:[A-Z0-9]{3})?)\s*$
+  - to: Document.FIToFICstmrCdtTrf.CdtTrfTxInf.CdtrAgt.FinInstnId.BICFI
+    from:
+    - from: block2
+      transform: slice:4:12
+    - from: block2
+      transform: slice:13:16
+  - from: block4.57A
+    to: Document.FIToFICstmrCdtTrf.CdtTrfTxInf.CdtrAgt.FinInstnId.BICFI
+    transform: regex:([A-Z0-9]{8}(?:[A-Z0-9]{3})?)\s*$
+  - from: block4.59
+    to: Document.FIToFICstmrCdtTrf.CdtTrfTxInf.Cdtr.Nm
+    transform:
+    - line:1
+    - max:140
+  - from: block4.59
+    to: Document.FIToFICstmrCdtTrf.CdtTrfTxInf.Cdtr.PstlAdr.AdrLine
+    transform:
+    - 'lines:2:'
+    - max:70
+  - from: block4.59
+    to: Document.FIToFICstmrCdtTrf.CdtTrfTxInf.CdtrAcct.Id.Othr.Id
+    transform:
+    - line:0
+    - regex:^/(.+)
+  - from: block4.70
+    to: Document.FIToFICstmrCdtTrf.CdtTrfTxInf.RmtInf.Ustrd
+    transform:
+    - 'lines:0:'
+    - max:140

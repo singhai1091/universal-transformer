@@ -1,0 +1,33 @@
+# Use case MFG-17: IoT sensors → predictive maintenance platform
+# Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run MFG-17
+id: uc-mfg-17
+name: MFG-17 IoT sensors → predictive maintenance platform
+description: 'Parley use-case library: Vibration and temperature readings sent to the predictive-maintenance model''s input format.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: json
+target:
+  format: csv
+mapping:
+  mode: explicit
+  fields:
+  - from: ts
+    to: rows[*].timestamp
+  - from: values[*].tag
+    to: rows[*].asset
+    transform: regex:^[^.]+\.([^.]+)\.
+  - from: values[*].tag
+    to: rows[*].signal
+    transform:
+    - regex:\.([A-Z_]+)$
+    - lower
+  - from: values[*].v
+    to: rows[*].value
+  - from: values[*].q
+    to: rows[*].quality

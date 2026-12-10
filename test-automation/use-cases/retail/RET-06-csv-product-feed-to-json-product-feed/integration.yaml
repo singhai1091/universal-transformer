@@ -1,0 +1,39 @@
+# Use case RET-06: CSV product feed → JSON product feed
+# Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run RET-06
+id: uc-ret-06
+name: RET-06 CSV product feed → JSON product feed
+description: 'Parley use-case library: Supplier''s CSV feed converted to the JSON feed format used by the shop and comparison sites.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: csv
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: rows[*].sku
+    to: feed.items[*].id
+  - from: rows[*].title
+    to: feed.items[*].title
+  - from: rows[*].price
+    to: feed.items[*].price.amount
+    transform: float
+  - from: rows[*].currency
+    to: feed.items[*].price.currency
+  - from: rows[*].stock
+    to: feed.items[*].availability
+    prepare: int
+    transform: str
+    lookup:
+      '0': out_of_stock
+      '*': in_stock
+  - from: rows[*].brand
+    to: feed.items[*].brand
+  - from: rows[*].image_url
+    to: feed.items[*].image_link

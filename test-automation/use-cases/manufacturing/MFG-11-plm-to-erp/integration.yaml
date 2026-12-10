@@ -1,0 +1,39 @@
+# Use case MFG-11: PLM → ERP
+# Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run MFG-11
+id: uc-mfg-11
+name: MFG-11 PLM → ERP
+description: 'Parley use-case library: Released bills of material from the PLM created in the ERP.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: xml
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: BOM.@item
+    to: bom.material
+  - from: BOM.@revision
+    to: bom.revision
+  - from: BOM.@changeNotice
+    to: bom.changeNumber
+  - from: BOM.@effective
+    to: bom.validFrom
+  - from: BOM.Description
+    to: bom.text
+  - from: BOM.Component[*].@findNo
+    to: bom.items[*].itemNo
+    transform: pad:4:0
+  - from: BOM.Component[*].@item
+    to: bom.items[*].component
+  - from: BOM.Component[*].@qty
+    to: bom.items[*].quantity
+    transform: float
+  - from: BOM.Component[*].@uom
+    to: bom.items[*].unit

@@ -1,0 +1,40 @@
+# Use case GOV-05: Education data → ministry reporting
+# Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run GOV-05
+id: uc-gov-05
+name: GOV-05 Education data → ministry reporting
+description: 'Parley use-case library: School enrolment returns submitted to the ministry''s JSON reporting API.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: csv
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: rows[0].school_code
+    to: school
+  - from: rows[0].year
+    to: year
+    transform: int
+  - from: rows[*].level
+    to: classes[*].level
+  - from: rows[*].class
+    to: classes[*].name
+  - from: rows[*].enrolled
+    to: classes[*].enrolment
+    transform: int
+  - from: rows[*].female
+    to: classes[*].female
+    transform: int
+  - from: rows[*].male
+    to: classes[*].male
+    transform: int
+  - from: rows[*].teachers
+    to: classes[*].teachers
+    transform: int

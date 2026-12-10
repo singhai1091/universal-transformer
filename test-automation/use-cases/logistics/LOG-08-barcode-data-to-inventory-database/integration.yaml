@@ -1,0 +1,33 @@
+# Use case LOG-08: Barcode data → inventory database
+# Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run LOG-08
+id: uc-log-08
+name: LOG-08 Barcode data → inventory database
+description: 'Parley use-case library: Handheld scanner counts prepared as inventory rows for the stock database.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: csv
+  options:
+    delimiter: ;
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: rows[*].barcode
+    to: counts[*].ean
+  - from: rows[*].location
+    to: counts[*].bin
+  - from: rows[*].qty
+    to: counts[*].counted
+    transform: int
+  - from: rows[*].scanned_at
+    to: counts[*].counted_at
+    transform: date:%Y-%m-%d %H:%M:%S->%Y-%m-%dT%H:%M:%S
+  - from: rows[*].device
+    to: counts[*].device

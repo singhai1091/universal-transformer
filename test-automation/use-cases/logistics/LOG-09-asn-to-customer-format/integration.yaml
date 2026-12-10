@@ -1,0 +1,36 @@
+# Use case LOG-09: ASN → customer format
+# Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run LOG-09
+id: uc-log-09
+name: LOG-09 ASN → customer format
+description: 'Parley use-case library: Advance shipping notice from the supplier re-shaped to the customer''s receiving format.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: xml
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: ASN.@number
+    to: asn
+  - from: ASN.@shipDate
+    to: shipped
+  - from: ASN.@carrier
+    to: carrier
+  - from: ASN.@trailer
+    to: trailer
+  - from: ASN.Pallet[*].@sscc
+    to: pallets[*].sscc
+  - from: ASN.Pallet[*].Item[*].@sku
+    to: pallets[*].contents[*].sku
+  - from: ASN.Pallet[*].Item[*].@qty
+    to: pallets[*].contents[*].qty
+    transform: int
+  - from: ASN.Pallet[*].Item[*].@lot
+    to: pallets[*].contents[*].lot

@@ -1,0 +1,45 @@
+# Use case BNK-19: Loan system ↔ CRM
+# Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run BNK-19
+id: uc-bnk-19
+name: BNK-19 Loan system ↔ CRM
+description: 'Parley use-case library: Loan balances and arrears pushed to the CRM so relationship managers see them.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: json
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: loans[*].customerId
+    to: records[*].contact_ref
+  - from: loans[*].loanNo
+    to: records[*].name
+  - from: loans[*].product
+    to: records[*].product__c
+    lookup:
+      HOME: Home loan
+      CAR: Car loan
+      '*': Other
+  - from: loans[*].outstanding
+    to: records[*].outstanding__c
+    transform: float
+  - from: loans[*].rate
+    to: records[*].interest_rate__c
+    transform: float
+  - from: loans[*].nextDue
+    to: records[*].next_due__c
+  - from: loans[*].dpd
+    to: records[*].days_past_due__c
+    transform: int
+  - from: loans[*].status
+    to: records[*].in_arrears__c
+    lookup:
+      OVERDUE: true
+      '*': false

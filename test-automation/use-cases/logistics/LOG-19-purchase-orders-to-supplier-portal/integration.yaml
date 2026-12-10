@@ -1,0 +1,42 @@
+# Use case LOG-19: Purchase orders → supplier portal
+# Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run LOG-19
+id: uc-log-19
+name: LOG-19 Purchase orders → supplier portal
+description: 'Parley use-case library: Purchase orders published to the supplier portal''s order API.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: xml
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: PurchaseOrder.@number
+    to: order.number
+  - from: PurchaseOrder.@date
+    to: order.date
+  - from: PurchaseOrder.@currency
+    to: order.currency
+  - from: PurchaseOrder.Supplier.@id
+    to: order.supplierId
+  - from: PurchaseOrder.Line[*].@no
+    to: order.lines[*].line
+    transform: int
+  - from: PurchaseOrder.Line[*].@sku
+    to: order.lines[*].item
+  - from: PurchaseOrder.Line[*].@qty
+    to: order.lines[*].quantity
+    transform: int
+  - from: PurchaseOrder.Line[*].@uom
+    to: order.lines[*].unit
+  - from: PurchaseOrder.Line[*].@price
+    to: order.lines[*].unitPrice
+    transform: float
+  - from: PurchaseOrder.Line[*].@need
+    to: order.lines[*].deliveryDate

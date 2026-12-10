@@ -1,0 +1,26 @@
+# Use case RET-09: ERP inventory → Shopify
+# Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run RET-09
+id: uc-ret-09
+name: RET-09 ERP inventory → Shopify
+description: 'Parley use-case library: ERP available quantities set as Shopify inventory levels (illustrative).'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: json
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - value: gid://shopify/Location/1001
+    to: location_id
+  - from: products[*].materialNo
+    to: levels[*].sku
+  - from: products[*].qtyAvailable
+    to: levels[*].available
+    transform: int

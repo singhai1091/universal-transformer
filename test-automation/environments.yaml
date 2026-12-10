@@ -1,0 +1,20 @@
+# Where the api / ui / performance suites run. Pick one with: PARLEY_ENV=render python test-automation/run.py test
+# Credentials are never stored here: each entry names the environment variables that hold them.
+local:
+  url: http://localhost:8000
+  user_env: PARLEY_TEST_USER          # e.g. an admin created for testing
+  password_env: PARLEY_TEST_PASSWORD
+  checker_user_env: PARLEY_TEST_CHECKER_USER       # second user, to approve changes (maker-checker)
+  checker_password_env: PARLEY_TEST_CHECKER_PASSWORD
+render:
+  url: https://universal-transformer.onrender.com   # change to your Render URL
+  user_env: PARLEY_RENDER_USER
+  password_env: PARLEY_RENDER_PASSWORD
+  checker_user_env: PARLEY_RENDER_CHECKER_USER
+  checker_password_env: PARLEY_RENDER_CHECKER_PASSWORD
+client-test:
+  url: https://parley.test.client.example            # a client's test (UAT) environment
+  user_env: PARLEY_CLIENT_USER
+  password_env: PARLEY_CLIENT_PASSWORD
+  checker_user_env: PARLEY_CLIENT_CHECKER_USER
+  checker_password_env: PARLEY_CLIENT_CHECKER_PASSWORD

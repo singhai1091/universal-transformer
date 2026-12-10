@@ -1,0 +1,33 @@
+# Use case LOG-07: Inventory feed → logistics partner
+# Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run LOG-07
+id: uc-log-07
+name: LOG-07 Inventory feed → logistics partner
+description: 'Parley use-case library: Daily stock position shared with the 3PL partner in its JSON format.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: csv
+target:
+  format: json
+mapping:
+  mode: explicit
+  fields:
+  - from: rows[0].warehouse
+    to: site
+  - from: rows[*].sku
+    to: positions[*].item
+  - from: rows[*].description
+    to: positions[*].name
+  - from: rows[*].on_hand
+    to: positions[*].onHand
+    transform: int
+  - from: rows[*].allocated
+    to: positions[*].allocated
+    transform: int
+  - from: rows[*].uom
+    to: positions[*].unit

@@ -1,0 +1,38 @@
+# Use case SAS-05: CRM → ERP
+# Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run SAS-05
+id: uc-sas-05
+name: SAS-05 CRM → ERP
+description: 'Parley use-case library: Won opportunities from the CRM created as sales orders in the ERP.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: json
+target:
+  format: xml
+mapping:
+  mode: explicit
+  fields:
+  - from: opportunity.id
+    to: SalesOrder.Header.ExternalRef
+  - from: opportunity.account.id
+    to: SalesOrder.Header.SoldTo
+  - from: opportunity.account.taxId
+    to: SalesOrder.Header.TaxId
+  - from: opportunity.closeDate
+    to: SalesOrder.Header.OrderDate
+  - from: opportunity.currency
+    to: SalesOrder.Header.Currency
+  - from: opportunity.lines[*].product
+    to: SalesOrder.Item[*].Material
+  - from: opportunity.lines[*].qty
+    to: SalesOrder.Item[*].Quantity
+  - from: opportunity.lines[*].unitPrice
+    to: SalesOrder.Item[*].Price
+    transform: fixed:2
+  - from: opportunity.lines[*].description
+    to: SalesOrder.Item[*].Text
