@@ -36,6 +36,8 @@ with real records. Everything here is fictional: names, accounts, BICs and amoun
 
 ## Load it
 
+Step-by-step for Windows (PowerShell): **[HOW-TO-LOAD.md](HOW-TO-LOAD.md)**.
+
 You need the admin password and a **second user with the approver role**, because every integration
 and reference table goes through maker-checker. Create the approver once in Admin › Users. Passwords are
 read from environment variables only; never put them in a file in this repo.
