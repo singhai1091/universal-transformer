@@ -1,27 +1,37 @@
-{
-  "workItemType": "User Story",
-  "fields": {
-    "System": {
-      "Title": "Format directory: support EDIFACT definitions",
-      "Description": "As an analyst I want to upload EDIFACT message definitions.",
-      "State": "New"
-    },
-    "Microsoft": {
-      "VSTS": {
-        "Common": {
-          "Priority": 2
-        },
-        "Scheduling": {
-          "StoryPoints": 8
-        }
-      }
-    },
-    "Custom": {
-      "JiraKey": "PARL-412"
-    }
+[
+  {
+    "op": "add",
+    "path": "/fields/System.Title",
+    "value": "Format directory: support EDIFACT definitions"
   },
-  "tags": [
-    "format-directory",
-    "edi"
-  ]
-}
+  {
+    "op": "add",
+    "path": "/fields/System.Description",
+    "value": "As an analyst I want to upload EDIFACT message definitions."
+  },
+  {
+    "op": "add",
+    "path": "/fields/System.State",
+    "value": "New"
+  },
+  {
+    "op": "add",
+    "path": "/fields/Microsoft.VSTS.Common.Priority",
+    "value": 2
+  },
+  {
+    "op": "add",
+    "path": "/fields/Microsoft.VSTS.Scheduling.StoryPoints",
+    "value": 8
+  },
+  {
+    "op": "add",
+    "path": "/fields/Custom.JiraKey",
+    "value": "PARL-412"
+  },
+  {
+    "op": "add",
+    "path": "/fields/System.Tags",
+    "value": "edi"
+  }
+]

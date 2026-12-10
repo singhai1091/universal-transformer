@@ -2,21 +2,22 @@ id: GOV-09
 title: Legacy mainframe → API gateway
 industry: Government & public sector
 group: Modernisation
-status: partial
-summary: Licence records from the mainframe batch file exposed through the API gateway as JSON.
+status: ready
+summary: Licence records from the mainframe batch file (EBCDIC, COBOL copybook with packed and binary fields) exposed through
+  the API gateway as JSON.
 source:
   system: Mainframe batch file (fixed width, ASCII)
-  format: txt
+  format: cobol
 target:
   system: API gateway resource (JSON)
   format: json
 shows:
 - fixed-width text
 - leading zeros removed
-gaps:
-- EBCDIC encoding and COBOL copybooks (packed decimals) — roadmap item 19
+- EBCDIC (cp037) read with a COBOL copybook
+- packed decimal (COMP-3) and binary (COMP) fields
 test:
   kind: transform
-  input: input.txt
+  input: input.dat
   integration: integration.yaml
   expected: expected.json

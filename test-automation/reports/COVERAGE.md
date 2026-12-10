@@ -2,16 +2,16 @@
 
 Generated 2026-12-10 by `python test-automation/run.py report`. Do not edit by hand.
 
-**130 use cases** across 8 industries: ✅ 104 ready · 🟡 13 ready with gaps · ⬜ 13 on the roadmap. Automated checks: **116 passed**, 0 failed.
+**130 use cases** across 8 industries: ✅ 107 ready · 🟡 10 ready with gaps · ⬜ 13 on the roadmap. Automated checks: **116 passed**, 0 failed.
 
 | Industry | Ready | Ready with gaps | Roadmap | Total |
 |---|---:|---:|---:|---:|
 | Retail | 19 | 0 | 1 | 20 |
-| Banking & financial services | 17 | 2 | 1 | 20 |
+| Banking & financial services | 19 | 0 | 1 | 20 |
 | Healthcare | 18 | 1 | 1 | 20 |
 | Logistics & supply chain | 18 | 1 | 1 | 20 |
 | Manufacturing | 15 | 5 | 0 | 20 |
-| Government & public sector | 8 | 1 | 1 | 10 |
+| Government & public sector | 9 | 0 | 1 | 10 |
 | SaaS & technology | 9 | 1 | 0 | 10 |
 | AI-assisted (cross-industry) | 0 | 2 | 8 | 10 |
 
@@ -50,7 +50,7 @@ Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (t
 | [BNK-02](../use-cases/banking/BNK-02-iso-20022-pacs-008-to-legacy-banking-format/usecase.yaml) | ISO 20022 pacs.008 → legacy banking format | ✅ Ready | ISO 20022 pacs.008 → Legacy fixed-width payment record | ✔ passed | — |
 | [BNK-03](../use-cases/banking/BNK-03-bank-payment-file-to-core-banking-system/usecase.yaml) | Bank payment file → core banking system | ✅ Ready | Payment CSV file → Core banking payment instruction (XML) | ✔ passed | — |
 | [BNK-04](../use-cases/banking/BNK-04-internal-transaction-data-to-regulatory-xml/usecase.yaml) | Internal transaction data → regulatory XML | ✅ Ready | Transaction data mart (JSON) → Regulatory return (XML, illustrative) | ✔ passed | Validate against the regulator's XSD by uploading it to the format directory (works today) |
-| [BNK-05](../use-cases/banking/BNK-05-csv-reports-to-xbrl-reporting/usecase.yaml) | CSV reports → XBRL reporting | 🟡 Ready with gaps | Finance report (CSV) → XBRL instance (simplified) | ✔ passed | Real XBRL uses one element per concept with taxonomy namespaces; dynamic element names — roadmap item 19; Taxonomy validation: upload the regulator's XSDs to the format directory |
+| [BNK-05](../use-cases/banking/BNK-05-csv-reports-to-xbrl-reporting/usecase.yaml) | CSV reports → XBRL reporting | ✅ Ready | Finance report (CSV) → XBRL instance (simplified) | ✔ passed | Taxonomy validation: upload the regulator's XSDs to the format directory |
 | [BNK-06](../use-cases/banking/BNK-06-excel-financial-reports-to-regulator-format/usecase.yaml) | Excel financial reports → regulator format | ✅ Ready | Excel return (.xlsx) → Regulator return template (XML) | ✔ passed | — |
 | [BNK-07](../use-cases/banking/BNK-07-crm-customer-data-to-core-banking/usecase.yaml) | CRM customer data → core banking | ✅ Ready | CRM customer (JSON) → Core banking CIF create (XML) | ✔ passed | — |
 | [BNK-08](../use-cases/banking/BNK-08-kyc-forms-to-structured-compliance-data/usecase.yaml) | KYC forms → structured compliance data | ✅ Ready | Online KYC form submission (JSON) → Compliance profile (JSON) | ✔ passed | — |
@@ -61,7 +61,7 @@ Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (t
 | [BNK-13](../use-cases/banking/BNK-13-treasury-data-to-erp/usecase.yaml) | Treasury data → ERP | ✅ Ready | Treasury management system deals (JSON) → ERP journal import (CSV) | ✔ passed | — |
 | [BNK-14](../use-cases/banking/BNK-14-fx-data-to-risk-system/usecase.yaml) | FX data → risk system | ✅ Ready | Market data FX rates (CSV) → Risk system market data (JSON) | ✔ passed | — |
 | [BNK-15](../use-cases/banking/BNK-15-trade-settlement-messages-to-back-office/usecase.yaml) | Trade settlement messages → back office | ✅ Ready | SWIFT MT541 (tag:value text) → Back-office settlement record (JSON) | ✔ passed | Confirm field use against your own MT usage guidelines (format directory) |
-| [BNK-16](../use-cases/banking/BNK-16-legacy-mainframe-to-rest-api/usecase.yaml) | Legacy mainframe → REST API | 🟡 Ready with gaps | Mainframe extract (fixed width, ASCII) → REST API customer resource (JSON) | ✔ passed | EBCDIC encoding and COBOL copybooks (packed decimals) — roadmap item 19 |
+| [BNK-16](../use-cases/banking/BNK-16-legacy-mainframe-to-rest-api/usecase.yaml) | Legacy mainframe → REST API | ✅ Ready | Mainframe extract (fixed width, ASCII) → REST API customer resource (JSON) | ✔ passed | — |
 | [BNK-17](../use-cases/banking/BNK-17-xml-and-json-banking-systems/usecase.yaml) | XML ↔ JSON banking systems | ✅ Ready | Core banking accounts extract (XML) → Digital channel accounts (JSON) | ✔ passed | — |
 | [BNK-18](../use-cases/banking/BNK-18-csv-and-core-banking-platform/usecase.yaml) | CSV ↔ core banking platform | ✅ Ready | Core banking accounts extract (XML) → Reporting tool import (CSV) | ✔ passed | — |
 | [BNK-19](../use-cases/banking/BNK-19-loan-system-and-crm/usecase.yaml) | Loan system ↔ CRM | ✅ Ready | Loan management system (JSON) → CRM loan records (JSON) | ✔ passed | — |
@@ -154,7 +154,7 @@ Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (t
 | [GOV-06](../use-cases/government/GOV-06-land-registry-to-public-databases/usecase.yaml) | Land registry → public databases | ✅ Ready | Land registry title update (XML) → Open-data property record (JSON) | ✔ passed | — |
 | [GOV-07](../use-cases/government/GOV-07-procurement-data-to-audit-platform/usecase.yaml) | Procurement data → audit platform | ✅ Ready | e-Procurement awards (JSON) → Audit platform import (CSV) | ✔ passed | — |
 | [GOV-08](../use-cases/government/GOV-08-government-erp-to-regulatory-system/usecase.yaml) | Government ERP → regulatory system | ✅ Ready | Agency ERP GL extract (XML) → Central finance submission (JSON) | ✔ passed | — |
-| [GOV-09](../use-cases/government/GOV-09-legacy-mainframe-to-api-gateway/usecase.yaml) | Legacy mainframe → API gateway | 🟡 Ready with gaps | Mainframe batch file (fixed width, ASCII) → API gateway resource (JSON) | ✔ passed | EBCDIC encoding and COBOL copybooks (packed decimals) — roadmap item 19 |
+| [GOV-09](../use-cases/government/GOV-09-legacy-mainframe-to-api-gateway/usecase.yaml) | Legacy mainframe → API gateway | ✅ Ready | Mainframe batch file (fixed width, ASCII) → API gateway resource (JSON) | ✔ passed | — |
 | [GOV-10](../use-cases/government/GOV-10-public-service-portal-to-back-office/usecase.yaml) | Public service portal → back office | ✅ Ready | Citizen app service request (JSON) → Works management job (XML) | ✔ passed | — |
 
 ## SaaS & technology
@@ -164,7 +164,7 @@ Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (t
 | [SAS-01](../use-cases/saas/SAS-01-salesforce-to-dynamics-365/usecase.yaml) | Salesforce → Dynamics 365 | ✅ Ready | Salesforce Account query result (JSON) → Dynamics 365 accounts (JSON, illustrative) | ✔ passed | — |
 | [SAS-02](../use-cases/saas/SAS-02-hubspot-to-salesforce/usecase.yaml) | HubSpot → Salesforce | ✅ Ready | HubSpot contacts (JSON) → Salesforce Lead composite request (JSON) | ✔ passed | — |
 | [SAS-03](../use-cases/saas/SAS-03-zendesk-to-servicenow/usecase.yaml) | Zendesk → ServiceNow | ✅ Ready | Zendesk ticket (JSON) → ServiceNow incident (JSON) | ✔ passed | — |
-| [SAS-04](../use-cases/saas/SAS-04-jira-to-azure-devops/usecase.yaml) | Jira → Azure DevOps | ✅ Ready | Jira issue (JSON) → Azure DevOps work item fields (JSON) | ✔ passed | Azure DevOps expects a JSON-Patch list; a root-level list output — roadmap item 19 |
+| [SAS-04](../use-cases/saas/SAS-04-jira-to-azure-devops/usecase.yaml) | Jira → Azure DevOps | ✅ Ready | Jira issue (JSON) → Azure DevOps work item fields (JSON) | ✔ passed | — |
 | [SAS-05](../use-cases/saas/SAS-05-crm-to-erp/usecase.yaml) | CRM → ERP | ✅ Ready | CRM won opportunity (JSON) → ERP sales order (XML) | ✔ passed | — |
 | [SAS-06](../use-cases/saas/SAS-06-crm-to-marketing-automation/usecase.yaml) | CRM → marketing automation | ✅ Ready | CRM contacts (JSON) → Marketing platform bulk upsert (JSON) | ✔ passed | — |
 | [SAS-07](../use-cases/saas/SAS-07-database-to-rest-api/usecase.yaml) | Database → REST API | ✅ Ready | Database query result (CSV export) → REST API resource (JSON) | ✔ passed | — |
@@ -195,4 +195,4 @@ Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (t
 | Roadmap 16 · Enrichment (reference tables, live lookups) | 1: MFG-06 |
 | Roadmap 17 · AI-assisted mapping and document understanding | 14: RET-18, BNK-09, HLT-07, GOV-02, AI-01, AI-02, AI-03, AI-04, AI-05, AI-06, AI-07, AI-08, AI-09, AI-10 |
 | Roadmap 18 · Orchestration (filtering, routing, merging, batching) | 3: LOG-20, SAS-10, AI-09 |
-| Roadmap 19 · More formats and calculations (EDI, HL7 v2, Excel, PDF, EBCDIC, arithmetic) | 13: RET-18, BNK-05, BNK-09, BNK-16, HLT-07, GOV-02, GOV-09, SAS-04, AI-01, AI-02, AI-03, AI-04, AI-05 |
+| Roadmap 19 · More formats and calculations (EDI, HL7 v2, Excel, PDF, EBCDIC, arithmetic) | 9: RET-18, BNK-09, HLT-07, GOV-02, AI-01, AI-02, AI-03, AI-04, AI-05 |

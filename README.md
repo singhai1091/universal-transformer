@@ -345,6 +345,16 @@ component, HL7 `PID_5.1`). Declare loops so line items stay together:
 business segments; Parley adds SE/GE/IEA, UNT/UNZ and MTR/END with the right counts. Message definitions
 (which segments and codes a partner uses) are yours to keep in the format directory.
 
+**Mainframe files:** `format: cobol` with `options: {encoding: cp037, copybook: |…}` reads and writes
+EBCDIC (or ASCII) records laid out by a COBOL copybook: PIC X/9 with S and V, COMP-3, COMP/BINARY,
+zoned signs, OCCURS (DEPENDING ON), REDEFINES, FILLER; `line_sequential: true` for files with line
+breaks. Records come out as `records[*].FIELD-NAME`. Binary messages are stored and resent as base64.
+
+**Names from data, namespaces and list roots:** `name_from: [{items: xbrl.fact, key: concept}]` turns a
+list into elements named by a field (XBRL facts, dynamic JSON keys); `target.options.namespaces:
+{xbrli: http://www.xbrl.org/2003/instance, …}` writes prefixed XML names; `unwrap: ops` makes a list the
+whole output (JSON Patch).
+
 **Excel as a message:** `source: {format: xlsx, options: {sheet: Orders, header_row: 1}}` reads a workbook
 like CSV (`rows[*].Column`); `all_sheets: true` gives `sheets.<name>[*]`. Formulas give their saved results;
 dates become ISO text.

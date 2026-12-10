@@ -2,7 +2,8 @@
 # Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run GOV-09
 id: uc-gov-09
 name: GOV-09 Legacy mainframe → API gateway
-description: 'Parley use-case library: Licence records from the mainframe batch file exposed through the API gateway as JSON.'
+description: 'Parley use-case library: Licence records from the mainframe batch file (EBCDIC, COBOL copybook with packed and
+  binary fields) exposed through the API gateway as JSON.'
 tenant: use-cases
 inbound:
   type: http
@@ -11,46 +12,32 @@ inbound:
 outbound:
   type: none
 source:
-  format: txt
+  format: cobol
   options:
-    mode: fixed_width
-    fields:
-    - name: id
-      start: 0
-      length: 9
-    - name: name
-      start: 9
-      length: 20
-    - name: country
-      start: 29
-      length: 2
-    - name: date
-      start: 31
-      length: 8
-    - name: type
-      start: 39
-      length: 9
-    - name: fee
-      start: 48
-      length: 7
+    encoding: cp037
+    copybook: "      * Licence batch record (fictional layout)\n       01 LICENCE-REC.\n          05 LIC-ID           PIC\
+      \ 9(9).\n          05 HOLDER           PIC X(20).\n          05 COUNTRY          PIC X(2).\n          05 ISSUED    \
+      \       PIC 9(8).\n          05 LIC-TYPE         PIC X(9).\n          05 FEE              PIC S9(5)V99 COMP-3.\n   \
+      \       05 FEE-PAID-COUNT   PIC S9(4) COMP.\n"
 target:
   format: json
 mapping:
   mode: explicit
   fields:
-  - from: rows[*].id
-    to: licences[*].id
-    transform: regex:^0*(\d+)$
-  - from: rows[*].name
+  - from: records[*].HOLDER
     to: licences[*].holder
-  - from: rows[*].country
+  - from: records[*].COUNTRY
     to: licences[*].country
-  - from: rows[*].date
+  - from: records[*].LIC-ID
+    to: licences[*].id
+    transform: str
+  - from: records[*].ISSUED
     to: licences[*].issued
-    transform: date:%Y%m%d->%Y-%m-%d
-  - from: rows[*].type
+    transform:
+    - str
+    - date:%Y%m%d->%Y-%m-%d
+  - to: licences[*].feeCents
+    calc: '{records[*].FEE} * 100'
+  - from: records[*].LIC-TYPE
     to: licences[*].type
     transform: lower
-  - from: rows[*].fee
-    to: licences[*].feeCents
-    transform: int

@@ -395,8 +395,42 @@ def apply_mapping(data: Any, mapping: dict | None) -> Any:
             else:
                 assign(out, to_tokens, (idx + (0,) * wild)[:wild] if wild else (), value)
 
+    for spec in mapping.get("name_from") or []:
+        out = _name_from(out, spec)
     out = drop_keys(out, set(mapping.get("drop") or []))
     out = rename_keys(out, mapping.get("rename") or {})
     if mapping.get("wrap"):
         out = {mapping["wrap"]: out}
+    if mapping.get("unwrap"):                   # e.g. a JSON list as the whole output (JSON Patch)
+        found = [v for _, v in resolve(out, tokenize(str(mapping["unwrap"])))]
+        out = found[0] if found else []
+    return out
+
+
+def _name_from(out: Any, spec: dict) -> Any:
+    """name_from: {items: xbrl.fact, key: concept} turns a list of items into elements named by a field:
+    [{concept: "ifrs-full:Revenue", "#text": 5}] -> {"ifrs-full:Revenue": {"#text": 5}} (XBRL facts,
+    dynamic JSON keys). Items with the same name become a list."""
+    if not isinstance(spec, dict) or not spec.get("items") or not spec.get("key"):
+        raise MappingError("name_from needs 'items' (path to a list) and 'key' (the field holding the name)")
+    toks = tokenize(str(spec["items"]).removesuffix("[*]"))
+    if not isinstance(toks[-1], str):
+        raise MappingError("name_from items must end with a field name")
+    parents = [p for _, p in resolve(out, toks[:-1])] if len(toks) > 1 else [out]
+    for parent in parents:
+        if not isinstance(parent, dict) or toks[-1] not in parent:
+            continue
+        items = parent.pop(toks[-1])
+        for it in items if isinstance(items, list) else [items]:
+            if not isinstance(it, dict) or it.get(spec["key"]) in (None, ""):
+                raise MappingError(f"name_from: an item has no '{spec['key']}'")
+            it = dict(it)
+            name = str(it.pop(spec["key"]))
+            val = it if (len(it) != 1 or "#text" not in it) or spec.get("keep_objects") else it["#text"]
+            if name in parent:
+                if not isinstance(parent[name], list):
+                    parent[name] = [parent[name]]
+                parent[name].append(val)
+            else:
+                parent[name] = val
     return out

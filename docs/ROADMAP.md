@@ -233,8 +233,8 @@ The use-case library (`test-automation/reports/COVERAGE.md`) shows which of the 
 - [x] HL7 v2 codec (read and write: components, repetitions, subcomponents, escape sequences, OBR/OBX loops), so ADT/ORU messages map to and from FHIR
 - [x] Native Excel (.xlsx) files as message input, not only as mapping sheets (stored and resent as base64)
 - [x] Calculations (`calc:`): exact decimal arithmetic, rounding rules (half-up, half-even, cash rounding, ceil, floor), sum/count/avg/min/max and sum_if/count_if over groups, conditions; used for tax, FX conversion, totals, minor units → major units, OEE
-- [ ] EBCDIC encoding and COBOL copybooks (packed decimals) for mainframe files
-- [ ] Output shapes the mapping can't express today: element names taken from data (XBRL facts), a JSON list as the root (JSON Patch)
+- [x] EBCDIC and COBOL copybooks for mainframe files, read and write (`format: cobol`): COMP-3, binary, zoned/overpunched signs, OCCURS (DEPENDING ON), REDEFINES, line-sequential ASCII
+- [x] Output shapes: element names taken from data (`name_from`, e.g. XBRL facts), XML namespace prefixes (`target.options.namespaces`), a JSON list as the root (`unwrap`, e.g. JSON Patch)
 - [ ] PDF, Word (.docx) and scanned images as input: text extraction / OCR, then AI field extraction (with item 17), always with a person reviewing
 - [ ] Output in other character encodings for CSV and text targets (e.g. Windows-1252, ISO-8859-1, Shift-JIS) for older receiving systems
 

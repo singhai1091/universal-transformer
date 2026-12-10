@@ -23,7 +23,7 @@ from .. import settings
 from ..schemas import Endpoint
 from . import DeliveryError, DeliveryResult
 
-EXT = {"application/json": "json", "application/xml": "xml", "text/csv": "csv", "application/yaml": "yaml",
+EXT = {"application/octet-stream": "dat", "application/json": "json", "application/xml": "xml", "text/csv": "csv", "application/yaml": "yaml",
        "application/EDI-X12": "x12", "application/EDIFACT": "edi", "x-application/hl7-v2+er7": "hl7"}
 
 
@@ -88,7 +88,11 @@ def send(ep: Endpoint, payload: str, content_type: str, headers: dict) -> Delive
         raise DeliveryError(f"folder {d} does not exist")
     name = _name(ep.filename, content_type, headers)
     tmp = d / f".{name}.part"
-    tmp.write_text(payload, encoding="utf-8")
+    if content_type.endswith(";base64"):          # binary output (e.g. a mainframe file)
+        import base64
+        tmp.write_bytes(base64.b64decode(payload))
+    else:
+        tmp.write_text(payload, encoding="utf-8")
     final = d / name
     if final.exists():
         raise DeliveryError(f"file {name} already exists", retryable=False)

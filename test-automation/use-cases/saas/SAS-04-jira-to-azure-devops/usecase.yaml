@@ -3,7 +3,7 @@ title: Jira → Azure DevOps
 industry: SaaS & technology
 group: Dev tools
 status: ready
-summary: Jira issues mirrored as Azure DevOps work items (simplified field document).
+summary: 'Jira issues created as Azure DevOps work items: the output is the JSON Patch list the Azure DevOps API expects.'
 source:
   system: Jira issue (JSON)
   format: json
@@ -12,8 +12,8 @@ target:
   format: json
 shows:
 - state and priority translation
-gaps:
-- Azure DevOps expects a JSON-Patch list; a root-level list output — roadmap item 19
+- a JSON list as the whole output (unwrap)
+- labels joined into tags
 test:
   kind: transform
   input: input.json

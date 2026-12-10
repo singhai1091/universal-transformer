@@ -2,12 +2,12 @@
 
 Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate with `python docs/client/build.py`. The client version (PDF / Word) leaves out roadmap item numbers.
 
-**27 problems:** ✅ 19 solved today · 🟡 5 partly solved · ⬜ 2 planned · ➖ 1 out of scope
+**27 problems:** ✅ 21 solved today · 🟡 3 partly solved · ⬜ 2 planned · ➖ 1 out of scope
 
 | ID | Problem | Status | Roadmap | Proof (use cases) |
 |---|---|---|---|---|
 | P01 | Different data formats | 🟡 Partly solved | 19, 17 | RET-01, RET-06, RET-10, BNK-02, BNK-17, MFG-09 |
-| P02 | Legacy systems cannot talk to modern systems | 🟡 Partly solved | 19 | BNK-16, GOV-09, BNK-01, SAS-01 |
+| P02 | Legacy systems cannot talk to modern systems | ✅ Solved today | — | BNK-16, GOV-09, BNK-01, SAS-01, SAS-07 |
 | P03 | EDI integration | ✅ Solved today | — | RET-17, MFG-05, LOG-09, LOG-19 |
 | P04 | API incompatibility | ✅ Solved today | 17 | SAS-02, SAS-03, RET-19, AI-06 |
 | P05 | Data trapped in PDFs | ⬜ Planned | 19, 17 | AI-01, AI-02, RET-18 |
@@ -23,7 +23,7 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 | R02 | Inventory synchronisation | ✅ Solved today | — | RET-07, RET-08, RET-09, LOG-07 |
 | R03 | Price synchronisation | ✅ Solved today | — | RET-12, RET-13, RET-11, RET-14 |
 | B01 | SWIFT message conversion (MT to MX / ISO 20022) | ✅ Solved today | 8 | BNK-01, BNK-02, BNK-15 |
-| B02 | Regulatory reporting | 🟡 Partly solved | 19 | BNK-04, BNK-05, BNK-06 |
+| B02 | Regulatory reporting | ✅ Solved today | — | BNK-04, BNK-05, BNK-06 |
 | H01 | Hospitals cannot exchange data | ✅ Solved today | — | HLT-01, HLT-02, HLT-03, HLT-09, HLT-10, HLT-11, HLT-16, HLT-17 |
 | L01 | Carriers use different standards | ✅ Solved today | — | LOG-02, LOG-03, LOG-04, LOG-09, LOG-10, LOG-11, LOG-14 |
 | T01 | Schema mismatch (missing or renamed fields) | ✅ Solved today | — | AI-06, HLT-15 |
@@ -46,15 +46,13 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **Shown in use cases:** RET-01, RET-06, RET-10, BNK-02, BNK-17, MFG-09
 
-### P02 · Legacy systems cannot talk to modern systems — 🟡 Partly solved
+### P02 · Legacy systems cannot talk to modern systems — ✅ Solved today
 
 **The problem:** Mainframe and COBOL-era systems hold critical data that Salesforce, Dynamics 365, ServiceNow or Shopify cannot read.
 
-**Parley today:** Parley reads fixed-width mainframe extracts and SWIFT MT text and turns them into the JSON or XML that modern platforms expect, delivering over HTTPS with OAuth2/JWT or message queues (Kafka, RabbitMQ). SaaS platforms are reached through their APIs both ways: delivery over HTTPS with OAuth2/JWT, and pulling records page by page (changed since the last run).
+**Parley today:** Parley reads fixed-width mainframe extracts and SWIFT MT text and turns them into the JSON or XML that modern platforms expect, delivering over HTTPS with OAuth2/JWT or message queues (Kafka, RabbitMQ). SaaS platforms are reached through their APIs both ways: delivery over HTTPS with OAuth2/JWT, and pulling records page by page (changed since the last run). Mainframe files are read and written directly: EBCDIC (or ASCII) records laid out by the COBOL copybook, with packed decimals (COMP-3), binary fields, signed numbers, OCCURS and REDEFINES.
 
-**Still missing:** EBCDIC files and COBOL copybooks (packed decimals). → roadmap item 19
-
-**Shown in use cases:** BNK-16, GOV-09, BNK-01, SAS-01
+**Shown in use cases:** BNK-16, GOV-09, BNK-01, SAS-01, SAS-07
 
 ### P03 · EDI integration — ✅ Solved today
 
@@ -194,13 +192,11 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **Shown in use cases:** BNK-01, BNK-02, BNK-15
 
-### B02 · Regulatory reporting — 🟡 Partly solved
+### B02 · Regulatory reporting — ✅ Solved today
 
 **The problem:** Each regulator wants its own XML, CSV or XBRL format, and conversions are error-prone.
 
-**Parley today:** Internal data is mapped to the regulator's XML or CSV format, validated against the regulator's schema, signed off and archived with a full audit trail. Excel returns are read directly.
-
-**Still missing:** Full XBRL (taxonomy-driven element names). → roadmap item 19
+**Parley today:** Internal data is mapped to the regulator's XML or CSV format, validated against the regulator's schema, signed off and archived with a full audit trail. Excel returns are read directly. XBRL instances are produced with one element per taxonomy concept, namespaces, contexts and units, and validated against the regulator's schemas held in the format directory.
 
 **Shown in use cases:** BNK-04, BNK-05, BNK-06
 
@@ -286,5 +282,5 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 |---|---|
 | 8 | B01 |
 | 17 | P01, P04, P05, D01, D02, D03 |
-| 19 | P01, P02, P05, D01, D02, D03, B02, T04 |
+| 19 | P01, P05, D01, D02, D03, T04 |
 | 20 | T05 |

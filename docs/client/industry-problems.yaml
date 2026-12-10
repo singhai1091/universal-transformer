@@ -28,15 +28,16 @@ sections:
       - id: P02
         problem: Legacy systems cannot talk to modern systems
         pain: Mainframe and COBOL-era systems hold critical data that Salesforce, Dynamics 365, ServiceNow or Shopify cannot read.
-        status: partial
+        status: solved
         today: >-
           Parley reads fixed-width mainframe extracts and SWIFT MT text and turns them into the JSON or XML
           that modern platforms expect, delivering over HTTPS with OAuth2/JWT or message queues (Kafka, RabbitMQ).
           SaaS platforms are reached through their APIs both ways: delivery over HTTPS with OAuth2/JWT, and
           pulling records page by page (changed since the last run).
-        gap: EBCDIC files and COBOL copybooks (packed decimals).
-        roadmap: [19]
-        proof: [BNK-16, GOV-09, BNK-01, SAS-01]
+          Mainframe files are read and written directly: EBCDIC (or ASCII) records laid out by the COBOL
+          copybook, with packed decimals (COMP-3), binary fields, signed numbers, OCCURS and REDEFINES.
+        roadmap: []
+        proof: [BNK-16, GOV-09, BNK-01, SAS-01, SAS-07]
       - id: P03
         problem: EDI integration
         pain: B2B partners still exchange purchase orders, invoices, shipping notices and inventory in X12, EDIFACT or TRADACOMS, while others send custom XML.
@@ -220,13 +221,14 @@ sections:
       - id: B02
         problem: Regulatory reporting
         pain: Each regulator wants its own XML, CSV or XBRL format, and conversions are error-prone.
-        status: partial
+        status: solved
         today: >-
           Internal data is mapped to the regulator's XML or CSV format, validated against the regulator's schema,
           signed off and archived with a full audit trail.
           Excel returns are read directly.
-        gap: Full XBRL (taxonomy-driven element names).
-        roadmap: [19]
+          XBRL instances are produced with one element per taxonomy concept, namespaces, contexts and units,
+          and validated against the regulator's schemas held in the format directory.
+        roadmap: []
         proof: [BNK-04, BNK-05, BNK-06]
 
   - name: Healthcare

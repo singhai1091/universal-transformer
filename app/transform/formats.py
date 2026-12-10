@@ -83,20 +83,33 @@ def _scalar(v: Any) -> str:
     return "" if v is None else str(v)
 
 
-def _tree_to_xml(parent: etree._Element, tag: str, value: Any, ns: str | None = None) -> None:
+def _qname(tag: str, ns: Any) -> str:
+    """ns is the default namespace (str) or a dict {"": default, prefix: uri} for prefixed names."""
+    if isinstance(ns, dict):
+        if ":" in tag:
+            prefix, local = tag.split(":", 1)
+            if prefix in ns:
+                return f"{{{ns[prefix]}}}{_safe_tag(local)}"
+            raise FormatError(f"Namespace prefix '{prefix}' in '{tag}' is not declared in target.options.namespaces")
+        return f"{{{ns['']}}}{tag}" if ns.get("") else tag
+    return f"{{{ns}}}{tag}" if ns else tag
+
+
+def _tree_to_xml(parent: etree._Element, tag: str, value: Any, ns: Any = None) -> None:
     if isinstance(value, list):
         for item in value:
             _tree_to_xml(parent, tag, item, ns)
         return
-    el = etree.SubElement(parent, f"{{{ns}}}{tag}" if ns else tag)
+    el = etree.SubElement(parent, _qname(tag, ns))
     _fill(el, value, ns)
 
 
-def _fill(el: etree._Element, value: Any, ns: str | None = None) -> None:
+def _fill(el: etree._Element, value: Any, ns: Any = None) -> None:
     if isinstance(value, dict):
         for k, v in value.items():
             if k.startswith(ATTR):
-                el.set(k[1:], _scalar(v))
+                name = k[1:]
+                el.set(_qname(name, ns) if isinstance(ns, dict) and ":" in name else name, _scalar(v))
             elif k == TEXT:
                 el.text = _scalar(v)
             else:
@@ -125,9 +138,17 @@ def serialize_xml(data: Any, options: dict) -> str:
         if isinstance(data, dict) and list(data.keys()) == [root_name]:
             body = data[root_name]
     ns = options.get("namespace")          # e.g. urn:iso:std:iso:20022:tech:xsd:pain.001.001.09
-    root = etree.Element(f"{{{ns}}}{_safe_tag(root_name)}" if ns else _safe_tag(root_name),
-                         nsmap={None: ns} if ns else None)
-    _fill(root, body, ns)
+    prefixes = options.get("namespaces") or {}     # e.g. {xbrli: http://www.xbrl.org/2003/instance, ...}
+    if prefixes:
+        nsmap = {**({None: ns} if ns else {}), **{p: u for p, u in prefixes.items()}}
+        resolver: Any = {"": ns, **prefixes}
+        root = etree.Element(_qname(_safe_tag(root_name) if ":" not in str(root_name) else root_name, resolver),
+                             nsmap=nsmap)
+    else:
+        resolver = ns
+        root = etree.Element(f"{{{ns}}}{_safe_tag(root_name)}" if ns else _safe_tag(root_name),
+                             nsmap={None: ns} if ns else None)
+    _fill(root, body, resolver)
     out = etree.tostring(
         root,
         pretty_print=options.get("pretty", True),
@@ -398,19 +419,31 @@ def _edi(fn):
     return run
 
 
-BINARY = {"xlsx"}     # formats read from bytes, never decoded as text
+def _cobol(fn):
+    def run(data, options):
+        from . import cobol
+        try:
+            return getattr(cobol, fn)(data, options)
+        except cobol.CobolError as e:
+            raise FormatError(str(e)) from e
+    return run
+
+
+BINARY = {"xlsx", "cobol"}     # formats read from bytes, never decoded as text
 PARSERS = {"json": parse_json, "xml": parse_xml, "csv": parse_csv, "txt": parse_txt, "yaml": parse_yaml,
            "xlsx": parse_xlsx, "x12": _edi("parse_x12"), "edifact": _edi("parse_edifact"),
-           "tradacoms": _edi("parse_tradacoms"), "hl7": _edi("parse_hl7")}
+           "tradacoms": _edi("parse_tradacoms"), "hl7": _edi("parse_hl7"), "cobol": _cobol("parse_cobol")}
 SERIALIZERS = {"json": serialize_json, "xml": serialize_xml, "csv": serialize_csv, "txt": serialize_txt,
                "yaml": serialize_yaml, "x12": _edi("serialize_x12"), "edifact": _edi("serialize_edifact"),
-               "tradacoms": _edi("serialize_tradacoms"), "hl7": _edi("serialize_hl7")}
+               "tradacoms": _edi("serialize_tradacoms"), "hl7": _edi("serialize_hl7"),
+               "cobol": _cobol("serialize_cobol")}
 CONTENT_TYPES = {
     "yaml": "application/yaml",
     "x12": "application/EDI-X12",
     "edifact": "application/EDIFACT",
     "tradacoms": "text/plain",
     "hl7": "x-application/hl7-v2+er7",
+    "cobol": "application/octet-stream;base64",   # body is base64 text; connectors send the bytes
     "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     "json": "application/json",
     "xml": "application/xml",

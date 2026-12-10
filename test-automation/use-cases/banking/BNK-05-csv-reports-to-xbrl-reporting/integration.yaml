@@ -2,7 +2,8 @@
 # Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run BNK-05
 id: uc-bnk-05
 name: BNK-05 CSV reports → XBRL reporting
-description: 'Parley use-case library: Balance-sheet figures from a CSV report written as an XBRL instance document (simplified).'
+description: 'Parley use-case library: Finance figures (CSV) turned into an XBRL instance: one element per concept from the
+  regulator''s taxonomy, with contexts, units and namespaces (taxonomy here is fictional).'
 tenant: use-cases
 inbound:
   type: http
@@ -14,27 +15,38 @@ source:
   format: csv
 target:
   format: xml
+  options:
+    namespaces:
+      xbrli: http://www.xbrl.org/2003/instance
+      iso4217: http://www.xbrl.org/2003/iso4217
+      demo: urn:demo:taxonomy:2026
 mapping:
   mode: explicit
   fields:
   - value: c1
-    to: xbrl.context.@id
+    to: xbrli:xbrl.xbrli:context.@id
+  - value: http://demo.example/lei
+    to: xbrli:xbrl.xbrli:context.xbrli:entity.xbrli:identifier.@scheme
   - from: rows[0].entity
-    to: xbrl.context.entity.identifier
+    to: xbrli:xbrl.xbrli:context.xbrli:entity.xbrli:identifier.#text
   - from: rows[0].period_end
-    to: xbrl.context.period.instant
+    to: xbrli:xbrl.xbrli:context.xbrli:period.xbrli:instant
   - value: u1
-    to: xbrl.unit.@id
+    to: xbrli:xbrl.xbrli:unit.@id
   - from: rows[0].currency
-    to: xbrl.unit.measure
+    to: xbrli:xbrl.xbrli:unit.xbrli:measure
     transform: 'prefix:iso4217:'
   - from: rows[*].line_item
-    to: xbrl.fact[*].@concept
+    to: xbrli:xbrl.fact[*].concept
+    transform: 'prefix:demo:'
   - value: c1
-    to: xbrl.fact[*].@contextRef
+    to: xbrli:xbrl.fact[*].@contextRef
   - value: u1
-    to: xbrl.fact[*].@unitRef
+    to: xbrli:xbrl.fact[*].@unitRef
   - value: '0'
-    to: xbrl.fact[*].@decimals
+    to: xbrli:xbrl.fact[*].@decimals
   - from: rows[*].amount
-    to: xbrl.fact[*].#text
+    to: xbrli:xbrl.fact[*].#text
+  name_from:
+  - items: xbrli:xbrl.fact
+    key: concept

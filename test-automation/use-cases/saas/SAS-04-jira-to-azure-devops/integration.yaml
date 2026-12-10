@@ -2,7 +2,8 @@
 # Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run SAS-04
 id: uc-sas-04
 name: SAS-04 Jira → Azure DevOps
-description: 'Parley use-case library: Jira issues mirrored as Azure DevOps work items (simplified field document).'
+description: 'Parley use-case library: Jira issues created as Azure DevOps work items: the output is the JSON Patch list the
+  Azure DevOps API expects.'
 tenant: use-cases
 inbound:
   type: http
@@ -17,35 +18,58 @@ target:
 mapping:
   mode: explicit
   fields:
-  - from: issue.fields.issuetype.name
-    to: workItemType
-    lookup:
-      Story: User Story
-      Bug: Bug
-      Task: Task
-      '*': Task
+  - value: add
+    to: ops[0].op
+  - value: /fields/System.Title
+    to: ops[0].path
   - from: issue.fields.summary
-    to: fields.System.Title
+    to: ops[0].value
+  - value: add
+    to: ops[1].op
+  - value: /fields/System.Description
+    to: ops[1].path
   - from: issue.fields.description
-    to: fields.System.Description
+    to: ops[1].value
+  - value: add
+    to: ops[2].op
+  - value: /fields/System.State
+    to: ops[2].path
   - from: issue.fields.status.name
-    to: fields.System.State
     lookup:
       To Do: New
       In Progress: Active
       Done: Closed
       '*': New
+    to: ops[2].value
+  - value: add
+    to: ops[3].op
+  - value: /fields/Microsoft.VSTS.Common.Priority
+    to: ops[3].path
   - from: issue.fields.priority.name
-    to: fields.Microsoft.VSTS.Common.Priority
     lookup:
       Highest: 1
       High: 1
       Medium: 2
       Low: 3
       '*': 4
+    to: ops[3].value
+  - value: add
+    to: ops[4].op
+  - value: /fields/Microsoft.VSTS.Scheduling.StoryPoints
+    to: ops[4].path
   - from: issue.fields.storyPoints
-    to: fields.Microsoft.VSTS.Scheduling.StoryPoints
-  - from: issue.fields.labels[*]
-    to: tags[*]
+    to: ops[4].value
+  - value: add
+    to: ops[5].op
+  - value: /fields/Custom.JiraKey
+    to: ops[5].path
   - from: issue.key
-    to: fields.Custom.JiraKey
+    to: ops[5].value
+  - value: add
+    to: ops[6].op
+  - value: /fields/System.Tags
+    to: ops[6].path
+  - from: issue.fields.labels[*]
+    join: '; '
+    to: ops[6].value
+  unwrap: ops

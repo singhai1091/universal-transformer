@@ -10,7 +10,7 @@ from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-Format = Literal["json", "xml", "csv", "txt", "yaml", "xlsx", "x12", "edifact", "tradacoms", "hl7"]
+Format = Literal["json", "xml", "csv", "txt", "yaml", "xlsx", "x12", "edifact", "tradacoms", "hl7", "cobol"]
 
 
 class AuthConfig(BaseModel):
@@ -225,7 +225,7 @@ class Integration(BaseModel):
     def _mapping_shape(cls, v):
         if v is None:
             return v
-        allowed = {"mode", "fields", "rename", "drop", "wrap", "filter"}
+        allowed = {"mode", "fields", "rename", "drop", "wrap", "filter", "name_from", "unwrap"}
         unknown = set(v) - allowed
         if unknown:
             raise ValueError(f"Unknown mapping keys: {sorted(unknown)} (allowed: {sorted(allowed)})")

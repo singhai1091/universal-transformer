@@ -53,10 +53,10 @@ enterprise. Industry-neutral product, banking-first go-to-market.
 
 ## Proof points
 
-- **130 use cases across 8 industries** in the use-case library (`test-automation/use-cases/`): 104 run today end to end,
-  13 run with a named gap, 13 are prepared for the roadmap. Every runnable one is re-tested on each
+- **130 use cases across 8 industries** in the use-case library (`test-automation/use-cases/`): 107 run today end to end,
+  10 run with a named gap, 13 are prepared for the roadmap. Every runnable one is re-tested on each
   release. Client document: `test-automation/reports/client/Parley use-case library.pdf` (regenerate before sending).
-- **27 common industry problems assessed** (`docs/client/INDUSTRY_PROBLEMS.md`): 19 solved today, 5 partly,
+- **27 common industry problems assessed** (`docs/client/INDUSTRY_PROBLEMS.md`): 21 solved today, 3 partly,
   2 planned, 1 out of scope. Client document: `docs/client/Parley industry problems and solutions.pdf`
   (regenerate with `python docs/client/build.py`).
 
@@ -67,7 +67,7 @@ roadmap item ships.
 
 | Claim | Status | How to say it today |
 |---|---|---|
-| Files, documents, messages, APIs, partners, legacy systems | ✅ | JSON, XML, CSV, YAML, Excel (input), EDI (X12, EDIFACT, TRADACOMS), HL7 v2, text, fixed-width, XSLT, SWIFT MT; UTF-8/UTF-16/Windows code-page input; HTTP with JWT/OAuth2; message queues |
+| Files, documents, messages, APIs, partners, legacy systems | ✅ | JSON, XML, CSV, YAML, Excel (input), EDI (X12, EDIFACT, TRADACOMS), HL7 v2, mainframe files (EBCDIC, COBOL copybooks), XBRL, text, fixed-width, XSLT, SWIFT MT; UTF-8/UTF-16/Windows code-page input; HTTP with JWT/OAuth2; message queues |
 | Governance, validation, monitoring | ✅ | Lead with it |
 | No-code | 🟡 | "No-code for most work": wizard, accelerators, validation screen; YAML stays visible for experts |
 | AI-assisted mapping | 🟡 | "Smart mapping that learns from your approved mappings." Don't say "AI-powered" until roadmap item 17 ships |

@@ -64,7 +64,8 @@ def process(integ: Integration, raw: str | bytes, *, headers: dict | None = None
     if integ.template:
         return Outcome("", False, 409, f"'{integ.id}' is a partner template; send messages to an integration "
                                        "that extends it", "text/plain")
-    if integ.source.format == "xlsx":   # binary: stored (and resent) as base64
+    from .transform.formats import BINARY
+    if integ.source.format in BINARY:   # binary: stored (and resent) as base64
         import base64
         text = base64.b64encode(raw).decode() if isinstance(raw, bytes) else raw
     elif isinstance(raw, bytes):

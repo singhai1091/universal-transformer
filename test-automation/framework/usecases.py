@@ -81,7 +81,8 @@ def run_case(uc: dict) -> Result:
             from app import validation
             integ = Registry.parse_text((d / test["integration"]).read_text(encoding="utf-8"))
             inp = d / test["input"]
-            raw = inp.read_bytes() if inp.suffix.lower() in (".xlsx", ".xlsm") else inp.read_text(encoding="utf-8")
+            from app.transform.formats import BINARY
+            raw = inp.read_bytes() if integ.source.format in BINARY else inp.read_text(encoding="utf-8")
             if validation.active(integ):
                 tree = validation.parse_input(integ, raw)
                 s_err, r_err = validation.check_input(integ, raw, tree)

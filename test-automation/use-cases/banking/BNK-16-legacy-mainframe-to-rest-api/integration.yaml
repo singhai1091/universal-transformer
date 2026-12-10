@@ -2,7 +2,8 @@
 # Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run BNK-16
 id: uc-bnk-16
 name: BNK-16 Legacy mainframe → REST API
-description: 'Parley use-case library: Fixed-width customer records extracted from the mainframe exposed as JSON for a REST API.'
+description: 'Parley use-case library: Customer records from the mainframe (EBCDIC, packed-decimal balances, described by
+  a COBOL copybook) exposed as JSON for a REST API.'
 tenant: use-cases
 inbound:
   type: http
@@ -11,57 +12,41 @@ inbound:
 outbound:
   type: none
 source:
-  format: txt
+  format: cobol
   options:
-    mode: fixed_width
-    fields:
-    - name: id
-      start: 0
-      length: 12
-    - name: name
-      start: 12
-      length: 30
-    - name: country
-      start: 42
-      length: 2
-    - name: dob
-      start: 44
-      length: 8
-    - name: type
-      start: 52
-      length: 1
-    - name: balance
-      start: 53
-      length: 12
-    - name: vip
-      start: 65
-      length: 1
+    encoding: cp037
+    copybook: "      * Customer master extract (fictional layout)\n       01 CUSTOMER-REC.\n          05 CUST-ID         \
+      \ PIC X(12).\n          05 CUST-NAME        PIC X(30).\n          05 COUNTRY          PIC X(2).\n          05 BIRTH-DATE\
+      \       PIC 9(8).\n          05 CUST-TYPE        PIC X.\n             88 RETAIL        VALUE 'A'.\n             88 CORPORATE\
+      \     VALUE 'C'.\n          05 BALANCE          PIC S9(9)V99 COMP-3.\n          05 VIP-FLAG         PIC X.\n       \
+      \   05 FILLER           PIC X(4).\n"
 target:
   format: json
 mapping:
   mode: explicit
   fields:
-  - from: rows[*].id
+  - from: records[*].CUST-ID
     to: customers[*].id
     transform: regex:^CUST0*(\d+)$
-  - from: rows[*].name
+  - from: records[*].CUST-NAME
     to: customers[*].name
-  - from: rows[*].country
+  - from: records[*].COUNTRY
     to: customers[*].country
-  - from: rows[*].dob
-    to: customers[*].birth_date
-    transform: date:%Y%m%d->%Y-%m-%d
-  - from: rows[*].type
+  - from: records[*].CUST-TYPE
     to: customers[*].type
     lookup:
       A: retail
       C: corporate
       '*': other
-  - from: rows[*].balance
-    to: customers[*].balance_cents
-    transform: int
-  - from: rows[*].vip
+  - from: records[*].VIP-FLAG
     to: customers[*].vip
     lookup:
       P: true
       '*': false
+  - from: records[*].BIRTH-DATE
+    to: customers[*].birth_date
+    transform:
+    - str
+    - date:%Y%m%d->%Y-%m-%d
+  - to: customers[*].balance_cents
+    calc: '{records[*].BALANCE} * 100'

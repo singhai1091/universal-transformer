@@ -1,17 +1,17 @@
 <?xml version='1.0' encoding='UTF-8'?>
-<xbrl>
-  <context id="c1">
-    <entity>
-      <identifier>DEMOBANK-SG</identifier>
-    </entity>
-    <period>
-      <instant>2026-11-30</instant>
-    </period>
-  </context>
-  <unit id="u1">
-    <measure>iso4217:SGD</measure>
-  </unit>
-  <fact concept="CashAndCashEquivalents" contextRef="c1" unitRef="u1" decimals="0">125000000</fact>
-  <fact concept="LoansAndAdvances" contextRef="c1" unitRef="u1" decimals="0">840000000</fact>
-  <fact concept="CustomerDeposits" contextRef="c1" unitRef="u1" decimals="0">910000000</fact>
-</xbrl>
+<xbrli:xbrl xmlns:xbrli="http://www.xbrl.org/2003/instance" xmlns:iso4217="http://www.xbrl.org/2003/iso4217" xmlns:demo="urn:demo:taxonomy:2026">
+  <xbrli:context id="c1">
+    <xbrli:entity>
+      <xbrli:identifier scheme="http://demo.example/lei">DEMOBANK-SG</xbrli:identifier>
+    </xbrli:entity>
+    <xbrli:period>
+      <xbrli:instant>2026-11-30</xbrli:instant>
+    </xbrli:period>
+  </xbrli:context>
+  <xbrli:unit id="u1">
+    <xbrli:measure>iso4217:SGD</xbrli:measure>
+  </xbrli:unit>
+  <demo:CashAndCashEquivalents contextRef="c1" unitRef="u1" decimals="0">125000000</demo:CashAndCashEquivalents>
+  <demo:LoansAndAdvances contextRef="c1" unitRef="u1" decimals="0">840000000</demo:LoansAndAdvances>
+  <demo:CustomerDeposits contextRef="c1" unitRef="u1" decimals="0">910000000</demo:CustomerDeposits>
+</xbrli:xbrl>
