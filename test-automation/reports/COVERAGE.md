@@ -50,7 +50,7 @@ Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (t
 | [BNK-02](../use-cases/banking/BNK-02-iso-20022-pacs-008-to-legacy-banking-format/usecase.yaml) | ISO 20022 pacs.008 → legacy banking format | ✅ Ready | ISO 20022 pacs.008 → Legacy fixed-width payment record | ✔ passed | — |
 | [BNK-03](../use-cases/banking/BNK-03-bank-payment-file-to-core-banking-system/usecase.yaml) | Bank payment file → core banking system | ✅ Ready | Payment CSV file → Core banking payment instruction (XML) | ✔ passed | — |
 | [BNK-04](../use-cases/banking/BNK-04-internal-transaction-data-to-regulatory-xml/usecase.yaml) | Internal transaction data → regulatory XML | ✅ Ready | Transaction data mart (JSON) → Regulatory return (XML, illustrative) | ✔ passed | Validate against the regulator's XSD by uploading it to the format directory (works today) |
-| [BNK-05](../use-cases/banking/BNK-05-csv-reports-to-xbrl-reporting/usecase.yaml) | CSV reports → XBRL reporting | ✅ Ready | Finance report (CSV) → XBRL instance (simplified) | ✔ passed | Taxonomy validation: upload the regulator's XSDs to the format directory |
+| [BNK-05](../use-cases/banking/BNK-05-csv-reports-to-xbrl-reporting/usecase.yaml) | CSV reports → XBRL reporting | ✅ Ready | Finance report (CSV) → XBRL instance (fictional taxonomy) | ✔ passed | Taxonomy validation: upload the regulator's XSDs to the format directory |
 | [BNK-06](../use-cases/banking/BNK-06-excel-financial-reports-to-regulator-format/usecase.yaml) | Excel financial reports → regulator format | ✅ Ready | Excel return (.xlsx) → Regulator return template (XML) | ✔ passed | — |
 | [BNK-07](../use-cases/banking/BNK-07-crm-customer-data-to-core-banking/usecase.yaml) | CRM customer data → core banking | ✅ Ready | CRM customer (JSON) → Core banking CIF create (XML) | ✔ passed | — |
 | [BNK-08](../use-cases/banking/BNK-08-kyc-forms-to-structured-compliance-data/usecase.yaml) | KYC forms → structured compliance data | ✅ Ready | Online KYC form submission (JSON) → Compliance profile (JSON) | ✔ passed | — |
@@ -61,7 +61,7 @@ Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (t
 | [BNK-13](../use-cases/banking/BNK-13-treasury-data-to-erp/usecase.yaml) | Treasury data → ERP | ✅ Ready | Treasury management system deals (JSON) → ERP journal import (CSV) | ✔ passed | — |
 | [BNK-14](../use-cases/banking/BNK-14-fx-data-to-risk-system/usecase.yaml) | FX data → risk system | ✅ Ready | Market data FX rates (CSV) → Risk system market data (JSON) | ✔ passed | — |
 | [BNK-15](../use-cases/banking/BNK-15-trade-settlement-messages-to-back-office/usecase.yaml) | Trade settlement messages → back office | ✅ Ready | SWIFT MT541 (tag:value text) → Back-office settlement record (JSON) | ✔ passed | Confirm field use against your own MT usage guidelines (format directory) |
-| [BNK-16](../use-cases/banking/BNK-16-legacy-mainframe-to-rest-api/usecase.yaml) | Legacy mainframe → REST API | ✅ Ready | Mainframe extract (fixed width, ASCII) → REST API customer resource (JSON) | ✔ passed | — |
+| [BNK-16](../use-cases/banking/BNK-16-legacy-mainframe-to-rest-api/usecase.yaml) | Legacy mainframe → REST API | ✅ Ready | Mainframe extract (EBCDIC, COBOL copybook) → REST API customer resource (JSON) | ✔ passed | — |
 | [BNK-17](../use-cases/banking/BNK-17-xml-and-json-banking-systems/usecase.yaml) | XML ↔ JSON banking systems | ✅ Ready | Core banking accounts extract (XML) → Digital channel accounts (JSON) | ✔ passed | — |
 | [BNK-18](../use-cases/banking/BNK-18-csv-and-core-banking-platform/usecase.yaml) | CSV ↔ core banking platform | ✅ Ready | Core banking accounts extract (XML) → Reporting tool import (CSV) | ✔ passed | — |
 | [BNK-19](../use-cases/banking/BNK-19-loan-system-and-crm/usecase.yaml) | Loan system ↔ CRM | ✅ Ready | Loan management system (JSON) → CRM loan records (JSON) | ✔ passed | — |
@@ -154,7 +154,7 @@ Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (t
 | [GOV-06](../use-cases/government/GOV-06-land-registry-to-public-databases/usecase.yaml) | Land registry → public databases | ✅ Ready | Land registry title update (XML) → Open-data property record (JSON) | ✔ passed | — |
 | [GOV-07](../use-cases/government/GOV-07-procurement-data-to-audit-platform/usecase.yaml) | Procurement data → audit platform | ✅ Ready | e-Procurement awards (JSON) → Audit platform import (CSV) | ✔ passed | — |
 | [GOV-08](../use-cases/government/GOV-08-government-erp-to-regulatory-system/usecase.yaml) | Government ERP → regulatory system | ✅ Ready | Agency ERP GL extract (XML) → Central finance submission (JSON) | ✔ passed | — |
-| [GOV-09](../use-cases/government/GOV-09-legacy-mainframe-to-api-gateway/usecase.yaml) | Legacy mainframe → API gateway | ✅ Ready | Mainframe batch file (fixed width, ASCII) → API gateway resource (JSON) | ✔ passed | — |
+| [GOV-09](../use-cases/government/GOV-09-legacy-mainframe-to-api-gateway/usecase.yaml) | Legacy mainframe → API gateway | ✅ Ready | Mainframe batch file (EBCDIC, COBOL copybook) → API gateway resource (JSON) | ✔ passed | — |
 | [GOV-10](../use-cases/government/GOV-10-public-service-portal-to-back-office/usecase.yaml) | Public service portal → back office | ✅ Ready | Citizen app service request (JSON) → Works management job (XML) | ✔ passed | — |
 
 ## SaaS & technology

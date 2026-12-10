@@ -9,7 +9,7 @@ source:
   system: Finance report (CSV)
   format: csv
 target:
-  system: XBRL instance (simplified)
+  system: XBRL instance (fictional taxonomy)
   format: xml
 shows:
 - fixed values on every item

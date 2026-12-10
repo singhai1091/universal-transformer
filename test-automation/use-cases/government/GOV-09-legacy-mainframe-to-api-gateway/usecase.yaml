@@ -6,7 +6,7 @@ status: ready
 summary: Licence records from the mainframe batch file (EBCDIC, COBOL copybook with packed and binary fields) exposed through
   the API gateway as JSON.
 source:
-  system: Mainframe batch file (fixed width, ASCII)
+  system: Mainframe batch file (EBCDIC, COBOL copybook)
   format: cobol
 target:
   system: API gateway resource (JSON)

@@ -6,7 +6,7 @@ status: ready
 summary: Customer records from the mainframe (EBCDIC, packed-decimal balances, described by a COBOL copybook) exposed as JSON
   for a REST API.
 source:
-  system: Mainframe extract (fixed width, ASCII)
+  system: Mainframe extract (EBCDIC, COBOL copybook)
   format: cobol
 target:
   system: REST API customer resource (JSON)
