@@ -2,7 +2,7 @@ id: LOG-08
 title: Barcode data → inventory database
 industry: Logistics & supply chain
 group: Warehouse
-status: partial
+status: ready
 summary: Handheld scanner counts prepared as inventory rows for the stock database.
 source:
   system: Handheld scanner export (CSV)
@@ -14,8 +14,7 @@ shows:
 - semicolon CSV
 - timestamp reformat
 - barcode → SKU from a reference table (unknown barcodes rejected for repair)
-gaps:
-- Writing rows straight into the database — database connector, roadmap item 15
+- counts upserted into the inventory database (database connector)
 test:
   kind: transform
   input: input.csv

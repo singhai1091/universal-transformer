@@ -335,6 +335,20 @@ class ReferenceTableVersion(Base):
     decision_comment: Mapped[str | None] = mapped_column(Text)
 
 
+class PollerState(Base):
+    """Where a polling source (database, folder, e-mail, API) has got to, and who is polling it now."""
+    __tablename__ = "poller_state"
+
+    integration_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    watermark: Mapped[str | None] = mapped_column(Text)
+    last_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_ok_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_count: Mapped[int] = mapped_column(Integer, default=0)
+    last_error: Mapped[str | None] = mapped_column(Text)
+    lease_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    lease_owner: Mapped[str | None] = mapped_column(String(64))
+
+
 class FormatComparison(Base):
     """A gap analysis of a user's own format against a directory entry."""
     __tablename__ = "format_comparisons"

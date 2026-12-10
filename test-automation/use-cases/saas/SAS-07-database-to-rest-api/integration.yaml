@@ -5,9 +5,11 @@ name: SAS-07 Database → REST API
 description: 'Parley use-case library: Rows from an operational database served as a REST API resource.'
 tenant: use-cases
 inbound:
-  type: http
-  auth:
-    type: none
+  type: database
+  dsn_env: DEMO_DB_URL
+  query: SELECT * FROM customers WHERE id > :last ORDER BY id
+  watermark: id
+  every_seconds: 60
 outbound:
   type: none
 source:

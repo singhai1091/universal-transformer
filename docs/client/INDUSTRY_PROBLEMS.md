@@ -2,30 +2,30 @@
 
 Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate with `python docs/client/build.py`. The client version (PDF / Word) leaves out roadmap item numbers.
 
-**27 problems:** ✅ 13 solved today · 🟡 10 partly solved · ⬜ 3 planned · ➖ 1 out of scope
+**27 problems:** ✅ 16 solved today · 🟡 8 partly solved · ⬜ 2 planned · ➖ 1 out of scope
 
 | ID | Problem | Status | Roadmap | Proof (use cases) |
 |---|---|---|---|---|
 | P01 | Different data formats | 🟡 Partly solved | 19, 17 | RET-01, RET-06, RET-10, BNK-02, BNK-17, MFG-09 |
-| P02 | Legacy systems cannot talk to modern systems | 🟡 Partly solved | 19, 15 | BNK-16, GOV-09, BNK-01, SAS-01 |
+| P02 | Legacy systems cannot talk to modern systems | 🟡 Partly solved | 19 | BNK-16, GOV-09, BNK-01, SAS-01 |
 | P03 | EDI integration | ✅ Solved today | — | RET-17, MFG-05, LOG-09, LOG-19 |
 | P04 | API incompatibility | ✅ Solved today | 17 | SAS-02, SAS-03, RET-19, AI-06 |
 | P05 | Data trapped in PDFs | ⬜ Planned | 19, 17 | AI-01, AI-02, RET-18 |
-| P06 | ERP integration challenges | 🟡 Partly solved | 15 | RET-15, LOG-05, LOG-06, MFG-01, MFG-11, BNK-13 |
+| P06 | ERP integration challenges | ✅ Solved today | — | RET-15, LOG-05, LOG-06, MFG-01, MFG-11, BNK-13 |
 | P07 | Multi-country standards | ✅ Solved today | — | RET-12, RET-13, BNK-11, RET-08, MFG-07, BNK-04 |
 | P08 | Retail partner onboarding (one format, many retailers) | ✅ Solved today | — | RET-02, RET-03, RET-04, RET-11, RET-17 |
-| P09 | Supplier integration at scale | 🟡 Partly solved | 15 | MFG-06, MFG-07, LOG-16, RET-10 |
+| P09 | Supplier integration at scale | ✅ Solved today | — | MFG-06, MFG-07, LOG-16, RET-10 |
 | P10 | Master data synchronisation | 🟡 Partly solved | 22 | RET-05, RET-19, MFG-13, BNK-07 |
 | D01 | Contract conversion | ➖ Out of scope | 17, 19 | AI-03 |
-| D02 | Invoice processing | ⬜ Planned | 17, 19, 15 | MFG-06, AI-01 |
+| D02 | Invoice processing | 🟡 Partly solved | 17, 19 | MFG-06, AI-01 |
 | D03 | Purchase order processing | 🟡 Partly solved | 19, 17 | RET-15, RET-17, SAS-05, RET-18 |
-| R01 | Product catalogue syndication | ✅ Solved today | 15 | RET-01, RET-02, RET-03, RET-04, RET-05, RET-06 |
+| R01 | Product catalogue syndication | ✅ Solved today | — | RET-01, RET-02, RET-03, RET-04, RET-05, RET-06 |
 | R02 | Inventory synchronisation | ✅ Solved today | — | RET-07, RET-08, RET-09, LOG-07 |
 | R03 | Price synchronisation | ✅ Solved today | — | RET-12, RET-13, RET-11, RET-14 |
 | B01 | SWIFT message conversion (MT to MX / ISO 20022) | ✅ Solved today | 8 | BNK-01, BNK-02, BNK-15 |
 | B02 | Regulatory reporting | 🟡 Partly solved | 19 | BNK-04, BNK-05, BNK-06 |
 | H01 | Hospitals cannot exchange data | 🟡 Partly solved | 22 | HLT-01, HLT-02, HLT-03, HLT-10, HLT-11, HLT-16, HLT-17 |
-| L01 | Carriers use different standards | 🟡 Partly solved | 15 | LOG-02, LOG-03, LOG-04, LOG-09, LOG-10, LOG-11, LOG-14 |
+| L01 | Carriers use different standards | ✅ Solved today | — | LOG-02, LOG-03, LOG-04, LOG-09, LOG-10, LOG-11, LOG-14 |
 | T01 | Schema mismatch (missing or renamed fields) | ✅ Solved today | — | AI-06, HLT-15 |
 | T02 | Data type mismatch | ✅ Solved today | — | RET-02, BNK-02 |
 | T03 | Invalid data (e.g. 31/02/2026) | ✅ Solved today | — | BNK-03, HLT-15 |
@@ -50,9 +50,9 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **The problem:** Mainframe and COBOL-era systems hold critical data that Salesforce, Dynamics 365, ServiceNow or Shopify cannot read.
 
-**Parley today:** Parley reads fixed-width mainframe extracts and SWIFT MT text and turns them into the JSON or XML that modern platforms expect, delivering over HTTPS with OAuth2/JWT or message queues (Kafka, RabbitMQ).
+**Parley today:** Parley reads fixed-width mainframe extracts and SWIFT MT text and turns them into the JSON or XML that modern platforms expect, delivering over HTTPS with OAuth2/JWT or message queues (Kafka, RabbitMQ). SaaS platforms are reached through their APIs both ways: delivery over HTTPS with OAuth2/JWT, and pulling records page by page (changed since the last run).
 
-**Still missing:** EBCDIC files and COBOL copybooks (packed decimals); ready-made connectors for each SaaS platform (HTTP delivery works today). → roadmap item 19, 15
+**Still missing:** EBCDIC files and COBOL copybooks (packed decimals). → roadmap item 19
 
 **Shown in use cases:** BNK-16, GOV-09, BNK-01, SAS-01
 
@@ -84,13 +84,11 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **Shown in use cases:** AI-01, AI-02, RET-18
 
-### P06 · ERP integration challenges — 🟡 Partly solved
+### P06 · ERP integration challenges — ✅ Solved today
 
 **The problem:** SAP, Oracle, Dynamics 365, NetSuite and Infor are configured differently at every customer, with different schemas, field names and export formats.
 
-**Parley today:** Parley normalises ERP data through per-customer mappings (orders, deliveries, BOMs, invoices, journals) and starts from what the team has: sample files, the ERP's XSDs, or the mapping spreadsheet.
-
-**Still missing:** Ready-made ERP connectors (OData, IDoc, REST) and direct database access. → roadmap item 15
+**Parley today:** Parley normalises ERP data through per-customer mappings (orders, deliveries, BOMs, invoices, journals) and starts from what the team has: sample files, the ERP's XSDs, or the mapping spreadsheet. Parley connects to ERPs through their standard interfaces: OData and REST APIs (sending, and pulling page by page), database tables and views (reading new rows by watermark, inserting or updating rows in one transaction), and file exchange folders (IDoc and flat files picked up and written). Connection secrets stay in environment variables, never in the configuration.
 
 **Shown in use cases:** RET-15, LOG-05, LOG-06, MFG-01, MFG-11, BNK-13
 
@@ -110,13 +108,11 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **Shown in use cases:** RET-02, RET-03, RET-04, RET-11, RET-17
 
-### P09 · Supplier integration at scale — 🟡 Partly solved
+### P09 · Supplier integration at scale — ✅ Solved today
 
 **The problem:** Manufacturers receive Excel, CSV, XML, EDI and e-mail attachments from hundreds or thousands of suppliers with no standard.
 
-**Parley today:** Each supplier format is standardised into one internal format; new suppliers are set up from a sample file or spreadsheet in minutes, smart mapping learns from every approved mapping, and the format directory shows how a supplier's file differs from your standard. Supplier Excel workbooks are read directly as messages. EDI files from suppliers are read directly. Suppliers are onboarded in bulk from a partner template and a supplier list, each through approval.
-
-**Still missing:** Collecting supplier files from e-mail attachments. → roadmap item 15
+**Parley today:** Each supplier format is standardised into one internal format; new suppliers are set up from a sample file or spreadsheet in minutes, smart mapping learns from every approved mapping, and the format directory shows how a supplier's file differs from your standard. Supplier Excel workbooks are read directly as messages. EDI files from suppliers are read directly. Suppliers are onboarded in bulk from a partner template and a supplier list, each through approval. Supplier files sent by e-mail are collected from the mailbox (approved senders only) and processed.
 
 **Shown in use cases:** MFG-06, MFG-07, LOG-16, RET-10
 
@@ -142,13 +138,13 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **Shown in use cases:** AI-03
 
-### D02 · Invoice processing — ⬜ Planned
+### D02 · Invoice processing — 🟡 Partly solved
 
 **The problem:** Invoices arrive as PDFs, images and e-mails and are keyed into the ERP by hand.
 
-**Parley today:** Structured e-invoices (XML) are validated and posted to the ERP today.
+**Parley today:** Structured e-invoices (XML, EDI, CSV, Excel) are validated and posted to the ERP, including invoices that arrive as e-mail attachments from approved senders.
 
-**Still missing:** Reading PDF, image and e-mailed invoices. → roadmap item 17, 19, 15
+**Still missing:** Reading PDF and scanned invoices. → roadmap item 17, 19
 
 **Shown in use cases:** MFG-06, AI-01
 
@@ -168,9 +164,7 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **The problem:** Each marketplace (Shopee, Lazada, Amazon, TikTok Shop, Shopify) needs different product fields.
 
-**Parley today:** One internal catalogue is transformed into each marketplace's product format, including category codes, status rules and image lists, with no code.
-
-**Still missing:** Calling each marketplace API directly with paging and rate limits (HTTP delivery works today). → roadmap item 15
+**Parley today:** One internal catalogue is transformed into each marketplace's product format, including category codes, status rules and image lists, with no code. Listings are sent to each marketplace API over HTTPS with OAuth2, with retries, and the marketplace's reply is kept with the message.
 
 **Shown in use cases:** RET-01, RET-02, RET-03, RET-04, RET-05, RET-06
 
@@ -226,13 +220,11 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 ## Logistics
 
-### L01 · Carriers use different standards — 🟡 Partly solved
+### L01 · Carriers use different standards — ✅ Solved today
 
 **The problem:** DHL, FedEx, UPS and local carriers each need their own format for bookings, labels, customs forms, bills of lading and ASNs.
 
-**Parley today:** One shipment record is transformed into each carrier's booking format; customs declarations, bills of lading, ASNs and tracking events are converted and normalised. EDI ASNs (856, DESADV) are read and written. Tracking events from every carrier run through one flow, with each carrier's codes in a reference table.
-
-**Still missing:** Calling carrier APIs and storing the labels they return. → roadmap item 15
+**Parley today:** One shipment record is transformed into each carrier's booking format; customs declarations, bills of lading, ASNs and tracking events are converted and normalised. EDI ASNs (856, DESADV) are read and written. Tracking events from every carrier run through one flow, with each carrier's codes in a reference table. Bookings are sent to each carrier's API with OAuth2; the carrier's reply, including the label, is kept with the message and transformed back for the caller.
 
 **Shown in use cases:** LOG-02, LOG-03, LOG-04, LOG-09, LOG-10, LOG-11, LOG-14
 
@@ -297,7 +289,6 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 | Roadmap item | Problems it helps |
 |---|---|
 | 8 | B01 |
-| 15 | P02, P06, P09, D02, R01, L01 |
 | 17 | P01, P04, P05, D01, D02, D03 |
 | 19 | P01, P02, P05, D01, D02, D03, B02, T04 |
 | 20 | T05 |

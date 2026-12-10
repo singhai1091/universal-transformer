@@ -2,7 +2,7 @@ id: GOV-06
 title: Land registry → public databases
 industry: Government & public sector
 group: Registries
-status: partial
+status: ready
 summary: Title updates published to the open-data property database (no personal data).
 source:
   system: Land registry title update (XML)
@@ -13,8 +13,7 @@ target:
 shows:
 - dropping personal data (owner names)
 - counts
-gaps:
-- Writing to the public database — database connector, roadmap item 15
+- upserted into the open-data database by title number (database connector)
 test:
   kind: transform
   input: input.xml

@@ -13,8 +13,7 @@ target:
 shows:
 - key=value text
 - JSON for scoring API
-gaps:
-- Streaming log sources (Kafka works today; syslog/file tailing connector — roadmap item 15)
+- log files picked up from a folder (folder connector) or streamed over Kafka
 test:
   kind: transform
   input: input.txt

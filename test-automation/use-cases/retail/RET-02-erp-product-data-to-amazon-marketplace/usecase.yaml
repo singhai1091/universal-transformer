@@ -14,8 +14,7 @@ shows:
 - JSON to JSON
 - fixed values
 - type conversion
-gaps:
-- Calling the marketplace API directly needs the REST connector template — roadmap item 15 (HTTP delivery works today)
+- delivered over HTTPS with OAuth2; the marketplace's reply is stored with the message and can be transformed back
 test:
   kind: transform
   input: input.json

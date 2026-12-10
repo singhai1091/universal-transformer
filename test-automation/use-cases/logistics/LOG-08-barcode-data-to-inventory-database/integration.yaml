@@ -9,7 +9,14 @@ inbound:
   auth:
     type: none
 outbound:
-  type: none
+  type: database
+  dsn_env: DEMO_DB_URL
+  table: inventory.counts
+  mode: upsert
+  key:
+  - ean
+  - bin
+  rows_path: counts
 source:
   format: csv
   options:

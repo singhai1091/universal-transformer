@@ -2,17 +2,17 @@
 
 Generated 2026-12-10 by `python test-automation/run.py report`. Do not edit by hand.
 
-**130 use cases** across 8 industries: ✅ 100 ready · 🟡 17 ready with gaps · ⬜ 13 on the roadmap. Automated checks: **116 passed**, 0 failed.
+**130 use cases** across 8 industries: ✅ 104 ready · 🟡 13 ready with gaps · ⬜ 13 on the roadmap. Automated checks: **116 passed**, 0 failed.
 
 | Industry | Ready | Ready with gaps | Roadmap | Total |
 |---|---:|---:|---:|---:|
 | Retail | 19 | 0 | 1 | 20 |
 | Banking & financial services | 17 | 2 | 1 | 20 |
 | Healthcare | 18 | 1 | 1 | 20 |
-| Logistics & supply chain | 17 | 2 | 1 | 20 |
+| Logistics & supply chain | 18 | 1 | 1 | 20 |
 | Manufacturing | 15 | 5 | 0 | 20 |
-| Government & public sector | 6 | 3 | 1 | 10 |
-| SaaS & technology | 8 | 2 | 0 | 10 |
+| Government & public sector | 8 | 1 | 1 | 10 |
+| SaaS & technology | 9 | 1 | 0 | 10 |
 | AI-assisted (cross-industry) | 0 | 2 | 8 | 10 |
 
 Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (the transformation runs today; something around it is on the roadmap) · ⬜ roadmap (sample data and target prepared; needs a capability that isn't built yet).
@@ -22,7 +22,7 @@ Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (t
 | ID | Use case | Status | From → to | Check | Gaps |
 |---|---|---|---|---|---|
 | [RET-01](../use-cases/retail/RET-01-excel-product-catalogue-to-shopify/usecase.yaml) | Excel product catalogue → Shopify | ✅ Ready | Excel catalogue (.xlsx) → Shopify product API (illustrative shape) | ✔ passed | — |
-| [RET-02](../use-cases/retail/RET-02-erp-product-data-to-amazon-marketplace/usecase.yaml) | ERP product data → Amazon marketplace | ✅ Ready | ERP product master → Amazon listings payload (illustrative) | ✔ passed | Calling the marketplace API directly needs the REST connector template — roadmap item 15 (HTTP delivery works today) |
+| [RET-02](../use-cases/retail/RET-02-erp-product-data-to-amazon-marketplace/usecase.yaml) | ERP product data → Amazon marketplace | ✅ Ready | ERP product master → Amazon listings payload (illustrative) | ✔ passed | — |
 | [RET-03](../use-cases/retail/RET-03-erp-product-data-to-lazada/usecase.yaml) | ERP product data → Lazada | ✅ Ready | ERP product master → Lazada product create (illustrative) | ✔ passed | — |
 | [RET-04](../use-cases/retail/RET-04-erp-product-data-to-shopee/usecase.yaml) | ERP product data → Shopee | ✅ Ready | ERP product master → Shopee add item (illustrative) | ✔ passed | — |
 | [RET-05](../use-cases/retail/RET-05-pim-to-e-commerce-platform/usecase.yaml) | PIM → e-commerce platform | ✅ Ready | PIM export (XML) → E-commerce product import (JSON) | ✔ passed | — |
@@ -55,7 +55,7 @@ Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (t
 | [BNK-07](../use-cases/banking/BNK-07-crm-customer-data-to-core-banking/usecase.yaml) | CRM customer data → core banking | ✅ Ready | CRM customer (JSON) → Core banking CIF create (XML) | ✔ passed | — |
 | [BNK-08](../use-cases/banking/BNK-08-kyc-forms-to-structured-compliance-data/usecase.yaml) | KYC forms → structured compliance data | ✅ Ready | Online KYC form submission (JSON) → Compliance profile (JSON) | ✔ passed | — |
 | [BNK-09](../use-cases/banking/BNK-09-pdf-onboarding-forms-to-compliance-platform/usecase.yaml) | PDF onboarding forms → compliance platform | ⬜ Roadmap | PDF onboarding form → Compliance profile (JSON) | — | Reading PDFs and scanned documents (document understanding) — roadmap items 17 and 19 |
-| [BNK-10](../use-cases/banking/BNK-10-transaction-logs-to-risk-engine/usecase.yaml) | Transaction logs → risk engine | ✅ Ready | Channel transaction log (key=value) → Risk engine score request (JSON) | ✔ passed | Streaming log sources (Kafka works today; syslog/file tailing connector — roadmap item 15) |
+| [BNK-10](../use-cases/banking/BNK-10-transaction-logs-to-risk-engine/usecase.yaml) | Transaction logs → risk engine | ✅ Ready | Channel transaction log (key=value) → Risk engine score request (JSON) | ✔ passed | — |
 | [BNK-11](../use-cases/banking/BNK-11-card-system-data-to-fraud-system/usecase.yaml) | Card system data → fraud system | ✅ Ready | Card switch authorisation file (fixed width) → Fraud system event (JSON) | ✔ passed | — |
 | [BNK-12](../use-cases/banking/BNK-12-aml-alerts-to-investigation-platform/usecase.yaml) | AML alerts → investigation platform | ✅ Ready | AML monitoring alerts (CSV) → Case management API (JSON) | ✔ passed | — |
 | [BNK-13](../use-cases/banking/BNK-13-treasury-data-to-erp/usecase.yaml) | Treasury data → ERP | ✅ Ready | Treasury management system deals (JSON) → ERP journal import (CSV) | ✔ passed | — |
@@ -97,13 +97,13 @@ Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (t
 | ID | Use case | Status | From → to | Check | Gaps |
 |---|---|---|---|---|---|
 | [LOG-01](../use-cases/logistics/LOG-01-transport-order-to-carrier-format/usecase.yaml) | Transport order → carrier format | ✅ Ready | TMS transport order (XML) → Carrier booking request (JSON) | ✔ passed | — |
-| [LOG-02](../use-cases/logistics/LOG-02-shipment-data-to-dhl/usecase.yaml) | Shipment data → DHL | ✅ Ready | Shipping system shipment (JSON) → DHL Express shipment request (illustrative) | ✔ passed | Calling the carrier API and storing the label it returns — REST connector, roadmap item 15 (HTTP delivery works today) |
+| [LOG-02](../use-cases/logistics/LOG-02-shipment-data-to-dhl/usecase.yaml) | Shipment data → DHL | ✅ Ready | Shipping system shipment (JSON) → DHL Express shipment request (illustrative) | ✔ passed | — |
 | [LOG-03](../use-cases/logistics/LOG-03-shipment-data-to-fedex/usecase.yaml) | Shipment data → FedEx | ✅ Ready | Shipping system shipment (JSON) → FedEx ship request (illustrative) | ✔ passed | — |
 | [LOG-04](../use-cases/logistics/LOG-04-shipment-data-to-ups/usecase.yaml) | Shipment data → UPS | ✅ Ready | Shipping system shipment (JSON) → UPS shipment request (illustrative) | ✔ passed | — |
 | [LOG-05](../use-cases/logistics/LOG-05-wms-to-erp/usecase.yaml) | WMS → ERP | ✅ Ready | WMS shipment confirmation (XML) → ERP goods issue (JSON) | ✔ passed | — |
 | [LOG-06](../use-cases/logistics/LOG-06-erp-to-wms/usecase.yaml) | ERP → WMS | ✅ Ready | ERP outbound delivery (JSON) → WMS pick order (XML) | ✔ passed | — |
 | [LOG-07](../use-cases/logistics/LOG-07-inventory-feed-to-logistics-partner/usecase.yaml) | Inventory feed → logistics partner | ✅ Ready | Inventory feed (CSV) → 3PL stock position (JSON) | ✔ passed | — |
-| [LOG-08](../use-cases/logistics/LOG-08-barcode-data-to-inventory-database/usecase.yaml) | Barcode data → inventory database | 🟡 Ready with gaps | Handheld scanner export (CSV) → Inventory count rows (JSON) | ✔ passed | Writing rows straight into the database — database connector, roadmap item 15 |
+| [LOG-08](../use-cases/logistics/LOG-08-barcode-data-to-inventory-database/usecase.yaml) | Barcode data → inventory database | ✅ Ready | Handheld scanner export (CSV) → Inventory count rows (JSON) | ✔ passed | — |
 | [LOG-09](../use-cases/logistics/LOG-09-asn-to-customer-format/usecase.yaml) | ASN → customer format | ✅ Ready | Supplier ASN (XML) → Customer receiving notice (JSON) | ✔ passed | — |
 | [LOG-10](../use-cases/logistics/LOG-10-bill-of-lading-to-erp/usecase.yaml) | Bill of lading → ERP | ✅ Ready | Electronic bill of lading (XML) → ERP inbound shipment (JSON) | ✔ passed | — |
 | [LOG-11](../use-cases/logistics/LOG-11-customs-documents-to-government-format/usecase.yaml) | Customs documents → government format | ✅ Ready | Export declaration (JSON) → Customs declaration (XML, illustrative) | ✔ passed | — |
@@ -146,12 +146,12 @@ Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (t
 
 | ID | Use case | Status | From → to | Check | Gaps |
 |---|---|---|---|---|---|
-| [GOV-01](../use-cases/government/GOV-01-citizen-forms-to-government-database/usecase.yaml) | Citizen forms → government database | 🟡 Ready with gaps | Online application form (JSON) → Case database record (JSON) | ✔ passed | Inserting straight into the database — database connector, roadmap item 15 (HTTP delivery works today) |
+| [GOV-01](../use-cases/government/GOV-01-citizen-forms-to-government-database/usecase.yaml) | Citizen forms → government database | ✅ Ready | Online application form (JSON) → Case database record (JSON) | ✔ passed | — |
 | [GOV-02](../use-cases/government/GOV-02-pdf-applications-to-structured-records/usecase.yaml) | PDF applications → structured records | ⬜ Roadmap | Scanned PDF application → Case database record (JSON) | — | Reading PDFs and scanned documents (document understanding) — roadmap items 17 and 19 |
 | [GOV-03](../use-cases/government/GOV-03-tax-reports-to-government-xml/usecase.yaml) | Tax reports → government XML | ✅ Ready | Tax computation (CSV) → Corporate tax return (XML, illustrative) | ✔ passed | — |
 | [GOV-04](../use-cases/government/GOV-04-healthcare-data-to-national-registry/usecase.yaml) | Healthcare data → national registry | ✅ Ready | Hospital notifications (JSON) → National disease registry submission (XML, illustrative) | ✔ passed | — |
 | [GOV-05](../use-cases/government/GOV-05-education-data-to-ministry-reporting/usecase.yaml) | Education data → ministry reporting | ✅ Ready | School enrolment export (CSV) → Ministry enrolment return (JSON) | ✔ passed | — |
-| [GOV-06](../use-cases/government/GOV-06-land-registry-to-public-databases/usecase.yaml) | Land registry → public databases | 🟡 Ready with gaps | Land registry title update (XML) → Open-data property record (JSON) | ✔ passed | Writing to the public database — database connector, roadmap item 15 |
+| [GOV-06](../use-cases/government/GOV-06-land-registry-to-public-databases/usecase.yaml) | Land registry → public databases | ✅ Ready | Land registry title update (XML) → Open-data property record (JSON) | ✔ passed | — |
 | [GOV-07](../use-cases/government/GOV-07-procurement-data-to-audit-platform/usecase.yaml) | Procurement data → audit platform | ✅ Ready | e-Procurement awards (JSON) → Audit platform import (CSV) | ✔ passed | — |
 | [GOV-08](../use-cases/government/GOV-08-government-erp-to-regulatory-system/usecase.yaml) | Government ERP → regulatory system | ✅ Ready | Agency ERP GL extract (XML) → Central finance submission (JSON) | ✔ passed | — |
 | [GOV-09](../use-cases/government/GOV-09-legacy-mainframe-to-api-gateway/usecase.yaml) | Legacy mainframe → API gateway | 🟡 Ready with gaps | Mainframe batch file (fixed width, ASCII) → API gateway resource (JSON) | ✔ passed | EBCDIC encoding and COBOL copybooks (packed decimals) — roadmap item 19 |
@@ -161,13 +161,13 @@ Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (t
 
 | ID | Use case | Status | From → to | Check | Gaps |
 |---|---|---|---|---|---|
-| [SAS-01](../use-cases/saas/SAS-01-salesforce-to-dynamics-365/usecase.yaml) | Salesforce → Dynamics 365 | ✅ Ready | Salesforce Account query result (JSON) → Dynamics 365 accounts (JSON, illustrative) | ✔ passed | Calling both CRMs' APIs with paging — REST connector, roadmap item 15 |
+| [SAS-01](../use-cases/saas/SAS-01-salesforce-to-dynamics-365/usecase.yaml) | Salesforce → Dynamics 365 | ✅ Ready | Salesforce Account query result (JSON) → Dynamics 365 accounts (JSON, illustrative) | ✔ passed | — |
 | [SAS-02](../use-cases/saas/SAS-02-hubspot-to-salesforce/usecase.yaml) | HubSpot → Salesforce | ✅ Ready | HubSpot contacts (JSON) → Salesforce Lead composite request (JSON) | ✔ passed | — |
 | [SAS-03](../use-cases/saas/SAS-03-zendesk-to-servicenow/usecase.yaml) | Zendesk → ServiceNow | ✅ Ready | Zendesk ticket (JSON) → ServiceNow incident (JSON) | ✔ passed | — |
 | [SAS-04](../use-cases/saas/SAS-04-jira-to-azure-devops/usecase.yaml) | Jira → Azure DevOps | ✅ Ready | Jira issue (JSON) → Azure DevOps work item fields (JSON) | ✔ passed | Azure DevOps expects a JSON-Patch list; a root-level list output — roadmap item 19 |
 | [SAS-05](../use-cases/saas/SAS-05-crm-to-erp/usecase.yaml) | CRM → ERP | ✅ Ready | CRM won opportunity (JSON) → ERP sales order (XML) | ✔ passed | — |
 | [SAS-06](../use-cases/saas/SAS-06-crm-to-marketing-automation/usecase.yaml) | CRM → marketing automation | ✅ Ready | CRM contacts (JSON) → Marketing platform bulk upsert (JSON) | ✔ passed | — |
-| [SAS-07](../use-cases/saas/SAS-07-database-to-rest-api/usecase.yaml) | Database → REST API | 🟡 Ready with gaps | Database query result (CSV export) → REST API resource (JSON) | ✔ passed | Reading the database directly (query, polling) — database connector, roadmap item 15 |
+| [SAS-07](../use-cases/saas/SAS-07-database-to-rest-api/usecase.yaml) | Database → REST API | ✅ Ready | Database query result (CSV export) → REST API resource (JSON) | ✔ passed | — |
 | [SAS-08](../use-cases/saas/SAS-08-rest-api-to-graphql-api/usecase.yaml) | REST API → GraphQL API | ✅ Ready | REST order payload (JSON) → GraphQL mutation request (JSON) | ✔ passed | — |
 | [SAS-09](../use-cases/saas/SAS-09-csv-upload-to-saas-application/usecase.yaml) | CSV upload → SaaS application | ✅ Ready | HR upload (CSV) → SaaS bulk user create (JSON) | ✔ passed | — |
 | [SAS-10](../use-cases/saas/SAS-10-multi-tenant-saas-data-migration/usecase.yaml) | Multi-tenant SaaS data migration | 🟡 Ready with gaps | Source tenant export (JSON) → Target tenant import (JSON) | ✔ passed | Large-volume batching, ordering and restart — orchestration, roadmap item 18; Owner/user re-keying tables — enrichment, roadmap item 16 |
@@ -191,7 +191,7 @@ Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (t
 
 | Gap | Use cases |
 |---|---|
-| Roadmap 15 · Database, ERP, marketplace and IoT connectors | 15: RET-02, BNK-10, HLT-20, LOG-02, LOG-08, LOG-13, MFG-16, MFG-17, MFG-18, MFG-19, MFG-20, GOV-01, GOV-06, SAS-01, SAS-07 |
+| Roadmap 15 · Database, ERP, marketplace and IoT connectors | 7: HLT-20, LOG-13, MFG-16, MFG-17, MFG-18, MFG-19, MFG-20 |
 | Roadmap 16 · Enrichment (reference tables, live lookups) | 3: HLT-09, MFG-06, SAS-10 |
 | Roadmap 17 · AI-assisted mapping and document understanding | 14: RET-18, BNK-09, HLT-07, GOV-02, AI-01, AI-02, AI-03, AI-04, AI-05, AI-06, AI-07, AI-08, AI-09, AI-10 |
 | Roadmap 18 · Orchestration (filtering, routing, merging, batching) | 3: LOG-20, SAS-10, AI-09 |

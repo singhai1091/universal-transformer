@@ -32,8 +32,10 @@ sections:
         today: >-
           Parley reads fixed-width mainframe extracts and SWIFT MT text and turns them into the JSON or XML
           that modern platforms expect, delivering over HTTPS with OAuth2/JWT or message queues (Kafka, RabbitMQ).
-        gap: EBCDIC files and COBOL copybooks (packed decimals); ready-made connectors for each SaaS platform (HTTP delivery works today).
-        roadmap: [19, 15]
+          SaaS platforms are reached through their APIs both ways: delivery over HTTPS with OAuth2/JWT, and
+          pulling records page by page (changed since the last run).
+        gap: EBCDIC files and COBOL copybooks (packed decimals).
+        roadmap: [19]
         proof: [BNK-16, GOV-09, BNK-01, SAS-01]
       - id: P03
         problem: EDI integration
@@ -69,12 +71,15 @@ sections:
       - id: P06
         problem: ERP integration challenges
         pain: SAP, Oracle, Dynamics 365, NetSuite and Infor are configured differently at every customer, with different schemas, field names and export formats.
-        status: partial
+        status: solved
         today: >-
           Parley normalises ERP data through per-customer mappings (orders, deliveries, BOMs, invoices,
           journals) and starts from what the team has: sample files, the ERP's XSDs, or the mapping spreadsheet.
-        gap: Ready-made ERP connectors (OData, IDoc, REST) and direct database access.
-        roadmap: [15]
+          Parley connects to ERPs through their standard interfaces: OData and REST APIs (sending, and pulling
+          page by page), database tables and views (reading new rows by watermark, inserting or updating rows
+          in one transaction), and file exchange folders (IDoc and flat files picked up and written).
+          Connection secrets stay in environment variables, never in the configuration.
+        roadmap: []
         proof: [RET-15, LOG-05, LOG-06, MFG-01, MFG-11, BNK-13]
       - id: P07
         problem: Multi-country standards
@@ -105,7 +110,7 @@ sections:
       - id: P09
         problem: Supplier integration at scale
         pain: Manufacturers receive Excel, CSV, XML, EDI and e-mail attachments from hundreds or thousands of suppliers with no standard.
-        status: partial
+        status: solved
         today: >-
           Each supplier format is standardised into one internal format; new suppliers are set up from a sample
           file or spreadsheet in minutes, smart mapping learns from every approved mapping, and the format
@@ -113,8 +118,8 @@ sections:
           Supplier Excel workbooks are read directly as messages.
           EDI files from suppliers are read directly.
           Suppliers are onboarded in bulk from a partner template and a supplier list, each through approval.
-        gap: Collecting supplier files from e-mail attachments.
-        roadmap: [15]
+          Supplier files sent by e-mail are collected from the mailbox (approved senders only) and processed.
+        roadmap: []
         proof: [MFG-06, MFG-07, LOG-16, RET-10]
       - id: P10
         problem: Master data synchronisation
@@ -140,10 +145,12 @@ sections:
       - id: D02
         problem: Invoice processing
         pain: Invoices arrive as PDFs, images and e-mails and are keyed into the ERP by hand.
-        status: planned
-        today: Structured e-invoices (XML) are validated and posted to the ERP today.
-        gap: Reading PDF, image and e-mailed invoices.
-        roadmap: [17, 19, 15]
+        status: partial
+        today: >-
+          Structured e-invoices (XML, EDI, CSV, Excel) are validated and posted to the ERP, including invoices
+          that arrive as e-mail attachments from approved senders.
+        gap: Reading PDF and scanned invoices.
+        roadmap: [17, 19]
         proof: [MFG-06, AI-01]
       - id: D03
         problem: Purchase order processing
@@ -166,8 +173,9 @@ sections:
         today: >-
           One internal catalogue is transformed into each marketplace's product format, including category
           codes, status rules and image lists, with no code.
-        gap: Calling each marketplace API directly with paging and rate limits (HTTP delivery works today).
-        roadmap: [15]
+          Listings are sent to each marketplace API over HTTPS with OAuth2, with retries, and the marketplace's
+          reply is kept with the message.
+        roadmap: []
         proof: [RET-01, RET-02, RET-03, RET-04, RET-05, RET-06]
       - id: R02
         problem: Inventory synchronisation
@@ -238,14 +246,15 @@ sections:
       - id: L01
         problem: Carriers use different standards
         pain: DHL, FedEx, UPS and local carriers each need their own format for bookings, labels, customs forms, bills of lading and ASNs.
-        status: partial
+        status: solved
         today: >-
           One shipment record is transformed into each carrier's booking format; customs declarations, bills of
           lading, ASNs and tracking events are converted and normalised.
           EDI ASNs (856, DESADV) are read and written.
           Tracking events from every carrier run through one flow, with each carrier's codes in a reference table.
-        gap: Calling carrier APIs and storing the labels they return.
-        roadmap: [15]
+          Bookings are sent to each carrier's API with OAuth2; the carrier's reply, including the label, is kept
+          with the message and transformed back for the caller.
+        roadmap: []
         proof: [LOG-02, LOG-03, LOG-04, LOG-09, LOG-10, LOG-11, LOG-14]
 
   - name: Common technical pain points

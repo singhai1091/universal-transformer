@@ -185,14 +185,17 @@ AI-assisted mapping, enrichment and orchestration. These items close the gap bet
 and what Parley does today. Until each one is done, sales material describes it as "on the roadmap".
 The use-case library (`test-automation/reports/COVERAGE.md`) shows which of the 130 use cases each item unlocks.
 
-### 15. Database and ERP connectors ⬜
+### 15. Database and ERP connectors 🟡
 **Why it matters:** many integrations start or end in a database table or an ERP, not an API or a file.
-- [ ] Database source and target: PostgreSQL, Oracle, SQL Server, MySQL (read by query or polling a table; write by insert/upsert or a stored procedure), with credentials kept encrypted
-- [ ] Change capture by "last updated" column or status flag, so the same row isn't sent twice
-- [ ] ERP connectors through their official APIs: SAP (OData / IDoc over the bank's middleware), Oracle ERP Cloud, Microsoft Dynamics 365, NetSuite; plus generic SFTP/file drop for ERPs that only exchange files
-- [ ] Marketplace / partner APIs through a reusable "REST connector" template (pagination, rate limits, retries)
-- [ ] E-mail inbox connector: collect attachments (orders, invoices, supplier files) from a mailbox, with sender allow-lists
-- [ ] Each connector: a connection test button, audit of every change, and the same maker-checker as integrations
+- [x] Database source and target (any SQLAlchemy database with its driver: PostgreSQL, Oracle, SQL Server, MySQL, SQLite): read by query with a watermark and an optional after-success update; write by insert or upsert in one transaction; connection URL only from an environment variable
+- [x] Change capture by watermark column or status flag, so the same row isn't sent twice; one instance polls at a time (lease)
+- [x] File exchange folders for ERPs and partners that only exchange files (IDocs, flat files): pick up with archive/failed folders, write atomically; restricted to UT_FILE_ROOTS
+- [x] Pulling from partner / SaaS / ERP APIs page by page (`http_poll`: items, next link incl. OData, changed-since, same-host links only); sending over HTTPS with OAuth2/JWT and keeping the reply
+- [x] E-mail inbox connector: collect attachments (orders, invoices, supplier files) over IMAP/TLS, approved senders only
+- [ ] Native SAP RFC/IDoc and stored-procedure calls; SFTP client (today: mounted share)
+- [ ] Industrial and IoT streams: MQTT, OPC UA, Modbus
+- [x] Each connector: part of the integration config, so every change is audited and goes through maker-checker; poller status and "run now" (`/api/v1/pollers`)
+- [ ] Connection test button in the UI
 
 **Done when:** a bank can move rows from an Oracle table into pain.001 files, and post the results back, without code.
 

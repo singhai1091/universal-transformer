@@ -9,7 +9,11 @@ inbound:
   auth:
     type: none
 outbound:
-  type: none
+  type: database
+  dsn_env: DEMO_DB_URL
+  table: cases.applications
+  rows_path: case
+  mode: insert
 source:
   format: json
 target:

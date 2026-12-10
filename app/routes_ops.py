@@ -363,3 +363,24 @@ def pending_work(p: Principal = Depends(require("integrations.view"))):
     key = lambda x: -(x["age_hours"] or 0)  # noqa: E731 - oldest first
     return {"for_me": sorted(mine, key=key), "waiting_on_others": sorted(others, key=key),
             "counts": {"for_me": len(mine), "waiting_on_others": len(others)}}
+
+
+# ------------------------------------------------------------------ polling sources (roadmap item 15)
+@router.get("/api/v1/pollers")
+def poller_status(_: Principal = Depends(require("integrations.view"))):
+    from . import pollers
+    return pollers.status()
+
+
+@router.post("/api/v1/pollers/{integration_id}/run")
+def poller_run(integration_id: str, p: Principal = Depends(require("messages.resend"))):
+    from . import audit, pollers
+    from .registry import registry
+    integ = registry.get(integration_id)
+    if not integ or not integ.enabled:
+        raise HTTPException(404, "Integration not found or disabled")
+    if integ.inbound.type not in pollers.POLLED:
+        raise HTTPException(400, "This integration's inbound is not a polling source")
+    out = pollers.run_one(integ, force=True)
+    audit.record(p.username, "poller.run_now", integration_id, {"items": out.get("items")}, p.ip)
+    return out

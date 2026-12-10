@@ -29,3 +29,40 @@ def send(ep: Endpoint, payload: str, content_type: str, extra_headers: dict) -> 
         raise DeliveryError(f"Target returned HTTP {r.status_code}", result,
                             retryable=r.status_code >= 500 or r.status_code in (401, 408, 429))
     return result
+
+
+def poll(integ, state, emit) -> int:
+    """http_poll inbound: GET a partner or SaaS API page by page; each page becomes one message.
+    `items` says where the records are, `next` where the next page's URL is, `since_param` adds
+    "changed since the last run" to the first request."""
+    import json
+    from datetime import datetime, timezone
+    from urllib.parse import urlencode
+    from ..transform.mapping import get
+    ep = integ.inbound
+    if not ep.url:
+        raise DeliveryError("http_poll needs url", retryable=False)
+    started = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    url = ep.url
+    if ep.since_param and state.watermark:
+        url += ("&" if "?" in url else "?") + urlencode({ep.since_param: state.watermark})
+    n = pages = 0
+    while url and pages < ep.max_pages:
+        headers = {"Accept": "application/json", **ep.headers, **outbound_headers(ep.auth)}
+        r = _client.get(url, headers=headers)
+        if r.status_code >= 400:
+            raise DeliveryError(f"{url} returned HTTP {r.status_code}")
+        page = r.json()
+        pick = lambda path: page.get(path) if isinstance(page, dict) and path in page else get(page, path)  # noqa: E731  (@odata.nextLink)
+        items = pick(ep.items) if ep.items else page
+        count = len(items) if isinstance(items, list) else (1 if items else 0)
+        if count:
+            emit(json.dumps(page if not ep.items else {"items": items}, ensure_ascii=False), {"page": str(pages + 1)})
+            n += count
+        pages += 1
+        nxt = pick(ep.next) if ep.next else None
+        from urllib.parse import urlparse
+        same = isinstance(nxt, str) and urlparse(nxt).netloc == urlparse(ep.url).netloc
+        url = nxt if same and nxt.startswith(("http://", "https://")) else None   # never follow links to other hosts
+    state.watermark = started
+    return n

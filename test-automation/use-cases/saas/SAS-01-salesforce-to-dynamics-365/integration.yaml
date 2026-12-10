@@ -2,12 +2,15 @@
 # Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run SAS-01
 id: uc-sas-01
 name: SAS-01 Salesforce → Dynamics 365
-description: 'Parley use-case library: Salesforce accounts migrated or synced to Dynamics 365 accounts (illustrative field names).'
+description: 'Parley use-case library: Salesforce accounts migrated or synced to Dynamics 365 accounts (illustrative field
+  names).'
 tenant: use-cases
 inbound:
-  type: http
-  auth:
-    type: none
+  type: http_poll
+  url: https://crm.example/services/data/v60.0/query?q=SELECT+Id,Name+FROM+Account
+  items: records
+  next: nextRecordsUrl
+  every_seconds: 300
 outbound:
   type: none
 source:

@@ -13,8 +13,8 @@ target:
 shows:
 - deeply nested target
 - service code lookup
-gaps:
-- Calling the carrier API and storing the label it returns — REST connector, roadmap item 15 (HTTP delivery works today)
+- sent to the carrier API with OAuth2; the reply (with the label) is stored with the message and transformed back for the
+  caller
 test:
   kind: transform
   input: input.json

@@ -13,8 +13,7 @@ target:
 shows:
 - option-set codes via lookup
 - source id kept for traceability
-gaps:
-- Calling both CRMs' APIs with paging — REST connector, roadmap item 15
+- accounts pulled from the CRM API page by page, changed since the last run (http_poll)
 test:
   kind: transform
   input: input.json

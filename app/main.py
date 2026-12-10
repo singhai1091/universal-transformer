@@ -56,6 +56,8 @@ async def lifespan(_app):
     jobs.register("retention", 3600, retention.run)
     jobs.register("retries", 15, ops.run_retries)
     jobs.register("alerts", 60, ops.run_alerts)
+    from . import pollers
+    jobs.register("pollers", 10, pollers.run_due)
     jobs.start()
     yield
     jobs.stop()

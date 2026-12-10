@@ -37,6 +37,10 @@ def deliver(endpoint: Endpoint, payload: str, content_type: str, headers: dict |
         from .kafka import send
     elif endpoint.type == "rabbitmq":
         from .rabbitmq import send
+    elif endpoint.type == "database":
+        from .database import send
+    elif endpoint.type == "folder":
+        from .folder import send
     else:  # pragma: no cover
         raise DeliveryError(f"Unknown outbound type {endpoint.type}", retryable=False)
     return send(endpoint, payload, content_type, headers or {})

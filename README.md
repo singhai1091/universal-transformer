@@ -299,6 +299,21 @@ be repaired), `default`, `keep` or `skip`. Small tables can also be written inli
 (`reference_tables: {name: {rows: [...]}}`), or kept as `reference/<name>.csv` next to the integrations.
 Parley ships no reference content: rates and codes are yours.
 
+**Connectors (inbound and outbound):**
+
+| Type | In | Out | Main settings |
+|---|---|---|---|
+| `http` | ✓ (ingest API) | ✓ | `url`, `auth` (API key, basic, bearer, JWT, OAuth2) |
+| `kafka`, `rabbitmq` | ✓ (worker) | ✓ | topic / queue |
+| `database` | ✓ polled | ✓ | `dsn_env` (env var with the SQLAlchemy URL), `query` + `watermark` + `after_success`; `table`, `mode: insert/upsert`, `key`, `rows_path` |
+| `folder` | ✓ polled | ✓ | `path` (under `UT_FILE_ROOTS`), `pattern`, `archive`; `filename: "{timestamp}-{correlation_id}.{ext}"` |
+| `email` | ✓ polled | | `imap_host`, `username_env`, `password_env`, `allowed_senders` (required), `attachment_pattern` |
+| `http_poll` | ✓ polled | | `url`, `items`, `next` (e.g. `@odata.nextLink`), `since_param` |
+
+Polling sources run inside the API process every `every_seconds` (one instance at a time, by lease);
+`GET /api/v1/pollers` shows where each one has got to and `POST /api/v1/pollers/{id}/run` runs it now.
+Secrets are never written in configs: they come from the environment variables the config names.
+
 **Filtering:** `mapping.filter: [{items: customers, keep_if: "{optInMarketing} == 'Y'"}]` keeps only the
 items where the condition holds (nested lists too: `orders[*].lines`).
 

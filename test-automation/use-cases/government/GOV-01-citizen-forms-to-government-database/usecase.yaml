@@ -2,7 +2,7 @@ id: GOV-01
 title: Citizen forms → government database
 industry: Government & public sector
 group: Citizen services
-status: partial
+status: ready
 summary: Online permit applications prepared as records for the agency's case database.
 source:
   system: Online application form (JSON)
@@ -13,8 +13,7 @@ target:
 shows:
 - form to record
 - arrays
-gaps:
-- Inserting straight into the database — database connector, roadmap item 15 (HTTP delivery works today)
+- rows inserted straight into the case database (database connector)
 test:
   kind: transform
   input: input.json

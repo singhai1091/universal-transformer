@@ -9,7 +9,12 @@ inbound:
   auth:
     type: none
 outbound:
-  type: none
+  type: database
+  dsn_env: DEMO_DB_URL
+  table: opendata.properties
+  mode: upsert
+  key:
+  - parcel
 source:
   format: xml
 target:

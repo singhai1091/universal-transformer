@@ -53,11 +53,11 @@ enterprise. Industry-neutral product, banking-first go-to-market.
 
 ## Proof points
 
-- **130 use cases across 8 industries** in the use-case library (`test-automation/use-cases/`): 100 run today end to end,
-  17 run with a named gap, 13 are prepared for the roadmap. Every runnable one is re-tested on each
+- **130 use cases across 8 industries** in the use-case library (`test-automation/use-cases/`): 104 run today end to end,
+  13 run with a named gap, 13 are prepared for the roadmap. Every runnable one is re-tested on each
   release. Client document: `test-automation/reports/client/Parley use-case library.pdf` (regenerate before sending).
-- **27 common industry problems assessed** (`docs/client/INDUSTRY_PROBLEMS.md`): 13 solved today, 10 partly,
-  3 planned, 1 out of scope. Client document: `docs/client/Parley industry problems and solutions.pdf`
+- **27 common industry problems assessed** (`docs/client/INDUSTRY_PROBLEMS.md`): 16 solved today, 8 partly,
+  2 planned, 1 out of scope. Client document: `docs/client/Parley industry problems and solutions.pdf`
   (regenerate with `python docs/client/build.py`).
 
 ## Claims check: what we can say today
@@ -71,7 +71,7 @@ roadmap item ships.
 | Governance, validation, monitoring | ✅ | Lead with it |
 | No-code | 🟡 | "No-code for most work": wizard, accelerators, validation screen; YAML stays visible for experts |
 | AI-assisted mapping | 🟡 | "Smart mapping that learns from your approved mappings." Don't say "AI-powered" until roadmap item 17 ships |
-| Databases, ERP, marketplaces | ❌ | "On the roadmap" (item 15) |
+| Databases, ERP, marketplaces | ✅ | "Connects to databases, ERP and marketplace APIs, file exchange folders and e-mail inboxes"; native SAP RFC and IoT protocols (MQTT, OPC UA) are on the roadmap (item 15) |
 | Enrichment | 🟡 | "Reference tables your team maintains (FX rates, tax rates, code maps), approved and versioned; live API/database lookups on the roadmap" (item 16) |
 | Calculations (tax, FX, totals, rounding) | ✅ | "Exact decimal calculations with each market's rounding rules" |
 | Orchestration | 🟡 | "Content-based routing, one-to-many delivery, splitting and filtering today; multi-step flows on the roadmap" (item 18) |

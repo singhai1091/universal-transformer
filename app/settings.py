@@ -63,3 +63,7 @@ SMTP_FROM = os.getenv("UT_SMTP_FROM", "parley@localhost")
 SMTP_USER = os.getenv("UT_SMTP_USER", "")
 SMTP_PASSWORD_ENV = os.getenv("UT_SMTP_PASSWORD_ENV", "UT_SMTP_PASSWORD")
 SMTP_STARTTLS = os.getenv("UT_SMTP_STARTTLS", "false").lower() in ("1", "true", "yes")
+
+# Folder connectors may only read and write under these roots (comma-separated). A config can't reach
+# anywhere else on the server.
+FILE_ROOTS = [Path(p).resolve() for p in os.getenv("UT_FILE_ROOTS", str(BASE_DIR / "data" / "files")).split(",") if p.strip()]

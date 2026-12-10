@@ -54,8 +54,40 @@ class Endpoint(BaseModel):
     """Where messages come from (inbound) or go to (outbound)."""
     model_config = ConfigDict(extra="allow")
 
-    type: Literal["http", "kafka", "rabbitmq", "none"] = "http"
+    type: Literal["http", "kafka", "rabbitmq", "database", "folder", "email", "http_poll", "none"] = "http"
     auth: AuthConfig = AuthConfig()
+    # polling sources (database, folder, email, http_poll): how often to look for new data
+    every_seconds: int = Field(default=60, ge=5)
+    # database (credentials only via an environment variable holding the SQLAlchemy URL)
+    dsn_env: Optional[str] = None
+    query: Optional[str] = None          # inbound: SELECT ... WHERE id > :last ORDER BY id
+    watermark: Optional[str] = None      # inbound: column whose highest value is remembered (:last)
+    batch: bool = True                   # inbound: all rows in one message (rows[*]) or one message per row
+    after_success: Optional[str] = None  # inbound: SQL run per row after its message was stored (:column values)
+    table: Optional[str] = None          # outbound: schema.table to write into
+    rows_path: Optional[str] = None      # outbound: where the rows are in the output (default rows / root list)
+    mode: Literal["insert", "upsert"] = "insert"
+    key: list[str] = []                  # outbound upsert: key columns
+    # folder (a local or mounted share under an allowed root; ERPs that exchange files)
+    path: Optional[str] = None
+    pattern: str = "*"
+    filename: str = "{timestamp}-{correlation_id}.{ext}"
+    archive: str = "processed"           # inbound: subfolder for files read; failed ones go to "failed"
+    min_age_seconds: int = Field(default=2, ge=0)
+    # email (IMAP over TLS)
+    imap_host: Optional[str] = None
+    imap_port: int = 993
+    username_env: Optional[str] = None
+    password_env: Optional[str] = None
+    mailbox: str = "INBOX"
+    allowed_senders: list[str] = []      # addresses or @domains; required: mail from anyone else is ignored
+    attachment_pattern: str = "*"
+    processed_mailbox: Optional[str] = None
+    # http_poll (pull from a partner or SaaS API, page by page)
+    items: Optional[str] = None          # where the records are in each page (e.g. data or results)
+    next: Optional[str] = None           # where the next page's URL is (e.g. links.next or @odata.nextLink)
+    since_param: Optional[str] = None    # query parameter for "changed since last run"
+    max_pages: int = Field(default=50, ge=1, le=1000)
     # http
     url: Optional[str] = None
     method: str = "POST"
