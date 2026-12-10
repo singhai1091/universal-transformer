@@ -208,7 +208,7 @@ The use-case library (`test-automation/reports/COVERAGE.md`) shows which of the 
 - [x] Lookups and calculations explained in plain words in the specification
 - [ ] Enrichment steps shown in the message timeline
 
-### 17. AI-assisted mapping ⬜
+### 17. AI-assisted mapping 🟡
 **Why it matters:** "AI-assisted" must mean a real model helps; today's smart matching is a rule-based glossary that learns from approved mappings.
 - [ ] Pluggable AI model for mapping suggestions: the bank's own on-premise model, or a cloud model the bank approves; switched off by default
 - [ ] Only field names, types and descriptions are sent to the model, never message payloads; every call is logged
