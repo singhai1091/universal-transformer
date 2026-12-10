@@ -10,6 +10,7 @@ from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 from sqlalchemy import func, select
 
+from . import audit
 from . import changes as changes_mod
 from . import settings
 from .db import ChangeRequest, Role, SessionLocal, User
@@ -69,11 +70,13 @@ def login(body: LoginBody, request: Request, response: Response):
     if not user or not user.active or not verify_password(body.password, user.password_hash):
         throttle.fail(*keys)
         log.warning("failed login for '%s' from %s", username, ip)
+        audit.record(username, "login.failed", username, {"reason": "bad password or unknown/disabled user"}, ip)
         raise HTTPException(401, "Invalid username or password")
     if user.totp_enabled:
         # password is right; a session is only created after the 2FA code (see /login/2fa)
         return {"mfa_required": True, "mfa_token": mfa_challenge(user.id)}
     throttle.reset(*keys)
+    audit.record(user.username, "login.success", user.username, {"method": "password"}, ip)
     return _start_session(user, request, response)
 
 
@@ -105,17 +108,23 @@ def login_2fa(body: MfaLoginBody, request: Request, response: Response):
                         len(user.recovery_codes or []))
         if not ok:
             throttle.fail(*keys)
+            audit.record(user.username, "login.2fa_failed", user.username, None, ip)
             raise HTTPException(401, "That code is not valid. Check your authenticator app and try again.")
         db.commit()
         db.refresh(user)
     throttle.reset(*keys, f"user:{user.username}")
+    audit.record(user.username, "login.success", user.username, {"method": "password+2fa"}, ip)
     out = _start_session(user, request, response)
     out["recovery_codes_left"] = len(user.recovery_codes or [])
     return out
 
 
 @router.post("/api/v1/auth/logout")
-def logout(response: Response, ut_session: Optional[str] = Cookie(default=None)):
+def logout(request: Request, response: Response, ut_session: Optional[str] = Cookie(default=None)):
+    from .security import session_principal, client_ip
+    who = session_principal(ut_session)
+    if who:
+        audit.record(who.username, "logout", who.username, None, client_ip(request))
     end_session(ut_session)
     response.delete_cookie(COOKIE, path="/")
     return {"logged_out": True}
@@ -151,6 +160,7 @@ def change_password(body: PasswordBody, p: Principal = Depends(signed_in)):
         u.password_hash = hash_password(body.new_password)
         u.must_change_password = False
         db.commit()
+    audit.record(p.username, "password.changed", p.username, None, p.ip)
     return {"changed": True}
 
 
@@ -190,6 +200,7 @@ def enable_2fa(body: CodeBody, p: Principal = Depends(signed_in)):
         u.totp_last_step, u.recovery_codes = step, hashes
         db.commit()
     log.info("2FA enabled for '%s'", p.username)
+    audit.record(p.username, "2fa.enabled", p.username, None, p.ip)
     return {"enabled": True, "recovery_codes": codes}
 
 
@@ -213,6 +224,7 @@ def disable_2fa(body: Disable2faBody, p: Principal = Depends(signed_in)):
         u.totp_enabled, u.totp_secret, u.recovery_codes, u.totp_last_step = False, None, None, None
         db.commit()
     log.warning("2FA disabled by '%s'", p.username)
+    audit.record(p.username, "2fa.disabled", p.username, None, p.ip)
     return {"enabled": False}
 
 
@@ -228,6 +240,7 @@ def regenerate_codes(body: CodeBody, p: Principal = Depends(signed_in)):
         codes, hashes = new_recovery_codes()
         u.recovery_codes, u.totp_last_step = hashes, step
         db.commit()
+    audit.record(p.username, "2fa.recovery_codes_regenerated", p.username, None, p.ip)
     return {"recovery_codes": codes}
 
 
@@ -261,7 +274,7 @@ def list_users(_: Principal = Depends(can_manage_users)):
 
 
 @router.post("/api/v1/users", status_code=201)
-def create_user(body: NewUser, _: Principal = Depends(can_manage_users)):
+def create_user(body: NewUser, p: Principal = Depends(can_manage_users)):
     username = body.username.strip().lower()
     if not re.fullmatch(r"[a-z0-9._\-]{3,64}", username):
         raise HTTPException(422, "Username: 3-64 chars, letters, digits, . _ -")
@@ -275,7 +288,9 @@ def create_user(body: NewUser, _: Principal = Depends(can_manage_users)):
                  full_name=body.full_name, email=body.email, must_change_password=True)
         db.add(u)
         db.commit()
-        return u.public()
+        out = u.public()
+    audit.record(p.username, "user.created", username, {"role": body.role}, p.ip)
+    return out
 
 
 @router.patch("/api/v1/users/{user_id}")
@@ -311,6 +326,10 @@ def update_user(user_id: int, body: UserPatch, p: Principal = Depends(can_manage
         out = u.public()
     if body.active is False or body.password or body.reset_2fa:
         end_all_sessions(user_id)
+    changed = {k: v for k, v in body.model_dump(exclude_none=True).items() if k != "password"}
+    if body.password:
+        changed["password"] = "reset"
+    audit.record(p.username, "user.updated", out["username"], changed, p.ip)
     return out
 
 
@@ -343,7 +362,7 @@ def _clean_perms(perms: list[str]) -> list[str]:
 
 
 @router.post("/api/v1/roles", status_code=201)
-def create_role(body: RoleBody, _: Principal = Depends(can_manage_roles)):
+def create_role(body: RoleBody, p: Principal = Depends(can_manage_roles)):
     name = (body.name or "").strip().lower()
     if not re.fullmatch(r"[a-z][a-z0-9_\-]{1,31}", name):
         raise HTTPException(422, "Role name: 2-32 chars, lowercase letters, digits, _ -")
@@ -352,11 +371,12 @@ def create_role(body: RoleBody, _: Principal = Depends(can_manage_roles)):
             raise HTTPException(409, "Role already exists")
         db.add(Role(name=name, description=body.description, permissions=_clean_perms(body.permissions)))
         db.commit()
+    audit.record(p.username, "role.created", name, {"permissions": sorted(body.permissions)}, p.ip)
     return {"name": name}
 
 
 @router.put("/api/v1/roles/{name}")
-def update_role(name: str, body: RoleBody, _: Principal = Depends(can_manage_roles)):
+def update_role(name: str, body: RoleBody, p: Principal = Depends(can_manage_roles)):
     with SessionLocal() as db:
         r = db.get(Role, name)
         if not r:
@@ -367,11 +387,12 @@ def update_role(name: str, body: RoleBody, _: Principal = Depends(can_manage_rol
         if body.description is not None:
             r.description = body.description
         db.commit()
+    audit.record(p.username, "role.updated", name, {"permissions": sorted(body.permissions)}, p.ip)
     return {"name": name}
 
 
 @router.delete("/api/v1/roles/{name}")
-def delete_role(name: str, _: Principal = Depends(can_manage_roles)):
+def delete_role(name: str, p: Principal = Depends(can_manage_roles)):
     with SessionLocal() as db:
         r = db.get(Role, name)
         if not r:
@@ -382,6 +403,7 @@ def delete_role(name: str, _: Principal = Depends(can_manage_roles)):
             raise HTTPException(400, "Move the users in this role to another role first")
         db.delete(r)
         db.commit()
+    audit.record(p.username, "role.deleted", name, None, p.ip)
     return {"deleted": True}
 
 
@@ -407,6 +429,7 @@ def put_settings(body: SettingsBody, p: Principal = Depends(can_manage_roles)):
                     raise HTTPException(400, "Turn on two-factor authentication for your own account first")
         set_setting("require_2fa", "true" if body.require_2fa else "false")
         log.warning("require_2fa set to %s by %s", body.require_2fa, p.username)
+    audit.record(p.username, "settings.updated", None, body.model_dump(exclude_none=True), p.ip)
     if body.require_signed_spec is not None:
         set_setting("require_signed_spec", "true" if body.require_signed_spec else "false")
         log.warning("require_signed_spec set to %s by %s", body.require_signed_spec, p.username)
@@ -426,6 +449,7 @@ class DecisionBody(BaseModel):
 @router.put("/api/v1/integrations/{integration_id}", status_code=202)
 def propose_save(integration_id: str, body: ProposeBody, p: Principal = Depends(can_edit)):
     cr = changes_mod.propose(integration_id, "update", body.content, p.username, body.comment)
+    audit.record(p.username, "change.proposed", integration_id, {"change_id": cr.id, "action": cr.action}, p.ip)
     return {"change_id": cr.id, "status": cr.status, "action": cr.action,
             "message": "Submitted for approval. Another person must approve it before it goes live."}
 
@@ -437,6 +461,7 @@ class DeleteBody(BaseModel):
 @router.delete("/api/v1/integrations/{integration_id}", status_code=202)
 def propose_delete(integration_id: str, body: Optional[DeleteBody] = None, p: Principal = Depends(can_edit)):
     cr = changes_mod.propose(integration_id, "delete", None, p.username, body.comment if body else None)
+    audit.record(p.username, "change.proposed", integration_id, {"change_id": cr.id, "action": "delete"}, p.ip)
     return {"change_id": cr.id, "status": cr.status, "action": cr.action,
             "message": "Deletion submitted for approval."}
 
@@ -475,14 +500,21 @@ def get_change(change_id: int, p: Principal = Depends(can_view_integrations)):
 
 @router.post("/api/v1/changes/{change_id}/approve")
 def approve_change(change_id: int, body: DecisionBody, p: Principal = Depends(can_approve)):
-    return changes_mod.approve(change_id, p.username, body.comment).public()
+    cr = changes_mod.approve(change_id, p.username, body.comment)
+    audit.record(p.username, "change.approved", cr.integration_id, {"change_id": cr.id, "action": cr.action,
+                                                                     "maker": cr.maker}, p.ip)
+    return cr.public()
 
 
 @router.post("/api/v1/changes/{change_id}/reject")
 def reject_change(change_id: int, body: DecisionBody, p: Principal = Depends(can_approve)):
-    return changes_mod.reject(change_id, p.username, body.comment).public()
+    cr = changes_mod.reject(change_id, p.username, body.comment)
+    audit.record(p.username, "change.rejected", cr.integration_id, {"change_id": cr.id, "reason": body.comment}, p.ip)
+    return cr.public()
 
 
 @router.post("/api/v1/changes/{change_id}/withdraw")
 def withdraw_change(change_id: int, p: Principal = Depends(require(None))):
-    return changes_mod.withdraw(change_id, p.username).public()
+    cr = changes_mod.withdraw(change_id, p.username)
+    audit.record(p.username, "change.withdrawn", cr.integration_id, {"change_id": cr.id}, p.ip)
+    return cr.public()

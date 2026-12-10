@@ -181,6 +181,21 @@ class Role(Base):
     locked: Mapped[bool] = mapped_column(Boolean, default=False)   # permissions cannot be edited
 
 
+class AuditEvent(Base):
+    """Tamper-evident audit log: each row's hash covers the previous row's hash."""
+    __tablename__ = "audit_events"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
+    actor: Mapped[str] = mapped_column(String(128), index=True)
+    action: Mapped[str] = mapped_column(String(64), index=True)
+    target: Mapped[str | None] = mapped_column(String(256), index=True)
+    detail: Mapped[dict | None] = mapped_column(JSON)
+    ip: Mapped[str | None] = mapped_column(String(64))
+    prev_hash: Mapped[str] = mapped_column(String(64))
+    hash: Mapped[str] = mapped_column(String(64))
+
+
 class AppSetting(Base):
     __tablename__ = "app_settings"
 

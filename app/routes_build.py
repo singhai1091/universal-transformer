@@ -8,6 +8,7 @@ from fastapi.responses import HTMLResponse, Response
 from pydantic import BaseModel
 from sqlalchemy import select
 
+from . import audit
 from . import specs as specs_mod
 from . import wizard
 from .db import SessionLocal, Spec, SpecSignoff, User
@@ -146,6 +147,7 @@ def list_versions(integration_id: str, _: Principal = Depends(can_view)):
 @router.post("/api/v1/integrations/{integration_id}/specs", status_code=201)
 def create_spec(integration_id: str, p: Principal = Depends(can_write_specs)):
     s = specs_mod.create(integration_id, p.username)
+    audit.record(p.username, "spec.created", integration_id, {"spec_id": s.id, "version": s.version}, p.ip)
     return _detail(s, p)
 
 
@@ -193,7 +195,10 @@ class SubmitBody(BaseModel):
 
 @router.post("/api/v1/specs/{spec_id}/submit")
 def submit_spec(spec_id: int, body: SubmitBody, p: Principal = Depends(can_write_specs)):
-    return _detail(specs_mod.submit(spec_id, p.username, body.reviewers), p)
+    s = specs_mod.submit(spec_id, p.username, body.reviewers)
+    audit.record(p.username, "spec.submitted", s.integration_id, {"spec_id": s.id, "version": s.version,
+                                                                  "reviewers": body.reviewers}, p.ip)
+    return _detail(s, p)
 
 
 class SignBody(BaseModel):
@@ -205,12 +210,17 @@ class SignBody(BaseModel):
 def signoff(spec_id: int, body: SignBody, p: Principal = Depends(can_view)):
     if p.via != "session":
         raise HTTPException(403, "Sign-off must be given by a person")
-    return _detail(specs_mod.decide(spec_id, p.username, body.approve, body.comment), p)
+    s = specs_mod.decide(spec_id, p.username, body.approve, body.comment)
+    audit.record(p.username, "spec.signed_off" if body.approve else "spec.changes_requested", s.integration_id,
+                 {"spec_id": s.id, "version": s.version, "comment": body.comment, "spec_status": s.status}, p.ip)
+    return _detail(s, p)
 
 
 @router.post("/api/v1/specs/{spec_id}/withdraw")
 def withdraw_spec(spec_id: int, p: Principal = Depends(can_write_specs)):
-    return _detail(specs_mod.withdraw(spec_id, p.username), p)
+    s = specs_mod.withdraw(spec_id, p.username)
+    audit.record(p.username, "spec.withdrawn", s.integration_id, {"spec_id": s.id}, p.ip)
+    return _detail(s, p)
 
 
 @router.get("/api/v1/specs/{spec_id}/export")

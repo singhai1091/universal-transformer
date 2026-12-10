@@ -196,6 +196,7 @@
           <b id="i-title" style="font-size:15px">Select an integration</b>
           <span class="seg" id="i-views"><button data-v="config" class="on">Configuration</button><button data-v="spec">Specification</button></span>
           <span style="margin-left:auto"></span>
+          <a class="btn" id="i-pack" data-perm="audit.view" href="#" download>Audit pack</a>
           <button class="btn" id="i-history">History</button>
           <button class="btn" id="i-test">Test in Playground</button>
           <button class="btn danger" id="i-delete" data-perm="integrations.edit">Request deletion</button>
@@ -447,6 +448,8 @@ async function loadIntegrations(){
      ${i.proposed?`<span class="badge s-pending">new · waiting for approval</span>`:
        i.error?`<span class="badge s-failed">invalid</span>`:`<span class="chip">${esc(i.inbound)} → ${esc(i.outbound)}</span><span class="chip">${esc(i.source)} → ${esc(i.target)}</span>${i.enabled?"":'<span class="chip">disabled</span>'}`}
      ${i.pending_change&&!i.proposed?`<span class="badge s-pending">change #${i.pending_change} pending</span>`:""}
+     ${i.signed&&i.signed.state==="signed"?`<span class="badge s-approved" title="Running config matches signed specification v${i.signed.version}">✓ spec v${i.signed.version}</span>`
+       :i.signed&&i.signed.state==="unsigned"?`<span class="badge s-rejected" title="The running config has no signed-off specification">no signed spec</span>`:""}
      <div class="muted mono" style="font-size:11.5px">${esc(i.id)} · ${esc(i.tenant||"")}</div></div>`).join("");
   document.querySelectorAll("#ilist .item").forEach(el=>el.onclick=()=>openIntegration(el.dataset.id));
   const opts = state.integrations.filter(i=>!i.error&&!i.proposed).map(i=>`<option value="${esc(i.id)}">${esc(i.name)}</option>`).join("");
@@ -455,6 +458,11 @@ async function loadIntegrations(){
   const pc=$("#p-integration").value; $("#p-integration").innerHTML=opts; if(pc) $("#p-integration").value=pc;
 }
 let selectedInt=null;
+function runningBanner(s){
+  if(!s||s.state==="not_live") return "";
+  if(s.state==="signed") return `<div class="alert ok" style="padding:8px 12px">Running config matches signed-off specification <b>v${s.version}</b>${s.superseded?" (a newer version exists)":""}, signed ${fmtTime(s.signed_off_at)} by ${esc(s.signers.join(", "))}.</div>`;
+  return `<div class="banner" style="background:#f9e3e1;color:#a3261c">The running config does not match any signed-off specification.</div>`;
+}
 function pendingBanner(i){
   return i&&i.pending_change ? `<div class="banner">Change #${i.pending_change} for this integration is waiting for approval.
     <a href="#" data-open-change="${i.pending_change}">Review it</a></div>` : "";
@@ -464,14 +472,15 @@ async function openIntegration(id){
   selectedInt=id; $("#i-msg").innerHTML=""; $("#i-versions").classList.add("hidden");
   document.querySelectorAll("#ilist .item").forEach(el=>el.classList.toggle("sel",el.dataset.id===id));
   const meta=state.integrations.find(x=>x.id===id);
-  state.draftNew=false; if(iview==="config") $("#i-delete").style.display="";
+  state.draftNew=false; if(iview==="config"){ $("#i-delete").style.display=""; $("#i-pack").style.display=""; }
   if(meta&&meta.proposed){
     try{ const c=await api("/api/v1/changes/"+meta.pending_change); $("#i-editor").value=c.content; $("#i-title").textContent=id+" (proposed)";
          $("#i-msg").innerHTML=pendingBanner(meta); wireBanner(); }catch(e){ $("#i-msg").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
     if(iview==="spec") loadSpecPanel(); return;
   }
   try{ const r=await api("/api/v1/integrations/"+encodeURIComponent(id)); $("#i-editor").value=r.content; $("#i-title").textContent=id;
-       $("#i-msg").innerHTML=pendingBanner(meta); wireBanner(); }
+       $("#i-msg").innerHTML=runningBanner(r.signed)+pendingBanner(meta); wireBanner();
+       $("#i-pack").href=`/api/v1/integrations/${encodeURIComponent(id)}/audit-pack`; }
   catch(e){ $("#i-msg").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
   if(iview==="spec") loadSpecPanel();
 }
@@ -683,7 +692,7 @@ let iview="config";
 function setIView(v){
   iview=v; document.querySelectorAll("#i-views button").forEach(x=>x.classList.toggle("on",x.dataset.v===v));
   $("#i-config").classList.toggle("hidden",v!=="config"); $("#i-spec").classList.toggle("hidden",v!=="spec");
-  ["#i-history","#i-test","#i-delete","#i-save"].forEach(id=>$(id).style.display = v==="config"?"":"none");
+  ["#i-history","#i-test","#i-delete","#i-save","#i-pack"].forEach(id=>$(id).style.display = v==="config"?"":"none");
   if(v==="spec") loadSpecPanel();
 }
 document.querySelectorAll("#i-views button").forEach(b=>b.onclick=()=>setIView(b.dataset.v));
@@ -701,6 +710,7 @@ function readUpload(input){
 function openDraft(id, content, sample, isNew, note){
   selectedInt=id; state.draftNew=isNew; setIView("config");
   $("#i-delete").style.display = isNew ? "none" : "";
+  $("#i-pack").style.display = isNew ? "none" : "";
   document.querySelectorAll("#ilist .item").forEach(el=>el.classList.remove("sel"));
   $("#i-editor").value=content; $("#i-title").textContent=(isNew?"New: ":"")+id; $("#i-versions").classList.add("hidden");
   $("#i-msg").innerHTML=`<div class="alert ok">${esc(note||"Created from your files.")} Not saved yet: review the config, set the inbound and outbound security, test it in the Playground, then <b>Submit for approval</b>.</div>`;

@@ -18,14 +18,14 @@ Status: ✅ done · 🟡 in progress · ⬜ not started
 
 ## A. "What's signed is what runs" (governance)
 
-### 1. Spec tied to the running config ✅ (base) → 🟡 (finish)
+### 1. Spec tied to the running config ✅
 **Why it stands out:** competitors keep specifications in Word documents and email; we tie the
 signed-off spec to the exact config by its fingerprint.
 - [x] Spec generated from config, sign-off by chosen reviewers, PDF and Word export
 - [x] Optional rule: config can't go live without a signed-off spec for exactly that config
-- [ ] Show the signed spec version on each live integration ("Running: v3, signed 10 Dec by Priya, Ben")
-- [ ] Warning badge when the running config has no matching signed spec
-- [ ] One-click **audit pack** per integration: spec PDF, approvals, version history, sign-offs (ZIP)
+- [x] Show the signed spec version on each live integration ("Running: v3, signed 10 Dec by Priya, Ben")
+- [x] Warning badge when the running config has no matching signed spec
+- [x] One-click **audit pack** per integration: spec PDF, approvals, version history, sign-offs (ZIP)
 
 **Done when:** an auditor can open any live integration and see, in one place, who specified,
 signed, approved and deployed exactly what is running.

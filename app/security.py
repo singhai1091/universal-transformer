@@ -53,6 +53,8 @@ PERMISSIONS: dict[str, str] = {
     "integrations.view": "See integration configs and run previews",
     "integrations.approve": "Approve or reject integration changes (checker)",
     "specs.edit": "Write integration specifications and send them for sign-off",
+    "audit.view": "See the audit log and download audit packs",
+    "messages.approve": "Approve or reject edited messages before they are resent (four-eyes repair)",
     "integrations.edit": "Propose new, changed or deleted integrations (maker)",
     "users.manage": "Add users, change roles, reset passwords and 2FA",
     "roles.manage": "Create and edit roles and security settings",
@@ -63,16 +65,33 @@ ASSIGNABLE = [p for p in PERMISSIONS if p not in RESERVED]
 BUILTIN_ROLES = {
     "viewer": ("Read-only access to messages and integrations", ["messages.view", "integrations.view"]),
     "operator": ("Support team: can also resend messages", ["messages.view", "integrations.view", "messages.resend"]),
-    "approver": ("Checker: reviews and approves integration changes",
-                 ["messages.view", "integrations.view", "integrations.approve"]),
+    "approver": ("Checker: reviews and approves integration changes and message repairs",
+                 ["messages.view", "integrations.view", "integrations.approve", "messages.approve", "audit.view"]),
     "admin": ("Full access; the only role that can change integrations, users and roles", list(PERMISSIONS)),
     "analyst": ("Business analyst: writes specifications and sends them for sign-off",
                 ["messages.view", "integrations.view", "specs.edit"]),
 }
 
 
+# Permissions added to built-in roles in later releases: applied once per release,
+# so an admin who later removes one from a role is not overridden on every restart.
+ROLE_UPGRADES = {2: {"approver": ["messages.approve", "audit.view"]}}
+
+
 def ensure_builtin_roles() -> None:
     with SessionLocal() as db:
+        level = int((db.get(AppSetting, "roles_upgrade_level") or AppSetting(value="1")).value or 1)
+        for lvl in sorted(k for k in ROLE_UPGRADES if k > level):
+            for rname, perms in ROLE_UPGRADES[lvl].items():
+                r = db.get(Role, rname)
+                if r:
+                    r.permissions = sorted(set(r.permissions or []) | set(perms))
+            level = lvl
+        st = db.get(AppSetting, "roles_upgrade_level")
+        if st:
+            st.value = str(level)
+        else:
+            db.add(AppSetting(key="roles_upgrade_level", value=str(max(ROLE_UPGRADES))))
         for name, (desc, perms) in BUILTIN_ROLES.items():
             r = db.get(Role, name)
             if r is None:
@@ -303,6 +322,7 @@ class Principal:
     user_id: Optional[int] = None
     permissions: set[str] = field(default_factory=set)
     needs_2fa_setup: bool = False
+    ip: Optional[str] = None
 
     def can(self, perm: str) -> bool:
         return perm in self.permissions
@@ -374,13 +394,20 @@ def current_principal(request: Request, ut_session: Optional[str] = Cookie(defau
                       x_admin_token: Optional[str] = Header(default=None)) -> Principal:
     if x_admin_token and settings.ADMIN_TOKEN and hmac.compare_digest(x_admin_token, settings.ADMIN_TOKEN):
         # automation token: may propose changes, but never approve them (approval needs a person)
-        return Principal("api-token", "admin", "token", None, set(PERMISSIONS) - {"integrations.approve"})
+        return Principal("api-token", "admin", "token", None,
+                         set(PERMISSIONS) - {"integrations.approve", "messages.approve"}, ip=client_ip(request))
     p = session_principal(ut_session)
     if p is None:
         raise HTTPException(401, "Login required")
     if request.method not in ("GET", "HEAD", "OPTIONS") and request.headers.get(CSRF_HEADER) != "1":
         raise HTTPException(403, "Missing CSRF header")
+    p.ip = client_ip(request)
     return p
+
+
+def client_ip(request: Request) -> str:
+    fwd = request.headers.get("x-forwarded-for")
+    return (fwd.split(",")[0].strip() if fwd else (request.client.host if request.client else "")) or "?"
 
 
 def require(permission: str | None = None, allow_without_2fa: bool = False):

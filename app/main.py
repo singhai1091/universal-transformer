@@ -28,6 +28,8 @@ from sqlalchemy import func, or_, select
 from . import settings
 from .connectors.auth import AuthError, verify_inbound
 from .db import IntegrationVersion, Message, MessageEvent, SessionLocal, init_db
+from . import audit
+from .audit_pack import build as build_audit_pack, signed_status
 from .pipeline import process
 from .registry import ConfigError, Registry, registry
 from .routes_build import router as build_router
@@ -209,6 +211,7 @@ def list_integrations(_: Principal = Depends(can_view_integrations)):
     for integ, path, err in registry.all():
         if integ:
             out.append({"id": integ.id, "name": integ.name, "tenant": integ.tenant, "enabled": integ.enabled,
+                        "signed": signed_status(integ.id, path.read_text(encoding="utf-8")),
                         "inbound": integ.inbound.type, "outbound": integ.outbound.type,
                         "source": integ.source.format, "target": integ.target.format,
                         "file": path.name, "error": None, "pending_change": pending.get(integ.id)})
@@ -228,7 +231,15 @@ def get_integration(integration_id: str, _: Principal = Depends(can_view_integra
     text = registry.raw_text(integration_id)
     if text is None:
         raise HTTPException(404, "Integration not found")
-    return {"id": integration_id, "content": text}
+    return {"id": integration_id, "content": text, "signed": signed_status(integration_id, text)}
+
+
+@app.get("/api/v1/integrations/{integration_id}/audit-pack")
+def audit_pack(integration_id: str, p: Principal = Depends(require("audit.view"))):
+    data = build_audit_pack(integration_id, p.username)
+    audit.record(p.username, "audit_pack.downloaded", integration_id, None, p.ip)
+    return Response(data, media_type="application/zip",
+                    headers={"Content-Disposition": f'attachment; filename="{integration_id}-audit-pack.zip"'})
 
 
 @app.get("/api/v1/integrations/{integration_id}/versions")
