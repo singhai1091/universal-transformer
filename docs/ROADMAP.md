@@ -48,11 +48,12 @@ signed, approved and deployed exactly what is running.
 
 ## B. Start from what teams already have (speed)
 
-### 4. Smarter mapping ⬜
+### 4. Smarter mapping ✅
 **Why it stands out:** today's matching is by name; bank fields often have unrelated names.
-- [ ] AI-suggested mappings for unmatched fields, with a reason shown ("Dbtr/Nm = debtor name in ISO 20022")
-- [ ] Learn from approved mappings: suggestions improve with every integration
-- [ ] Explain every rule in plain words in the spec (already done for rules; extend to AI suggestions)
+- [x] Smart suggestions for fields whose names don't match, with a reason shown ("Ustrd = remittance", "Dbtr.Nm = debtor name"): built-in ISO 20022 and banking glossary, meaning-based scoring, debtor/creditor and credit/debit conflict protection; runs fully offline (no external AI service)
+- [x] Learn from approved mappings: suggestions improve with every integration
+- [x] Explain every rule in plain words in the spec, including why a field was suggested
+- [ ] Optional: plug in a bank-approved AI model (on-premise) for the remaining hard cases
 
 ### 5. More starting points ⬜
 - [ ] Import XSD and JSON Schema as source/target definitions (no sample needed)

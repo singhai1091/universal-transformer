@@ -836,7 +836,7 @@ function wizardMapping(a){
   const hasT=!!a.target, srcOpts=a.source.fields.map(f=>f.path);
   const rows=a.mapping.map((r,i)=>hasT?`<tr><td class="mono">${esc(r.to)}${r.target_sample?`<div class="score">e.g. ${esc(r.target_sample)}</div>`:""}</td>
       <td><select data-i="${i}" data-k="from"><option value="">(not mapped)</option>${srcOpts.map(p=>`<option ${p===r.from?"selected":""}>${esc(p)}</option>`).join("")}</select>
-        ${r.from?`<div class="score">match ${Math.round(r.score*100)}%${r.source_sample?` · e.g. ${esc(r.source_sample)}`:""}</div>`:'<div class="score" style="color:#a3261c">no match found</div>'}</td>
+        ${r.from?`<div class="score">${Math.round(r.score*100)}% · ${esc(r.reason||"")}${r.source_sample?` · e.g. ${esc(r.source_sample)}`:""}</div>`:'<div class="score" style="color:#a3261c">no match found</div>'}</td>
       <td><input type="text" data-i="${i}" data-k="value" placeholder="fixed value"></td><td><input type="text" data-i="${i}" data-k="transform" placeholder="upper, fixed:2…"></td></tr>`
     :`<tr><td><input type="checkbox" data-i="${i}" data-k="on" checked></td><td class="mono">${esc(r.from)}${r.source_sample?`<div class="score">e.g. ${esc(r.source_sample)}</div>`:""}</td>
       <td><input type="text" data-i="${i}" data-k="to" value="${esc(r.to)}"></td><td><input type="text" data-i="${i}" data-k="transform" placeholder="upper, fixed:2…"></td></tr>`).join("");
@@ -856,7 +856,9 @@ function wizardMapping(a){
     const fields=a.mapping.map(r=>({...r}));
     m.querySelectorAll("[data-i]").forEach(el=>{ const f=fields[+el.dataset.i], k=el.dataset.k;
       if(k==="on") f.on=el.checked; else if(el.value!==undefined) f[k]=el.value.trim(); });
-    const out=fields.filter(f=>f.on!==false).map(f=>{ const o={to:f.to}; if(f.value){ o.value=f.value; } else if(f.from){ o.from=f.from; }
+    const orig=Object.fromEntries(a.mapping.map(r=>[r.to,r]));
+    const out=fields.filter(f=>f.on!==false).map(f=>{ const o={to:f.to}; if(f.value){ o.value=f.value; } else if(f.from){ o.from=f.from;
+        const s=orig[f.to]; if(hasT&&s&&s.from===f.from&&s.reason&&s.reason!=="same name") o.description="Suggested: "+s.reason; }
       if(f.transform) o.transform=f.transform; return o; }).filter(o=>o.to&&(o.from||o.value));
     try{
       const b=await api("/api/v1/wizard/build",{method:"POST",body:JSON.stringify({integration_id:$("#wz-id").value||a.suggested_id,

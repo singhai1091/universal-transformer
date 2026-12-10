@@ -104,6 +104,9 @@ def approve(change_id: int, checker: str, comment: str | None) -> ChangeRequest:
                 registry.save(cr.content, expected_id=cr.integration_id)
         except ConfigError as e:
             raise HTTPException(422, f"Config is no longer valid: {e}") from e
+        if cr.action != "delete":
+            from .matching import learn
+            learn(cr.content, cr.integration_id)
         cr.status, cr.checker, cr.decided_at = "approved", checker, _now()
         cr.checker_comment = (comment or "").strip() or None
         db.add(IntegrationVersion(integration_id=cr.integration_id,

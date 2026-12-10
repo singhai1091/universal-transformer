@@ -214,6 +214,20 @@ class RepairRequest(Base):
         return d
 
 
+class MappingMemory(Base):
+    """Field pairs from approved integrations, used to improve mapping suggestions."""
+    __tablename__ = "mapping_memory"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    src_key: Mapped[str] = mapped_column(String(256), index=True)
+    tgt_key: Mapped[str] = mapped_column(String(256), index=True)
+    src_path: Mapped[str] = mapped_column(String(512))
+    tgt_path: Mapped[str] = mapped_column(String(512))
+    integration_id: Mapped[str] = mapped_column(String(64))
+    uses: Mapped[int] = mapped_column(Integer, default=1)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
 class AuditEvent(Base):
     """Tamper-evident audit log: each row's hash covers the previous row's hash."""
     __tablename__ = "audit_events"

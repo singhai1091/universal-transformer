@@ -167,7 +167,13 @@ def _score(src: str, tgt: str) -> float:
     return round(0.8 * leaf + 0.2 * ctx, 3)
 
 
-def suggest_mapping(source: list[dict], target: list[dict], threshold: float = 0.72) -> list[dict]:
+def suggest_mapping(source: list[dict], target: list[dict], threshold: float = 0.6) -> list[dict]:
+    """Delegates to the offline matcher (matching.py): abbreviations, meaning, learning."""
+    from .matching import suggest
+    return suggest(source, target, threshold)
+
+
+def _old_suggest_mapping(source: list[dict], target: list[dict], threshold: float = 0.72) -> list[dict]:
     """For every target field, the best source field (same number of repeating levels)."""
     rows, used = [], set()
     for t in target:
