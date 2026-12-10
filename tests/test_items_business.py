@@ -77,3 +77,14 @@ def test_metric_config_is_validated(client):
     r = client.put("/api/v1/integrations/bm-bad", headers=TOK, json={"content": PAY.replace("bm-pay", "bm-bad")
                    .replace("side: input", "side: sideways")})
     assert r.status_code == 422
+
+
+def test_business_dashboard_needs_permission(client):
+    from tests.conftest import checker_client
+    assert client.get("/api/v1/business", headers=TOK).status_code == 200          # admin token
+    assert checker_client(client).get("/api/v1/business").status_code == 403       # approver role: no business.view
+    roles = {r["name"]: r for r in client.get("/api/v1/roles", headers=TOK).json()["roles"]} \
+        if isinstance(client.get("/api/v1/roles", headers=TOK).json(), dict) else \
+        {r["name"]: r for r in client.get("/api/v1/roles", headers=TOK).json()}
+    assert "business.view" in roles["admin"]["permissions"]
+    assert not any("business.view" in r["permissions"] for n, r in roles.items() if n != "admin")

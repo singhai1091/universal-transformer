@@ -60,12 +60,14 @@ PERMISSIONS: dict[str, str] = {
     "roles.manage": "Create and edit roles and security settings",
     "formats.manage": "Upload, update and retire formats and reference tables (maker)",
     "formats.approve": "Approve or reject format directory and reference-table changes (checker)",
+    "business.view": "See the business dashboard: value and counts of payments, invoices, orders",
 }
 # Screen grouping and short names for the roles editor (order matters)
 PERMISSION_INFO: dict[str, tuple[str, str]] = {
     "messages.view": ("Messages", "View messages"),
     "messages.resend": ("Messages", "Resend messages"),
     "messages.approve": ("Messages", "Approve message repairs"),
+    "business.view": ("Messages", "View business dashboard"),
     "integrations.view": ("Integrations", "View integrations"),
     "integrations.approve": ("Integrations", "Approve integration changes"),
     "integrations.edit": ("Integrations", "Change integrations"),

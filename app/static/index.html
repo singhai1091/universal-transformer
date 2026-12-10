@@ -229,7 +229,7 @@
       <select id="db-hours"><option value="1">Last hour</option><option value="24" selected>Last 24 hours</option><option value="168">Last 7 days</option><option value="720">Last 30 days</option></select>
       <button class="btn" id="db-refresh">Refresh</button></div>
     <div id="db-biz" style="margin-bottom:16px"></div>
-    <div class="muted" style="font-size:12px;letter-spacing:.06em;margin:0 0 8px">OPERATIONS</div>
+    <div class="muted hidden" id="db-ops-h" style="font-size:12px;letter-spacing:.06em;margin:0 0 8px">OPERATIONS</div>
     <div class="kpis" id="db-kpis"></div>
     <div class="pies">
       <div class="chart"><b>Passed and failed</b><div class="pie" id="pie-outcome" style="margin-top:10px"></div></div>
@@ -1475,6 +1475,9 @@ function bizNum(n,dec){ if(n==null) return "–"; const a=Math.abs(n);
   if(a>=1e4&&dec) return (n/1e3).toFixed(a>=1e5?0:1)+"K"; return n.toLocaleString(undefined,{maximumFractionDigits:dec?2:0}); }
 async function loadBusiness(){
   const box=$("#db-biz"); if(!box) return;
+  const allowed=can("business.view");
+  box.classList.toggle("hidden",!allowed); $("#db-ops-h").classList.toggle("hidden",!allowed);
+  if(!allowed){ box.innerHTML=""; return; }
   try{
     const b=await api("/api/v1/business?hours="+$("#db-hours").value);
     if(!b.kinds.length){

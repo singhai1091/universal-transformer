@@ -340,6 +340,7 @@ piece of an item, the item says so and builds on it.
 - [x] Business measures per integration (`metrics:`): a kind (Payments, Invoices, Orders…), what counts (`items`, e.g. `batch.payments[*]`, or the message), the amount and the currency (a path or a fixed `currency_code`), read from the input or the output
 - [x] Recorded when a message is transformed; only messages that went through count (failed and dead ones don't)
 - [x] Dashboard "Business" row: total value in one reporting currency, a tile per kind with its count and value, and value by currency; same period selector as the operations view (`GET /api/v1/business`)
+- [x] Only for people with the `business.view` permission: the admin role by default; an admin can give it to another role (e.g. an "Executive" role) in Roles and permissions
 - [x] Reporting currency and FX reference table set in Admin › Settings; rates come from the customer's own approved reference table (dated rates use today's rate); currencies without a rate are shown, not guessed
 - [ ] Later: trend chart per kind, per-partner and per-tenant breakdowns, scheduled e-mail summary for executives
 

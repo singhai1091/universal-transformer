@@ -488,6 +488,7 @@ def impact_preview(body: ImpactPreview, _: Principal = Depends(require("integrat
 
 # ------------------------------------------------------------------ business metrics (roadmap item 31)
 @router.get("/api/v1/business")
-def business_metrics(hours: float = 24, _: Principal = Depends(require("messages.view"))):
+def business_metrics(hours: float = 24, _: Principal = Depends(require("business.view"))):
+    """Only roles with business.view (by default just admin; an admin can grant it to other roles)."""
     from . import business
     return business.summary(max(1.0, min(hours, 24 * 366)))
