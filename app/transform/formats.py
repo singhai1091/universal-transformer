@@ -81,16 +81,16 @@ def _scalar(v: Any) -> str:
     return "" if v is None else str(v)
 
 
-def _tree_to_xml(parent: etree._Element, tag: str, value: Any) -> None:
+def _tree_to_xml(parent: etree._Element, tag: str, value: Any, ns: str | None = None) -> None:
     if isinstance(value, list):
         for item in value:
-            _tree_to_xml(parent, tag, item)
+            _tree_to_xml(parent, tag, item, ns)
         return
-    el = etree.SubElement(parent, tag)
-    _fill(el, value)
+    el = etree.SubElement(parent, f"{{{ns}}}{tag}" if ns else tag)
+    _fill(el, value, ns)
 
 
-def _fill(el: etree._Element, value: Any) -> None:
+def _fill(el: etree._Element, value: Any, ns: str | None = None) -> None:
     if isinstance(value, dict):
         for k, v in value.items():
             if k.startswith(ATTR):
@@ -98,10 +98,10 @@ def _fill(el: etree._Element, value: Any) -> None:
             elif k == TEXT:
                 el.text = _scalar(v)
             else:
-                _tree_to_xml(el, _safe_tag(k), v)
+                _tree_to_xml(el, _safe_tag(k), v, ns)
     elif isinstance(value, list):
         for item in value:
-            _tree_to_xml(el, "item", item)
+            _tree_to_xml(el, "item", item, ns)
     else:
         el.text = _scalar(value)
 
@@ -122,8 +122,10 @@ def serialize_xml(data: Any, options: dict) -> str:
         # if data is already wrapped in the configured root, unwrap it
         if isinstance(data, dict) and list(data.keys()) == [root_name]:
             body = data[root_name]
-    root = etree.Element(_safe_tag(root_name))
-    _fill(root, body)
+    ns = options.get("namespace")          # e.g. urn:iso:std:iso:20022:tech:xsd:pain.001.001.09
+    root = etree.Element(f"{{{ns}}}{_safe_tag(root_name)}" if ns else _safe_tag(root_name),
+                         nsmap={None: ns} if ns else None)
+    _fill(root, body, ns)
     out = etree.tostring(
         root,
         pretty_print=options.get("pretty", True),

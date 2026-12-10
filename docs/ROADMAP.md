@@ -55,10 +55,10 @@ signed, approved and deployed exactly what is running.
 - [x] Explain every rule in plain words in the spec, including why a field was suggested
 - [ ] Optional: plug in a bank-approved AI model (on-premise) for the remaining hard cases
 
-### 5. More starting points ⬜
-- [ ] Import XSD and JSON Schema as source/target definitions (no sample needed)
-- [ ] Multi-sheet mapping workbooks (one sheet per message type)
-- [ ] Export a config back to a mapping spreadsheet for business review
+### 5. More starting points ✅
+- [x] Import XSD and JSON Schema as source/target definitions (no sample needed): mandatory flags, lengths, patterns, code lists, choices, repeating elements; XML output carries the schema namespace
+- [x] Multi-sheet mapping workbooks (one sheet per message type), several rules per cell
+- [x] Export a config back to a mapping spreadsheet (Excel/CSV, request and response sheets) that can be imported again
 
 **Done when:** a typical bank mapping workbook becomes a tested, spec'd integration in under an hour.
 

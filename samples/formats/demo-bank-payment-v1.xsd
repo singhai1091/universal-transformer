@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- FICTIONAL demo format for Parley samples. Not a real bank or scheme standard. -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns="urn:parley:demo:payment:v1"
+           targetNamespace="urn:parley:demo:payment:v1" elementFormDefault="qualified">
+  <xs:element name="DemoPayment" type="DemoPayment"/>
+  <xs:complexType name="DemoPayment">
+    <xs:sequence>
+      <xs:element name="Header" type="Header"/>
+      <xs:element name="Tx" type="Tx" maxOccurs="unbounded"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="Header">
+    <xs:sequence>
+      <xs:element name="MsgId" type="Max35Text"><xs:annotation><xs:documentation>Unique message reference.</xs:documentation></xs:annotation></xs:element>
+      <xs:element name="CreDtTm" type="xs:dateTime"/>
+      <xs:element name="NbOfTxs" type="xs:integer" minOccurs="0"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="Tx">
+    <xs:sequence>
+      <xs:element name="EndToEndId" type="Max35Text"/>
+      <xs:element name="Amt" type="CcyAmt"/>
+      <xs:element name="Dbtr" type="Party"/>
+      <xs:element name="Cdtr" type="Party"/>
+      <xs:choice>
+        <xs:element name="Ustrd" type="Max140Text"/>
+        <xs:element name="InvcRef" type="Max35Text"/>
+      </xs:choice>
+      <xs:element name="Purp" type="PurposeCode" minOccurs="0"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="Party">
+    <xs:sequence>
+      <xs:element name="Nm" type="Max70Text"/>
+      <xs:element name="Acct" type="Max34Text"/>
+      <xs:element name="BICFI" type="BIC" minOccurs="0"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="CcyAmt">
+    <xs:simpleContent>
+      <xs:extension base="Amount"><xs:attribute name="Ccy" type="CcyCode" use="required"/></xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+  <xs:simpleType name="Amount"><xs:restriction base="xs:decimal"><xs:fractionDigits value="2"/><xs:totalDigits value="15"/></xs:restriction></xs:simpleType>
+  <xs:simpleType name="CcyCode"><xs:restriction base="xs:string"><xs:pattern value="[A-Z]{3}"/></xs:restriction></xs:simpleType>
+  <xs:simpleType name="BIC"><xs:restriction base="xs:string"><xs:pattern value="[A-Z0-9]{8}([A-Z0-9]{3})?"/></xs:restriction></xs:simpleType>
+  <xs:simpleType name="Max34Text"><xs:restriction base="xs:string"><xs:minLength value="1"/><xs:maxLength value="34"/></xs:restriction></xs:simpleType>
+  <xs:simpleType name="Max35Text"><xs:restriction base="xs:string"><xs:minLength value="1"/><xs:maxLength value="35"/></xs:restriction></xs:simpleType>
+  <xs:simpleType name="Max70Text"><xs:restriction base="xs:string"><xs:minLength value="1"/><xs:maxLength value="70"/></xs:restriction></xs:simpleType>
+  <xs:simpleType name="Max140Text"><xs:restriction base="xs:string"><xs:minLength value="1"/><xs:maxLength value="140"/></xs:restriction></xs:simpleType>
+  <xs:simpleType name="PurposeCode"><xs:restriction base="xs:string">
+    <xs:enumeration value="SALA"/><xs:enumeration value="SUPP"/><xs:enumeration value="TAXS"/><xs:enumeration value="OTHR"/>
+  </xs:restriction></xs:simpleType>
+</xs:schema>

@@ -230,6 +230,8 @@ def suggest(source: list[dict], target: list[dict], threshold: float = 0.6) -> l
         if match:
             used.add(match["path"])
         rows.append({"to": t["path"], "from": match["path"] if match else None,
+                     "target_mandatory": t.get("mandatory"), "target_max_length": t.get("max_length"),
+                     "target_codes": t.get("codes"),
                      "score": round(best_score, 3) if match else 0.0, "reason": best_reason if match else None,
                      "target_sample": t.get("sample"), "source_sample": match.get("sample") if match else None})
     return rows

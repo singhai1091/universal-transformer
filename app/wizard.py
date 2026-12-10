@@ -219,10 +219,12 @@ def _match_col(header: str) -> str | None:
     return None
 
 
-def _rows_from_xlsx(data: bytes) -> list[list[str]]:
+def _rows_from_xlsx(data: bytes, sheet: str | None = None) -> list[list[str]]:
     import openpyxl
     wb = openpyxl.load_workbook(io.BytesIO(data), read_only=True, data_only=True)
-    ws = wb.worksheets[0]
+    if sheet and sheet not in wb.sheetnames:
+        raise WizardError(f"No sheet called '{sheet}' (sheets: {', '.join(wb.sheetnames)})")
+    ws = wb[sheet] if sheet else wb.worksheets[0]
     return [["" if c is None else str(c) for c in row] for row in ws.iter_rows(values_only=True)]
 
 
@@ -232,9 +234,17 @@ def _rows_from_csv(text: str) -> list[list[str]]:
     return [r for r in csv.reader(io.StringIO(text), delimiter=delim)]
 
 
-def mapping_from_sheet(data: bytes, filename: str) -> list[dict]:
+def sheet_names(data: bytes, filename: str) -> list[str]:
+    if not filename.lower().endswith((".xlsx", ".xlsm")):
+        return []
+    import openpyxl
+    wb = openpyxl.load_workbook(io.BytesIO(data), read_only=True, data_only=True)
+    return [ws.title for ws in wb.worksheets]
+
+
+def mapping_from_sheet(data: bytes, filename: str, sheet: str | None = None) -> list[dict]:
     if filename.lower().endswith((".xlsx", ".xlsm")):
-        rows = _rows_from_xlsx(data)
+        rows = _rows_from_xlsx(data, sheet)
     else:
         rows = _rows_from_csv(data.decode("utf-8-sig", errors="replace"))
     rows = [r for r in rows if any(c.strip() for c in r)]
@@ -267,13 +277,15 @@ def mapping_from_sheet(data: bytes, filename: str) -> list[dict]:
         req = cell("required").lower()
         if req in ("y", "yes", "m", "mandatory", "required", "true", "x"):
             rule["required"] = True
-        t = cell("transform").lower()
+        t = cell("transform")
         if t:
-            tr = _TRANSFORM_WORDS.get(t) or (t if re.match(r"^(date:|pad:|fixed:|prefix:)", t) else None)
-            if tr:
-                rule["transform"] = tr
+            parts = [p.strip() for p in re.split(r"[;,]\s*(?![^()]*\))", t) if p.strip()]
+            known = [_TRANSFORM_WORDS.get(p.lower()) or (p if re.match(r"^(date:|pad:|fixed:|prefix:)", p) else None)
+                     for p in parts]
+            if parts and all(known):
+                rule["transform"] = known[0] if len(known) == 1 else known
             else:
-                rule["note"] = cell("transform")       # free-text rule kept as a note for the spec
+                rule["note"] = t                        # free-text rule kept as a note for the spec
         if cell("description"):
             rule["description"] = cell("description")
         if "from" not in rule and "value" not in rule:
@@ -323,6 +335,59 @@ def import_config(text: str) -> tuple[str, str]:
     except ConfigError as e:
         raise WizardError(f"This isn't a valid integration config: {e}") from e
     return integ.id, text
+
+
+def mapping_sheet(integ_text: str, fmt: str = "xlsx") -> tuple[bytes, str]:
+    """Export an integration's mapping to the same spreadsheet layout the importer reads."""
+    from datetime import date
+    cfg = yaml.safe_load(integ_text) or {}
+    header = ["Source field", "Target field", "Rule", "Constant", "Default", "Mandatory", "Description"]
+
+    def rows_of(mapping):
+        out = []
+        for r in (mapping or {}).get("fields") or []:
+            tr = r.get("transform")
+            desc = [r.get("description") or "", r.get("note") or ""]
+            if r.get("lookup"):
+                desc.append("Translate: " + "; ".join(f"{k}={v}" for k, v in r["lookup"].items()))
+            out.append([r.get("from") or "", r.get("to") or "", ", ".join(tr) if isinstance(tr, list) else (tr or ""),
+                        r.get("value", "") if r.get("value") is not None else "", r.get("default", "") or "",
+                        "Y" if r.get("required") else "", " · ".join(d for d in desc if d)])
+        return out
+
+    sheets = [("Request", rows_of(cfg.get("mapping")))]
+    resp = (cfg.get("response") or {}).get("mapping")
+    if resp and resp.get("fields"):
+        sheets.append(("Response", rows_of(resp)))
+    title = f"Mapping sheet: {cfg.get('name', '')} ({cfg.get('id', '')}), exported from Parley on {date.today():%d %b %Y}"
+    if fmt == "csv":
+        buf = io.StringIO()
+        w = csv.writer(buf)
+        w.writerow(header)
+        w.writerows(sheets[0][1])
+        return buf.getvalue().encode("utf-8-sig"), "text/csv"
+    import openpyxl
+    from openpyxl.styles import Alignment, Font, PatternFill
+    wb = openpyxl.Workbook()
+    wb.remove(wb.active)
+    for name, rows in sheets:
+        ws = wb.create_sheet(name)
+        ws.append([title])
+        ws["A1"].font = Font(bold=True, size=12, color="0B2F35")
+        ws.append(header)
+        for c in ws[2]:
+            c.font, c.fill = Font(bold=True, color="FFFFFF"), PatternFill("solid", fgColor="0B2F35")
+        for r in rows:
+            ws.append(r)
+        for col, width in zip("ABCDEFG", (42, 48, 22, 14, 12, 11, 50)):
+            ws.column_dimensions[col].width = width
+        for row in ws.iter_rows(min_row=3):
+            for c in row:
+                c.alignment = Alignment(vertical="top", wrap_text=True)
+        ws.freeze_panes = "A3"
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
 def decode_upload(content: str, encoding: str = "text") -> bytes:

@@ -26,6 +26,7 @@ class Upload(BaseModel):
     name: str = "upload"
     content: str
     encoding: str = "text"          # text | base64
+    root_element: Optional[str] = None   # XSD only: which top-level element is the message
 
 
 class AnalyzeBody(BaseModel):
@@ -34,10 +35,19 @@ class AnalyzeBody(BaseModel):
 
 
 def _sample(u: Upload) -> dict:
+    from .schema_import import SchemaError, detect, read_definition
     data = wizard.decode_upload(u.content, u.encoding)
-    if len(data) > 2_000_000:
-        raise HTTPException(413, "Sample files must be under 2 MB")
+    if len(data) > 5_000_000:
+        raise HTTPException(413, "Files must be under 5 MB")
     text = data.decode("utf-8-sig", errors="replace")
+    if detect(u.name, text):            # a message definition (XSD / JSON Schema) instead of a sample
+        try:
+            d = read_definition(u.name, text, u.root_element)
+        except SchemaError as e:
+            raise HTTPException(422, f"{u.name}: {e}") from e
+        opts = {"namespace": d["namespace"]} if d.get("namespace") else {}
+        return {"name": u.name, "format": d["format"], "options": opts, "fields": d["fields"], "text": None,
+                "definition": True, "roots": d["roots"], "root": d["root"]}
     try:
         fmt, opts = wizard.detect_format(text, u.name)
         fields = wizard.field_paths(wizard.parse_sample(text, fmt, opts))
@@ -51,6 +61,8 @@ def analyze(body: AnalyzeBody, _: Principal = Depends(can_edit)):
     src = _sample(body.source)
     out = {"source": {k: v for k, v in src.items() if k != "text"}, "source_text": src["text"],
            "suggested_id": wizard.slug(body.source.name.rsplit(".", 1)[0])}
+    if src.get("definition"):
+        out["source_text"] = None
     if body.target:
         tgt = _sample(body.target)
         out["target"] = {k: v for k, v in tgt.items() if k != "text"}
@@ -64,17 +76,22 @@ def analyze(body: AnalyzeBody, _: Principal = Depends(can_edit)):
 
 class SheetBody(BaseModel):
     file: Upload
+    sheet: Optional[str] = None
 
 
 @router.post("/api/v1/wizard/sheet")
 def sheet(body: SheetBody, _: Principal = Depends(can_edit)):
+    data = wizard.decode_upload(body.file.content, body.file.encoding)
     try:
-        rows = wizard.mapping_from_sheet(wizard.decode_upload(body.file.content, body.file.encoding), body.file.name)
+        sheets = wizard.sheet_names(data, body.file.name)
+        rows = wizard.mapping_from_sheet(data, body.file.name, body.sheet)
     except wizard.WizardError as e:
         raise HTTPException(422, str(e)) from e
     except Exception as e:  # noqa: BLE001  (corrupt xlsx etc.)
         raise HTTPException(422, f"Couldn't read {body.file.name}: {e}") from e
-    return {"fields": rows, "suggested_id": wizard.slug(body.file.name.rsplit(".", 1)[0])}
+    chosen = body.sheet or (sheets[0] if sheets else None)
+    return {"fields": rows, "sheets": sheets, "sheet": chosen,
+            "suggested_id": wizard.slug((chosen if len(sheets) > 1 else body.file.name.rsplit(".", 1)[0]) or "mapping")}
 
 
 class BuildBody(BaseModel):
@@ -113,6 +130,21 @@ def import_config(body: SheetBody, _: Principal = Depends(can_edit)):
     except wizard.WizardError as e:
         raise HTTPException(422, str(e)) from e
     return {"id": iid, "content": text, "exists": registry.raw_text(iid) is not None}
+
+
+@router.get("/api/v1/integrations/{integration_id}/mapping-sheet")
+def export_mapping_sheet(integration_id: str, format: str = "xlsx", _: Principal = Depends(can_view)):
+    text = registry.raw_text(integration_id)
+    if text is None:
+        from .changes import pending_for
+        cr = pending_for(integration_id)
+        text = cr.content if cr and cr.content else None
+    if text is None:
+        raise HTTPException(404, "Integration not found")
+    data, ctype = wizard.mapping_sheet(text, "csv" if format == "csv" else "xlsx")
+    ext = "csv" if format == "csv" else "xlsx"
+    return Response(data, media_type=ctype,
+                    headers={"Content-Disposition": f'attachment; filename="{integration_id}-mapping.{ext}"'})
 
 
 # ------------------------------------------------------------------ specifications

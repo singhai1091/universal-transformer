@@ -197,6 +197,7 @@
           <b id="i-title" style="font-size:15px">Select an integration</b>
           <span class="seg" id="i-views"><button data-v="config" class="on">Configuration</button><button data-v="spec">Specification</button></span>
           <span style="margin-left:auto"></span>
+          <a class="btn" id="i-sheet" href="#" download title="Download the mapping as an Excel sheet">Mapping sheet</a>
           <a class="btn" id="i-pack" data-perm="audit.view" href="#" download>Audit pack</a>
           <button class="btn" id="i-history">History</button>
           <button class="btn" id="i-test">Test in Playground</button>
@@ -492,7 +493,7 @@ async function loadIntegrations(){
        i.error?`<span class="badge s-failed">invalid</span>`:`<span class="chip">${esc(i.inbound)} → ${esc(i.outbound)}</span><span class="chip">${esc(i.source)} → ${esc(i.target)}</span>${i.enabled?"":'<span class="chip">disabled</span>'}`}
      ${i.pending_change&&!i.proposed?`<span class="badge s-pending">change #${i.pending_change} pending</span>`:""}
      ${i.signed&&i.signed.state==="signed"?`<span class="badge s-approved" title="Running config matches signed specification v${i.signed.version}">✓ spec v${i.signed.version}</span>`
-       :i.signed&&i.signed.state==="unsigned"?`<span class="badge s-rejected" title="The running config has no signed-off specification">no signed spec</span>`:""}
+       :i.signed&&i.signed.state==="unsigned"?(state.settings&&state.settings.require_signed_spec?`<span class="badge s-rejected" title="Signed specifications are required, but the running config has none">no signed spec</span>`:`<span class="chip" title="The running config has no signed-off specification">no signed spec</span>`):""}
      <div class="muted mono" style="font-size:11.5px">${esc(i.id)} · ${esc(i.tenant||"")}</div></div>`).join("");
   document.querySelectorAll("#ilist .item").forEach(el=>el.onclick=()=>openIntegration(el.dataset.id));
   const opts = state.integrations.filter(i=>!i.error&&!i.proposed).map(i=>`<option value="${esc(i.id)}">${esc(i.name)}</option>`).join("");
@@ -523,7 +524,8 @@ async function openIntegration(id){
   }
   try{ const r=await api("/api/v1/integrations/"+encodeURIComponent(id)); $("#i-editor").value=r.content; $("#i-title").textContent=id;
        $("#i-msg").innerHTML=runningBanner(r.signed)+pendingBanner(meta); wireBanner();
-       $("#i-pack").href=`/api/v1/integrations/${encodeURIComponent(id)}/audit-pack`; }
+       $("#i-pack").href=`/api/v1/integrations/${encodeURIComponent(id)}/audit-pack`;
+       $("#i-sheet").href=`/api/v1/integrations/${encodeURIComponent(id)}/mapping-sheet`; }
   catch(e){ $("#i-msg").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
   if(iview==="spec") loadSpecPanel();
 }
@@ -772,7 +774,7 @@ let iview="config";
 function setIView(v){
   iview=v; document.querySelectorAll("#i-views button").forEach(x=>x.classList.toggle("on",x.dataset.v===v));
   $("#i-config").classList.toggle("hidden",v!=="config"); $("#i-spec").classList.toggle("hidden",v!=="spec");
-  ["#i-history","#i-test","#i-delete","#i-save","#i-pack"].forEach(id=>$(id).style.display = v==="config"?"":"none");
+  ["#i-history","#i-test","#i-delete","#i-save","#i-pack","#i-sheet"].forEach(id=>$(id).style.display = v==="config"?"":"none");
   if(v==="spec") loadSpecPanel();
 }
 document.querySelectorAll("#i-views button").forEach(b=>b.onclick=()=>setIView(b.dataset.v));
@@ -790,7 +792,7 @@ function readUpload(input){
 function openDraft(id, content, sample, isNew, note){
   selectedInt=id; state.draftNew=isNew; setIView("config");
   $("#i-delete").style.display = isNew ? "none" : "";
-  $("#i-pack").style.display = isNew ? "none" : "";
+  $("#i-pack").style.display = isNew ? "none" : ""; $("#i-sheet").style.display = isNew ? "none" : "";
   document.querySelectorAll("#ilist .item").forEach(el=>el.classList.remove("sel"));
   $("#i-editor").value=content; $("#i-title").textContent=(isNew?"New: ":"")+id; $("#i-versions").classList.add("hidden");
   $("#i-msg").innerHTML=`<div class="alert ok">${esc(note||"Created from your files.")} Not saved yet: review the config, set the inbound and outbound security, test it in the Playground, then <b>Submit for approval</b>.</div>`;
@@ -818,9 +820,9 @@ $("#new-int").onclick=()=>{
 function wizardSamples(){
   const m=modal(`<h3>New integration from sample files</h3>
     <p class="muted" style="margin:0">Use real-looking examples. They stay in your browser until you create the integration; nothing is sent to other systems.</p><div id="wz-err"></div>
-    <label>1. Source sample (what the sending system sends) *</label><input type="file" id="wz-src" accept=".json,.xml,.csv,.txt,.dat">
-    <label>2. Target sample (what the receiving system expects), optional</label><input type="file" id="wz-tgt" accept=".json,.xml,.csv,.txt,.dat">
-    <p class="muted" style="font-size:12.5px">Without a target sample, every source field is listed and you name the target fields yourself.</p>
+    <label>1. Source: a sample message, or its definition (XSD / JSON Schema) *</label><input type="file" id="wz-src" accept=".json,.xml,.csv,.txt,.dat,.xsd">
+    <label>2. Target: a sample message, or its definition (XSD / JSON Schema), optional</label><input type="file" id="wz-tgt" accept=".json,.xml,.csv,.txt,.dat,.xsd">
+    <p class="muted" style="font-size:12.5px">A definition gives the full list of fields with mandatory flags, lengths and code lists, even ones your sample doesn't contain. Without a target, every source field is listed and you name the target fields yourself.</p>
     <div class="actions"><button class="btn" id="wz-x">Cancel</button><button class="btn primary" id="wz-go">Analyse files</button></div>`);
   m.classList.add("wide"); m.querySelector("#wz-x").onclick=closeModal;
   m.querySelector("#wz-go").onclick=async()=>{
@@ -828,13 +830,13 @@ function wizardSamples(){
       const src=await readUpload($("#wz-src")); if(!src) throw new Error("Choose a source sample file");
       const tgt=await readUpload($("#wz-tgt"));
       const a=await api("/api/v1/wizard/analyze",{method:"POST",body:JSON.stringify({source:src,target:tgt})});
-      wizardMapping(a);
+      a._upload={source:src,target:tgt}; wizardMapping(a);
     }catch(e){ $("#wz-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
   };
 }
 function wizardMapping(a){
   const hasT=!!a.target, srcOpts=a.source.fields.map(f=>f.path);
-  const rows=a.mapping.map((r,i)=>hasT?`<tr><td class="mono">${esc(r.to)}${r.target_sample?`<div class="score">e.g. ${esc(r.target_sample)}</div>`:""}</td>
+  const rows=a.mapping.map((r,i)=>hasT?`<tr><td class="mono">${esc(r.to)}${r.target_mandatory?' <span class="badge s-rejected" style="font-size:10.5px">required</span>':""}${r.target_max_length?` <span class="chip">max ${r.target_max_length}</span>`:""}${r.target_codes?` <span class="chip" title="${esc(r.target_codes.join(", "))}">${r.target_codes.length} codes</span>`:""}${r.target_sample?`<div class="score">e.g. ${esc(r.target_sample)}</div>`:""}</td>
       <td><select data-i="${i}" data-k="from"><option value="">(not mapped)</option>${srcOpts.map(p=>`<option ${p===r.from?"selected":""}>${esc(p)}</option>`).join("")}</select>
         ${r.from?`<div class="score">${Math.round(r.score*100)}% · ${esc(r.reason||"")}${r.source_sample?` · e.g. ${esc(r.source_sample)}`:""}</div>`:'<div class="score" style="color:#a3261c">no match found</div>'}</td>
       <td><input type="text" data-i="${i}" data-k="value" placeholder="fixed value"></td><td><input type="text" data-i="${i}" data-k="transform" placeholder="upper, fixed:2…"></td></tr>`
@@ -845,6 +847,7 @@ function wizardMapping(a){
     <p class="muted" style="margin:0">Source: <b>${esc(a.source.name)}</b> (${esc(a.source.format.toUpperCase())}, ${a.source.fields.length} fields)
       ${hasT?` → Target: <b>${esc(a.target.name)}</b> (${esc(a.target.format.toUpperCase())}, ${a.target.fields.length} fields). ${matched} of ${a.mapping.length} target fields matched automatically; check them and fill the gaps.`:""}</p>
     <div id="wz-err"></div>${wizardDetails(a.suggested_id)}
+    ${hasT&&a.target.roots&&a.target.roots.length>1?`<label>Target message (top-level element in the XSD)</label><select id="wz-root" style="width:320px">${a.target.roots.map(x=>`<option ${x===a.target.root?"selected":""}>${esc(x)}</option>`).join("")}</select>`:""}
     ${hasT?"":`<label>Target format</label><select id="wz-tf" style="width:200px">${FMT_OPTS("xml")}</select>`}
     <div style="max-height:46vh;overflow:auto;margin-top:12px;border:1px solid var(--line);border-radius:8px"><table class="wz-table">
       <thead><tr>${hasT?"<th>Target field</th><th>Source field</th><th>Fixed value</th><th>Rule</th>":"<th></th><th>Source field</th><th>Target field</th><th>Rule</th>"}</tr></thead><tbody>${rows}</tbody></table></div>
@@ -852,6 +855,10 @@ function wizardMapping(a){
     <div class="actions"><button class="btn" id="wz-back">Back</button><button class="btn primary" id="wz-build">Create integration config</button></div>`);
   m.classList.add("wide");
   m.querySelector("#wz-back").onclick=wizardSamples;
+  const rootSel=m.querySelector("#wz-root"); if(rootSel) rootSel.onchange=async()=>{
+    try{ const up=a._upload; up.target.root_element=rootSel.value;
+      const b=await api("/api/v1/wizard/analyze",{method:"POST",body:JSON.stringify(up)}); b._upload=up; wizardMapping(b); }
+    catch(e){ m.querySelector("#wz-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
   m.querySelector("#wz-build").onclick=async()=>{
     const fields=a.mapping.map(r=>({...r}));
     m.querySelectorAll("[data-i]").forEach(el=>{ const f=fields[+el.dataset.i], k=el.dataset.k;
@@ -871,22 +878,27 @@ function wizardMapping(a){
 }
 function wizardSheet(){
   const m=modal(`<h3>New integration from a mapping spreadsheet</h3>
-    <p class="muted" style="margin:0">The first sheet is read. It needs a header row with at least a <b>Target field</b> column; <b>Source field</b>, <b>Rule</b>, <b>Default</b>, <b>Mandatory</b> and <b>Description</b> are used when present.</p>
+    <p class="muted" style="margin:0">For workbooks with several sheets you pick the sheet (one message type per sheet). It needs a header row with at least a <b>Target field</b> column; <b>Source field</b>, <b>Rule</b>, <b>Default</b>, <b>Mandatory</b> and <b>Description</b> are used when present.</p>
     <div id="wz-err"></div><label>Spreadsheet (.xlsx or .csv)</label><input type="file" id="wz-sheet" accept=".xlsx,.xlsm,.csv">
     <div class="grid-form"><div><label>Source format</label><select id="wz-sf">${FMT_OPTS("json")}</select></div><div><label>Target format</label><select id="wz-tf">${FMT_OPTS("xml")}</select></div></div>
     <div id="wz-rows"></div>
     <div class="actions"><button class="btn" id="wz-x">Cancel</button><button class="btn primary" id="wz-go">Read spreadsheet</button></div>`);
   m.classList.add("wide"); m.querySelector("#wz-x").onclick=closeModal;
-  let rows=null, sug="";
+  let rows=null, sug="", upFile=null;
+  const readSheet=async(sheet)=>{
+        const r=await api("/api/v1/wizard/sheet",{method:"POST",body:JSON.stringify({file:upFile,sheet})}); rows=r.fields; sug=r.suggested_id;
+        $("#wz-rows").innerHTML=(r.sheets.length>1?`<label>Sheet (one message type per sheet)</label><select id="wz-sh" style="width:320px">${r.sheets.map(x=>`<option ${x===r.sheet?"selected":""}>${esc(x)}</option>`).join("")}</select>`:"")
+          +wizardDetails(sug)+`<p class="muted" style="margin:12px 0 6px">${rows.length} mapping rows found.</p>
+          <div style="max-height:40vh;overflow:auto;border:1px solid var(--line);border-radius:8px"><table class="wz-table"><thead><tr><th>Source</th><th>Target</th><th>Rule</th><th>Default</th><th>Mandatory</th><th>Notes</th></tr></thead><tbody>
+          ${rows.map(x=>`<tr><td class="mono">${esc(x.from||x.value&&("= "+x.value)||"—")}</td><td class="mono">${esc(x.to)}</td><td>${esc(x.transform||"")}</td><td>${esc(x.default||"")}</td><td>${x.required?"Yes":""}</td><td>${esc([x.description,x.note].filter(Boolean).join(" · "))}</td></tr>`).join("")}</tbody></table></div>`;
+        const sh=$("#wz-sh"); if(sh) sh.onchange=()=>readSheet(sh.value).catch(e=>$("#wz-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`);
+        m.querySelector("#wz-go").textContent="Create integration config";
+  };
   m.querySelector("#wz-go").onclick=async()=>{
     try{
       if(!rows){
-        const f=await readUpload($("#wz-sheet")); if(!f) throw new Error("Choose a spreadsheet");
-        const r=await api("/api/v1/wizard/sheet",{method:"POST",body:JSON.stringify({file:f})}); rows=r.fields; sug=r.suggested_id;
-        $("#wz-rows").innerHTML=wizardDetails(sug)+`<p class="muted" style="margin:12px 0 6px">${rows.length} mapping rows found.</p>
-          <div style="max-height:40vh;overflow:auto;border:1px solid var(--line);border-radius:8px"><table class="wz-table"><thead><tr><th>Source</th><th>Target</th><th>Rule</th><th>Default</th><th>Mandatory</th><th>Notes</th></tr></thead><tbody>
-          ${rows.map(x=>`<tr><td class="mono">${esc(x.from||x.value&&("= "+x.value)||"—")}</td><td class="mono">${esc(x.to)}</td><td>${esc(x.transform||"")}</td><td>${esc(x.default||"")}</td><td>${x.required?"Yes":""}</td><td>${esc([x.description,x.note].filter(Boolean).join(" · "))}</td></tr>`).join("")}</tbody></table></div>`;
-        m.querySelector("#wz-go").textContent="Create integration config"; return;
+        upFile=await readUpload($("#wz-sheet")); if(!upFile) throw new Error("Choose a spreadsheet");
+        await readSheet(null); return;
       }
       const b=await api("/api/v1/wizard/build",{method:"POST",body:JSON.stringify({integration_id:$("#wz-id").value||sug,
         name:$("#wz-name").value||$("#wz-id").value||sug, description:$("#wz-desc").value, source_format:$("#wz-sf").value,
@@ -1151,6 +1163,7 @@ $("#u-new").onclick=()=>{
 
 async function loadMe(){
   state.me = await api("/api/v1/auth/me");
+  try{ state.settings = await api("/api/v1/settings"); }catch(e){ state.settings = {}; }
   const name = state.me.full_name || state.me.username;
   $("#user-name").textContent=name; $("#user-avatar").textContent=name.slice(0,1).toUpperCase();
   $("#user-role").textContent=state.me.role; $("#menu-name").textContent=name;
