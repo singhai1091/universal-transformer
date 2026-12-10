@@ -438,3 +438,24 @@ def original_file(message_id: str, _: Principal = Depends(require("messages.view
                                                      # shown beside the fields in the review screen (same site only)
                                                      "X-Frame-Options": "SAMEORIGIN",
                                                      "Content-Security-Policy": "frame-ancestors 'self'"})
+
+
+# ------------------------------------------------------------------ dependency map (roadmap item 23)
+@router.get("/api/v1/dependencies")
+def dependency_map(hours: float = 24, _: Principal = Depends(require("integrations.view"))):
+    from . import dependencies
+    return dependencies.build(max(1.0, min(hours, 24 * 30)))
+
+
+@router.get("/api/v1/dependencies/impact")
+def dependency_impact(node: str, hours: float = 24, p: Principal = Depends(require("integrations.view"))):
+    """What breaks if this system goes down; what feeds and depends on an integration or reference table.
+    Recent messages are included only for users who may see messages."""
+    from . import dependencies
+    try:
+        out = dependencies.impact(node, max(1.0, min(hours, 24 * 30)))
+    except KeyError:
+        raise HTTPException(404, f"Unknown node {node}")
+    if not p.can("messages.view"):
+        out["recent_messages"] = []
+    return out

@@ -55,6 +55,7 @@ class Endpoint(BaseModel):
     model_config = ConfigDict(extra="allow")
 
     type: Literal["http", "kafka", "rabbitmq", "database", "folder", "email", "http_poll", "none"] = "http"
+    system: Optional[str] = Field(default=None, max_length=120)   # the system on the other side, e.g. "SAP S/4HANA"
     auth: AuthConfig = AuthConfig()
     # polling sources (database, folder, email, http_poll): how often to look for new data
     every_seconds: int = Field(default=60, ge=5)

@@ -195,6 +195,7 @@
     <button data-tab="dashboard" class="active" data-perm="messages.view">Dashboard</button>
     <button data-tab="messages" data-perm="messages.view">Messages</button>
     <button data-tab="integrations" data-perm="integrations.view">Integrations</button>
+    <button data-tab="depmap" data-perm="integrations.view">Map</button>
     <button data-tab="formats" data-perm="integrations.view">Format directory</button>
     <button data-tab="reftables" data-perm="integrations.view">Reference tables<span class="count hidden" id="ref-count"></span></button>
     <button data-tab="matching" data-perm="integrations.view">Matching</button>
@@ -368,6 +369,30 @@
     </div>
   </section>
 
+  <!-- DEPENDENCY MAP (roadmap item 23) -->
+  <section id="tab-depmap" class="hidden">
+    <div class="toolbar">
+      <span class="muted">How systems, integrations, routes, partner templates and reference tables connect. Click a system to see what breaks if it goes down.</span>
+      <span style="margin-left:auto"></span>
+      <input id="dm-q" placeholder="Find a system or integration" style="width:220px">
+      <label class="muted" style="font-size:13px"><input type="checkbox" id="dm-shared" checked> Tables and templates</label>
+      <label class="muted" style="font-size:13px"><input type="checkbox" id="dm-all"> Unconnected integrations</label>
+      <select id="dm-hours"><option value="24">Last 24 hours</option><option value="168">Last 7 days</option><option value="720">Last 30 days</option></select>
+    </div>
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:14px;align-items:start">
+      <div class="panel" style="overflow:auto;max-height:calc(100vh - 210px);padding:8px" id="dm-canvas"><p class="muted" style="padding:10px">Loading…</p></div>
+      <div class="panel" style="padding:16px;max-height:calc(100vh - 210px);overflow:auto" id="dm-detail">
+        <p class="muted">Select a node.</p>
+        <div class="muted" style="font-size:12.5px;line-height:1.7;margin-top:14px">
+          <b>Reading the map</b><br>
+          Left: systems that send data. Middle: integrations, routed ones further right. Right: systems that receive data.<br>
+          Solid lines carry messages; dashed lines are a template a partner extends or a reference table an integration uses.<br>
+          Red border: failures in the period. Name a system with <code>inbound.system</code> / <code>outbound.system</code>; otherwise its address is shown.
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- PLAYGROUND -->
   <section id="tab-playground" class="hidden">
     <div class="toolbar">
@@ -522,7 +547,7 @@ function badge(s){ return `<span class="badge s-${esc(s)}">${esc(s)}</span>`; }
 function fmtTime(iso){ if(!iso) return ""; const d=new Date(iso); return d.toLocaleString(undefined,{month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"}); }
 
 /* ---------- tabs ---------- */
-const TABS=["dashboard","messages","integrations","formats","reftables","matching","playground","approvals","audit","users","roles","settings"];
+const TABS=["dashboard","messages","integrations","depmap","formats","reftables","matching","playground","approvals","audit","users","roles","settings"];
 const ADMIN_TABS=["users","roles","settings","audit","approvals"];
 function adminMenu(open){ $("#admin-items").classList.toggle("hidden",!open); $("#admin-btn").setAttribute("aria-expanded",open?"true":"false"); }
 $("#admin-btn").onclick=e=>{ e.stopPropagation(); adminMenu($("#admin-items").classList.contains("hidden")); };
@@ -544,6 +569,7 @@ document.querySelectorAll("nav button[data-tab]").forEach(b=>b.onclick=()=>{
   if(tab==="formats") loadFormats();
   if(tab==="reftables") loadRefTables();
   if(tab==="matching") loadMatchJobs();
+  if(tab==="depmap") loadDepMap();
 });
 function showTab(t){ const b=document.querySelector(`nav button[data-tab="${t}"]`); if(b) b.click(); }
 
@@ -1431,6 +1457,160 @@ async function openDocReview(id){
   }catch(e){ box.innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
 }
 
+/* ---------- dependency map (roadmap item 23) ---------- */
+let DM={g:null,sel:null};
+const DM_W=196, DM_H=46, DM_CX=270, DM_RY=60, DM_PAD=16;
+async function loadDepMap(){
+  try{ DM.g=await api("/api/v1/dependencies?hours="+$("#dm-hours").value); drawDepMap(); if(DM.sel) dmSelect(DM.sel); }
+  catch(e){ $("#dm-canvas").innerHTML=`<div class="alert" style="margin:10px">${esc(e.message)}</div>`; }
+}
+["#dm-shared","#dm-all"].forEach(id=>$(id).onchange=()=>drawDepMap());
+$("#dm-hours").onchange=()=>loadDepMap();
+$("#dm-q").oninput=()=>dmHighlight();
+function dmLayout(){
+  const g=DM.g, showShared=$("#dm-shared").checked, showAll=$("#dm-all").checked;
+  const byId=Object.fromEntries(g.nodes.map(n=>[n.id,n]));
+  const flow=g.edges.filter(e=>["reads","delivers","routes"].includes(e.kind));
+  const connected=new Set(); flow.forEach(e=>{connected.add(e.from);connected.add(e.to);});
+  const shownInt=g.nodes.filter(n=>n.kind==="integration" && (showAll||connected.has(n.id)));
+  const intSet=new Set(shownInt.map(n=>n.id));
+  // integration depth along routes (longest path, capped against loops)
+  const depth={}; shownInt.forEach(n=>depth[n.id]=0);
+  for(let k=0;k<8;k++) flow.filter(e=>e.kind==="routes"&&intSet.has(e.from)&&intSet.has(e.to)).forEach(e=>{ depth[e.to]=Math.max(depth[e.to],depth[e.from]+1); });
+  const maxD=Math.max(0,...Object.values(depth));
+  const vis=[];   // {vid, id, col, kind, label, node}
+  const add=(vid,id,col)=>vis.push({vid,id,col,node:byId[id]});
+  g.nodes.filter(n=>n.kind==="system"&&n.roles.includes("source")&&flow.some(e=>e.from===n.id&&intSet.has(e.to))).forEach(n=>add("src|"+n.id,n.id,0));
+  shownInt.forEach(n=>add(n.id,n.id,1+depth[n.id]));
+  g.nodes.filter(n=>n.kind==="system"&&n.roles.includes("target")&&flow.some(e=>e.to===n.id&&intSet.has(e.from))).forEach(n=>add("dst|"+n.id,n.id,2+maxD));
+  if(showShared){
+    const used=new Set(g.edges.filter(e=>(e.kind==="uses"||e.kind==="extends")&&intSet.has(e.to)).map(e=>e.from));
+    g.nodes.filter(n=>(n.kind==="reference_table"||n.kind==="template")&&used.has(n.id)).forEach(n=>add("sh|"+n.id,n.id,0));
+  }
+  const vById=Object.fromEntries(vis.map(v=>[v.vid,v]));
+  const ve=[];
+  g.edges.forEach(e=>{
+    let a,b;
+    if(e.kind==="reads"){ a="src|"+e.from; b=e.to; }
+    else if(e.kind==="delivers"){ a=e.from; b="dst|"+e.to; }
+    else if(e.kind==="routes"){ a=e.from; b=e.to; }
+    else { a="sh|"+e.from; b=e.to; }
+    if(vById[a]&&vById[b]) ve.push({a,b,kind:e.kind,edge:e});
+  });
+  // order rows: column 0 systems first then shared; other columns by average row of predecessors
+  const cols={}; vis.forEach(v=>(cols[v.col]=cols[v.col]||[]).push(v));
+  const row={};
+  const ncols=Math.max(...Object.keys(cols).map(Number),0);
+  (cols[0]||[]).sort((x,y)=>(x.node.kind==="system"?0:1)-(y.node.kind==="system"?0:1)||x.node.label.localeCompare(y.node.label)).forEach((v,i)=>row[v.vid]=i);
+  for(let c=1;c<=ncols;c++){
+    const list=cols[c]||[];
+    const key=v=>{ const ps=ve.filter(e=>e.b===v.vid&&row[e.a]!==undefined&&!e.a.startsWith("sh|")).map(e=>row[e.a]); return ps.length?ps.reduce((a,b)=>a+b,0)/ps.length:1e6; };
+    list.sort((x,y)=>key(x)-key(y)||x.node.label.localeCompare(y.node.label)).forEach((v,i)=>row[v.vid]=i);
+  }
+  vis.forEach(v=>{ v.x=DM_PAD+v.col*DM_CX; v.y=DM_PAD+28+row[v.vid]*DM_RY; });
+  return {vis,ve,ncols,rows:Math.max(0,...Object.values(cols).map(l=>l.length)),hidden:g.nodes.filter(n=>n.kind==="integration").length-shownInt.length};
+}
+function dmNodeSvg(v){
+  const n=v.node, k=n.kind, t=n.traffic||{};
+  const fill={system:"#e0f2f1",integration:"#fff",template:"#f3f0fa",reference_table:"#fbf0dc"}[k];
+  const stroke=k==="integration"&&t.failed?"var(--bad)":k==="system"?"var(--accent)":"#c9c2b4";
+  const dash=(k==="system"&&n.how==="derived")?' stroke-dasharray="4 3"':"";
+  const sub=k==="system"?(n.how==="named"?"System":"Address (unnamed system)")
+    :k==="integration"?`${n.source_format} → ${n.target_format} · ${t.total||0} msg${t.failed?` · ${t.failed} failed`:""}${n.enabled?"":" · disabled"}`
+    :k==="template"?"Partner template":"Reference table";
+  const lab=n.label.length>28?n.label.slice(0,27)+"…":n.label;
+  return `<g class="dm-n" data-vid="${esc(v.vid)}" data-id="${esc(n.id)}" style="cursor:pointer" transform="translate(${v.x},${v.y})">
+    <title>${esc(n.label)}${n.integration?" ("+esc(n.integration)+")":""}</title>
+    <rect width="${DM_W}" height="${DM_H}" rx="${k==="system"?22:8}" fill="${fill}" stroke="${stroke}" stroke-width="${k==="integration"&&t.failed?2:1.2}"${dash}/>
+    <text x="12" y="19" font-size="12.5" font-weight="600" fill="#1b2a2c">${esc(lab)}</text>
+    <text x="12" y="35" font-size="11" fill="${t.failed?"#a3261c":"#5e6b6c"}">${esc(sub)}</text></g>`;
+}
+function drawDepMap(){
+  if(!DM.g) return;
+  const L=dmLayout(); DM.L=L;
+  if(!L.vis.length){ $("#dm-canvas").innerHTML='<p class="muted" style="padding:14px">No connected integrations yet. Give integrations an outbound target, a polling source, routes or a system name (inbound.system), or tick "Unconnected integrations".</p>'; return; }
+  const W=DM_PAD*2+L.ncols*DM_CX+DM_W, H=DM_PAD*2+28+L.rows*DM_RY;
+  const pos=Object.fromEntries(L.vis.map(v=>[v.vid,v]));
+  const heads=[["Sends data",0],...Array.from({length:L.ncols-1},(_,i)=>[i?"Routed to":"Integrations",i+1]),["Receives data",L.ncols]];
+  const edges=L.ve.map(e=>{ const a=pos[e.a], b=pos[e.b]; const x1=a.x+DM_W, y1=a.y+DM_H/2, x2=b.x, y2=b.y+DM_H/2, mx=(x1+x2)/2;
+    const shared=e.kind==="uses"||e.kind==="extends";
+    return `<path class="dm-e" data-a="${esc(e.a)}" data-b="${esc(e.b)}" d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}" fill="none" stroke="${shared?"#c9b98f":"#8fb8b6"}" stroke-width="1.4"${shared?' stroke-dasharray="5 4"':""} marker-end="url(#dm-arr)"><title>${esc(e.kind)}${e.edge.when?": when "+esc(e.edge.when):""}${e.edge.via?" ("+esc(e.edge.via)+")":""}</title></path>`; }).join("");
+  $("#dm-canvas").innerHTML=`<svg width="${W}" height="${H}" style="display:block;font-family:inherit">
+    <defs><marker id="dm-arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#8fb8b6"/></marker></defs>
+    ${heads.map(([t,c])=>`<text x="${DM_PAD+c*DM_CX}" y="${DM_PAD+10}" font-size="11" fill="#5e6b6c" letter-spacing=".06em">${esc(t.toUpperCase())}</text>`).join("")}
+    ${edges}${L.vis.map(dmNodeSvg).join("")}</svg>
+    ${L.hidden?`<p class="muted" style="font-size:12px;padding:4px 8px">${L.hidden} integration${L.hidden===1?"":"s"} not connected to a named system, route or target are hidden.</p>`:""}`;
+  document.querySelectorAll("#dm-canvas .dm-n").forEach(el=>el.onclick=()=>dmSelect(el.dataset.id));
+  dmHighlight();
+}
+function dmHighlight(){
+  const q=($("#dm-q").value||"").trim().toLowerCase(), L=DM.L; if(!L) return;
+  let on=null;
+  if(DM.sel){ // everything connected through message flow, both ways, plus shared nodes of the selection
+    on=new Set(); const vids=L.vis.filter(v=>v.id===DM.sel).map(v=>v.vid);
+    const walk=(start,dir)=>{ const st=[...start]; const seen=new Set(start); while(st.length){ const n=st.pop(); on.add(n);
+      L.ve.forEach(e=>{ const nx=dir>0?(e.a===n?e.b:null):(e.b===n?e.a:null); if(nx&&!seen.has(nx)){ seen.add(nx);
+        const stopSys=nx.startsWith("src|")||nx.startsWith("dst|")||nx.startsWith("sh|"); on.add(nx); if(!stopSys) st.push(nx); } }); } };
+    walk(vids,1); walk(vids,-1);
+  }
+  document.querySelectorAll("#dm-canvas .dm-n").forEach(el=>{
+    const v=L.vis.find(x=>x.vid===el.dataset.vid); const match=!q||v.node.label.toLowerCase().includes(q)||(v.node.integration||"").includes(q);
+    el.style.opacity=(on?on.has(el.dataset.vid):true)&&match?1:.25;
+    el.querySelector("rect").setAttribute("stroke-width", v.id===DM.sel?3:(v.node.traffic&&v.node.traffic.failed?2:1.2));
+  });
+  document.querySelectorAll("#dm-canvas .dm-e").forEach(el=>{ el.style.opacity=!on||(on.has(el.dataset.a)&&on.has(el.dataset.b))?1:.12; });
+}
+function dmList(items,empty){
+  if(!items||!items.length) return `<p class="muted" style="margin:2px 0 10px">${empty}</p>`;
+  return `<ul style="margin:2px 0 10px;padding-left:18px">${items.map(n=>`<li><a href="#" data-dmgo="${esc(n.id)}">${esc(n.label)}</a>${n.integration?` <span class="muted mono" style="font-size:11px">${esc(n.integration)}</span>`:""}${n.traffic&&n.traffic.failed?` <span class="badge s-failed">${n.traffic.failed} failed</span>`:""}</li>`).join("")}</ul>`;
+}
+async function dmSelect(id){
+  DM.sel=id; dmHighlight();
+  const box=$("#dm-detail");
+  try{
+    const r=await api(`/api/v1/dependencies/impact?node=${encodeURIComponent(id)}&hours=${$("#dm-hours").value}`), n=r.node;
+    let h=`<h3 style="margin:0 0 2px">${esc(n.label)}</h3><div class="muted" style="font-size:12.5px;margin-bottom:12px">${{system:n.how==="named"?"System":"System, named by its address",integration:"Integration",template:"Partner template",reference_table:"Reference table"}[n.kind]}${n.integration?" · "+esc(n.integration):""}</div>`;
+    if(n.kind==="system"){
+      const d=r.if_down;
+      h+=`<div class="banner" style="display:block;margin-bottom:12px"><b>If ${esc(n.label)} goes down</b>: ${d.stop_receiving.length} integration${d.stop_receiving.length===1?" stops":"s stop"} receiving data, ${d.cannot_deliver.length} can't deliver (messages retry, then go to the dead-letter queue), ${d.systems_not_updated.length} other system${d.systems_not_updated.length===1?" is":"s are"} not updated.</div>
+        <h4 class="muted" style="margin:6px 0 2px">STOP RECEIVING DATA</h4>${dmList(d.stop_receiving,"None: nothing reads from this system.")}
+        <h4 class="muted" style="margin:6px 0 2px">SYSTEMS NOT UPDATED</h4>${dmList(d.systems_not_updated,"None.")}
+        <h4 class="muted" style="margin:6px 0 2px">CAN'T DELIVER TO IT</h4>${dmList(d.cannot_deliver,"None: nothing delivers to this system.")}
+        <h4 class="muted" style="margin:6px 0 2px">WHERE THAT DATA COMES FROM</h4>${dmList(d.upstream_systems,"Callers of Parley's own endpoints.")}`;
+    } else if(n.kind==="reference_table"){
+      h+=`<h4 class="muted" style="margin:6px 0 2px">USED BY</h4>${dmList(r.used_by,"No integration uses it.")}
+        <h4 class="muted" style="margin:6px 0 2px">SYSTEMS RECEIVING ITS VALUES</h4>${dmList(r.downstream_systems,"None.")}
+        <p><a href="#" id="dm-open-ref">Open the table</a></p>`;
+    } else {
+      if(n.kind==="template") h+=`<h4 class="muted" style="margin:6px 0 2px">PARTNERS USING IT</h4>${dmList(r.partners,"No partner extends it yet.")}`;
+      else h+=`<div style="font-size:13px;margin-bottom:10px">${esc(n.source_format)} → ${esc(n.target_format)} · in: ${esc(n.inbound)} · out: ${esc(n.outbound)} · ${n.traffic.total} message${n.traffic.total===1?"":"s"}, ${n.traffic.failed} failed</div>
+        <h4 class="muted" style="margin:6px 0 2px">FED BY</h4>${dmList(r.upstream,"Callers of its HTTPS endpoint (name them with inbound.system).")}
+        <h4 class="muted" style="margin:6px 0 2px">FEEDS</h4>${dmList(r.downstream,"Nothing: the result goes back to the caller.")}
+        <h4 class="muted" style="margin:6px 0 2px">DEPENDS ON</h4>${dmList([...r.template,...r.reference_tables],"No template or reference table.")}`;
+      h+=`<p><a href="#" id="dm-open-int" data-int="${esc(n.integration)}">Open the integration</a></p>`;
+    }
+    if(can("messages.view")){
+      h+=`<h4 class="muted" style="margin:14px 0 4px">RECENT MESSAGES${r.integrations.length?` <a href="#" id="dm-msgs" style="font-weight:400;text-transform:none;letter-spacing:0">open in Messages</a>`:""}</h4>`+
+        (r.recent_messages.length?`<table style="font-size:12.5px">${r.recent_messages.map(m=>`<tr data-mid="${esc(m.id)}"><td>${fmtTime(m.created_at)}</td><td class="mono" style="font-size:11px">${esc(m.integration_id)}</td><td>${badge(m.status)}</td></tr>`).join("")}</table>`
+          :'<p class="muted">None in this period.</p>');
+    }
+    box.innerHTML=h;
+    box.querySelectorAll("[data-dmgo]").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); dmSelect(a.dataset.dmgo); });
+    box.querySelectorAll("tr[data-mid]").forEach(tr=>tr.onclick=()=>{ showTab("messages"); openMessage(tr.dataset.mid); });
+    const oi=$("#dm-open-int"); if(oi) oi.onclick=ev=>{ ev.preventDefault(); showTab("integrations"); openIntegration(oi.dataset.int); };
+    const orf=$("#dm-open-ref"); if(orf) orf.onclick=ev=>{ ev.preventDefault(); showTab("reftables"); };
+    const om=$("#dm-msgs"); if(om) om.onclick=ev=>{ ev.preventDefault(); dmOpenMessages(r.integrations); };
+  }catch(e){ box.innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
+}
+function dmOpenMessages(ids){
+  showTab("messages");
+  const sel=$("#f-integration");
+  if(ids.length===1){ sel.value=ids[0]; }
+  else { let o=sel.querySelector('option[data-dm]'); if(!o){ o=document.createElement("option"); o.dataset.dm="1"; sel.appendChild(o); }
+         o.value=ids.join(","); o.textContent=`${ids.length} integrations (from the map)`; sel.value=o.value; }
+  const fs=$("#f-since"); if(fs && [...fs.options].some(o=>o.value===$("#dm-hours").value)) fs.value=$("#dm-hours").value;
+  state.offset=0; loadMessages();
+}
 /* ---------- reference tables (roadmap item 16) ---------- */
 let rtSel=null, rtAll=[];
 async function loadRefTables(){

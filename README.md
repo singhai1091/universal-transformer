@@ -381,6 +381,8 @@ person checks them against the original PDF, corrects and approves (processing c
 |---|---|---|
 | POST | `/api/v1/ingest/{integration}` | per integration |
 | GET | `/api/v1/messages?integration=&status=&q=&since_hours=` | viewer |
+| GET | `/api/v1/dependencies?hours=` | viewer (dependency map: systems, integrations, routes, templates, reference tables) |
+| GET | `/api/v1/dependencies/impact?node=sys:sap-s-4hana` | viewer (what breaks if it goes down; recent messages need messages.view) |
 | GET | `/api/v1/messages/{id}/original` | viewer (the received file, e.g. the PDF) |
 | GET | `/api/v1/reviews`, `/api/v1/reviews/{id}` | viewer (documents waiting for review) |
 | POST | `/api/v1/reviews/{id}` `{approve, fields, tables, note}` | operator (`messages.resend`) |

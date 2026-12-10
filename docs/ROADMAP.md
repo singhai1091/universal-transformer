@@ -283,13 +283,14 @@ piece of an item, the item says so and builds on it.
 
 ### Tier 1: visibility and developer trust
 
-### 23. Integration dependency map ⬜
+### 23. Integration dependency map ✅
 **Why it matters:** customers of MuleSoft, IBM and TIBCO buy visibility, not only transformation.
-- [ ] A drawn map of systems, integrations, routes, partner templates and reference tables, built from the live configurations
-- [ ] A system name on each source and target (`inbound.system`, `outbound.system`), derived from the address when not given
-- [ ] Click a system: what breaks if it goes down (integrations that read from it, everything downstream through routes)
-- [ ] Click an integration: what feeds it, what it feeds, its message volume and failures in the last 24 hours
-- [ ] "Which messages reached Oracle?": a system's messages in the message list
+- [x] A drawn map (Map tab) of systems, integrations, routes, partner templates and reference tables, built from the live configurations (`GET /api/v1/dependencies`)
+- [x] A system name on each source and target (`inbound.system`, `outbound.system`), derived from the address when not given (API host, topic, queue, database, folder, mailbox)
+- [x] Click a system: what breaks if it goes down: integrations that stop receiving (directly and through routes), systems not updated, integrations that can't deliver, and where that data comes from (`GET /api/v1/dependencies/impact`)
+- [x] Click an integration: what feeds it, what it feeds, its template and reference tables, message volume and failures in the period
+- [x] "Which messages reached Oracle?": a node's recent messages, and "open in Messages" filtered to all its integrations
+- [x] Reference tables: which integrations use a table and which systems receive its values
 
 **Done when:** an operator can answer "what breaks if SAP goes down?" in one click.
 

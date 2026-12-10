@@ -163,8 +163,9 @@ def list_messages(integration: Optional[str] = None, status: Optional[str] = Non
     limit = max(1, min(limit, 500))
     with SessionLocal() as db:
         stmt = select(Message)
-        if integration:
-            stmt = stmt.where(Message.integration_id == integration)
+        if integration:                        # one id, or several separated by commas (dependency map)
+            ids = [x.strip() for x in integration.split(",") if x.strip()]
+            stmt = stmt.where(Message.integration_id.in_(ids) if len(ids) > 1 else Message.integration_id == ids[0])
         if status:
             wanted = [x for s in status.split(",") for x in STATUS_GROUPS.get(s.strip(), (s.strip(),))]
             stmt = stmt.where(Message.status.in_(wanted))
