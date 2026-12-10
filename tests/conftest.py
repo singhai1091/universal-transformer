@@ -5,9 +5,10 @@ from pathlib import Path
 
 _tmp = Path(tempfile.mkdtemp())
 shutil.copytree(Path(__file__).parent.parent / "integrations", _tmp / "integrations")
-os.environ["UT_DATABASE_URL"] = f"sqlite:///{_tmp / 'test.db'}"
+os.environ["UT_DATABASE_URL"] = os.getenv("UT_TEST_DB") or f"sqlite:///{_tmp / 'test.db'}"
 os.environ["UT_INTEGRATIONS_DIR"] = str(_tmp / "integrations")
 os.environ["UT_ADMIN_TOKEN"] = "admin-secret"
+os.environ["UT_INITIAL_ADMIN_PASSWORD"] = "Admin#2026"
 os.environ["UT_DELIVERY_RETRIES"] = "1"
 os.environ["CHANNEL_JWT_SECRET"] = "a-very-long-test-secret-for-hs256-signing"
 os.environ["STATEMENT_API_KEY"] = "stmt-key"

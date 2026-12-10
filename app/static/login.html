@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in · Universal Transformer</title>
+<style>
+  :root{--ink:#1c2230;--muted:#6b7385;--line:#e3e6ec;--accent:#2754c5;--bad:#c23434;--bad-soft:#fbe9e9}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:grid;grid-template-columns:1.1fr 1fr;font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:#fff}
+  .brand{background:#141a29;color:#dfe6f5;padding:56px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+  .brand h1{margin:0;font-size:22px;font-weight:600;color:#fff}.brand h1 span{color:#8fa8ff}
+  .brand .pitch{max-width:440px}
+  .brand .pitch h2{font-size:30px;line-height:1.2;margin:0 0 14px;color:#fff;font-weight:600}
+  .brand .pitch p{color:#aab4cc;margin:0}
+  .flow{display:flex;gap:10px;align-items:center;margin-top:34px;font:12.5px/1 ui-monospace,Menlo,Consolas,monospace}
+  .flow span{border:1px solid #39456a;border-radius:6px;padding:8px 10px;background:#1b2338}
+  .flow b{color:#8fa8ff;font-weight:400}
+  .brand small{color:#6f7a95}
+  .form{display:flex;align-items:center;justify-content:center;padding:40px}
+  form{width:100%;max-width:360px}
+  form h3{font-size:22px;margin:0 0 6px}
+  form p.sub{color:var(--muted);margin:0 0 26px}
+  label{display:block;font-size:13px;font-weight:600;margin:0 0 6px}
+  input{width:100%;font:inherit;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:16px}
+  input:focus{outline:2px solid #c9d6f7;border-color:var(--accent)}
+  button{width:100%;font:inherit;font-weight:600;border:0;border-radius:8px;padding:11px;background:var(--accent);color:#fff;cursor:pointer}
+  button:hover{background:#1f45a6}
+  button:disabled{opacity:.6;cursor:wait}
+  .err{display:none;background:var(--bad-soft);color:var(--bad);border-radius:8px;padding:10px 12px;margin-bottom:16px;font-size:13px}
+  .note{color:var(--muted);font-size:12.5px;margin-top:18px}
+  @media (max-width:860px){body{grid-template-columns:1fr}.brand{display:none}}
+</style>
+</head>
+<body>
+  <section class="brand">
+    <h1>Universal <span>Transformer</span></h1>
+    <div class="pitch">
+      <h2>Every system speaks a different format. Connect them with configuration, not code.</h2>
+      <p>Transform JSON, XML, CSV and flat files between applications over HTTP and message queues. Every message is traced, searchable and can be resent.</p>
+      <div class="flow"><span>JSON</span><b>→</b><span>map · rename · XSLT</span><b>→</b><span>ISO 20022 XML</span></div>
+    </div>
+    <small>Authorised users only. Sign-ins are logged.</small>
+  </section>
+  <section class="form">
+    <form id="f" autocomplete="on">
+      <h3>Sign in</h3>
+      <p class="sub">Use the account your administrator gave you.</p>
+      <div class="err" id="err"></div>
+      <label for="u">Username</label>
+      <input id="u" name="username" autocomplete="username" required autofocus>
+      <label for="p">Password</label>
+      <input id="p" name="password" type="password" autocomplete="current-password" required>
+      <button id="b" type="submit">Sign in</button>
+      <p class="note">Forgot your password? Ask an administrator to reset it.</p>
+    </form>
+  </section>
+<script>
+const f=document.getElementById("f"), err=document.getElementById("err"), b=document.getElementById("b");
+const params=new URLSearchParams(location.search);
+if(params.get("reason")==="expired"){ err.textContent="Your session has ended. Please sign in again."; err.style.display="block"; }
+if(params.get("reason")==="logout"){ err.style.background="#e5f5ec"; err.style.color="#1f8a4c"; err.textContent="You have signed out."; err.style.display="block"; }
+f.addEventListener("submit", async e=>{
+  e.preventDefault(); err.style.display="none"; b.disabled=true; b.textContent="Signing in…";
+  try{
+    const r=await fetch("/api/v1/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",
+      body:JSON.stringify({username:document.getElementById("u").value,password:document.getElementById("p").value})});
+    if(r.ok){ location.replace("/"); return; }
+    const j=await r.json().catch(()=>({}));
+    err.style.background=""; err.style.color="";
+    err.textContent=j.detail||"Sign-in failed"; err.style.display="block";
+  }catch(x){ err.textContent="Cannot reach the server"; err.style.display="block"; }
+  b.disabled=false; b.textContent="Sign in";
+});
+</script>
+</body>
+</html>

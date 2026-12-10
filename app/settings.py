@@ -6,12 +6,25 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-DATABASE_URL = os.getenv("UT_DATABASE_URL", f"sqlite:///{BASE_DIR / 'ut.db'}")
+DATABASE_URL = os.getenv("UT_DATABASE_URL") or os.getenv("DATABASE_URL") or f"sqlite:///{BASE_DIR / 'ut.db'}"
+# Hosting platforms hand out postgres:// URLs; SQLAlchemy needs the driver name.
+for _prefix in ("postgres://", "postgresql://"):
+    if DATABASE_URL.startswith(_prefix):
+        DATABASE_URL = "postgresql+psycopg://" + DATABASE_URL[len(_prefix):]
 INTEGRATIONS_DIR = Path(os.getenv("UT_INTEGRATIONS_DIR", BASE_DIR / "integrations")).resolve()
 
-# Token required for the management API and UI (messages, integrations, resend).
-# Leave empty only for local development.
+# Optional machine token for automation (header X-Admin-Token, acts as admin).
+# People log in to the UI with a username and password instead.
 ADMIN_TOKEN = os.getenv("UT_ADMIN_TOKEN", "")
+
+# First admin account, created when the users table is empty.
+# If no password is given, a random one is generated and printed in the log.
+INITIAL_ADMIN_USER = os.getenv("UT_INITIAL_ADMIN_USER", "admin")
+INITIAL_ADMIN_PASSWORD = os.getenv("UT_INITIAL_ADMIN_PASSWORD", "")
+SESSION_HOURS = float(os.getenv("UT_SESSION_HOURS", "8"))
+# Session cookie "Secure" flag: auto = on when the request arrived over HTTPS
+# (directly or via a proxy's X-Forwarded-Proto), true = always, false = never.
+COOKIE_SECURE = os.getenv("UT_COOKIE_SECURE", "auto").lower()
 
 # Truncate stored payloads above this size (bytes) to protect the DB.
 MAX_STORED_PAYLOAD = int(os.getenv("UT_MAX_STORED_PAYLOAD", 5 * 1024 * 1024))

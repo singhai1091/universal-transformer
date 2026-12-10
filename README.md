@@ -15,13 +15,42 @@ the UI editor), not the code.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design.
 
+## Try it online (free, about 5 minutes)
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/singhai1091/universal-transformer)
+
+1. Click the button and sign in to Render with your GitHub account (no credit card needed for the free plan).
+2. When asked for `UT_INITIAL_ADMIN_PASSWORD`, type the password you want for the `admin` user.
+3. Click **Deploy Blueprint**. The first build takes a few minutes.
+4. Open the `https://universal-transformer-xxxx.onrender.com` link and sign in as `admin`.
+
+Free-plan notes: the app sleeps after 15 minutes without traffic, and the next visit takes about a
+minute to wake it. Users, messages and config edits are kept in the PostgreSQL database.
+
+## Sign-in and roles
+
+People sign in with a username and password. Sessions use an HttpOnly cookie that expires
+after 8 hours. Five failed attempts lock the account or IP for 5 minutes.
+
+| Role | Can |
+|---|---|
+| viewer | see messages, integrations and stats, run previews |
+| operator | + resend messages, original or edited |
+| admin | + create, edit and delete integrations, manage users |
+
+The first `admin` account is created on first start from `UT_INITIAL_ADMIN_PASSWORD`. If that
+is not set, a random password is printed in the server log. New users get a temporary password
+and must change it at first sign-in. For automation, the `X-Admin-Token` header
+(`UT_ADMIN_TOKEN`) still works and acts as admin.
+
 ## Quick start (local)
 
 ```bash
 pip install -r requirements-dev.txt
 export CHANNEL_JWT_SECRET=a-very-long-test-secret-for-hs256-signing STATEMENT_API_KEY=stmt-key
+export UT_INITIAL_ADMIN_PASSWORD='Admin#2026'
 uvicorn app.main:app --reload
-# open http://localhost:8000
+# open http://localhost:8000 and sign in as admin / Admin#2026
 ```
 
 Send a message:
@@ -41,7 +70,7 @@ Run tests: `pytest -q`
 ## Production (Docker)
 
 ```bash
-cp .env.example .env   # set UT_ADMIN_TOKEN and secrets
+cp .env.example .env   # set UT_INITIAL_ADMIN_PASSWORD and the secrets
 docker compose up --build
 ```
 
@@ -79,12 +108,16 @@ mapping:
 | Method | Path | Auth |
 |---|---|---|
 | POST | `/api/v1/ingest/{integration}` | per integration |
-| GET | `/api/v1/messages?integration=&status=&q=&since_hours=` | admin |
-| GET | `/api/v1/messages/{id}` | admin |
-| POST | `/api/v1/messages/{id}/resend` `{payload?, note?}` | admin |
-| GET/PUT/DELETE | `/api/v1/integrations/{id}` | admin |
-| GET | `/api/v1/integrations/{id}/versions` | admin |
-| POST | `/api/v1/transform/preview` | admin |
-| GET | `/api/v1/stats` | admin |
+| GET | `/api/v1/messages?integration=&status=&q=&since_hours=` | viewer |
+| GET | `/api/v1/messages/{id}` | viewer |
+| POST | `/api/v1/messages/{id}/resend` `{payload?, note?}` | operator |
+| GET | `/api/v1/integrations/{id}` | viewer |
+| PUT/DELETE | `/api/v1/integrations/{id}` | admin |
+| GET | `/api/v1/integrations/{id}/versions` | viewer |
+| POST | `/api/v1/transform/preview` | viewer |
+| GET | `/api/v1/stats` | viewer |
 
-Admin calls use the `X-Admin-Token` header (`UT_ADMIN_TOKEN`). Interactive docs are at `/docs`.
+Management calls use the sign-in session cookie (with header `X-UT-CSRF: 1` on changes) or the
+`X-Admin-Token` header. Auth endpoints: `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`,
+`GET /api/v1/auth/me`, `POST /api/v1/auth/password`; users: `GET/POST /api/v1/users`,
+`PATCH /api/v1/users/{id}` (admin). Interactive docs are at `/docs`.

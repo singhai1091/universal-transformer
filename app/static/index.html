@@ -19,8 +19,22 @@
   nav{display:flex;gap:4px}
   nav button{background:none;border:0;color:#b9c1d6;padding:8px 14px;border-radius:6px;cursor:pointer;font:inherit}
   nav button.active,nav button:hover{background:#26304a;color:#fff}
-  .token{margin-left:auto;display:flex;gap:8px;align-items:center}
-  .token input{background:#26304a;border:1px solid #39456a;color:#fff;border-radius:6px;padding:6px 10px;width:200px}
+  .user{margin-left:auto;position:relative}
+  .user > button{display:flex;gap:10px;align-items:center;background:#1e2740;border:1px solid #33405f;color:#fff;border-radius:8px;padding:6px 10px 6px 6px;cursor:pointer;font:inherit}
+  .avatar{width:28px;height:28px;border-radius:50%;background:#3b5bdb;display:grid;place-items:center;font-weight:600;font-size:13px}
+  .role{font-size:11px;padding:1px 7px;border-radius:999px;background:#33405f;color:#c8d2ec;text-transform:capitalize}
+  .menu{position:absolute;right:0;top:44px;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.15);min-width:220px;padding:6px;z-index:30}
+  .menu .who{padding:8px 10px 10px;border-bottom:1px solid var(--line);margin-bottom:4px}
+  .menu .who small{color:var(--muted)}
+  .menu button{display:block;width:100%;text-align:left;background:none;border:0;padding:8px 10px;border-radius:6px;font:inherit;cursor:pointer;color:var(--ink)}
+  .menu button:hover{background:#f3f6fd}
+  .menu button.out{color:var(--bad)}
+  .modal-bg{position:fixed;inset:0;background:rgba(15,20,34,.45);display:grid;place-items:center;z-index:40}
+  .modal{background:#fff;border-radius:12px;padding:22px;width:min(420px,92vw)}
+  .modal h3{margin:0 0 6px}
+  .modal label{display:block;font-size:13px;font-weight:600;margin:12px 0 5px}
+  .modal input,.modal select{width:100%}
+  .modal .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
   main{padding:20px 24px;max-width:1500px;margin:0 auto}
   .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px}
   .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
@@ -84,8 +98,16 @@
     <button data-tab="messages" class="active">Messages</button>
     <button data-tab="integrations">Integrations</button>
     <button data-tab="playground">Playground</button>
+    <button data-tab="users" data-role="admin">Users</button>
   </nav>
-  <div class="token"><input id="token" type="password" placeholder="Admin token"></div>
+  <div class="user">
+    <button id="user-btn" aria-haspopup="true"><span class="avatar" id="user-avatar">?</span><span id="user-name">…</span><span class="role" id="user-role"></span></button>
+    <div class="menu hidden" id="user-menu">
+      <div class="who"><b id="menu-name"></b><br><small id="menu-sub"></small></div>
+      <button id="m-password">Change password</button>
+      <button id="m-logout" class="out">Sign out</button>
+    </div>
+  </div>
 </header>
 
 <main>
@@ -122,7 +144,7 @@
     <div class="split">
       <div class="panel ilist">
         <div style="padding:12px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center">
-          <b>Integrations</b><button class="btn" id="new-int">+ New</button>
+          <b>Integrations</b><button class="btn" id="new-int" data-role="admin">+ New</button>
         </div>
         <div id="ilist"></div>
       </div>
@@ -132,8 +154,8 @@
           <span style="margin-left:auto"></span>
           <button class="btn" id="i-history">History</button>
           <button class="btn" id="i-test">Test in Playground</button>
-          <button class="btn danger" id="i-delete">Delete</button>
-          <button class="btn primary" id="i-save">Save</button>
+          <button class="btn danger" id="i-delete" data-role="admin">Delete</button>
+          <button class="btn primary" id="i-save" data-role="admin">Save</button>
         </div>
         <div id="i-msg"></div>
         <p class="muted" style="margin-top:0">Edit the YAML to change source/target formats, field mapping, tag renames, auth or queues.
@@ -158,15 +180,26 @@
       <div class="box"><h4>Output <span id="p-time"></span></h4><pre id="p-output" style="max-height:none;min-height:420px"></pre></div>
     </div>
   </section>
+  <!-- USERS (admin) -->
+  <section id="tab-users" class="hidden">
+    <div class="toolbar"><b style="font-size:15px">Users</b><span style="margin-left:auto"></span>
+      <button class="btn primary" id="u-new">+ Add user</button></div>
+    <p class="muted" style="margin-top:0"><b>Viewer</b> can see messages and configs. <b>Operator</b> can also resend messages.
+      <b>Admin</b> can also change integrations and manage users.</p>
+    <div class="panel"><table>
+      <thead><tr><th>Username</th><th>Name</th><th>Role</th><th>Status</th><th>Last sign-in</th><th></th></tr></thead>
+      <tbody id="u-rows"></tbody></table></div>
+  </section>
 </main>
+<div id="modal-root"></div>
 
 <!-- MESSAGE DRAWER -->
 <div class="drawer" id="drawer">
   <div class="head">
     <b id="d-title">Message</b><span id="d-status"></span>
     <span style="margin-left:auto"></span>
-    <button class="btn" id="d-edit">Edit &amp; resend</button>
-    <button class="btn primary" id="d-resend">Resend original</button>
+    <button class="btn" id="d-edit" data-role="operator">Edit &amp; resend</button>
+    <button class="btn primary" id="d-resend" data-role="operator">Resend original</button>
     <button class="btn" id="d-close">✕</button>
   </div>
   <div class="body" id="d-body"></div>
@@ -180,8 +213,6 @@ const store = {
   get(k){ try{ return localStorage.getItem(k) || ""; }catch(e){ return ""; } },
   set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
 };
-$("#token").value = store.get("ut_token");
-$("#token").addEventListener("change", e => { store.set("ut_token", e.target.value); loadAll(); });
 
 function toast(t){ const el=$("#toast"); el.textContent=t; el.classList.add("show"); setTimeout(()=>el.classList.remove("show"),2200); }
 function esc(s){ return (s==null?"":String(s)).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
@@ -192,9 +223,9 @@ function pretty(s){
   return s;
 }
 async function api(path, opts={}){
-  const headers = {"Content-Type":"application/json"};
-  const tok = $("#token").value; if(tok) headers["X-Admin-Token"]=tok;
-  const r = await fetch(path, {...opts, headers:{...headers, ...(opts.headers||{})}});
+  const headers = {"Content-Type":"application/json", "X-UT-CSRF":"1"};
+  const r = await fetch(path, {...opts, credentials:"same-origin", headers:{...headers, ...(opts.headers||{})}});
+  if(r.status===401){ location.href="/login?reason=expired"; throw new Error("Session ended"); }
   const ct = r.headers.get("content-type")||"";
   const body = ct.includes("json") ? await r.json() : await r.text();
   if(!r.ok){ throw new Error(typeof body==="string"? body : (body.detail? (typeof body.detail==="string"?body.detail:JSON.stringify(body.detail,null,2)) : JSON.stringify(body))); }
@@ -206,7 +237,8 @@ function fmtTime(iso){ if(!iso) return ""; const d=new Date(iso); return d.toLoc
 /* ---------- tabs ---------- */
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x===b));
-  ["messages","integrations","playground"].forEach(t=>$("#tab-"+t).classList.toggle("hidden",t!==b.dataset.tab));
+  ["messages","integrations","playground","users"].forEach(t=>$("#tab-"+t).classList.toggle("hidden",t!==b.dataset.tab));
+  if(b.dataset.tab==="users") loadUsers();
 });
 function showTab(t){ document.querySelector(`nav button[data-tab="${t}"]`).click(); }
 
@@ -400,7 +432,95 @@ $("#p-run").onclick=async()=>{
   }catch(e){ $("#p-msg").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
 };
 
-async function loadAll(){ await loadIntegrations(); loadStats(); loadMessages();
+/* ---------- session, roles, users ---------- */
+const ROLE_RANK={viewer:0,operator:1,admin:2};
+function can(role){ return state.me && ROLE_RANK[state.me.role]>=ROLE_RANK[role]; }
+function applyRoles(){
+  document.querySelectorAll("[data-role]").forEach(el=>el.classList.toggle("hidden",!can(el.dataset.role)));
+  $("#i-editor").readOnly = !can("admin");
+}
+$("#user-btn").onclick=e=>{ e.stopPropagation(); $("#user-menu").classList.toggle("hidden"); };
+document.addEventListener("click",()=>$("#user-menu").classList.add("hidden"));
+$("#m-logout").onclick=async()=>{
+  try{ await fetch("/api/v1/auth/logout",{method:"POST",credentials:"same-origin",headers:{"X-UT-CSRF":"1"}}); }catch(e){}
+  location.href="/login?reason=logout";
+};
+function modal(html){ $("#modal-root").innerHTML=`<div class="modal-bg"><div class="modal">${html}</div></div>`; return $("#modal-root .modal"); }
+function closeModal(){ $("#modal-root").innerHTML=""; }
+function passwordDialog(forced){
+  const m=modal(`<h3>${forced?"Set a new password":"Change password"}</h3>
+    <p class="muted" style="margin:0">${forced?"Your account uses a temporary password. Choose your own to continue.":"At least 8 characters, mixing letters with digits or symbols."}</p>
+    <div id="pw-err"></div>
+    <label>Current password</label><input type="password" id="pw-cur" autocomplete="current-password">
+    <label>New password</label><input type="password" id="pw-new" autocomplete="new-password">
+    <label>Repeat new password</label><input type="password" id="pw-rep" autocomplete="new-password">
+    <div class="actions">${forced?"":'<button class="btn" id="pw-cancel">Cancel</button>'}<button class="btn primary" id="pw-save">Save password</button></div>`);
+  if(!forced) m.querySelector("#pw-cancel").onclick=closeModal;
+  m.querySelector("#pw-save").onclick=async()=>{
+    const n=$("#pw-new").value;
+    if(n!==$("#pw-rep").value){ $("#pw-err").innerHTML='<div class="alert">The new passwords do not match.</div>'; return; }
+    try{ await api("/api/v1/auth/password",{method:"POST",body:JSON.stringify({current_password:$("#pw-cur").value,new_password:n})});
+      closeModal(); state.me.must_change_password=false; toast("Password changed"); }
+    catch(e){ $("#pw-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
+  };
+}
+$("#m-password").onclick=()=>passwordDialog(false);
+
+async function loadUsers(){
+  try{
+    const users=await api("/api/v1/users");
+    $("#u-rows").innerHTML=users.map(u=>`<tr data-id="${u.id}" style="cursor:default">
+      <td><b>${esc(u.username)}</b>${u.username===state.me.username?' <span class="chip">you</span>':''}</td>
+      <td>${esc(u.full_name||"")}</td>
+      <td><select data-act="role" ${u.username===state.me.username?"disabled":""}>${["viewer","operator","admin"].map(r=>`<option ${r===u.role?"selected":""}>${r}</option>`).join("")}</select></td>
+      <td>${u.active?'<span class="badge s-delivered">active</span>':'<span class="badge s-failed">disabled</span>'}${u.must_change_password?' <span class="chip">temp password</span>':''}</td>
+      <td>${u.last_login_at?fmtTime(u.last_login_at):'<span class="muted">never</span>'}</td>
+      <td style="text-align:right"><button class="btn" data-act="reset">Reset password</button>
+        ${u.username===state.me.username?"":`<button class="btn ${u.active?"danger":""}" data-act="toggle">${u.active?"Disable":"Enable"}</button>`}</td></tr>`).join("");
+    document.querySelectorAll("#u-rows tr").forEach(tr=>{
+      const id=tr.dataset.id, u=users.find(x=>String(x.id)===id);
+      const patch=async(body,msg)=>{ try{ await api(`/api/v1/users/${id}`,{method:"PATCH",body:JSON.stringify(body)}); toast(msg); loadUsers(); }catch(e){ toast(e.message); loadUsers(); } };
+      const sel=tr.querySelector('[data-act="role"]'); if(sel) sel.onchange=()=>patch({role:sel.value},`${u.username} is now ${sel.value}`);
+      const tg=tr.querySelector('[data-act="toggle"]'); if(tg) tg.onclick=()=>{ if(!u.active||confirm(`Disable ${u.username}? They will be signed out.`)) patch({active:!u.active}, u.active?"User disabled":"User enabled"); };
+      tr.querySelector('[data-act="reset"]').onclick=()=>{
+        const m=modal(`<h3>Reset password for ${esc(u.username)}</h3><p class="muted" style="margin:0">They must choose a new one at next sign-in.</p>
+          <div id="rp-err"></div><label>Temporary password</label><input id="rp-pw" type="text" autocomplete="off">
+          <div class="actions"><button class="btn" id="rp-c">Cancel</button><button class="btn primary" id="rp-s">Reset</button></div>`);
+        m.querySelector("#rp-c").onclick=closeModal;
+        m.querySelector("#rp-s").onclick=async()=>{ try{ await api(`/api/v1/users/${id}`,{method:"PATCH",body:JSON.stringify({password:$("#rp-pw").value})}); closeModal(); toast("Password reset"); loadUsers(); }
+          catch(e){ $("#rp-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
+      };
+    });
+  }catch(e){ $("#u-rows").innerHTML=`<tr><td colspan="6"><div class="alert">${esc(e.message)}</div></td></tr>`; }
+}
+$("#u-new").onclick=()=>{
+  const m=modal(`<h3>Add user</h3><div id="nu-err"></div>
+    <label>Username</label><input id="nu-u" autocomplete="off">
+    <label>Full name</label><input id="nu-n" autocomplete="off">
+    <label>Email</label><input id="nu-e" type="email" autocomplete="off">
+    <label>Role</label><select id="nu-r"><option>viewer</option><option>operator</option><option>admin</option></select>
+    <label>Temporary password</label><input id="nu-p" type="text" autocomplete="off">
+    <p class="muted" style="font-size:12.5px">They will be asked to change it at first sign-in.</p>
+    <div class="actions"><button class="btn" id="nu-c">Cancel</button><button class="btn primary" id="nu-s">Create user</button></div>`);
+  m.querySelector("#nu-c").onclick=closeModal;
+  m.querySelector("#nu-s").onclick=async()=>{
+    try{ await api("/api/v1/users",{method:"POST",body:JSON.stringify({username:$("#nu-u").value,full_name:$("#nu-n").value||null,
+        email:$("#nu-e").value||null,role:$("#nu-r").value,password:$("#nu-p").value})}); closeModal(); toast("User created"); loadUsers(); }
+    catch(e){ $("#nu-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
+  };
+};
+
+async function loadMe(){
+  state.me = await api("/api/v1/auth/me");
+  const name = state.me.full_name || state.me.username;
+  $("#user-name").textContent=name; $("#user-avatar").textContent=name.slice(0,1).toUpperCase();
+  $("#user-role").textContent=state.me.role; $("#menu-name").textContent=name;
+  $("#menu-sub").textContent=`${state.me.username} · ${state.me.role}`;
+  applyRoles();
+  if(state.me.must_change_password) passwordDialog(true);
+}
+
+async function loadAll(){ await loadMe(); await loadIntegrations(); loadStats(); loadMessages();
   if(!$("#p-input").value){ const s=SAMPLES[$("#p-integration").value]; if(s) $("#p-input").value=s; } }
 loadAll();
 </script>
