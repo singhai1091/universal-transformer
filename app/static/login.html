@@ -5,82 +5,75 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sign in · Universal Transformer</title>
 <style>
-  :root{--ink:#1b2a2c;--muted:#5e6b6c;--line:#e2ddd2;--accent:#0e7c7b;--accent-hover:#0a5f5e;--brass:#d4a84b;
-        --petrol:#0b2f35;--petrol-2:#0f3a41;--mist:#a9c6c6;--bad:#a3261c;--bad-soft:#f9e3e1;--ok:#1e6b34;--ok-soft:#e3f1e6}
+  :root{--ink:#1b2a2c;--muted:#5e6b6c;--line:#e2ddd2;--paper:#f6f4ef;--accent:#0e7c7b;--accent-hover:#0a5f5e;
+        --brass:#d4a84b;--petrol:#0b2f35;--mist:#a9c6c6;--bad:#a3261c;--bad-soft:#f9e3e1;--ok:#1e6b34;--ok-soft:#e3f1e6}
   *{box-sizing:border-box}
-  html,body{margin:0}
-  body{min-height:100vh;font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);
-       background:radial-gradient(ellipse 60% 55% at 50% 48%, #134a52 0%, var(--petrol) 70%);position:relative;overflow-x:hidden}
-  .bg{position:fixed;inset:0;pointer-events:none;z-index:0}
-  .bg svg{width:100%;height:100%}
-  .chip{position:absolute;font:12px/1 ui-monospace,Menlo,Consolas,monospace;color:#cfe3e2;border:1px solid rgba(207,227,226,.16);
-        background:rgba(255,255,255,.035);padding:8px 11px;border-radius:8px;white-space:nowrap;opacity:.55}
-  .chip b{color:var(--brass);font-weight:400}
-  .page{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:44px 20px 28px}
+  html,body{margin:0;height:100%}
+  body{min-height:100vh;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);
+       font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--paper)}
+
+  .side{background:var(--petrol);color:#e3efee;padding:56px 56px 40px;display:flex;flex-direction:column}
   .logo{font-size:20px;font-weight:600;color:#fff;margin:0}
   .logo span{color:var(--brass)}
-  .hero{text-align:center;max-width:720px;margin:26px 0 30px}
-  .hero h1{color:#fff;font-size:34px;line-height:1.18;margin:0 0 12px;font-weight:600;letter-spacing:-.3px}
-  .hero h1 em{font-style:normal;color:var(--brass)}
-  .hero p{color:var(--mist);font-size:15.5px;margin:0 auto;max-width:600px}
-  .card{width:100%;max-width:400px;background:#fff;border-radius:14px;padding:32px 32px 26px;border-top:4px solid var(--brass);
-        box-shadow:0 24px 60px rgba(0,0,0,.35)}
-  .card h2{font-size:21px;margin:0 0 4px;font-weight:600}
-  .card p.sub{color:var(--muted);margin:0 0 22px}
+  .story{margin:auto 0;max-width:460px;padding:40px 0}
+  .story h1{font-size:30px;line-height:1.22;margin:0 0 14px;color:#fff;font-weight:600;letter-spacing:-.2px}
+  .story h1 em{font-style:normal;color:var(--brass)}
+  .story p{color:var(--mist);margin:0 0 30px;font-size:15px}
+  .points{list-style:none;margin:0;padding:0}
+  .points li{display:flex;gap:12px;padding:12px 0;border-top:1px solid rgba(207,227,226,.12)}
+  .points li:last-child{border-bottom:1px solid rgba(207,227,226,.12)}
+  .points svg{flex:none;width:18px;height:18px;margin-top:2px;stroke:var(--brass);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  .points b{display:block;color:#fff;font-weight:600;font-size:14px}
+  .points span{color:var(--mist);font-size:13px}
+  .side small{color:#7fa0a1;font-size:12px}
+
+  .main{display:flex;align-items:center;justify-content:center;padding:40px 24px}
+  .card{width:100%;max-width:400px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:36px 34px 28px}
+  .card h2{font-size:24px;margin:0 0 6px;font-weight:600}
+  .card p.sub{color:var(--muted);margin:0 0 26px}
   label{display:block;font-size:13px;font-weight:600;margin:0 0 6px}
-  input{width:100%;font:inherit;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:16px;color:var(--ink)}
-  input:focus{outline:2px solid #b7e0dd;border-color:var(--accent)}
-  button{width:100%;font:inherit;font-weight:600;border:0;border-radius:8px;padding:11px;background:var(--accent);color:#fff;cursor:pointer;margin-top:4px}
+  input{width:100%;font:inherit;font-size:15px;border:1px solid #d8d2c4;border-radius:8px;padding:11px 12px;margin-bottom:18px;color:var(--ink);background:#fff}
+  input:focus{outline:3px solid #cfeae8;border-color:var(--accent)}
+  button{width:100%;font:inherit;font-size:15px;font-weight:600;border:0;border-radius:8px;padding:12px;background:var(--accent);color:#fff;cursor:pointer;margin-top:4px}
   button:hover{background:var(--accent-hover)}
   button:disabled{opacity:.6;cursor:wait}
-  .msg{display:none;border-radius:8px;padding:10px 12px;margin-bottom:16px;font-size:13px;background:var(--bad-soft);color:var(--bad)}
+  .msg{display:none;border-radius:8px;padding:10px 12px;margin-bottom:18px;font-size:13px;background:var(--bad-soft);color:var(--bad)}
   .msg.ok{background:var(--ok-soft);color:var(--ok)}
-  .note{color:var(--muted);font-size:12.5px;margin:16px 0 0;text-align:center}
-  .why{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;width:100%;max-width:1080px;margin:40px 0 0}
-  .why div{background:rgba(255,255,255,.045);border:1px solid rgba(207,227,226,.13);border-radius:12px;padding:16px 16px 15px}
-  .why .ic{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;background:rgba(212,168,75,.14);margin-bottom:10px}
-  .why .ic svg{width:18px;height:18px;stroke:var(--brass);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-  .why h3{color:#fff;font-size:14.5px;margin:0 0 4px;font-weight:600}
-  .why p{color:var(--mist);font-size:13px;margin:0;line-height:1.45}
-  .flow{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin:26px 0 0;font:12.5px/1 ui-monospace,Menlo,Consolas,monospace}
-  .flow span{color:#e3efee;border:1px solid rgba(207,227,226,.22);border-radius:6px;padding:7px 10px;background:rgba(255,255,255,.04)}
-  .flow i{color:var(--brass);font-style:normal}
-  .foot{color:#7fa0a1;font-size:12px;margin-top:22px;text-align:center}
-  @media (max-width:980px){.why{grid-template-columns:repeat(2,minmax(0,1fr))}.chip{display:none}}
-  @media (max-width:560px){.why{grid-template-columns:1fr}.hero h1{font-size:26px}.hero{margin:20px 0 22px}}
+  .note{color:var(--muted);font-size:12.5px;margin:18px 0 0;text-align:center}
+  .mobile-logo{display:none}
+
+  @media (max-width:900px){
+    body{grid-template-columns:1fr}
+    .side{display:none}
+    .main{flex-direction:column;min-height:100vh}
+    .mobile-logo{display:block;font-size:20px;font-weight:600;margin:0 0 20px;color:var(--petrol)}
+    .mobile-logo span{color:#a77c22}
+  }
 </style>
 </head>
 <body>
-  <div class="bg" aria-hidden="true">
-    <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
-      <g stroke="#cfe3e2" stroke-opacity=".09" fill="none" stroke-width="1.2">
-        <path d="M-20 180 C 260 180, 330 320, 560 330"/><path d="M-20 520 C 240 520, 320 420, 560 430"/>
-        <path d="M-20 760 C 300 760, 330 560, 560 560"/><path d="M1460 160 C 1180 160, 1110 320, 880 330"/>
-        <path d="M1460 520 C 1200 520, 1120 420, 880 430"/><path d="M1460 780 C 1150 780, 1110 560, 880 560"/>
-      </g>
-      <g fill="#d4a84b" fill-opacity=".35">
-        <circle cx="560" cy="330" r="3"/><circle cx="560" cy="430" r="3"/><circle cx="560" cy="560" r="3"/>
-        <circle cx="880" cy="330" r="3"/><circle cx="880" cy="430" r="3"/><circle cx="880" cy="560" r="3"/>
-      </g>
-    </svg>
-    <span class="chip" style="left:4%;top:15%">{ "amount": <b>1250.50</b> }</span>
-    <span class="chip" style="left:7%;top:52%">&lt;InstdAmt Ccy=<b>"SGD"</b>&gt;</span>
-    <span class="chip" style="left:3%;top:79%">cif;name;<b>risk</b></span>
-    <span class="chip" style="right:4%;top:13%">ISO 20022 <b>pain.001</b></span>
-    <span class="chip" style="right:6%;top:52%">Kafka · <b>RabbitMQ</b></span>
-    <span class="chip" style="right:3%;top:81%">OAuth2 · <b>JWT</b></span>
-  </div>
-
-  <div class="page">
+  <aside class="side">
     <p class="logo">Universal <span>Transformer</span></p>
+    <div class="story">
+      <h1>Every system speaks a different format. <em>Connect them with configuration, not code.</em></h1>
+      <p>Universal Transformer sits between your applications, turns each request into the format the other side
+         expects, and keeps a full record of every message.</p>
+      <ul class="points">
+        <li><svg viewBox="0 0 24 24"><path d="M7 8l-4 4 4 4M17 8l4 4-4 4M14 4l-4 16"/></svg>
+            <div><b>Any format, both ways</b><span>JSON, XML, CSV, flat files and XSLT.</span></div></li>
+        <li><svg viewBox="0 0 24 24"><path d="M4 7h10M4 12h16M4 17h7"/><circle cx="17" cy="7" r="2"/><circle cx="14" cy="17" r="2"/></svg>
+            <div><b>Change without code</b><span>Edit a mapping and it's live on save.</span></div></li>
+        <li><svg viewBox="0 0 24 24"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/></svg>
+            <div><b>Secure by design</b><span>JWT, OAuth2, roles and masked sensitive data.</span></div></li>
+        <li><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>
+            <div><b>Every message traced</b><span>Find a failure, fix it and resend in one click.</span></div></li>
+      </ul>
+    </div>
+    <small>Authorised users only. Sign-ins are logged.</small>
+  </aside>
 
-    <section class="hero">
-      <h1>Every system speaks a different format.<br><em>Connect them with configuration, not code.</em></h1>
-      <p>Banks and enterprises run dozens of applications that never quite agree on a message format.
-         Universal Transformer sits between them, turns any request into the shape the other side expects,
-         and keeps a full record of every message.</p>
-    </section>
-
+  <section class="main">
+    <p class="mobile-logo">Universal <span>Transformer</span></p>
     <main class="card">
       <form id="f" autocomplete="on">
         <h2>Sign in</h2>
@@ -94,34 +87,7 @@
         <p class="note">Forgot your password? Ask an administrator to reset it.</p>
       </form>
     </main>
-
-    <div class="flow" aria-label="Example flow"><span>JSON</span><i>→</i><span>map · rename · XSLT</span><i>→</i><span>ISO 20022 XML</span></div>
-
-    <section class="why" aria-label="Why Universal Transformer">
-      <div>
-        <span class="ic"><svg viewBox="0 0 24 24"><path d="M7 8l-4 4 4 4M17 8l4 4-4 4M14 4l-4 16"/></svg></span>
-        <h3>Any format, both ways</h3>
-        <p>JSON, XML, CSV, fixed-width flat files and XSLT in, whatever the target needs out.</p>
-      </div>
-      <div>
-        <span class="ic"><svg viewBox="0 0 24 24"><path d="M4 7h10M4 12h16M4 17h7"/><circle cx="17" cy="7" r="2"/><circle cx="14" cy="17" r="2"/></svg></span>
-        <h3>Change without code</h3>
-        <p>Rename a tag or remap a field in the config. It's live on save, with every version kept.</p>
-      </div>
-      <div>
-        <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/></svg></span>
-        <h3>Secure by design</h3>
-        <p>JWT, OAuth2 and API keys per integration, role-based access, masked sensitive fields.</p>
-      </div>
-      <div>
-        <span class="ic"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5M11 8v3l2 1"/></svg></span>
-        <h3>Every message traced</h3>
-        <p>Search any request, see exactly where it failed, fix the payload and resend in one click.</p>
-      </div>
-    </section>
-
-    <p class="foot">Authorised users only. Sign-ins are logged.</p>
-  </div>
+  </section>
 
 <script>
 const f=document.getElementById("f"), msg=document.getElementById("msg"), b=document.getElementById("b");
