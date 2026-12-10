@@ -140,3 +140,23 @@ def test_dashboard_pies_calendar_and_day_listing(client):
     assert passed["total"] == day["passed"]
     assert client.get("/api/v1/dashboard/calendar?month=bad", headers=tok).status_code == 422
     assert client.get("/api/v1/messages?day=10-12-2026", headers=tok).status_code == 422
+
+
+def test_pending_work_widget(client):
+    from tests.conftest import CSRF, checker_client
+    tok = {"X-Admin-Token": "admin-secret"}
+    cfg = "id: pending-demo\nname: Pending demo\ninbound: {type: http, auth: {type: none}}\nsource: {format: json}\ntarget: {format: json}\n"
+    r = client.put("/api/v1/integrations/pending-demo", json={"content": cfg}, headers=tok)
+    assert r.status_code == 202
+    cid = r.json()["change_id"]
+    checker = checker_client(client)
+    w = checker.get("/api/v1/dashboard/pending").json()
+    assert any(x["link"].get("id") == cid and x["status"] == "to approve" for x in w["for_me"])
+    # the maker (automation token acts as 'admin-token' user) sees it as waiting on others
+    mk = client.get("/api/v1/dashboard/pending", headers=tok).json()
+    assert any(x["link"].get("id") == cid for x in mk["waiting_on_others"])
+    assert not any(x["link"].get("id") == cid for x in mk["for_me"])
+    checker.post(f"/api/v1/changes/{cid}/approve", json={}, headers=CSRF)
+    w = checker.get("/api/v1/dashboard/pending").json()
+    assert not any(x["link"].get("id") == cid and x["link"].get("view") == "changes" for x in w["for_me"])
+    assert set(w["counts"]) == {"for_me", "waiting_on_others"}

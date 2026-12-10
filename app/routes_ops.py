@@ -255,3 +255,111 @@ def test_alert(rule_id: int, p: Principal = Depends(can_admin)):
 @router.post("/api/v1/alerts/run")
 def run_alerts_now(p: Principal = Depends(can_admin)):
     return {"fired": ops.run_alerts()}
+
+
+# ------------------------------------------------------------------ pending work widget
+def _age(dt) -> float:
+    if dt is None:
+        return 0.0
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return round((datetime.now(timezone.utc) - dt).total_seconds() / 3600, 1)
+
+
+def _item(kind: str, title: str, *, who: str | None = None, since=None, status: str = "pending",
+          link: dict | None = None, count: int | None = None) -> dict:
+    return {"kind": kind, "title": title, "who": who, "since": since.isoformat() if since else None,
+            "age_hours": _age(since) if since else None, "status": status, "link": link or {}, "count": count}
+
+
+@router.get("/api/v1/dashboard/pending")
+def pending_work(p: Principal = Depends(require("integrations.view"))):
+    """Everything waiting on someone: what needs THIS user's action, and what this user is waiting for."""
+    from sqlalchemy import select
+    from .audit_pack import signed_status
+    from .db import ChangeRequest, FormatChange, FormatEntry, RepairRequest, Spec, SpecSignoff, User
+    from .registry import registry
+    from .security import require_2fa_for_all
+    me, mine, others = p.username, [], []
+    with SessionLocal() as db:
+        # integration config changes (maker-checker)
+        for c in db.scalars(select(ChangeRequest).where(ChangeRequest.status == "pending").order_by(ChangeRequest.created_at)):
+            link = {"tab": "approvals", "view": "changes", "id": c.id}
+            title = f"Config change #{c.id}: {c.action} {c.integration_id}"
+            if c.maker == me:
+                others.append(_item("Config change", title, who="waiting for a checker", since=c.created_at, link=link))
+            elif p.can("integrations.approve"):
+                mine.append(_item("Config change", title, who=f"by {c.maker}", since=c.created_at, status="to approve", link=link))
+        # specifications
+        for s in db.scalars(select(Spec).where(Spec.status.in_(("draft", "in_review", "changes_requested")))):
+            link = {"tab": "approvals", "view": "specs", "id": s.id}
+            rows = db.scalars(select(SpecSignoff).where(SpecSignoff.spec_id == s.id, SpecSignoff.round == s.round)).all() \
+                if s.round else []
+            done = sum(1 for r in rows if r.decision == "approved")
+            name = f"Spec {s.integration_id} v{s.version}"
+            if s.status == "in_review":
+                me_row = next((r for r in rows if r.reviewer == me and r.decision == "pending"), None)
+                if me_row:
+                    mine.append(_item("Sign-off", f"Sign off {name}", who=f"by {s.author}", since=s.submitted_at,
+                                      status="to sign", link=link))
+                if s.author == me:
+                    waiting = [r.reviewer for r in rows if r.decision == "pending"]
+                    others.append(_item("Sign-off", f"{name}: {done} of {len(rows)} signed", since=s.submitted_at,
+                                        who="waiting for " + ", ".join(waiting) if waiting else None,
+                                        status="in review", link=link))
+            elif s.author == me:
+                st = "changes requested" if s.status == "changes_requested" else "draft"
+                mine.append(_item("Specification", f"{'Update' if st != 'draft' else 'Finish and send'} {name}",
+                                  since=s.updated_at, status=st,
+                                  link={"tab": "integrations", "integration": s.integration_id, "view": "spec"}))
+        # four-eyes message repairs
+        for r in db.scalars(select(RepairRequest).where(RepairRequest.status == "pending").order_by(RepairRequest.created_at)):
+            link = {"tab": "approvals", "view": "repairs", "id": r.id}
+            title = f"Repair #{r.id} of a {r.integration_id} message"
+            if r.maker == me:
+                others.append(_item("Message repair", title, who="waiting for a checker", since=r.created_at, link=link))
+            elif p.can("messages.approve"):
+                mine.append(_item("Message repair", title, who=f"by {r.maker}", since=r.created_at, status="to approve", link=link))
+        # format directory
+        for c in db.scalars(select(FormatChange).where(FormatChange.status == "pending").order_by(FormatChange.requested_at)):
+            e = db.get(FormatEntry, c.entry_id)
+            link = {"tab": "approvals", "view": "formats", "id": c.id}
+            title = f"Format {c.action}: {e.title if e else c.entry_id}"
+            if c.requested_by == me:
+                others.append(_item("Format directory", title, who="waiting for a checker", since=c.requested_at, link=link))
+            elif p.can("formats.approve"):
+                mine.append(_item("Format directory", title, who=f"by {c.requested_by}", since=c.requested_at,
+                                  status="to approve", link=link))
+        # operations
+        if p.can("messages.resend"):
+            dead = db.scalar(select(func.count()).select_from(Message).where(Message.status == "dead")) or 0
+            if dead:
+                mine.append(_item("Operations", f"{dead} message{'s' if dead > 1 else ''} in the dead-letter queue",
+                                  status="to retry", count=dead, link={"tab": "messages", "status": "dead"}))
+        # administration
+        if p.can("users.manage"):
+            users = db.scalars(select(User).where(User.active.is_(True))).all()
+            temp = [u.username for u in users if u.must_change_password]
+            if temp:
+                others.append(_item("Users", f"{len(temp)} user{'s' if len(temp) > 1 else ''} still on a temporary password",
+                                    who=", ".join(temp[:5]), status="waiting for user", count=len(temp),
+                                    link={"tab": "users"}))
+            if require_2fa_for_all():
+                no2 = [u.username for u in users if not u.totp_enabled and (u.auth_source or "local") == "local"]
+                if no2:
+                    others.append(_item("Users", f"{len(no2)} user{'s' if len(no2) > 1 else ''} without two-factor sign-in",
+                                        who=", ".join(no2[:5]), status="waiting for user", count=len(no2),
+                                        link={"tab": "users"}))
+    if p.can("integrations.edit") or p.can("specs.edit"):
+        unsigned = []
+        for integ, _path, err in registry.all():
+            if integ is not None and not err and signed_status(integ.id, registry.raw_text(integ.id)).get("state") == "unsigned":
+                unsigned.append(integ.id)
+        if unsigned:
+            mine.append(_item("Specification", f"{len(unsigned)} live integration{'s' if len(unsigned) > 1 else ''} "
+                                               "without a signed spec", who=", ".join(unsigned[:4]) +
+                              ("…" if len(unsigned) > 4 else ""), status="to specify", count=len(unsigned),
+                              link={"tab": "integrations"}))
+    key = lambda x: -(x["age_hours"] or 0)  # noqa: E731 - oldest first
+    return {"for_me": sorted(mine, key=key), "waiting_on_others": sorted(others, key=key),
+            "counts": {"for_me": len(mine), "waiting_on_others": len(others)}}

@@ -125,7 +125,10 @@ dead letters and response times per integration and per partner. Three charts sh
 why messages failed (input schema, business rules, mapping, delivery...) and messages per
 integration; click any slice to open those messages. A **calendar** shows every day of the month with
 its passed / failed counts in your own time zone; click a day to list all of its transactions
-(50 per page) with their status. In **Messages** you can select
+(50 per page) with their status. Next to the calendar, **Pending work** lists what needs *your* action (changes and
+format changes to approve, specs to sign off or finish, message repairs, dead letters to retry, live
+integrations without a signed spec) and what you are waiting on others for (your submissions,
+users still on a temporary password or without 2FA). Each line opens the item. In **Messages** you can select
 failed messages and resend them in bulk (original payloads). Give an integration a retry policy
 and failed deliveries are retried automatically with back-off, then moved to the dead-letter
 queue, where an operator can **Retry delivery now**. **Alerts** (Users & roles) notify by e-mail

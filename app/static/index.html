@@ -127,12 +127,22 @@
   .pie svg{flex:none}.pie path{cursor:pointer;transition:opacity .15s}.pie path:hover{opacity:.8}
   .legend{font-size:12.5px;line-height:1.9;min-width:0}.legend a{color:var(--ink);text-decoration:none;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .legend a:hover{text-decoration:underline}.legend i{width:10px;height:10px;border-radius:2px;flex:none;display:inline-block}
-  .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+  .halves{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;align-items:stretch}
+  @media (max-width:1100px){.halves{grid-template-columns:1fr}}
+  button.btn.sm{padding:4px 10px;font-size:13px}
+  .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .pwlist{flex:1;overflow:auto;max-height:420px;margin:0 -4px}
+  .pwlist a.pw{display:flex;gap:10px;align-items:flex-start;padding:9px 8px;border-radius:8px;text-decoration:none;color:var(--ink);border-bottom:1px solid var(--line)}
+  .pwlist a.pw:hover{background:#f4f1ea}
+  .pwlist .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+  .pwlist .ti{font-weight:600;font-size:13.5px}.pwlist .me{font-size:12px;color:var(--muted)}
+  .pwlist .st{margin-left:auto;white-space:nowrap;text-align:right;font-size:12px}
+  .pwempty{padding:40px 10px;text-align:center;color:var(--muted)}
   .cal .dow{font-size:11.5px;color:var(--muted);text-align:center;padding-bottom:2px}
-  .cal a.day{display:block;min-height:64px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;text-decoration:none;color:var(--ink);background:#fff;position:relative}
+  .cal a.day{display:block;min-height:54px;border:1px solid var(--line);border-radius:7px;padding:4px 6px;text-decoration:none;color:var(--ink);background:#fff;position:relative}
   .cal a.day:hover{border-color:var(--accent);box-shadow:0 0 0 2px rgba(14,116,114,.12)}
   .cal a.day .d{font-weight:600;font-size:13px}.cal a.day.today .d{color:#fff;background:var(--accent);border-radius:999px;padding:0 6px}
-  .cal a.day .t{font-size:12px;margin-top:4px}.cal a.day .bar{position:absolute;left:8px;right:8px;bottom:6px;height:4px;border-radius:2px;background:#eeeae0;overflow:hidden;display:flex}
+  .cal a.day .t{font-size:11.5px;margin-top:2px;line-height:1.3}.cal a.day .bar{position:absolute;left:6px;right:6px;bottom:5px;height:4px;border-radius:2px;background:#eeeae0;overflow:hidden;display:flex}
   .cal a.day.empty{background:#faf8f3}.cal a.day.empty .t{color:var(--muted)}
   @media (max-width:1000px){.pies{grid-template-columns:1fr}}
   #v-rules select{width:100%}
@@ -189,13 +199,20 @@
       <div class="chart"><b>Why messages failed</b><div class="pie" id="pie-reasons" style="margin-top:10px"></div></div>
       <div class="chart"><b>By integration</b><div class="pie" id="pie-int" style="margin-top:10px"></div></div>
     </div>
-    <div class="chart">
-      <div class="toolbar" style="margin-bottom:8px"><b>Calendar</b><span class="muted" style="font-size:12.5px">Click a day to see all its transactions.</span>
-        <span style="margin-left:auto"></span><button class="btn" id="cal-prev">‹</button><b id="cal-title" style="min-width:140px;text-align:center"></b><button class="btn" id="cal-next">›</button><button class="btn" id="cal-today">This month</button></div>
+    <div class="halves">
+    <div class="chart" style="margin-bottom:0">
+      <div class="toolbar" style="margin-bottom:8px;gap:6px"><b>Calendar</b>
+        <span style="margin-left:auto"></span><button class="btn sm" id="cal-prev" title="Previous month">‹</button><b id="cal-title" style="min-width:118px;text-align:center;font-size:13.5px"></b><button class="btn sm" id="cal-next" title="Next month">›</button><button class="btn sm" id="cal-today">Today</button></div>
       <div class="cal" id="cal"></div>
       <div class="muted" style="font-size:12px;margin-top:8px"><i style="display:inline-block;width:10px;height:10px;background:#1e6b34;border-radius:2px"></i> passed
         <i style="display:inline-block;width:10px;height:10px;background:#a3261c;border-radius:2px;margin-left:10px"></i> failed
-        <i style="display:inline-block;width:10px;height:10px;background:#d4a84b;border-radius:2px;margin-left:10px"></i> in progress / waiting · times in your time zone (<span id="cal-tz"></span>)</div>
+        <i style="display:inline-block;width:10px;height:10px;background:#d4a84b;border-radius:2px;margin-left:10px"></i> in progress · click a day to list its transactions · <span id="cal-tz"></span></div>
+    </div>
+    <div class="chart" style="margin-bottom:0;display:flex;flex-direction:column">
+      <div class="toolbar" style="margin-bottom:6px"><b>Pending work</b><span class="count hidden" id="pw-count" style="position:static"></span>
+        <span style="margin-left:auto"></span><span class="seg" id="pw-tabs"><button data-v="for_me" class="on">Needs my action</button><button data-v="waiting_on_others">Waiting on others</button></span></div>
+      <div id="pw-list" class="pwlist"></div>
+    </div>
     </div>
     <div class="chart"><b>Messages per hour</b> <span class="muted" style="font-size:12.5px">green = succeeded, red = failed, amber = waiting</span><div id="db-chart" style="margin-top:8px"></div></div>
     <div class="grid2">
@@ -1459,7 +1476,7 @@ async function loadDashboard(){
       (Object.entries(obj).map(([k,v])=>`<tr style="cursor:default"><td><b>${esc(k)}</b></td><td>${v.total}</td><td>${v.success_rate??"–"}%</td><td style="color:${v.failed?"#a3261c":"inherit"}">${v.failed}</td><td>${v.waiting_retry}</td><td>${v.dead}</td><td>${v.avg_ms??"–"}</td><td>${v.p95_ms??"–"}</td></tr>`).join("")
        ||'<tr><td colspan="8" class="muted" style="padding:18px">No messages in this period.</td></tr>')+`</tbody>`;
     $("#db-int").innerHTML=tbl(d.integrations); $("#db-ten").innerHTML=tbl(d.partners);
-    renderPies(d); loadCalendar();
+    renderPies(d); loadCalendar(); loadPending();
   }catch(e){ $("#db-kpis").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
 }
 $("#db-hours").onchange=loadDashboard; $("#db-refresh").onclick=loadDashboard;
@@ -1514,7 +1531,7 @@ async function loadCalendar(){
     $("#cal").innerHTML=dows+pad+r.days.map(d=>{ const n=+d.date.slice(8), t=d.total||1;
       return `<a href="#day=${d.date}" class="day ${d.total?"":"empty"} ${d.date===todayKey?"today":""}" data-day="${d.date}" title="Show all transactions on ${d.date}">
         <span class="d">${n}</span>
-        <div class="t">${d.total?`<b>${d.total}</b> <span class="muted">msg</span>${d.failed?` · <span style="color:#a3261c">${d.failed} failed</span>`:""}`:"no messages"}</div>
+        <div class="t">${d.total?`<b>${d.total}</b>${d.failed?` <span style="color:#a3261c">· ${d.failed}✕</span>`:""}`:"–"}</div>
         ${d.total?`<div class="bar"><span style="width:${100*d.passed/t}%;background:#1e6b34"></span><span style="width:${100*d.failed/t}%;background:#a3261c"></span><span style="width:${100*d.in_progress/t}%;background:#d4a84b"></span></div>`:""}</a>`; }).join("");
     document.querySelectorAll("#cal a.day").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); openMessagesFiltered({day:a.dataset.day}); });
   }catch(e){ $("#cal").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
@@ -1532,6 +1549,39 @@ function renderPies(d){
   if(!d.failure_reasons.length) $("#pie-reasons").innerHTML='<span class="muted" style="padding:28px 0">No failures in this period. 🎉</span>';
   pie($("#pie-int"),d.by_integration.map((x,i)=>({label:`${x.integration}${x.failed?` (${x.failed} failed)`:""}`,value:x.total,color:PIE_COLORS[i%PIE_COLORS.length],f:{integration:x.integration}})),
     s=>openMessagesFiltered({...s.f,hours}));
+}
+
+/* ---------- pending work widget ---------- */
+let pwView="for_me", pwData=null;
+function ago(h){ if(h==null) return ""; if(h<1) return Math.max(1,Math.round(h*60))+" min ago"; if(h<48) return Math.round(h)+" h ago"; return Math.round(h/24)+" days ago"; }
+const PW_BADGE={"to approve":"s-pending","to sign":"s-pending","to retry":"s-failed","changes requested":"s-rejected","draft":"s-withdrawn",
+  "to specify":"s-pending","in review":"s-pending","pending":"s-pending","waiting for user":"s-withdrawn"};
+async function loadPending(){
+  try{ pwData=await api("/api/v1/dashboard/pending"); renderPending(); }
+  catch(e){ $("#pw-list").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
+}
+function renderPending(){
+  const c=pwData.counts, el=$("#pw-count"); el.textContent=c.for_me; el.classList.toggle("hidden",!c.for_me);
+  document.querySelectorAll("#pw-tabs button").forEach(b=>{ b.classList.toggle("on",b.dataset.v===pwView);
+    b.textContent=(b.dataset.v==="for_me"?"Needs my action":"Waiting on others")+` (${c[b.dataset.v]})`; });
+  const items=pwData[pwView];
+  $("#pw-list").innerHTML=items.length?items.map((x,i)=>`<a href="#" class="pw" data-i="${i}">
+      <div style="min-width:0"><div class="k">${esc(x.kind)}</div><div class="ti">${esc(x.title)}</div>
+        <div class="me">${[x.who,ago(x.age_hours)].filter(Boolean).map(esc).join(" · ")}</div></div>
+      <div class="st"><span class="badge ${PW_BADGE[x.status]||"s-pending"}">${esc(x.status)}</span></div></a>`).join("")
+    :`<div class="pwempty">${pwView==="for_me"?"Nothing needs your action. ✓":"You're not waiting on anyone."}</div>`;
+  document.querySelectorAll("#pw-list a.pw").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); goPending(items[+a.dataset.i].link); });
+}
+document.querySelectorAll("#pw-tabs button").forEach(b=>b.onclick=()=>{ pwView=b.dataset.v; if(pwData) renderPending(); });
+async function goPending(l){
+  if(l.tab==="approvals"){
+    aview=l.view; showTab("approvals");
+    if(l.id!=null) setTimeout(()=>{ if(l.view==="changes") openChange(l.id); else if(l.view==="specs") openSpecInApprovals(l.id); else if(l.view==="repairs") openRepair(l.id);
+      else if(l.view==="formats") api("/api/v1/formats/changes").then(rows=>{ const c=rows.find(r=>r.id===l.id); if(c) openFormatChange(c); }); },250);
+  } else if(l.tab==="integrations"){
+    showTab("integrations"); if(l.integration){ await loadIntegrations(); openIntegration(l.integration); if(l.view) setIView(l.view); }
+  } else if(l.tab==="messages"){ openMessagesFiltered({status:l.status||""}); }
+  else showTab(l.tab);
 }
 
 /* ---------- alerts ---------- */
