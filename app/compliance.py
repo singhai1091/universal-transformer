@@ -226,3 +226,42 @@ def due(now: datetime | None = None) -> bool:
 def nightly() -> None:
     if due():
         run("nightly")
+
+
+# ------------------------------------------------------------------ adopting what runs as the approved baseline
+def baseline(integrations: list[str] | None, comment: str, user: str) -> dict:
+    """Propose each running config, unchanged, as its approved version. Each one is a normal change request
+    (action "baseline") that a different person approves in Approvals; nothing is approved here."""
+    from fastapi import HTTPException
+
+    from . import changes
+    from .specs import config_hash
+    if not (comment or "").strip():
+        raise HTTPException(422, "Say why these configurations are adopted, e.g. 'existing integrations at go-live'")
+    with SessionLocal() as db:
+        latest_ids = select(func.max(IntegrationVersion.id)).group_by(IntegrationVersion.integration_id)
+        approved = {v.integration_id: config_hash(v.content) if v.action != "delete" else None
+                    for v in db.scalars(select(IntegrationVersion).where(IntegrationVersion.id.in_(latest_ids))).all()}
+    running = {}
+    for integ, path, err in registry.all():
+        if integ is not None and not err:
+            running[integ.id] = path.read_text(encoding="utf-8")
+    wanted = integrations or [i for i in running if approved.get(i) is None]     # default: never approved
+    created, skipped = [], []
+    for iid in wanted:
+        text = running.get(iid)
+        if text is None:
+            skipped.append({"integration": iid, "reason": "not running or can't be read"})
+            continue
+        if approved.get(iid) == config_hash(text):
+            skipped.append({"integration": iid, "reason": "already running exactly the approved version"})
+            continue
+        try:
+            cr = changes.propose(iid, "baseline", text, user, comment)
+        except HTTPException as e:
+            skipped.append({"integration": iid, "reason": str(e.detail)})
+            continue
+        created.append({"integration": iid, "change_id": cr.id})
+    audit.record(user, "compliance.baseline_proposed", None,
+                 {"changes": [c["change_id"] for c in created], "skipped": len(skipped), "comment": comment.strip()})
+    return {"created": created, "skipped": skipped}

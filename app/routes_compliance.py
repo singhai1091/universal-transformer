@@ -53,3 +53,14 @@ def update_settings(body: SettingsBody, p: Principal = Depends(require("roles.ma
     out = compliance.config()
     audit.record(p.username, "compliance.settings_changed", None, out, p.ip)
     return out
+
+
+class BaselineBody(BaseModel):
+    integrations: Optional[list[str]] = None      # default: every running integration never approved
+    comment: str = ""
+
+
+@router.post("/api/v1/compliance/baseline")
+def adopt_baseline(body: BaselineBody, p: Principal = Depends(require("integrations.edit"))):
+    """Propose running configs, unchanged, as their approved versions; a different person approves each."""
+    return compliance.baseline(body.integrations, body.comment, p.username)

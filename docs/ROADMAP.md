@@ -446,6 +446,7 @@ dependency map (23); replay (34), canonical models (29), Git (26) and promotion 
 - [x] Evidence per integration: fingerprints, the approved version (change, maker, checker, when), the signed spec (version, signers, when) and the lines that differ; drift found for the first time is marked "new"
 - [x] Alert rules of kind "compliance" (threshold 2 = new drift only); every check and every new drift in the audit log
 - [x] History in Quality › Compliance; the evidence pack (37) includes the checks of the period, the last result and its drift as exceptions (`/api/v1/compliance`)
+- [x] Adopt as baseline: integrations that were running before maker-checker (or changed outside it) are proposed, unchanged, as their approved version; one change request each (action `baseline`, reason required), approved by a different person in Approvals, who sees the whole configuration (`POST /api/v1/compliance/baseline`)
 
 ### 41. Failure clusters and likely cause ⬜
 - [ ] Group failures by cause ("700 failures: partner changed the currency code format"), with counts, first seen, the integrations and partners involved, and a suggested fix a person confirms; built in, with Envoy (35) to explain

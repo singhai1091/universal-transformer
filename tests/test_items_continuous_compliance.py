@@ -85,3 +85,25 @@ def test_never_approved_config_is_drift(client):
     row = result(client.post("/api/v1/compliance/run", headers=TOK).json(), "cc-dropped")
     assert row["status"] == "drift" and "Never approved" in row["reasons"][0]
     path.unlink()
+
+
+def test_adopt_running_configs_as_baseline_through_maker_checker(client):
+    path = Path(settings.INTEGRATIONS_DIR) / "cc-legacy.yaml"
+    path.write_text(CONF.replace("cc-pay", "cc-legacy"))
+    assert client.post("/api/v1/compliance/baseline", json={"integrations": ["cc-legacy"]},
+                       headers=TOK).status_code == 422                       # a reason is required
+    r = client.post("/api/v1/compliance/baseline",
+                    json={"integrations": ["cc-legacy", "cc-pay", "no-such"], "comment": "existing at go-live"},
+                    headers=TOK).json()
+    assert [c["integration"] for c in r["created"]] == ["cc-legacy"]
+    reasons = {s["integration"]: s["reason"] for s in r["skipped"]}
+    assert "already running exactly the approved version" in reasons["cc-pay"] and "no-such" in reasons
+    cid = r["created"][0]["change_id"]
+    ch = client.get(f"/api/v1/changes/{cid}", headers=TOK).json()
+    assert ch["action"] == "baseline" and ch["status"] == "pending"
+    assert result(client.post("/api/v1/compliance/run", headers=TOK).json(), "cc-legacy")["status"] == "drift"
+    checker = checker_client(client)
+    assert checker.post(f"/api/v1/changes/{cid}/approve", json={"comment": "ok"}, headers=CSRF).status_code == 200
+    row = result(client.post("/api/v1/compliance/run", headers=TOK).json(), "cc-legacy")
+    assert row["status"] == "unsigned" and row["evidence"]["approved_version"]["change"] == cid
+    assert path.read_text() == CONF.replace("cc-pay", "cc-legacy")             # the config itself is unchanged

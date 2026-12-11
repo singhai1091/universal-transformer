@@ -51,6 +51,11 @@ releases:
             text: >-
               Every night each running integration is compared with its approved version and signed-off
               specification, with evidence; drift is alerted, audited and included in the evidence pack.
+          - title: Adopt running configurations as the approved baseline
+            area: Data maintenance › Quality › Compliance › Adopt as baseline
+            text: >-
+              Integrations running before they went through maker-checker are proposed, unchanged, as their
+              approved version; a different person approves each one in Approvals.
           - title: Show protected values
             area: Message detail › Show protected values
             text: >-

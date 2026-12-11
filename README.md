@@ -172,6 +172,10 @@ approval (the differing lines are shown), never approved, unreadable, or approve
 to alert rules of kind `compliance` (threshold 2 = only drift found for the first time), into the audit log,
 and into the evidence pack. **Run check now** runs it at any time (`POST /api/v1/compliance/run`).
 
+Integrations that were running before they went through maker-checker (for example at go-live) can be adopted
+with **Adopt as baseline…**: each becomes a change request that proposes its running configuration, unchanged,
+as the approved version, with a reason. A different person approves each one in Approvals.
+
 A failed message shows **Where it stopped**: each stage done, failed or not reached, and for a mapping failure
 the field, how its value was built step by step, and the error.
 
@@ -509,6 +513,7 @@ person checks them against the original PDF, corrects and approves (processing c
 | GET | `/api/v1/compliance` — latest check, history and schedule | audit.view |
 | POST | `/api/v1/compliance/run` — check now | audit.view |
 | PUT | `/api/v1/compliance/settings` `{enabled, time, timezone}` | roles.manage |
+| POST | `/api/v1/compliance/baseline` `{integrations?, comment}` — propose running configs as approved | integrations.edit |
 | GET | `/api/v1/admin/secrets` — where each secret name is found (names only) | roles.manage |
 | POST | `/api/v1/evidence/pack` `{integrations?, date_from, date_to, purpose, samples}` — evidence ZIP | audit.view |
 | POST | `/api/v1/evidence/verify` (ZIP as body) — was the pack changed? | audit.view |

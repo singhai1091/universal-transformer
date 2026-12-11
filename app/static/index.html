@@ -524,6 +524,7 @@
       <select id="r-filter" class="hidden"><option value="pending" selected>Waiting for approval</option><option value="">All</option>
         <option value="approved">Approved</option><option value="rejected">Rejected</option><option value="withdrawn">Withdrawn</option></select>
       <button class="btn primary hidden" id="cc-run">Run check now</button>
+      <button class="btn hidden" id="cc-base" data-perm="integrations.edit" title="Propose running configurations as their approved versions">Adopt as baseline…</button>
       <span class="muted hidden" id="cc-sched" style="font-size:12.5px"></span>
       <span class="muted" id="q-help"></span></div>
     <div class="split">
@@ -1248,13 +1249,32 @@ async function openCompliance(id){
             ${ev.running_fingerprint?`<div>Running config fingerprint <span class="mono">${esc(ev.running_fingerprint.slice(0,16))}…</span></div>`:""}
             ${av?`<div>Last approved: change #${esc(String(av.change??"–"))}, made by ${esc(av.made_by||"–")}, approved by ${esc(av.approved_by||"–")} on ${fmtTime(av.at)} · fingerprint <span class="mono">${esc(av.fingerprint.slice(0,16))}…</span></div>`:"<div>No approved version on record</div>"}
             <div>Specification: ${sp.state==="signed"?`v${esc(String(sp.version))} signed off by ${esc((sp.signers||[]).join(", "))} on ${fmtTime(sp.signed_off_at)}`:"none matches the running config"}</div>
-            ${ev.differences?`<pre class="mono" style="font-size:11.5px;background:var(--bg2,#f4f4f2);padding:8px;border-radius:6px;white-space:pre-wrap;max-height:240px;overflow:auto">${ev.differences.map(l=>`<span style="color:${l.startsWith("+")&&!l.startsWith("+++")?"#1f7a4d":l.startsWith("-")&&!l.startsWith("---")?"#a3261c":"inherit"}">${esc(l)}</span>`).join("\n")}</pre>`:""}
+            ${ev.differences?`<pre style="font-size:11.5px;max-height:240px;margin-top:4px">${ev.differences.map(l=>`<span style="color:${l.startsWith("+")&&!l.startsWith("+++")?"#8be0ad":l.startsWith("-")&&!l.startsWith("---")?"#ffa197":"inherit"}">${esc(l)}</span>`).join("\n")}</pre>`:""}
           </div></details></td></tr>`; }).join("")}</tbody></table>`;
   }catch(e){ $("#q-detail").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
 }
 $("#cc-run").onclick=async()=>{ const b=$("#cc-run"); b.disabled=true; b.textContent="Checking…";
   try{ const r=await api("/api/v1/compliance/run",{method:"POST"}); toast(`Checked ${r.summary.checked}: ${r.summary.drift||0} not as approved`); loadCompliance(r.id); }
   catch(e){ toast(e.message); } b.disabled=false; b.textContent="Run check now"; };
+$("#cc-base").onclick=async()=>{
+  let last; try{ last=(await api("/api/v1/compliance")).latest; }catch(e){ toast(e.message); return; }
+  const cand=(last&&last.results||[]).filter(r=>r.status==="drift"&&r.evidence&&r.evidence.running_fingerprint&&!/can't be read/.test(r.reasons[0]||""));
+  const never=r=>/Never approved/.test(r.reasons[0]||"");
+  const m=modal(`<h3>Adopt running configurations as the approved baseline</h3>
+    <p class="muted" style="margin:0 0 8px">Each ticked integration becomes a change request that proposes its running configuration, unchanged, as its approved version. A different person approves each one in Approvals; nothing is approved here.</p>
+    <div id="bl-err"></div>
+    ${cand.length?`<div style="max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px 10px">${cand.map(r=>`<label style="display:flex;gap:8px;align-items:flex-start;margin:5px 0;font-weight:400"><input type="checkbox" class="bl-i" value="${esc(r.integration)}" style="width:auto;margin-top:3px" ${never(r)?"checked":""}>
+      <span><span class="mono">${esc(r.integration)}</span><br><span class="muted" style="font-size:12px">${esc(r.reasons[0])}${never(r)?"":" · adopting it accepts this change"}</span></span></label>`).join("")}</div>`
+      :'<p class="muted">The last check found nothing to adopt. Run a check first if configurations have changed.</p>'}
+    <label>Reason (shown to the approver)</label><input id="bl-c" placeholder="e.g. Existing integrations at go-live, reviewed by the integration team">
+    <div class="actions"><button class="btn" id="bl-x">Cancel</button><button class="btn primary" id="bl-ok" ${cand.length?"":"disabled"}>Propose for approval</button></div>`);
+  m.style.width="640px"; m.querySelector("#bl-x").onclick=closeModal;
+  m.querySelector("#bl-ok").onclick=async()=>{ const ids=[...document.querySelectorAll(".bl-i:checked")].map(x=>x.value);
+    if(!ids.length){ $("#bl-err").innerHTML='<div class="alert">Tick at least one integration.</div>'; return; }
+    try{ const r=await api("/api/v1/compliance/baseline",{method:"POST",body:JSON.stringify({integrations:ids,comment:$("#bl-c").value})}); closeModal();
+      toast(`${r.created.length} change request(s) waiting for approval${r.skipped.length?` · ${r.skipped.length} skipped`:""}`,"Open Approvals",()=>{ showTab("approvals"); });
+    }catch(e){ $("#bl-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
+};
 function ccSettings(st){
   const m=modal(`<h3>Nightly compliance check</h3><div id="cs-err"></div>
     <div class="switch"><input type="checkbox" id="cs-on" ${st.enabled?"checked":""}><label for="cs-on">Run every night</label></div>
@@ -1272,6 +1292,7 @@ function setQView(v){
   $("#rg-filter").classList.toggle("hidden",v!=="regression"); $("#rg-runbtn").classList.toggle("hidden",v!=="regression"||!runner);
   $("#tc-int").classList.toggle("hidden",v!=="cases"); $("#r-filter").classList.toggle("hidden",v!=="repairs");
   $("#cc-run").classList.toggle("hidden",v!=="compliance"); $("#cc-sched").classList.toggle("hidden",v!=="compliance");
+  $("#cc-base").classList.toggle("hidden",v!=="compliance"||!can("integrations.edit"));
   $("#q-help").textContent={regression:"Each change to an integration is rerun on its recent real messages, without delivering, and compared with what the live configuration produces. Open a run to see every difference.",
     cases:"Saved test messages: every change to their integration must keep producing the same output. Save one from a message with Save as test case.",
     repairs:"An operator's edited message is resent only after a different person approves the change.",
@@ -2854,12 +2875,13 @@ async function openChange(id){
   const box=$("#a-detail");
   try{
     const c=await api("/api/v1/changes/"+id);
-    const verb={create:"Create",update:"Update",delete:"Delete"}[c.action];
+    const verb={create:"Create",update:"Update",delete:"Delete",baseline:"Adopt as approved baseline:"}[c.action];
     box.innerHTML=`<div class="toolbar"><b style="font-size:15px">#${c.id} · ${verb} ${esc(c.integration_id)}</b> <span class="badge s-${esc(c.status)}">${esc(c.status)}</span></div>
       <div class="meta">
         <div><span>Proposed by (maker)</span>${esc(c.maker)}</div><div><span>Proposed</span>${fmtTime(c.created_at)}</div>
         <div><span>Decided by (checker)</span>${esc(c.checker||"–")}</div><div><span>Decided</span>${c.decided_at?fmtTime(c.decided_at):"–"}</div>
       </div>
+      ${c.action==="baseline"?`<div class="banner" style="display:block;margin:8px 0">The running configuration, unchanged, becomes the approved version of this integration. It was running before it went through maker-checker; approving records that you have reviewed it. The configuration is shown below.</div>`:""}
       ${c.maker_comment?`<p><b>Maker's comment:</b> ${esc(c.maker_comment)}</p>`:""}
       ${c.checker_comment?`<p><b>Checker's comment:</b> ${esc(c.checker_comment)}</p>`:""}
       ${c.action!=="delete"?`<p style="margin:10px 0">${c.spec_signed?`<span class="badge s-approved">Specification signed off</span> <a href="#" data-spec-link="${c.spec_id}">Open it</a>`
@@ -2868,7 +2890,8 @@ async function openChange(id){
       ${c.impact?`<h4 class="muted" style="margin:14px 0 6px">IMPACT</h4>${renderImpact(c.impact)}`:""}
       ${c.action==="update"&&c.regression_gate!=="off"?`<h4 class="muted" style="margin:14px 0 6px">REGRESSION TEST</h4><div id="cx-reg">${c.regression?renderRegression(c.regression,false):`<p class="muted" style="margin:0">Not tested yet.</p>`}</div>
         <div class="toolbar" style="margin:6px 0 0">${c.status==="pending"&&(can("integrations.edit")||can("integrations.approve"))?`<button class="btn" id="cx-rerun">${c.regression?"Test again":"Test on recent messages"}</button>`:""}${c.regression?`<button class="btn" id="cx-regopen">Open in Regression tests</button>`:""}</div>`:""}
-      <h4 class="muted" style="margin:14px 0 6px">CHANGES (red = removed, green = added)</h4>${renderDiff(c.diff)}
+      ${c.action==="baseline"?`<h4 class="muted" style="margin:14px 0 6px">CONFIGURATION TO ADOPT</h4><pre style="max-height:420px">${esc(c.content||"")}</pre>`
+        :`<h4 class="muted" style="margin:14px 0 6px">CHANGES (red = removed, green = added)</h4>${renderDiff(c.diff)}`}
       ${c.can_approve||c.can_withdraw?`<div id="cx-err" style="margin-top:12px"></div>`:""}
       ${c.can_approve&&c.regression&&c.regression.summary&&["check","breaking"].includes(c.regression.summary.verdict)?`<label style="display:flex;gap:8px;margin:14px 0 0;font-weight:400"><input type="checkbox" id="cx-ack" style="width:auto"> I have reviewed the regression differences and accept them${c.regression_gate==="block"?" (required)":""}</label>`:""}
       ${c.can_approve?`<label style="display:block;margin:14px 0 6px;font-weight:600">Your comment</label>

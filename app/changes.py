@@ -53,6 +53,11 @@ def propose(integration_id: str, action: str, content: str | None, maker: str, c
     elif action == "delete":
         if live is None:
             raise HTTPException(404, "Integration not found")
+    elif action == "baseline":                  # adopt the running config, unchanged, as the approved version (item 40)
+        if live is None:
+            raise HTTPException(404, "Integration not found")
+        if content != live:
+            raise HTTPException(409, "The running configuration changed; check again before adopting it")
     else:
         raise HTTPException(400, f"Unknown action {action}")
 
