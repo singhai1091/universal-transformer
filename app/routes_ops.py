@@ -177,8 +177,8 @@ class AlertBody(BaseModel):
 
 
 def _clean_alert(body: AlertBody) -> dict:
-    if body.kind not in ("failures", "failure_rate", "dead_letters", "no_traffic"):
-        raise HTTPException(422, "kind must be failures, failure_rate, dead_letters or no_traffic")
+    if body.kind not in ("failures", "failure_rate", "dead_letters", "no_traffic", "sla"):
+        raise HTTPException(422, "kind must be failures, failure_rate, dead_letters, no_traffic or sla")
     if not body.channels:
         raise HTTPException(422, "Add at least one channel (email or webhook)")
     for ch in body.channels:
@@ -492,3 +492,10 @@ def business_metrics(hours: float = 24, _: Principal = Depends(require("business
     """Only roles with business.view (by default just admin; an admin can grant it to other roles)."""
     from . import business
     return business.summary(max(1.0, min(hours, 24 * 366)))
+
+
+# ------------------------------------------------------------------ SLA monitoring (roadmap item 30)
+@router.get("/api/v1/sla")
+def sla_status(hours: float = 24, _: Principal = Depends(require("messages.view"))):
+    from . import sla
+    return sla.evaluate(max(1.0, min(hours, 24 * 31)))

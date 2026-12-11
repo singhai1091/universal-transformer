@@ -8,3 +8,7 @@ inbound: {type: http, system: Harbour Engineering ERP}
 outbound: {type: none, system: Payment hub}
 metrics:
   - {kind: Corporate payments, items: "rows[*]", amount: Amount, currency: Currency, side: input}
+sla:
+  deliver_within_minutes: 15
+  arrivals:
+    - {name: Daily payment file, by: "10:00", days: [mon, tue, wed, thu, fri], timezone: Asia/Singapore}

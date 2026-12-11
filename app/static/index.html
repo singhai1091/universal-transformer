@@ -93,6 +93,7 @@
   .badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600}
   .s-delivered{background:var(--ok-soft);color:var(--ok)}
   .s-transformed{background:var(--accent-soft);color:var(--accent)}
+  .s-routed,.s-reviewed{background:var(--accent-soft);color:var(--accent)}
   .s-received{background:var(--warn-soft);color:var(--warn)}
   .s-failed{background:var(--bad-soft);color:var(--bad)}
   .mono{font-family:var(--mono);font-size:12.5px}
@@ -229,6 +230,7 @@
       <select id="db-hours"><option value="1">Last hour</option><option value="24" selected>Last 24 hours</option><option value="168">Last 7 days</option><option value="720">Last 30 days</option></select>
       <button class="btn" id="db-refresh">Refresh</button></div>
     <div id="db-biz" style="margin-bottom:16px"></div>
+    <div id="db-sla" style="margin-bottom:16px"></div>
     <div class="muted hidden" id="db-ops-h" style="font-size:12px;letter-spacing:.06em;margin:0 0 8px">OPERATIONS</div>
     <div class="kpis" id="db-kpis"></div>
     <div class="pies">
@@ -280,7 +282,7 @@
     <div class="panel">
       <table>
         <thead><tr><th style="width:28px"><input type="checkbox" id="sel-all" title="Select all on this page"></th><th>Time</th><th>Status</th><th>Integration</th><th>Channel</th><th>Formats</th>
-          <th>Target</th><th>ms</th><th>Correlation</th><th>Error</th></tr></thead>
+          <th>Target</th><th title="Received → delivered (or failed), including retries and review">End to end</th><th>Correlation</th><th>Error</th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
       <div class="pager"><span class="muted" id="count"></span>
@@ -613,7 +615,7 @@ async function loadMessages(){
       <td>${fmtTime(m.created_at)}</td><td>${badge(m.status)}</td><td>${esc(m.integration_id)}</td>
       <td>${esc(m.channel)}${m.parent_id?' <span class="chip">resend</span>':''}</td>
       <td class="mono">${esc(m.source_format)} → ${esc(m.target_format)}</td>
-      <td>${m.target_status??'<span class="muted">–</span>'}</td><td>${m.duration_ms??''}</td>
+      <td>${m.target_status??'<span class="muted">–</span>'}</td><td title="${m.duration_ms!=null?"Processing "+m.duration_ms+" ms":""}">${m.end_to_end_ms!=null?fmtDur(m.end_to_end_ms):'<span class="muted">open</span>'}</td>
       <td class="mono muted">${esc((m.correlation_id||"").slice(0,13))}</td>
       <td class="err">${esc(m.error||"")}</td></tr>`).join("") ||
       `<tr><td colspan="10" class="muted" style="padding:30px;text-align:center">No messages yet. Send one to <span class="mono">POST /api/v1/ingest/{integration}</span>.</td></tr>`;
@@ -661,7 +663,10 @@ async function openMessage(id){
         <div><span>Tenant</span>${esc(m.tenant)}</div>
         <div><span>Channel</span>${esc(m.channel)}</div>
         <div><span>Received</span>${fmtTime(m.created_at)}</div>
-        <div><span>Duration</span>${m.duration_ms??"–"} ms · ${m.attempts} attempt(s)</div>
+        <div><span>Completed</span>${m.completed_at?fmtTime(m.completed_at):'<span class="muted">not yet</span>'}</div>
+        <div><span>End to end</span>${m.end_to_end_ms!=null?`<b>${fmtDur(m.end_to_end_ms)}</b>`:`<span class="muted">open, ${fmtDur(Date.now()-new Date(m.created_at))} so far</span>`}${m.retry_count?` · ${m.retry_count} retr${m.retry_count===1?"y":"ies"}`:""}</div>
+        <div><span>Processing</span>${m.duration_ms??"–"} ms · ${m.attempts} attempt(s)</div>
+        ${m.flow?`<div><span>Whole flow</span>${m.flow.complete&&m.flow.end_to_end_ms!=null?`<b>${fmtDur(m.flow.end_to_end_ms)}</b>`:'<span class="muted">still running</span>'} · ${m.flow.messages} messages</div>`:""}
         <div><span>Target status</span>${m.target_status??"–"}</div>
         <div><span>By</span>${esc(m.created_by||"–")}</div>
         ${m.parent_id?`<div><span>Resend of</span><a href="#" data-open="${m.parent_id}" class="mono">${m.parent_id.slice(0,8)}</a></div>`:""}
@@ -1469,10 +1474,34 @@ async function openDocReview(id){
   }catch(e){ box.innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
 }
 
+function fmtDur(ms){ if(ms==null||isNaN(ms)) return "–"; ms=Math.max(0,ms);
+  if(ms<1000) return Math.round(ms)+" ms"; const s=ms/1000; if(s<60) return s.toFixed(s<10?1:0)+" s";
+  const m=Math.floor(s/60); if(m<60) return `${m} min ${Math.round(s%60)} s`; const h=Math.floor(m/60);
+  if(h<48) return `${h} h ${m%60} min`; return `${Math.floor(h/24)} d ${h%24} h`; }
+/* ---------- SLA monitoring (roadmap item 30) ---------- */
+const SLA_BADGE={breached:["s-failed","Breached"],at_risk:["s-pending","At risk"],met:["s-approved","Met"],not_due:["","Not due"]};
+async function loadSla(){
+  const box=$("#db-sla"); if(!box) return;
+  try{
+    const r=await api("/api/v1/sla?hours="+$("#db-hours").value);
+    if(!r.integrations.length){ box.innerHTML=""; $("#db-ops-h").classList.toggle("hidden",!can("business.view")); return; }
+    $("#db-ops-h").classList.remove("hidden");
+    const c=r.counts, sum=[c.breached?`<span class="badge s-failed">${c.breached} breached</span>`:"",c.at_risk?`<span class="badge s-pending">${c.at_risk} at risk</span>`:"",c.met?`<span class="badge s-approved">${c.met} met</span>`:""].join(" ");
+    const row=(i,s)=>{ const [cls,lab]=SLA_BADGE[s.status];
+      const extra=s.kind==="delivery"?`${s.compliance!=null?` · ${s.compliance}% on time`:""}${s.p95_seconds!=null?` · 95% within ${fmtDur(s.p95_seconds*1000)}`:""}`:"";
+      return `<tr data-sla-int="${esc(i.integration)}" style="cursor:pointer"><td>${esc(i.name)}${i.partner_of?` <span class="chip">partner</span>`:""}<div class="muted mono" style="font-size:11px">${esc(i.integration)}</div></td>
+        <td>${esc(s.name)}</td><td><span class="badge ${cls}">${lab}</span></td><td style="font-size:13px">${esc(s.text)}<span class="muted">${esc(extra)}</span></td></tr>`; };
+    box.innerHTML=`<div class="muted" style="font-size:12px;letter-spacing:.06em;margin:0 0 8px">SERVICE LEVELS <span style="letter-spacing:0">${sum}</span></div>
+      <div class="panel" style="padding:0;overflow:auto"><table style="font-size:13.5px"><thead><tr><th>Integration</th><th>SLA</th><th>Status</th><th>Detail</th></tr></thead><tbody>
+      ${r.integrations.flatMap(i=>i.slas.map(s=>row(i,s))).join("")}</tbody></table></div>
+      ${r.events.length?`<details style="margin-top:6px"><summary class="muted" style="font-size:12.5px;cursor:pointer">${r.events.length} SLA alert${r.events.length===1?"":"s"} in this period</summary><ul style="font-size:12.5px;margin:6px 0;padding-left:18px">${r.events.map(e=>`<li>${fmtTime(e.at)}: ${esc(e.text)}</li>`).join("")}</ul></details>`:""}`;
+    box.querySelectorAll("tr[data-sla-int]").forEach(tr=>tr.onclick=()=>{ showTab("messages"); $("#f-integration").value=tr.dataset.slaInt; state.offset=0; loadMessages(); });
+  }catch(e){ box.innerHTML=""; }
+}
 /* ---------- business metrics (roadmap item 31) ---------- */
 function bizNum(n,dec){ if(n==null) return "–"; const a=Math.abs(n);
   if(a>=1e9) return (n/1e9).toFixed(a>=1e10?0:1)+"B"; if(a>=1e6) return (n/1e6).toFixed(a>=1e7?0:1)+"M";
-  if(a>=1e4&&dec) return (n/1e3).toFixed(a>=1e5?0:1)+"K"; return n.toLocaleString(undefined,{maximumFractionDigits:dec?2:0}); }
+  if(a>=1e4&&dec) return (n/1e3).toFixed(a>=1e5?0:1)+"K"; return n.toLocaleString(undefined,{maximumFractionDigits:dec&&a<1000?2:0}); }
 async function loadBusiness(){
   const box=$("#db-biz"); if(!box) return;
   const allowed=can("business.view");
@@ -2153,7 +2182,7 @@ $("#au-verify").onclick=async()=>{ try{ const r=await api("/api/v1/audit/verify"
 
 /* ---------- dashboard ---------- */
 async function loadDashboard(){
-  loadBusiness();
+  loadBusiness(); loadSla();
   try{
     const d=await api("/api/v1/dashboard?hours="+$("#db-hours").value), o=d.overall;
     const tile=(n,l,c)=>`<div class="panel stat"><div class="n" ${c?`style="color:${c}"`:""}>${n??"–"}</div><div class="l">${l}</div></div>`;
@@ -2281,12 +2310,12 @@ async function goPending(l){
 }
 
 /* ---------- alerts ---------- */
-const ALERT_KINDS={failures:"Failed messages ≥ threshold",failure_rate:"Failure rate ≥ threshold %",dead_letters:"Messages in dead-letter queue",no_traffic:"No traffic"};
+const ALERT_KINDS={failures:"Failed messages ≥ threshold",failure_rate:"Failure rate ≥ threshold %",dead_letters:"Messages in dead-letter queue",no_traffic:"No traffic",sla:"SLA at risk or breached (threshold 2 = breaches only)"};
 async function loadAlerts(){
   try{ const rules=await api("/api/v1/alerts");
     $("#al-table").innerHTML=`<thead><tr><th>Name</th><th>Scope</th><th>Condition</th><th>Channels</th><th>Last fired</th><th></th></tr></thead><tbody>`+
       (rules.map(r=>`<tr data-al="${r.id}" style="cursor:default"><td><b>${esc(r.name)}</b>${r.enabled?"":' <span class="chip">off</span>'}</td><td>${esc(r.integration_id||"all integrations")}</td>
-        <td>${esc(ALERT_KINDS[r.kind])}${r.kind==="dead_letters"||r.kind==="no_traffic"?"":` ${r.threshold}${r.kind==="failure_rate"?"%":""}`} in ${r.window_minutes} min</td>
+        <td>${r.kind==="sla"?(r.threshold>=2?"SLA breached":"SLA at risk or breached"):`${esc(ALERT_KINDS[r.kind])}${r.kind==="dead_letters"||r.kind==="no_traffic"?"":` ${r.threshold}${r.kind==="failure_rate"?"%":""}`} in ${r.window_minutes} min`}</td>
         <td>${r.channels.map(c=>c.type==="email"?"e-mail":c.format||"webhook").join(", ")}</td>
         <td>${r.last_fired_at?`${fmtTime(r.last_fired_at)}<div class="muted" style="font-size:12px;white-space:normal">${esc(r.last_message||"")}</div>`:'<span class="muted">never</span>'}</td>
         <td style="text-align:right"><button class="btn" data-a="test">Send test</button> <button class="btn" data-a="edit">Edit</button> <button class="btn danger" data-a="del">Delete</button></td></tr>`).join("")

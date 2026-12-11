@@ -57,6 +57,8 @@ async def lifespan(_app):
     jobs.register("retention", 3600, retention.run)
     jobs.register("retries", 15, ops.run_retries)
     jobs.register("alerts", 60, ops.run_alerts)
+    from . import sla
+    jobs.register("sla", 60, sla.run)
     from . import pollers
     jobs.register("pollers", 10, pollers.run_due)
     jobs.start()
@@ -190,6 +192,27 @@ def list_messages(integration: Optional[str] = None, status: Optional[str] = Non
         return {"total": total, "items": [m.summary() for m in rows]}
 
 
+def _flow_time(db, m: Message) -> dict | None:
+    """For a message that was routed or reviewed: received → the last message of the whole flow done."""
+    ids, frontier, last, open_, n = {m.id}, [m.id], m.completed_at, False, 0
+    while frontier and n < 500:
+        kids = db.scalars(select(Message).where(Message.parent_id.in_(frontier))).all()
+        frontier = [k.id for k in kids if k.id not in ids]
+        for k in kids:
+            ids.add(k.id)
+            n += 1
+            if k.completed_at is None:
+                open_ = True
+            elif last is None or k.completed_at.replace(tzinfo=None) > last.replace(tzinfo=None):
+                last = k.completed_at
+    if n == 0:
+        return None
+    ms = None
+    if last and m.created_at and not open_:
+        ms = round(max((last.replace(tzinfo=None) - m.created_at.replace(tzinfo=None)).total_seconds(), 0) * 1000, 1)
+    return {"messages": n + 1, "complete": not open_, "end_to_end_ms": ms}
+
+
 @app.get("/api/v1/messages/{message_id}")
 def get_message(message_id: str, _: Principal = Depends(can_view_messages)):
     with SessionLocal() as db:
@@ -199,6 +222,7 @@ def get_message(message_id: str, _: Principal = Depends(can_view_messages)):
         d = m.detail()
         d["children"] = [c.summary() for c in db.scalars(
             select(Message).where(Message.parent_id == message_id).order_by(Message.created_at)).all()]
+        d["flow"] = _flow_time(db, m)
         d["repairs"] = [r.public() for r in db.scalars(
             select(RepairRequest).where(RepairRequest.message_id == message_id).order_by(RepairRequest.id)).all()]
     d["repair_approval_required"] = repairs_mod.required_for(d["integration_id"])

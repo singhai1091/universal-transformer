@@ -25,6 +25,19 @@ with real records. Everything here is fictional: names, accounts, BICs and amoun
 | `td-card-settlement` | Card switch fixed-width file (cents) → Fraud monitoring | Fixed width, calculation (cents → dollars) |
 | `td-kyc-onboarding` | Account-opening forms (PDF) → Compliance platform | PDF reading, document review, ID masked to last 4 |
 
+## Service levels (SLAs)
+
+| Integration | SLA |
+|---|---|
+| `td-channel-payments` | Each batch done within 10 minutes |
+| `td-client-harbour` | Done within 15 minutes; daily payment file by 10:00 (Singapore time), Monday to Friday |
+| `td-swift-mt103` | Each MT103 done within 5 minutes |
+| `td-card-settlement` | Settlement file by 07:00 (Singapore time), every day |
+
+They show on the Dashboard under Service levels. The arrival SLAs depend on when you load the data: load
+after 10:00 and the Harbour file is "breached (arrived late)", which is the point of the test. Add an alert
+rule of kind "SLA at risk or breached" (Admin › Settings › Alerts) to get e-mails or Teams/Slack messages.
+
 ## Messages that fail on purpose
 
 | Message | What happens | Where to see it |

@@ -63,6 +63,7 @@ class Message(Base):
     dedup_key: Mapped[str | None] = mapped_column(String(256), index=True)
     dedup_text: Mapped[str | None] = mapped_column(Text)            # normalised text for fuzzy duplicate checks
     extracted_payload: Mapped[str | None] = mapped_column(Text)     # PDF: fields read from the document (JSON)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)  # reached a final status
 
     events: Mapped[list["MessageEvent"]] = relationship(
         back_populates="message", cascade="all, delete-orphan", order_by="MessageEvent.id")
@@ -78,8 +79,19 @@ class Message(Base):
             "retry_count": self.retry_count or 0,
             "next_retry_at": self.next_retry_at.isoformat() if self.next_retry_at else None,
             "created_at": self.created_at.isoformat() if self.created_at else None,
+            "completed_at": self.completed_at.isoformat() if self.completed_at else None,
+            "end_to_end_ms": self.end_to_end_ms(),
             "created_by": self.created_by,
         }
+
+    def end_to_end_ms(self) -> float | None:
+        """Received → final status (delivered, failed…), including retries and review waits."""
+        if not (self.completed_at and self.created_at):
+            return None
+        a, b = self.created_at, self.completed_at
+        if (a.tzinfo is None) != (b.tzinfo is None):      # SQLite returns naive datetimes
+            a, b = a.replace(tzinfo=None), b.replace(tzinfo=None)
+        return round(max((b - a).total_seconds(), 0) * 1000, 1)
 
     def detail(self) -> dict:
         d = self.summary()
@@ -91,6 +103,19 @@ class Message(Base):
             "events": [{"at": e.at.isoformat(), "event": e.event, "detail": e.detail} for e in self.events],
         })
         return d
+
+
+# A message is complete when it reaches a final status; waiting states (retry, review) reopen it.
+FINAL_STATUSES = ("delivered", "transformed", "routed", "failed", "dead", "reviewed")
+OPEN_STATUSES = ("received", "retry_scheduled", "retrying", "review")
+
+
+@event.listens_for(Message.status, "set")
+def _message_status_set(target, value, oldvalue, initiator):
+    if value in FINAL_STATUSES:
+        target.completed_at = _now()
+    elif value in OPEN_STATUSES:
+        target.completed_at = None
 
 
 class MessageEvent(Base):
@@ -245,7 +270,7 @@ class AlertRule(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     name: Mapped[str] = mapped_column(String(128))
     integration_id: Mapped[str | None] = mapped_column(String(64))      # None = all integrations
-    kind: Mapped[str] = mapped_column(String(32))     # failures | failure_rate | dead_letters | no_traffic
+    kind: Mapped[str] = mapped_column(String(32))     # failures | failure_rate | dead_letters | no_traffic | sla
     threshold: Mapped[float] = mapped_column(Float, default=1)
     window_minutes: Mapped[int] = mapped_column(Integer, default=15)
     min_messages: Mapped[int | None] = mapped_column(Integer, default=10)
@@ -262,6 +287,20 @@ class AlertRule(Base):
                 "cooldown_minutes": self.cooldown_minutes, "channels": self.channels, "enabled": self.enabled,
                 "last_fired_at": self.last_fired_at.isoformat() if self.last_fired_at else None,
                 "last_message": self.last_message}
+
+
+class SlaEvent(Base):
+    """An SLA turning amber or breached (roadmap item 30); one per integration, SLA, period and level."""
+    __tablename__ = "sla_events"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    integration_id: Mapped[str] = mapped_column(String(64), index=True)
+    sla_key: Mapped[str] = mapped_column(String(120))          # delivery | arrival:<name>
+    period: Mapped[str] = mapped_column(String(20), index=True)  # day (arrival) or hour (delivery)
+    level: Mapped[str] = mapped_column(String(10))             # amber | breached
+    text: Mapped[str] = mapped_column(Text)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
+    alerted: Mapped[str | None] = mapped_column(Text)          # channel results
 
 
 class BusinessMetric(Base):

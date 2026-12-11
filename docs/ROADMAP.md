@@ -331,9 +331,13 @@ piece of an item, the item says so and builds on it.
 - [ ] Integrations map format → canonical and canonical → format; Parley composes the two
 - [ ] Validation and business rules written once on the canonical model
 
-### 30. SLA monitoring ⬜
-- [ ] Business SLAs per integration or partner: "payment file must arrive by 10:00", "delivered within 10 minutes"
-- [ ] Green / amber / breached on the dashboard; alerts before and at breach
+### 30. SLA monitoring ✅
+**Why it matters:** banks buy business service levels ("the payment file by 10:00", "delivered within 10 minutes"), not message counts.
+- [x] End-to-end time per message: received → final status (delivered, routed, failed…), including retries and review waits (`completed_at`, `end_to_end_ms`); the whole flow's time for routed and reviewed messages; shown in the message list and detail
+- [x] SLAs per integration, so per partner (`sla:`): `deliver_within_minutes` with `warn_percent`, and `arrivals` ("Morning payment file by 10:00", days, time zone, minimum count, warning window)
+- [x] Green (met) / amber (at risk) / red (breached) / grey (not due) on the dashboard, with on-time % and the 95th-percentile time (`GET /api/v1/sla`); messages rejected for the sender's input are listed, not counted
+- [x] Alerts before and at breach: alert rules of kind `sla` (e-mail, Teams, Slack, webhook), once per SLA per hour (delivery) or per day (arrival); threshold 2 = breaches only; every event in the audit log
+- [ ] Later: SLA reports per month for clients, business calendars (public holidays), per-partner SLA tables
 
 ### 31. Business metrics dashboard ✅
 **Why it matters:** executives want "SGD 120M, 22,000 payments, 7,000 invoices", not "messages processed".

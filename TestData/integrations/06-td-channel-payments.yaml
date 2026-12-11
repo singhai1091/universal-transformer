@@ -21,3 +21,5 @@ routing:
     - {to: td-core-banking-posting, name: Core banking}
     - {to: td-sanctions-screening, name: High value, when: "{batch.payments[0].amount} > 50000"}
 mapping: {mode: passthrough}
+sla:
+  deliver_within_minutes: 10          # each batch received → routed to core banking

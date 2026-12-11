@@ -364,6 +364,11 @@ whole output (JSON Patch).
 like CSV (`rows[*].Column`); `all_sheets: true` gives `sheets.<name>[*]`. Formulas give their saved results;
 dates become ISO text.
 
+**Service levels:** `sla: {deliver_within_minutes: 10, warn_percent: 80, arrivals: [{name: Morning payment file,
+by: "10:00", days: [mon, tue, wed, thu, fri], timezone: Asia/Singapore}]}`. The dashboard shows each SLA as met,
+at risk or breached; an alert rule of kind `sla` sends a message when one turns amber or red. Every message
+shows its end-to-end time (received → delivered or failed, retries included).
+
 **Business metrics:** `metrics: [{kind: Payments, items: "batch.payments[*]", amount: amount, currency: currency, side: input}]`
 records what each completed message is worth; the dashboard adds it up in the reporting currency set in Admin › Settings,
 using the rates in your own FX reference table (key column `currency`, column `rate`).
@@ -389,6 +394,7 @@ person checks them against the original PDF, corrects and approves (processing c
 | GET | `/api/v1/dependencies/impact?node=sys:sap-s-4hana` | viewer (what breaks if it goes down; recent messages need messages.view) |
 | GET | `/api/v1/impact/where-used?field=customer_name` | viewer (where a field is used: mappings, partners, routes, checks, schemas, tables, directory, specs) |
 | POST | `/api/v1/impact/preview` `{integration_id, content, action}` | viewer (what a change would break, before submitting) |
+| GET | `/api/v1/sla?hours=` | viewer (service levels per integration: met / at risk / breached, recent SLA alerts) |
 | GET | `/api/v1/business?hours=` | viewer (business value and counts per kind, in the reporting currency) |
 | GET | `/api/v1/messages/{id}/original` | viewer (the received file, e.g. the PDF) |
 | GET | `/api/v1/reviews`, `/api/v1/reviews/{id}` | viewer (documents waiting for review) |

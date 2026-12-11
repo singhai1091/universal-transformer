@@ -124,3 +124,5 @@ mapping:
     transform:
     - 'lines:0:'
     - max:140
+sla:
+  deliver_within_minutes: 5

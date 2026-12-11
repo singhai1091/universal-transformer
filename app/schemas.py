@@ -195,6 +195,28 @@ class Metric(BaseModel):
     side: Literal["input", "output"] = "output"
 
 
+DAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+
+
+class SlaArrival(BaseModel):
+    """'The payment file must arrive by 10:00 on working days.'"""
+    model_config = ConfigDict(extra="forbid")
+    name: str = Field(min_length=1, max_length=80)
+    by: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")              # HH:MM, local time
+    days: list[Literal["mon", "tue", "wed", "thu", "fri", "sat", "sun"]] = ["mon", "tue", "wed", "thu", "fri"]
+    timezone: str = "Asia/Singapore"
+    min_messages: int = Field(default=1, ge=1, le=100000)              # how many must have arrived
+    warn_minutes: int = Field(default=30, ge=0, le=720)                # amber this long before the deadline
+
+
+class Sla(BaseModel):
+    """Business service levels (roadmap item 30)."""
+    model_config = ConfigDict(extra="forbid")
+    deliver_within_minutes: Optional[float] = Field(default=None, gt=0, le=10080)   # received → done
+    warn_percent: int = Field(default=80, ge=1, le=99)                 # amber when this much of the time is used
+    arrivals: list[SlaArrival] = []
+
+
 class Route(BaseModel):
     """Send the message (or each item of it) on to another integration (roadmap item 18)."""
     model_config = ConfigDict(extra="forbid")
@@ -240,6 +262,7 @@ class Integration(BaseModel):
     routing: Optional[Routing] = None       # one-to-many / content-based routing (roadmap item 18)
     document_review: DocumentReview = DocumentReview()   # PDF sources: person checks the extracted fields
     metrics: list[Metric] = []              # business measures for the business dashboard (roadmap item 31)
+    sla: Optional[Sla] = None                # service levels: delivery time, arrival deadlines (roadmap item 30)
 
     @field_validator("mapping")
     @classmethod

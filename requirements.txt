@@ -16,3 +16,4 @@ confluent-kafka>=2.4        # Kafka connector
 pika>=1.3                   # RabbitMQ connector
 pdfplumber>=0.11            # PDF documents as messages
 pytesseract>=0.3            # OCR of scanned pages (needs the tesseract program)
+tzdata>=2024.1

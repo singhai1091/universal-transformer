@@ -27,3 +27,6 @@ mapping:
     - {from: "rows[*].mcc", to: "transactions[*].mcc"}
     - {to: "transactions[*].amount", calc: "{rows[*].amount} / 100"}
     - {from: "rows[*].currency", to: "transactions[*].currency"}
+sla:
+  arrivals:
+    - {name: Card settlement file, by: "07:00", days: [mon, tue, wed, thu, fri, sat, sun], timezone: Asia/Singapore}
