@@ -132,6 +132,23 @@ outside the database. To rotate, move the old key into `UT_DATA_KEYS_OLD` (`id:k
 Seeing the full values needs the `data.unmask` permission (admin only by default) and a reason; every time is
 recorded in the audit log as `data.unmasked`.
 
+## Secrets (environment, HashiCorp Vault, AWS Secrets Manager, Azure Key Vault)
+
+Configs never contain a secret, only its name (`password_env: CORE_DB_PASSWORD`, `dsn_env`, `api_key_env`, ...).
+Parley looks each name up as an environment variable first, then in the managers listed in
+`UT_SECRETS_PROVIDERS` (for example `vault`, or `vault,aws`):
+
+| Manager | Settings |
+|---|---|
+| HashiCorp Vault (KV v2) | `VAULT_ADDR`, `UT_VAULT_PATH` (default `secret/data/parley`, one entry whose keys are the names); sign-in with `VAULT_TOKEN`, AppRole (`VAULT_ROLE_ID`, `VAULT_SECRET_ID`) or Kubernetes (`VAULT_K8S_ROLE`); optional `VAULT_NAMESPACE`, `VAULT_CACERT` |
+| AWS Secrets Manager | `pip install boto3`; `UT_AWS_SECRET_ID` (one secret holding a JSON object of names) and/or `UT_AWS_SECRET_PREFIX` (one secret per name); region and VPC endpoint from the usual AWS settings |
+| Azure Key Vault | `pip install azure-identity azure-keyvault-secrets`; `UT_AZURE_KEY_VAULT_URL`; `CORE_DB_PASSWORD` is read as `core-db-password`; managed identity sign-in |
+
+Values are cached for `UT_SECRETS_TTL` seconds (default 300). If a manager can't be reached, the last value is used.
+Admin › Settings › Secrets shows where each needed name was found and which integrations use it (never the value).
+Platform secrets read at start-up (`UT_DATABASE_URL`, `UT_SECRET_KEY`, `UT_ADMIN_TOKEN`, `UT_OIDC_CLIENT_SECRET`) need a restart after rotation;
+connector credentials and `UT_DATA_KEY` are picked up after "Check again" or within the cache time.
+
 ## Operations and validation
 
 **Operations console.** The **Dashboard** tab shows volume, success rate, failures, retries,
@@ -436,6 +453,8 @@ person checks them against the original PDF, corrects and approves (processing c
 | GET | `/api/v1/messages/{id}` | viewer |
 | POST | `/api/v1/messages/{id}/resend` `{payload?, note?}` | operator |
 | POST | `/api/v1/messages/{id}/reveal` `{reason}` — protected values in full, audited | data.unmask |
+| GET | `/api/v1/admin/secrets` — where each secret name is found (names only) | roles.manage |
+| POST | `/api/v1/admin/secrets/refresh` — read the secrets managers again | roles.manage |
 | GET | `/api/v1/integrations/{id}` | viewer |
 | PUT/DELETE | `/api/v1/integrations/{id}` → creates a change request (202) | admin (maker) |
 | GET | `/api/v1/integrations/{id}/versions` | viewer |

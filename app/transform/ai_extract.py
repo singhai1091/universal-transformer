@@ -21,13 +21,12 @@ a person confirms it before the message continues (default for AI: always).
 from __future__ import annotations
 
 import json
-import os
 import re
-from typing import Any
 
 import httpx
 
 from .pdf import PdfError, typed
+from .. import secret_store
 
 MAX_TEXT = 24_000
 _client = httpx.Client(timeout=60)
@@ -42,11 +41,11 @@ def fill(tree: dict, cfg: dict) -> None:
     wanted = [f for f in cfg.get("fields") or [] if f.get("name") and f["name"] not in tree["fields"]]
     if not wanted:
         return
-    base = os.getenv(cfg.get("endpoint_env") or "PARLEY_AI_URL", "")
+    base = secret_store.get(cfg.get("endpoint_env") or "PARLEY_AI_URL") or ""
     if not base:
         raise PdfError(f"AI extraction is configured but the environment variable "
                        f"{cfg.get('endpoint_env') or 'PARLEY_AI_URL'} (the model endpoint) is not set")
-    key = os.getenv(cfg.get("api_key_env") or "", "")
+    key = secret_store.get(cfg.get("api_key_env")) or ""
     spec = "\n".join(f"- {f['name']}: {f.get('description', f['name'])}" for f in wanted)
     body = {"model": cfg.get("model", "default"), "temperature": 0,
             "response_format": {"type": "json_object"},

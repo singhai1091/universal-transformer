@@ -11,7 +11,8 @@ releases:
     date: "2026-12-11"
     name: "Security and evidence"
     summary: >-
-      Protected fields: account numbers, NRIC and passport numbers encrypted in stored copies and shown masked.
+      Protected fields (account, NRIC and passport numbers encrypted and shown masked) and secrets from
+      HashiCorp Vault, AWS Secrets Manager or Azure Key Vault.
     sections:
       - title: New features
         items:
@@ -25,6 +26,12 @@ releases:
             text: >-
               People with the "View protected values" permission (admin only by default) can see the full values
               after giving a reason. Each time is recorded in the audit log.
+          - title: Secrets managers
+            area: Admin › Settings › Secrets
+            text: >-
+              Passwords, keys and tokens can come from HashiCorp Vault, AWS Secrets Manager or Azure Key Vault as
+              well as environment variables. Configs keep naming secrets as before; the screen shows where each
+              one is found and which integrations use it, never the value.
       - title: Upgrade notes
         items:
           - title: Set UT_DATA_KEY

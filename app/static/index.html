@@ -636,6 +636,11 @@
       <button class="btn" id="al-new">+ Add alert</button></div>
     <div class="panel" data-perm="roles.manage"><table id="al-table"></table></div>
 
+    <div class="toolbar" style="margin-top:22px" data-perm="roles.manage"><b style="font-size:15px">Secrets</b>
+      <span class="muted">Where Parley finds passwords, keys and tokens. Names only; values are never shown.</span><span style="margin-left:auto"></span>
+      <button class="btn" id="sc-refresh">Check again</button></div>
+    <div class="panel" style="padding:12px 16px" data-perm="roles.manage" id="sc-body"><p class="muted">Loading…</p></div>
+
   </section>
 </main>
 <div id="modal-root"></div>
@@ -718,7 +723,7 @@ document.querySelectorAll("nav button[data-tab]").forEach(b=>b.onclick=()=>{
   if(tab==="messages") { loadStats(); loadMessages(); }
   if(tab==="users") { loadUsers(); if(can("roles.manage")) loadPolicies(); }
   if(tab==="roles" && can("roles.manage")) loadRoles();
-  if(tab==="settings" && can("roles.manage")) { loadPolicies(); loadRetention(); loadAlerts(); }
+  if(tab==="settings" && can("roles.manage")) { loadPolicies(); loadRetention(); loadAlerts(); loadSecrets(); }
   if(tab==="audit") { auOffset=0; loadAudit(); }
   if(tab==="approvals") setAView(aview);
   if(tab==="quality") setQView(qview);
@@ -3011,6 +3016,22 @@ function alertDialog(r){
 $("#al-new").onclick=()=>alertDialog(null);
 
 /* ---------- retention ---------- */
+/* Secrets (roadmap item 33): environment first, then Vault / AWS Secrets Manager / Azure Key Vault */
+const SC_SRC={environment:"Environment variable",vault:"HashiCorp Vault",aws:"AWS Secrets Manager",azure:"Azure Key Vault"};
+async function loadSecrets(refresh){
+  const box=$("#sc-body"); if(!box) return;
+  try{ const s=await api("/api/v1/admin/secrets"+(refresh?"/refresh":""),refresh?{method:"POST"}:undefined);
+    const prov=s.providers.length?s.providers.map(p=>`<div style="margin:2px 0"><b>${esc(SC_SRC[p.name]||p.name)}</b> <span class="muted mono" style="font-size:12px">${esc(p.detail)}</span>
+        ${p.error?` <span class="badge s-failed">can't reach</span> <span class="muted" style="font-size:12px">${esc(p.error)}</span>`:` <span class="badge s-approved">ok</span>`}</div>`).join("")
+      :`<p class="muted" style="margin:0">No secrets manager is set up; secrets come from environment variables only. Set <span class="mono">UT_SECRETS_PROVIDERS</span> to <span class="mono">vault</span>, <span class="mono">aws</span> or <span class="mono">azure</span> to add one.</p>`;
+    box.innerHTML=`<div style="font-size:13px;margin-bottom:8px">Looked up in this order: ${s.order.map(o=>esc(SC_SRC[o]||o)).join(" → ")}. Values are kept for ${Math.round(s.ttl_seconds/60)} min.</div>${prov}
+      ${s.missing.length?`<div class="alert" style="margin-top:10px">${s.missing.length} secret${s.missing.length===1?" is":"s are"} not found anywhere: ${s.missing.map(esc).join(", ")}</div>`:""}
+      <table style="margin-top:10px;font-size:13px"><tr><th>Name</th><th>Found in</th><th>Used by</th></tr>
+      ${s.names.map(n=>`<tr><td class="mono">${esc(n.name)}</td><td>${n.source?esc(SC_SRC[n.source]||n.source):(n.optional?'<span class="muted">not set (optional)</span>':'<span class="badge s-failed">not found</span>')}</td><td class="muted">${n.used_by.map(esc).join(", ")}</td></tr>`).join("")}</table>`;
+    if(refresh) toast("Secrets checked again");
+  }catch(e){ box.innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
+}
+$("#sc-refresh").onclick=()=>loadSecrets(true);
 async function loadRetention(){ try{ const r=await api("/api/v1/retention"); $("#rt-p").value=r.payload_days||""; $("#rt-m").value=r.message_days||""; }catch(e){} }
 $("#rt-save").onclick=async()=>{ try{ await api("/api/v1/retention",{method:"PUT",body:JSON.stringify({payload_days:+$("#rt-p").value||null,message_days:+$("#rt-m").value||null})}); toast("Retention saved"); }catch(e){ toast(e.message); } };
 $("#rt-run").onclick=async()=>{ if(!confirm("Purge payloads and messages older than the retention periods now? This can't be undone.")) return;

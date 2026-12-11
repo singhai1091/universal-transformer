@@ -2,11 +2,11 @@
 from __future__ import annotations
 
 import logging
-import os
 from typing import Callable
 
 from ..schemas import Endpoint
 from . import DeliveryError, DeliveryResult
+from .. import secret_store
 
 log = logging.getLogger("ut.rabbitmq")
 
@@ -16,7 +16,7 @@ def _connect(ep: Endpoint):
         import pika  # type: ignore
     except ImportError as e:  # pragma: no cover
         raise DeliveryError("pika is not installed (pip install pika)", retryable=False) from e
-    url = os.getenv(ep.amqp_url_env or "", "") or "amqp://guest:guest@localhost:5672/"
+    url = secret_store.get(ep.amqp_url_env) or "amqp://guest:guest@localhost:5672/"
     return pika, pika.BlockingConnection(pika.URLParameters(url))
 
 

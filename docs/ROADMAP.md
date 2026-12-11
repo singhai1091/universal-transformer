@@ -371,8 +371,14 @@ so that a merged pull request and a promotion can carry the regression result. I
 - [x] New permission `data.unmask` (admin only by default): "Show protected values" needs a reason and is recorded in the audit log as `data.unmasked`
 - [ ] Later: re-encrypt stored values after a key rotation; masking rules by role for other fields
 
-### 33. Secrets manager support ⬜
-- [ ] HashiCorp Vault, AWS Secrets Manager, Azure Key Vault alongside environment variables
+### 33. Secrets manager support ✅
+- [x] One lookup for every password, key and token: environment variable first, then the managers in `UT_SECRETS_PROVIDERS` (in order)
+- [x] HashiCorp Vault (KV v2; token, AppRole or Kubernetes sign-in; namespace and private CA), AWS Secrets Manager (one JSON secret and/or one secret per name; VPC endpoints), Azure Key Vault (managed identity)
+- [x] Configs keep naming secrets as today (`password_env: CORE_DB_PASSWORD`), so a secret moves into Vault without changing any integration
+- [x] Platform secrets too: database URL, `UT_SECRET_KEY`, `UT_DATA_KEY` (item 32), admin token, SSO client secret, SMTP password, Envoy model key
+- [x] Cached (`UT_SECRETS_TTL`, default 5 min); if a manager can't be reached the last value is used
+- [x] Admin › Settings › Secrets: where each needed name is found and which integrations use it, never the value; "Check again" after rotating (audited)
+- [ ] Later: CyberArk Conjur; per-tenant secret paths
 
 ### 34. Replay environment ⬜ (deferred 11 Dec 2026: needs brainstorming)
 **Builds on:** resend and bulk resend.

@@ -462,6 +462,24 @@ class SettingsBody(BaseModel):
     regression_gate: Optional[str] = Field(default=None, pattern="^(off|warn|block)$")
 
 
+@router.get("/api/v1/admin/secrets")
+def secrets_status(_: Principal = Depends(require("roles.manage"))):
+    """Where each needed secret is found (environment, Vault, AWS, Azure). Names only, never values."""
+    from . import secret_store
+    return secret_store.status()
+
+
+@router.post("/api/v1/admin/secrets/refresh")
+def secrets_refresh(p: Principal = Depends(require("roles.manage"))):
+    """Forget cached values and read the secrets managers again (after rotating a password)."""
+    from . import secret_store
+    out = secret_store.refresh()
+    from .protect import reset_keys
+    reset_keys()
+    audit.record(p.username, "secrets.refreshed", None, {"missing": out["missing"]}, p.ip)
+    return out
+
+
 @router.get("/api/v1/settings")
 def get_settings(_: Principal = Depends(signed_in)):
     from . import regression

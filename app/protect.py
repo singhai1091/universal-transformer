@@ -33,6 +33,7 @@ import secrets
 from functools import lru_cache
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from . import secret_store
 
 log = logging.getLogger("ut.protect")
 
@@ -47,11 +48,11 @@ STYLES = ("last4", "first2last4", "none")
 def _keys() -> tuple[str, dict[str, bytes], str]:
     """(current key id, {key id: 32-byte key}, where the current key comes from)."""
     keys: dict[str, bytes] = {}
-    for part in (os.getenv("UT_DATA_KEYS_OLD") or "").split(","):
+    for part in (secret_store.get("UT_DATA_KEYS_OLD") or "").split(","):
         if ":" in part:
             kid, material = part.split(":", 1)
             keys[kid.strip()] = _derive(material.strip())
-    material = os.getenv("UT_DATA_KEY") or ""
+    material = secret_store.get("UT_DATA_KEY") or ""
     if material:
         kid = (os.getenv("UT_DATA_KEY_ID") or "k1").strip()
         keys[kid] = _derive(material)

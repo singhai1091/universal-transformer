@@ -4,9 +4,11 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+from .secret_store import get as _secret   # env first, then Vault / AWS / Azure (item 33)
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-DATABASE_URL = os.getenv("UT_DATABASE_URL") or os.getenv("DATABASE_URL") or f"sqlite:///{BASE_DIR / 'ut.db'}"
+DATABASE_URL = _secret("UT_DATABASE_URL") or os.getenv("DATABASE_URL") or f"sqlite:///{BASE_DIR / 'ut.db'}"
 # Hosting platforms hand out postgres:// URLs; SQLAlchemy needs the driver name.
 for _prefix in ("postgres://", "postgresql://"):
     if DATABASE_URL.startswith(_prefix):
@@ -15,12 +17,12 @@ INTEGRATIONS_DIR = Path(os.getenv("UT_INTEGRATIONS_DIR", BASE_DIR / "integration
 
 # Optional machine token for automation (header X-Admin-Token, acts as admin).
 # People log in to the UI with a username and password instead.
-ADMIN_TOKEN = os.getenv("UT_ADMIN_TOKEN", "")
+ADMIN_TOKEN = _secret("UT_ADMIN_TOKEN", "")
 
 # First admin account, created when the users table is empty.
 # If no password is given, a random one is generated and printed in the log.
 INITIAL_ADMIN_USER = os.getenv("UT_INITIAL_ADMIN_USER", "admin")
-INITIAL_ADMIN_PASSWORD = os.getenv("UT_INITIAL_ADMIN_PASSWORD", "")
+INITIAL_ADMIN_PASSWORD = _secret("UT_INITIAL_ADMIN_PASSWORD", "")
 SESSION_HOURS = float(os.getenv("UT_SESSION_HOURS", "8"))
 # Session cookie "Secure" flag: auto = on when the request arrived over HTTPS
 # (directly or via a proxy's X-Forwarded-Proto), true = always, false = never.
@@ -35,7 +37,7 @@ DELIVERY_RETRIES = int(os.getenv("UT_DELIVERY_RETRIES", "2"))
 
 # Key used to encrypt 2FA secrets and sign short-lived sign-in tokens.
 # Set a long random value in production. If empty, one is generated and kept in the DB.
-SECRET_KEY = os.getenv("UT_SECRET_KEY", "")
+SECRET_KEY = _secret("UT_SECRET_KEY", "")
 # Force every user to set up two-factor authentication (can also be switched on in the UI).
 REQUIRE_2FA = os.getenv("UT_REQUIRE_2FA", "false").lower() in ("1", "true", "yes")
 # Name shown in authenticator apps
@@ -45,7 +47,7 @@ TOTP_ISSUER = os.getenv("UT_TOTP_ISSUER", "Parley")
 # (Microsoft Entra ID / AD FS, Okta, Keycloak, Ping...). Leave UT_OIDC_ISSUER empty to disable.
 OIDC_ISSUER = os.getenv("UT_OIDC_ISSUER", "").rstrip("/")
 OIDC_CLIENT_ID = os.getenv("UT_OIDC_CLIENT_ID", "")
-OIDC_CLIENT_SECRET = os.getenv("UT_OIDC_CLIENT_SECRET", "")
+OIDC_CLIENT_SECRET = _secret("UT_OIDC_CLIENT_SECRET", "")
 OIDC_REDIRECT_URL = os.getenv("UT_OIDC_REDIRECT_URL", "")      # default: <this server>/auth/sso/callback
 OIDC_SCOPES = os.getenv("UT_OIDC_SCOPES", "openid profile email")
 OIDC_USERNAME_CLAIM = os.getenv("UT_OIDC_USERNAME_CLAIM", "preferred_username")

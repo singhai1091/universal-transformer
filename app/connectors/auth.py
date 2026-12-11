@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import base64
 import hmac
-import os
 import threading
 import time
 from typing import Mapping
@@ -17,6 +16,7 @@ import jwt
 
 from .. import settings
 from ..schemas import AuthConfig
+from .. import secret_store
 
 
 class AuthError(Exception):
@@ -28,9 +28,9 @@ class AuthError(Exception):
 def _env(name: str | None, what: str) -> str:
     if not name:
         raise AuthError(f"Auth misconfigured: missing {what} env var name", 500)
-    val = os.getenv(name)
+    val = secret_store.get(name)
     if val is None:
-        raise AuthError(f"Auth misconfigured: env var {name} is not set", 500)
+        raise AuthError(f"Auth misconfigured: secret {name} is not set (environment or secrets manager)", 500)
     return val
 
 

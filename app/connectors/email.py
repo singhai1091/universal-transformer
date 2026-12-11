@@ -18,10 +18,10 @@ from __future__ import annotations
 import email
 import fnmatch
 import imaplib
-import os
 from email.header import decode_header, make_header
 from email.utils import parseaddr
 from typing import Any, Callable
+from .. import secret_store
 
 
 class MailError(Exception):
@@ -48,7 +48,7 @@ def poll(integ, state, emit: Callable[[bytes, dict], Any]) -> int:
     ep = integ.inbound
     if not ep.imap_host or not ep.allowed_senders:
         raise MailError("email inbound needs imap_host and allowed_senders")
-    user, pw = os.getenv(ep.username_env or ""), os.getenv(ep.password_env or "")
+    user, pw = secret_store.get(ep.username_env), secret_store.get(ep.password_env)
     if not user or not pw:
         raise MailError("set the mailbox credentials in the environment variables named by username_env and password_env")
     box = _connect(ep)

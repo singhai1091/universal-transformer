@@ -20,7 +20,6 @@ from __future__ import annotations
 
 import ipaddress
 import json
-import os
 import re
 import socket
 import time
@@ -32,6 +31,7 @@ import httpx
 from .transform import calc
 from .transform.errors import MappingError
 from .transform.mapping import TRANSFORMS
+from . import secret_store
 
 SERVERS = {   # server type -> (label, default URL of its OpenAI-compatible API)
     "ollama": ("Ollama", "http://localhost:11434/v1"),
@@ -85,7 +85,7 @@ def check_address(url: str, allow_external: bool = False) -> None:
 
 
 def _headers(cfg: dict) -> dict:
-    key = os.getenv(cfg.get("api_key_env") or "", "") if cfg.get("api_key_env") else ""
+    key = (secret_store.get(cfg.get("api_key_env")) or "") if cfg.get("api_key_env") else ""
     return {"Authorization": f"Bearer {key}"} if key else {}
 
 

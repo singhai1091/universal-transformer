@@ -20,7 +20,6 @@ are stored as JSON text in their column. All rows of one message are written in 
 from __future__ import annotations
 
 import json
-import os
 import re
 import threading
 from datetime import date, datetime
@@ -29,6 +28,7 @@ from typing import Any, Callable
 
 from ..schemas import Endpoint
 from . import DeliveryError, DeliveryResult
+from .. import secret_store
 
 _engines: dict[str, Any] = {}
 _lock = threading.Lock()
@@ -43,7 +43,7 @@ def engine(ep: Endpoint):
     from sqlalchemy import create_engine
     if not ep.dsn_env:
         raise ConnectorError("database connector needs dsn_env (the name of an environment variable)")
-    url = os.getenv(ep.dsn_env)
+    url = secret_store.get(ep.dsn_env)
     if not url:
         raise ConnectorError(f"environment variable {ep.dsn_env} is not set")
     with _lock:

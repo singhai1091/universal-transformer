@@ -23,6 +23,7 @@ from sqlalchemy import func, select, update
 
 from . import audit, settings
 from .db import AlertRule, Message, MessageEvent, SessionLocal
+from . import secret_store
 
 log = logging.getLogger("ut.ops")
 
@@ -276,8 +277,7 @@ def send(rule: AlertRule, text: str) -> list[str]:
                     if settings.SMTP_STARTTLS:
                         s.starttls()
                     if settings.SMTP_USER:
-                        import os
-                        s.login(settings.SMTP_USER, os.getenv(settings.SMTP_PASSWORD_ENV, ""))
+                        s.login(settings.SMTP_USER, secret_store.get(settings.SMTP_PASSWORD_ENV) or "")
                     s.send_message(em)
                 results.append(f"email ok ({len(ch.get('to') or [])} recipients)")
             elif ch.get("type") == "webhook":
