@@ -129,12 +129,55 @@ Inside the bank:
 
 ## 5. Using Envoy
 
-- **Envoy tab › Draft a mapping:**
+### The Envoy assistant (chat)
+
+When Envoy is on, people with **Use assisted mapping** see an **Envoy** button at the bottom right of every screen. It opens a chat panel. Write what you want in plain words; Envoy finds the right action, answers with results you can click, and opens the right screen.
+
+| Ask, for example | Envoy |
+|---|---|
+| show failed messages for td-channel-payments today | lists them; **Open in Messages** filters the list |
+| why did this message fail? (with a message open) | explains the step that failed and what to do, with buttons |
+| resend this message / resend failed messages for td-swift-mt103 | shows what will be resent and waits for **Confirm** |
+| which SLAs are at risk? | breached, at-risk and met service levels |
+| what is the business value this week? | totals per kind and in the reporting currency |
+| what breaks if Core banking goes down? | integrations that stop, systems not updated, deliveries that retry |
+| where is customer_name used? | where-used summary; **Open on the Map** |
+| trace Doc.InstdAmt in td-swift-mt103 | the field's path back to the sending system |
+| what's waiting for me? | your approvals and sign-offs |
+| convert INR paise to rupees, round to 2 decimals | the mapping rule, with a link to refine it on a sample |
+| draft a new mapping | opens the mapping workbench |
+| check td-card-settlement for new files now | runs the poller after you confirm |
+| what can you do? | the list of actions your role allows |
+
+Rules the assistant follows:
+- **Your own permissions.** Envoy can only do what your role allows; it offers nothing else.
+- **Changes need your confirmation.** Resends and poller runs are shown as a card with **Confirm** and **Cancel**. After you confirm, the browser calls Parley's normal API, so four-eyes rules and the audit log apply exactly as if you had clicked the button yourself.
+- **No approvals by Envoy.** It can show what waits for you, but approving or rejecting stays a person's click in Approvals.
+- **Built-in first, model second.** Common requests are understood by the built-in reader. If the bank's model is connected, it is asked only when the built-in reader doesn't recognise a request, and it sees only the request, the screen you are on and integration names, never message contents.
+
+### Envoy on each screen
+
+Small Envoy buttons (with the ✦ mark) appear wherever Envoy can help, only while Envoy is on:
+
+| Screen | Button | What it does |
+|---|---|---|
+| Dashboard | ✦ SLAs at risk? · ✦ My pending work | asks Envoy in the chat |
+| Messages | ✦ Ask Envoy | opens the chat with message suggestions |
+| A failed message | ✦ Why did it fail? | Envoy explains the failure and offers next steps |
+| Integrations list | ✦ Draft | opens the mapping workbench |
+| An integration | ✦ Rule from words · ✦ Ask | rule workbench; chat about this integration |
+| Map | ✦ Ask Envoy | what breaks, where used, lineage |
+| Approvals | ✦ What's waiting for me? | asks Envoy in the chat |
+| Format directory › gap analysis | ✦ Ask Envoy about the missing fields | suggestions to tick |
+
+### The mapping workbench
+
+- **Workbench › Draft a mapping** (✦ Draft on the Integrations list, or **Workbench** in the chat panel):
   1. Paste or open a source sample.
   2. Paste a target sample, or pick a format from the directory.
   3. Click **Draft the mapping**. Rules at 85% or more are ticked for you; check the rest.
   4. Click **Copy ticked rules (YAML)**, or **Create draft integration…**, which sends the integration for approval.
-- **Envoy tab › Rule from plain words:**
+- **Workbench › Rule from plain words** (✦ Rule from words on an integration):
   1. Enter the target field and the rule in your own words.
   2. Optionally add a source sample, for the field names and a preview of the result.
   3. Copy the rule into the integration.
@@ -162,6 +205,7 @@ Words the reader doesn't understand are listed and lower the confidence; Envoy n
 | GET | `/api/v1/assist/status` | anyone signed in (is Envoy on, can I use it) |
 | GET, PUT | `/api/v1/assist/settings` | administrators |
 | POST | `/api/v1/assist/models`, `/api/v1/assist/test` | administrators (list models, test a connection; nothing saved) |
+| POST | `/api/v1/assist/chat` | `assist.use` (one request in plain words; answers with text, results, buttons or a change to confirm) |
 | POST | `/api/v1/assist/draft-mapping` | `assist.use` |
 | POST | `/api/v1/assist/draft-integration` | `assist.use` + `integrations.edit` (sent for approval) |
 | POST | `/api/v1/assist/rule` | `assist.use` |

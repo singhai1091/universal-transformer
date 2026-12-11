@@ -239,6 +239,25 @@ def rule_from_words(body: RuleBody, p: Principal = Depends(can_use)):
     return {**out, "engine": engine, "warning": warning, "assistant": cfg["name"]}
 
 
+# ------------------------------------------------------------------ chat
+class ChatBody(BaseModel):
+    message: str = Field(min_length=1, max_length=2000)
+    context: dict = {}           # what the person has open: tab, integration, message, comparison
+
+
+@router.post("/api/v1/assist/chat")
+def chat(body: ChatBody, p: Principal = Depends(can_use)):
+    """One request in plain words -> Envoy's answer: text, result cards, buttons, or a change to confirm."""
+    from . import envoy_chat
+    cfg = _gate(p)
+    ctx = {k: str(v)[:200] for k, v in (body.context or {}).items() if k in ("tab", "integration", "message",
+                                                                              "comparison") and v}
+    out = envoy_chat.answer(p, cfg, body.message.strip(), ctx)
+    _used(p, cfg, "chat", {"tool": out.get("tool"), "engine": out.get("engine"),
+                           "proposed_change": bool(out.get("confirm"))})
+    return {**out, "assistant": cfg["name"]}
+
+
 # ------------------------------------------------------------------ 3. gap suggestions
 @router.get("/api/v1/assist/gaps/{comparison_id}")
 def gaps(comparison_id: int, p: Principal = Depends(can_use)):

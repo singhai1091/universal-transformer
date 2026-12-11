@@ -123,6 +123,32 @@
   .ilist .item b{display:block}
   .chip{display:inline-block;font-size:11px;padding:1px 7px;border-radius:4px;background:#eeeae0;color:#4a5a5b;margin-right:4px}
   .hidden{display:none!important}
+  .envoy-btn{border-color:#e6cf97!important;background:#fdf6e6!important;color:#6b4a07!important}
+  .envoy-btn .ev-spark{vertical-align:-2px;color:#b8860b}
+  .envoy-fab{position:fixed;right:22px;bottom:22px;z-index:35;display:flex;align-items:center;gap:8px;padding:10px 16px 10px 13px;border-radius:999px;border:0;background:#0d2a2f;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.25);cursor:pointer;font:inherit;font-weight:600}
+  .envoy-fab .ev-spark{color:var(--brass)} .envoy-fab:hover{background:#16454c}
+  .envoy-panel{position:fixed;right:22px;bottom:22px;width:min(430px,calc(100vw - 32px));height:min(660px,calc(100vh - 90px));background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.28);z-index:36;display:flex;flex-direction:column;overflow:hidden}
+  .ep-head{background:#0d2a2f;color:#fff;padding:11px 14px;display:flex;align-items:center;gap:8px} .ep-head .ev-spark{color:var(--brass)}
+  .ep-eng{font-size:11.5px;color:#9dbdbe}
+  .ep-x{background:none;border:1px solid #2c5a61;color:#cfe3e3;border-radius:6px;padding:3px 8px;font:inherit;font-size:12px;cursor:pointer} .ep-x:hover{background:#16454c}
+  .ep-body{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px;background:#f7f5ef}
+  .ep-msg{max-width:90%;padding:9px 12px;border-radius:12px;font-size:13.5px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+  .ep-me{align-self:flex-end;background:#16454c;color:#fff;border-bottom-right-radius:4px}
+  .ep-bot{align-self:flex-start;background:#fff;border:1px solid var(--line);border-bottom-left-radius:4px}
+  .ep-note{font-size:11.5px;color:#8a5a00;margin-top:6px}
+  .ep-items{display:flex;flex-direction:column;gap:4px;margin-top:8px;white-space:normal}
+  .ep-item{border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:12.5px;background:#fbfaf6}
+  .ep-item b{font-weight:600} .ep-item .muted{display:block;font-size:12px}
+  .ep-item[data-i]{cursor:pointer} .ep-item[data-i]:hover{border-color:var(--brass)}
+  .ep-btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;white-space:normal} .ep-btns .btn{padding:4px 10px;font-size:12.5px}
+  .ep-confirm{border:1px solid var(--brass);background:#fdf6e6;border-radius:10px;padding:10px;margin-top:8px;white-space:normal}
+  .ep-sugs{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px 0;background:#fff}
+  .ep-sug{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer} .ep-sug:hover{border-color:var(--brass)}
+  .ep-input{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line);background:#fff;align-items:flex-end}
+  .ep-input textarea{flex:1;resize:none;font:inherit;font-size:13.5px;min-height:38px;max-height:120px}
+  .envoy-bench{position:fixed;inset:0;background:rgba(15,20,34,.45);z-index:34;display:flex;justify-content:center;align-items:flex-start;padding:28px 20px;overflow:auto}
+  .envoy-bench-inner{background:var(--bg);border-radius:14px;padding:18px 22px;width:min(1320px,100%);box-shadow:0 18px 50px rgba(0,0,0,.25)}
+  .ev-title .ev-spark{color:#b8860b;vertical-align:-2px}
   .count{display:inline-block;min-width:18px;padding:0 6px;margin-left:6px;border-radius:999px;background:var(--brass);color:#3d2b05;font-size:11px;font-weight:700;line-height:18px;text-align:center}
   .diff{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 0;font:12.5px/1.55 var(--mono);overflow:auto;max-height:460px}
   .diff div{padding:0 12px;white-space:pre}
@@ -202,7 +228,6 @@
     <button data-tab="reftables" data-perm="integrations.view">Reference tables<span class="count hidden" id="ref-count"></span></button>
     <button data-tab="matching" data-perm="integrations.view">Matching</button>
     <button data-tab="playground" data-perm="integrations.view">Playground</button>
-    <button data-tab="envoy" data-perm="assist.use" id="nav-envoy" class="hidden">Envoy</button>
     <div class="navdrop" id="admin-menu" data-perm="users.manage|roles.manage|audit.view|integrations.view">
       <button type="button" class="navtop" id="admin-btn" aria-haspopup="true" aria-expanded="false">Admin<span class="count hidden" id="admin-count"></span> <span class="caret">▾</span></button>
       <div class="navmenu hidden" id="admin-items" role="menu">
@@ -230,7 +255,9 @@
   <section id="tab-dashboard">
     <div class="toolbar"><b style="font-size:15px">Operations dashboard</b>
       <select id="db-hours"><option value="1">Last hour</option><option value="24" selected>Last 24 hours</option><option value="168">Last 7 days</option><option value="720">Last 30 days</option></select>
-      <button class="btn" id="db-refresh">Refresh</button></div>
+      <button class="btn" id="db-refresh">Refresh</button>
+      <button class="btn envoy-btn envoy-only hidden" data-envoy-ask="Which SLAs are at risk?" title="Ask Envoy"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg> SLAs at risk?</button>
+      <button class="btn envoy-btn envoy-only hidden" data-envoy-ask="What's waiting for me?" title="Ask Envoy"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg> My pending work</button></div>
     <div id="db-biz" style="margin-bottom:16px"></div>
     <div id="db-sla" style="margin-bottom:16px"></div>
     <div class="muted hidden" id="db-ops-h" style="font-size:12px;letter-spacing:.06em;margin:0 0 8px">OPERATIONS</div>
@@ -280,6 +307,7 @@
       <button class="btn" id="refresh">Refresh</button>
       <label class="muted"><input type="checkbox" id="auto"> auto-refresh</label>
       <button class="btn primary hidden" id="bulk-resend">Resend selected</button>
+      <button class="btn envoy-btn envoy-only hidden" data-envoy-open title="Ask Envoy about messages"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg> Ask Envoy</button>
     </div>
     <div class="panel">
       <table>
@@ -297,7 +325,7 @@
     <div class="split">
       <div class="panel ilist">
         <div style="padding:12px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center">
-          <b>Integrations</b><span><button class="btn" id="bulk-int" data-perm="integrations.edit" title="Create many partner integrations from a template and a partner list">Partners…</button> <button class="btn" id="new-int" data-perm="integrations.edit">+ New</button></span>
+          <b>Integrations</b><span><button class="btn envoy-btn envoy-only hidden" data-envoy-bench="map" title="Draft a mapping from two samples with Envoy"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg> Draft</button> <button class="btn" id="bulk-int" data-perm="integrations.edit" title="Create many partner integrations from a template and a partner list">Partners…</button> <button class="btn" id="new-int" data-perm="integrations.edit">+ New</button></span>
         </div>
         <div id="ilist"></div>
       </div>
@@ -308,6 +336,8 @@
           <span style="margin-left:auto"></span>
           <a class="btn" id="i-sheet" href="#" download title="Download the mapping as an Excel sheet">Mapping sheet</a>
           <a class="btn" id="i-pack" data-perm="audit.view" href="#" download>Audit pack</a>
+          <button class="btn envoy-btn envoy-only hidden" data-envoy-bench="rule" title="Write a mapping rule from plain words with Envoy"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg> Rule from words</button>
+          <button class="btn envoy-btn envoy-only hidden" id="i-envoy" title="Ask Envoy about this integration"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg> Ask</button>
           <button class="btn" id="i-history">History</button>
           <button class="btn" id="i-test">Test in Playground</button>
           <button class="btn danger" id="i-delete" data-perm="integrations.edit">Request deletion</button>
@@ -382,6 +412,7 @@
       <span style="margin-left:auto"></span>
       <input id="dm-q" placeholder="Find a system or integration" style="width:200px">
       <form id="dm-wu" style="display:inline-flex;gap:6px"><input id="dm-field" placeholder="Where is a field used? e.g. customer_name" style="width:270px"><button class="btn">Find</button></form>
+      <button class="btn envoy-btn envoy-only hidden" data-envoy-open title="Ask Envoy what breaks, where a field is used or where a value comes from"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg> Ask Envoy</button>
       <label class="muted" style="font-size:13px"><input type="checkbox" id="dm-shared" checked> Tables and templates</label>
       <label class="muted" style="font-size:13px"><input type="checkbox" id="dm-all"> Unconnected integrations</label>
       <select id="dm-hours"><option value="24">Last 24 hours</option><option value="168">Last 7 days</option><option value="720">Last 30 days</option></select>
@@ -415,9 +446,9 @@
     </div>
   </section>
   <!-- ENVOY (assisted mapping, roadmap item 35) -->
-  <section id="tab-envoy" class="hidden">
-    <div class="toolbar"><b>Envoy</b><span class="muted" id="ev-engine"></span><span style="margin-left:auto"></span>
-      <button class="btn primary" data-ev="map">Draft a mapping</button><button class="btn" data-ev="rule">Rule from plain words</button></div>
+  <div id="envoy-bench" class="envoy-bench hidden"><div class="envoy-bench-inner">
+    <div class="toolbar"><b class="ev-title"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg> <span class="ev-name">Envoy</span> workbench</b><span class="muted" id="ev-engine"></span><span style="margin-left:auto"></span>
+      <button class="btn primary" data-ev="map">Draft a mapping</button><button class="btn" data-ev="rule">Rule from plain words</button><button class="btn" id="ev-close" title="Close (Esc)">Close ✕</button></div>
     <div id="ev-warn"></div>
     <div id="ev-map">
       <p class="muted" style="margin-top:0">Give a sample of the source and of the target, or pick the target from the format directory. Envoy proposes a rule for each target field, with a confidence and the reason. Tick the rules you accept; they go for approval as a new integration, like any other change.</p>
@@ -441,11 +472,12 @@
         <div class="box"><h4>Source sample (optional: gives the field names and a preview)</h4><textarea id="er-src" rows="14" spellcheck="false"></textarea></div>
       </div>
     </div>
-  </section>
+  </div></div>
 
   <!-- APPROVALS (maker-checker) -->
   <section id="tab-approvals" class="hidden">
     <div class="toolbar"><span class="seg" id="a-views"><button data-v="changes" class="on">Config changes <span class="count hidden" id="cnt-changes"></span></button><button data-v="specs">Spec sign-offs <span class="count hidden" id="cnt-specs"></span></button><button data-v="repairs">Message repairs <span class="count hidden" id="cnt-repairs"></span></button><button data-v="formats">Format directory <span class="count hidden" id="cnt-formats"></span></button><button data-v="documents">Documents <span class="count hidden" id="cnt-docs"></span></button></span>
+      <button class="btn envoy-btn envoy-only hidden" data-envoy-ask="What's waiting for me?" title="Ask Envoy"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg> What's waiting for me?</button>
       <select id="r-filter" class="hidden"><option value="pending" selected>Waiting for approval</option><option value="">All</option>
         <option value="approved">Approved</option><option value="rejected">Rejected</option><option value="withdrawn">Withdrawn</option></select>
       <select id="s-filter" class="hidden"><option value="mine" selected>Waiting for my sign-off</option><option value="in_review">All in review</option>
@@ -556,10 +588,19 @@
 <div id="modal-root"></div>
 
 <!-- MESSAGE DRAWER -->
+<button class="envoy-fab hidden" id="envoy-fab" title="Ask Envoy to do something in Parley"><svg class="ev-spark" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg> <span class="ev-name">Envoy</span></button>
+<aside class="envoy-panel hidden" id="envoy-panel" aria-label="Envoy assistant">
+  <div class="ep-head"><svg class="ev-spark" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg> <b class="ev-name">Envoy</b><span class="ep-eng" id="ep-eng"></span><span style="margin-left:auto"></span>
+    <button class="ep-x" id="ep-bench" title="Open the mapping workbench">Workbench</button><button class="ep-x" id="ep-clear" title="Clear the conversation">Clear</button><button class="ep-x" id="ep-close" title="Close">✕</button></div>
+  <div class="ep-body" id="ep-body"></div>
+  <div class="ep-sugs" id="ep-sugs"></div>
+  <form class="ep-input" id="ep-form"><textarea id="ep-text" placeholder="Ask or tell Envoy what to do…" rows="2"></textarea><button class="btn primary">Send</button></form>
+</aside>
 <div class="drawer" id="drawer">
   <div class="head">
     <b id="d-title">Message</b><span id="d-status"></span>
     <span style="margin-left:auto"></span>
+    <button class="btn envoy-btn envoy-only hidden" id="d-envoy" title="Envoy explains the failure and what to do"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg> Why did it fail?</button>
     <button class="btn" id="d-edit" data-perm="messages.resend">Edit &amp; resend</button>
     <button class="btn primary" id="d-resend" data-perm="messages.resend">Resend original</button>
     <button class="btn" id="d-close">✕</button>
@@ -597,7 +638,7 @@ function badge(s){ return `<span class="badge s-${esc(s)}">${esc(s)}</span>`; }
 function fmtTime(iso){ if(!iso) return ""; const d=new Date(iso); return d.toLocaleString(undefined,{month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"}); }
 
 /* ---------- tabs ---------- */
-const TABS=["dashboard","messages","integrations","depmap","formats","reftables","matching","playground","envoy","approvals","audit","users","roles","settings"];
+const TABS=["dashboard","messages","integrations","depmap","formats","reftables","matching","playground","approvals","audit","users","roles","settings"];
 const ADMIN_TABS=["users","roles","settings","audit","approvals"];
 function adminMenu(open){ $("#admin-items").classList.toggle("hidden",!open); $("#admin-btn").setAttribute("aria-expanded",open?"true":"false"); }
 $("#admin-btn").onclick=e=>{ e.stopPropagation(); adminMenu($("#admin-items").classList.contains("hidden")); };
@@ -620,7 +661,6 @@ document.querySelectorAll("nav button[data-tab]").forEach(b=>b.onclick=()=>{
   if(tab==="reftables") loadRefTables();
   if(tab==="matching") loadMatchJobs();
   if(tab==="depmap") loadDepMap();
-  if(tab==="envoy") loadEnvoy();
 });
 function showTab(t){ const b=document.querySelector(`nav button[data-tab="${t}"]`); if(b) b.click(); }
 
@@ -692,6 +732,7 @@ async function openMessage(id){
     $("#d-title").textContent = m.integration_id+" · "+m.id.slice(0,8);
     $("#d-status").innerHTML = badge(m.status);
     $("#d-edit").textContent = "Edit & resend";
+    $("#d-envoy").classList.toggle("hidden",!(state.envoy&&state.envoy.can_use&&m.error));
     $("#d-body").innerHTML = `
       ${m.error?`<div class="alert"><b>${esc(m.error_stage||"error")}:</b> ${esc(m.error)}</div>`:""}
       ${(m.status==="dead"||m.status==="retry_scheduled")&&can("messages.resend")?`<div class="banner" style="${m.status==="dead"?"background:#f9e3e1;color:#a3261c":""}">${m.status==="dead"?`In the dead-letter queue after ${m.retry_count} scheduled retries.`:`Delivery failed; automatic retry ${m.retry_count+1} at ${fmtTime(m.next_retry_at)}.`}
@@ -1128,7 +1169,7 @@ function renderGap(r){
     <div class="kpis gap-tiles">${tile(s.mandatory_coverage+"%","Mandatory fields covered ("+s.mandatory_covered+"/"+s.mandatory_total+")")}${tile(s.matched,"Fields matched")}
       ${tile(s.missing_mandatory,"Mandatory fields missing",s.missing_mandatory?"#a3261c":"")}${tile(s.conflicts,"Conflicts",s.conflicts?"#a3261c":"")}${tile(s.extra,"Your fields not used",s.extra?"#8a5a00":"")}</div>
     ${r.missing_mandatory.length?`<h4 class="muted" style="margin:10px 0 6px">MANDATORY IN ${esc(r.format.message_type.toUpperCase())}, NO SOURCE</h4><table>${r.missing_mandatory.map(mm=>`<tr style="cursor:default"><td class="mono" style="font-size:12.5px">${esc(mm.path)}</td><td>${esc(mm.type||"")}${mm.max_length?" (max "+mm.max_length+")":""}</td><td class="muted" style="font-size:12px;white-space:normal">${esc(mm.description||mm.note||"")}</td></tr>`).join("")}</table>`:""}
-    ${state.envoy&&state.envoy.can_use&&r.missing_mandatory.length?`<div class="toolbar" style="margin:8px 0 0"><button class="btn" id="gp-envoy">Ask ${esc(state.envoy.name)} about the missing fields</button></div><div id="gp-envoy-out"></div>`:""}
+    ${state.envoy&&state.envoy.can_use&&r.missing_mandatory.length?`<div class="toolbar" style="margin:8px 0 0"><button class="btn envoy-btn" id="gp-envoy"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg> Ask ${esc(state.envoy.name)} about the missing fields</button></div><div id="gp-envoy-out"></div>`:""}
     <h4 class="muted" style="margin:14px 0 6px">PROPOSED MAPPING</h4>
     <table><thead><tr><th>Your field</th><th>${esc(r.format.message_type)} field</th><th>Why</th><th>Findings</th></tr></thead><tbody>
       ${r.matched.map(mm=>`<tr style="cursor:default"><td class="mono" style="font-size:12.5px">${esc(mm.your_field)}${mm.your_sample?`<div class="muted">e.g. ${esc(String(mm.your_sample))}</div>`:""}</td>
@@ -1640,8 +1681,13 @@ async function loadAssistSettings(){
 }
 async function loadEnvoyStatus(){
   try{ state.envoy=await api("/api/v1/assist/status"); }catch(e){ state.envoy=null; }
-  const nb=$("#nav-envoy"); if(nb) nb.classList.toggle("hidden",!(state.envoy&&state.envoy.can_use));
-  if(nb&&state.envoy) nb.textContent=state.envoy.name;
+  const on=!!(state.envoy&&state.envoy.can_use);
+  document.querySelectorAll(".envoy-only").forEach(el=>el.classList.toggle("hidden",!on));
+  $("#envoy-fab").classList.toggle("hidden",!on||!$("#envoy-panel").classList.contains("hidden"));
+  if(!on) $("#envoy-panel").classList.add("hidden");
+  document.querySelectorAll(".ev-name").forEach(el=>el.textContent=state.envoy?state.envoy.name:"Envoy");
+  if(state.envoy) $("#ep-eng").textContent=state.envoy.engine==="local"?"· your model":"· built-in";
+  if(state.current) $("#d-envoy").classList.toggle("hidden",!on||!state.current.error);
 }
 if($("#as-off")) $("#as-off").onclick=async()=>{ try{ await api("/api/v1/assist/settings",{method:"PUT",body:JSON.stringify({enabled:false})}); toast("Envoy switched off"); loadAssistSettings(); loadEnvoyStatus(); }catch(e){ toast(e.message); } };
 if($("#as-setup")) $("#as-setup").onclick=()=>envoySetup();
@@ -1696,12 +1742,99 @@ function readFileInto(input,ta){ input.onchange=()=>{ const f=input.files[0]; if
 readFileInto($("#ev-sfile"),$("#ev-src")); readFileInto($("#ev-tfile"),$("#ev-tgt"));
 document.querySelectorAll("[data-ev]").forEach(b=>b.onclick=()=>{ document.querySelectorAll("[data-ev]").forEach(x=>x.classList.toggle("primary",x===b));
   $("#ev-map").classList.toggle("hidden",b.dataset.ev!=="map"); $("#ev-rule").classList.toggle("hidden",b.dataset.ev!=="rule"); });
-async function loadEnvoy(){
+async function openBench(mode,prefill){
   await loadEnvoyStatus(); const st=state.envoy||{};
   $("#ev-engine").textContent=st.engine==="local"?" · using your bank's model, with the built-in engine as back-up":" · built-in engine: no model, no network";
   try{ const fs=await api("/api/v1/formats?status=active"); const cur=$("#ev-tdir").value;
     $("#ev-tdir").innerHTML=`<option value="">sample (paste below)</option>`+fs.map(f=>`<option value="${f.id}">${esc(f.standard)} ${esc(f.message_type)} v${esc(f.version)}</option>`).join(""); $("#ev-tdir").value=cur; }catch(e){}
+  $("#envoy-bench").classList.remove("hidden");
+  const b=document.querySelector(`[data-ev="${mode==="rule"?"rule":"map"}"]`); if(b) b.click();
+  if(prefill){ if(prefill.text!=null) $("#er-text").value=prefill.text; if(prefill.target) $("#er-to").value=prefill.target; if(prefill.fields) $("#er-fields").value=prefill.fields; }
 }
+$("#ev-close").onclick=()=>$("#envoy-bench").classList.add("hidden");
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&!$("#envoy-bench").classList.contains("hidden")&&!$("#modal-root").innerHTML) $("#envoy-bench").classList.add("hidden"); });
+
+/* ---------- Envoy chat panel ---------- */
+const EP={log:[],busy:false};
+function activeTab(){ const b=document.querySelector("nav button[data-tab].active"); return b?b.dataset.tab:null; }
+function envoyCtx(){ const tab=activeTab(), drawerOpen=$("#drawer").classList.contains("open");
+  return {tab, integration: tab==="integrations"&&selectedInt?selectedInt:(drawerOpen&&state.current?state.current.integration_id:null),
+          message: drawerOpen&&state.current?state.current.id:null}; }
+function envoySuggestions(){ const c=envoyCtx(), out=[];
+  if(c.message) out.push("Why did this message fail?","Resend this message");
+  if(c.tab==="dashboard") out.push("Which SLAs are at risk?","Business value today","What's waiting for me?");
+  if(c.tab==="messages") out.push("Failed messages today","Dead letters this week");
+  if(c.tab==="integrations"){ if(c.integration) out.push(`Failed messages for ${c.integration} today`,`SLA status of ${c.integration}`); out.push("Draft a new mapping","Write a rule: convert INR paise to rupees, round to 2 decimals"); }
+  if(c.tab==="depmap") out.push("What breaks if Core banking goes down?","Where is customer_name used?");
+  if(c.tab==="approvals") out.push("What's waiting for me?");
+  if(!out.length) out.push("What can you do?","Failed messages today","What's waiting for me?");
+  return [...new Set(out)].slice(0,4); }
+function openEnvoy(){ $("#envoy-panel").classList.remove("hidden"); $("#envoy-fab").classList.add("hidden");
+  if(!EP.log.length) EP.log.push({who:"bot",reply:`Hi, I'm ${state.envoy?state.envoy.name:"Envoy"}. Ask me to find messages, explain a failure, resend, check SLAs, trace a field, see what breaks if a system goes down, or draft a mapping. I always ask before changing anything.`});
+  renderEnvoy(); setTimeout(()=>$("#ep-text").focus(),50); }
+function closeEnvoy(){ $("#envoy-panel").classList.add("hidden"); if(state.envoy&&state.envoy.can_use) $("#envoy-fab").classList.remove("hidden"); }
+function renderEnvoy(){
+  const body=$("#ep-body");
+  body.innerHTML=EP.log.map((m,mi)=>m.who==="me"?`<div class="ep-msg ep-me">${esc(m.text)}</div>`:
+    `<div class="ep-msg ep-bot" style="white-space:normal"><div style="white-space:pre-wrap">${esc(m.reply||"")}</div>${m.warning?`<div class="ep-note">${esc(m.warning)}</div>`:""}
+      ${(m.items||[]).length?`<div class="ep-items">${m.items.map((it,ii)=>`<div class="ep-item" ${it.do?`data-i="${mi}:${ii}"`:""}>${it.status?badge(it.status)+" ":""}<b>${esc(it.title||"")}</b>${it.detail?`<span class="muted">${esc(it.detail)}</span>`:""}</div>`).join("")}</div>`:""}
+      ${(m.buttons||[]).length?`<div class="ep-btns">${m.buttons.map((b,bi)=>`<button class="btn" data-b="${mi}:${bi}">${esc(b.label)}</button>`).join("")}</div>`:""}
+      ${m.confirm?`<div class="ep-confirm"><div>${esc(m.confirm.summary)}</div>${m.confirm.state?`<div class="ep-note">${esc(m.confirm.state)}</div>`:`<div class="ep-btns"><button class="btn primary" data-ok="${mi}">Confirm</button><button class="btn" data-no="${mi}">Cancel</button></div>`}</div>`:""}
+      ${m.engine==="model"?`<div class="ep-note" style="color:#6b7f80">answered with your model</div>`:""}</div>`).join("")
+    +(EP.busy?`<div class="ep-msg ep-bot muted">Working…</div>`:"");
+  body.scrollTop=body.scrollHeight;
+  $("#ep-sugs").innerHTML=envoySuggestions().map(t=>`<button class="ep-sug" type="button">${esc(t)}</button>`).join("");
+  $("#ep-sugs").querySelectorAll(".ep-sug").forEach(b=>b.onclick=()=>envoyAsk(b.textContent));
+  body.querySelectorAll("[data-i]").forEach(el=>el.onclick=()=>{ const [a,b]=el.dataset.i.split(":").map(Number); envoyDo(EP.log[a].items[b].do); });
+  body.querySelectorAll("[data-b]").forEach(el=>el.onclick=()=>{ const [a,b]=el.dataset.b.split(":").map(Number); envoyDo(EP.log[a].buttons[b].do); });
+  body.querySelectorAll("[data-no]").forEach(el=>el.onclick=()=>{ EP.log[+el.dataset.no].confirm.state="Cancelled. Nothing was changed."; renderEnvoy(); });
+  body.querySelectorAll("[data-ok]").forEach(el=>el.onclick=()=>envoyConfirm(+el.dataset.ok));
+}
+async function envoyConfirm(i){
+  const c=EP.log[i].confirm; c.state="Working…"; renderEnvoy();
+  try{ const r=c.request, o=await api(r.path,{method:r.method,body:JSON.stringify(r.body||{})});
+    c.state="Done.";
+    const res={who:"bot",reply:c.done||"Done.",items:[],buttons:[]};
+    if(o&&o.results){ res.reply=`${c.done} ${o.ok} of ${o.requested} went through${o.failed?`, ${o.failed} failed again`:""}.`; res.items=o.results.slice(0,8).map(x=>({title:x.id.slice(0,8)+(x.new_message_id?" → "+x.new_message_id.slice(0,8):""),status:x.ok?"delivered":"failed",detail:x.error||"",do:x.new_message_id?{type:"message",id:x.new_message_id}:null})); }
+    else if(o&&o.message_id){ res.reply=`${c.done} New message ${o.message_id.slice(0,8)} ${o.ok?"went through":"failed again"}.`; res.buttons=[{label:"Open it",do:{type:"message",id:o.message_id}}]; }
+    EP.log.push(res); if(activeTab()==="messages") loadMessages();
+  }catch(e){ c.state="Not done: "+e.message; }
+  renderEnvoy();
+}
+function envoyDo(d){ if(!d) return;
+  const t=d.type;
+  if(t==="tab") showTab(d.tab);
+  else if(t==="message") openMessage(d.id);
+  else if(t==="integration"){ showTab("integrations"); openIntegration(d.id); }
+  else if(t==="messages") openMessagesFiltered(d.filter||{});
+  else if(t==="workbench") openBench(d.mode,d.prefill);
+  else if(t==="where_used"){ showTab("depmap"); setTimeout(()=>{ $("#dm-field").value=d.field; $("#dm-wu").requestSubmit(); },400); }
+  else if(t==="map_node"){ showTab("depmap"); setTimeout(()=>dmSelect(d.node),700); }
+  else if(t==="lineage") showFieldLineage(d.integration);
+  else if(t==="link") goPending(d.link);
+  else if(t==="ask") envoyAsk(d.text);
+}
+async function envoyAsk(text){
+  text=(text||"").trim(); if(!text||EP.busy) return;
+  if($("#envoy-panel").classList.contains("hidden")) openEnvoy();
+  EP.log.push({who:"me",text}); EP.busy=true; renderEnvoy();
+  try{ const o=await api("/api/v1/assist/chat",{method:"POST",body:JSON.stringify({message:text,context:envoyCtx()})});
+    EP.log.push({who:"bot",...o}); EP.busy=false; renderEnvoy();
+    (o.buttons||[]).filter(b=>b.auto).slice(0,1).forEach(b=>envoyDo(b.do)); }
+  catch(e){ EP.busy=false; EP.log.push({who:"bot",reply:e.message}); renderEnvoy(); }
+}
+$("#envoy-fab").onclick=openEnvoy; $("#ep-close").onclick=closeEnvoy;
+$("#ep-clear").onclick=()=>{ EP.log=[]; openEnvoy(); };
+$("#ep-bench").onclick=()=>openBench("map");
+$("#ep-form").onsubmit=e=>{ e.preventDefault(); const t=$("#ep-text").value; $("#ep-text").value=""; envoyAsk(t); };
+$("#ep-text").onkeydown=e=>{ if(e.key==="Enter"&&!e.shiftKey){ e.preventDefault(); $("#ep-form").requestSubmit(); } };
+document.addEventListener("click",e=>{ const el=e.target.closest("[data-envoy-ask],[data-envoy-bench],[data-envoy-open]"); if(!el) return;
+  e.preventDefault();
+  if(el.dataset.envoyBench) openBench(el.dataset.envoyBench);
+  else if(el.dataset.envoyAsk) envoyAsk(el.dataset.envoyAsk);
+  else openEnvoy(); });
+$("#d-envoy").onclick=()=>{ if(state.current) envoyAsk(`Why did message ${state.current.id} fail?`); };
+$("#i-envoy").onclick=()=>{ openEnvoy(); };
 $("#ev-tdir").onchange=()=>{ $("#ev-tgt").disabled=!!$("#ev-tdir").value; };
 let EV=null;
 $("#ev-run").onclick=async()=>{
