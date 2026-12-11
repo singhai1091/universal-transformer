@@ -1,0 +1,115 @@
+# Parley versions and what changed in each. Shown in Admin › About and returned by GET /api/v1/about.
+#
+# To release a new version: add an entry at the TOP of `releases` and set `current` to its version.
+# Sections are free text: "New features", "Improvements and fixes", "Upgrade notes", ...
+# Each item has a title and one or two sentences; `area` (optional) is where to find it in Parley.
+
+current: "1.0.0"
+
+releases:
+  - version: "1.0.0"
+    date: "2026-12-11"
+    name: "December 2026"
+    summary: >-
+      Enterprise release: Envoy assisted mapping and assistant, dependency map, data lineage, impact analysis,
+      SLA monitoring, business metrics and regression testing; new logo and branded documents.
+    sections:
+      - title: New features
+        items:
+          - title: Envoy (assisted mapping)
+            area: Admin › Settings › Envoy
+            text: >-
+              Drafts mappings, writes rules from plain words and suggests sources for gap-analysis gaps, each with a
+              confidence and a reason. Off until an administrator switches it on; works with no internet, or with a
+              model the bank runs inside its own network.
+          - title: Envoy assistant and Envoy buttons
+            area: Envoy button, bottom right
+            text: >-
+              A chat panel on every screen that does the work from plain words: find and explain messages, resend
+              (after Confirm), SLAs, business value, what breaks, where a field is used, lineage, and more.
+          - title: Integration dependency map
+            area: Data maintenance › Map
+            text: >-
+              Every system, integration, route, template and reference table, drawn from the live configurations;
+              click a system to see what breaks if it goes down.
+          - title: Data lineage
+            area: Message › Lineage; Map › Field lineage
+            text: >-
+              How every output value was produced: source field, transforms, reference table and version,
+              calculation inputs; traced across routed integrations.
+          - title: Impact analysis
+            area: Approvals › Config changes
+            text: >-
+              Before approval, what a change affects: renamed and removed fields, what breaks, where else the fields
+              are used, and a risk level.
+          - title: SLA monitoring and end-to-end time
+            area: Dashboard › Service levels
+            text: >-
+              End-to-end time on every message; delivery and arrival SLAs per integration with green, amber and red,
+              and alerts before and at breach.
+          - title: Business metrics dashboard
+            area: Dashboard › Business
+            text: >-
+              Value and counts of payments, invoices and orders in one reporting currency, for people with the
+              business dashboard permission.
+          - title: Regression testing
+            area: Data maintenance › Quality
+            text: >-
+              Every submitted change is rerun on recent real messages through the live and the proposed
+              configuration and compared field by field; saved test cases; test several pending changes at once.
+      - title: Improvements and fixes
+        items:
+          - title: New logo and branded documents
+            text: >-
+              "The meeting point" logo in the app, login page and browser tab; every generated PDF, Word and HTML
+              document carries the logo, name and tagline.
+          - title: Menus
+            text: >-
+              Data maintenance menu (Map, Format directory, Reference tables, Matching, Quality); Quality menu for
+              regression tests, test cases and message repairs; Playground in the user menu; filters on a row under
+              the tabs; About page under Admin.
+          - title: Message filters reset
+            text: A filter opened from the calendar or a link is cleared when you leave Messages and come back.
+          - title: Show password
+            text: An eye button on password fields shows or hides what you type.
+          - title: Duplicate detection for routed messages
+            text: Duplicate checks and "passed" counts now include messages with status routed.
+      - title: Upgrade notes
+        items:
+          - title: Database
+            text: New tables and columns are added automatically when Parley starts; no manual steps.
+          - title: Permissions
+            text: >-
+              New permissions "Use assisted mapping" and "View business dashboard" are held by the admin role until an
+              administrator gives them to other roles.
+          - title: Python packages
+            text: tzdata was added; install with pip install -r requirements.txt.
+
+  - version: "0.9.0"
+    date: "2026-12-10"
+    name: "Foundation"
+    summary: >-
+      The integration platform: governed, signed-off integrations from mapping sheets and samples.
+    sections:
+      - title: Features
+        items:
+          - title: Governance
+            text: >-
+              Maker-checker approval, signed specifications tied to the running configuration, four-eyes message
+              repair, tamper-evident audit log, audit pack, single sign-on and two-factor authentication.
+          - title: Building integrations
+            text: >-
+              No-code mapping with transforms, lookups, calculations and smart suggestions; XSD, JSON Schema and
+              mapping-workbook import; accelerators for ISO 20022 and SWIFT MT.
+          - title: Formats and connectivity
+            text: >-
+              JSON, XML, CSV, fixed width, YAML, EDI (X12, EDIFACT, TRADACOMS), HL7, SWIFT MT, Excel, COBOL/EBCDIC,
+              PDF and scanned documents; HTTP, Kafka, RabbitMQ, databases, folders, e-mail and API polling.
+          - title: Format directory
+            text: >-
+              The customer's own library of standards, with gap analysis, generated specifications and one-click
+              draft integrations; fully offline.
+          - title: Operations
+            text: >-
+              Message tracking, retries, dead letters, bulk resend, alerts, dashboards, validation, duplicate
+              detection, routing and splitting, partner templates, reference tables and record matching.

@@ -125,6 +125,13 @@
   .ilist .item b{display:block}
   .chip{display:inline-block;font-size:11px;padding:1px 7px;border-radius:4px;background:#eeeae0;color:#4a5a5b;margin-right:4px}
   .hidden{display:none!important}
+  .ab-head{display:flex;align-items:center;gap:16px;background:#0b2f35;color:#fff;border-radius:14px;padding:20px 24px}
+  .ab-head img{width:56px;height:50px} .ab-head h2{margin:0;font-size:26px;color:#fff} .ab-head .ab-tag{color:#9dbdbe;font-size:14px}
+  .ab-ver{margin-left:auto;text-align:right} .ab-ver b{display:block;font-size:22px;color:#f3d18a} .ab-ver span{color:#9dbdbe;font-size:12.5px}
+  .ab-rel{border:1px solid var(--line);border-radius:12px;background:#fff;padding:14px 18px;margin-top:12px}
+  .ab-rel h4{margin:14px 0 6px;color:#0b2f35;font-size:13px;letter-spacing:.04em;text-transform:uppercase}
+  .ab-item{display:grid;grid-template-columns:240px 1fr;gap:12px;padding:7px 0;border-top:1px solid #f0ece2;font-size:13.5px}
+  .ab-item .muted{display:block;font-size:12px}
   .toolbar.subbar{margin-top:-6px;min-height:0} .toolbar.subbar:empty{display:none}
   .rg-bar{height:6px;background:#ece8de;border-radius:3px;overflow:hidden;margin-top:4px} .rg-bar>span{display:block;height:100%;background:var(--teal,#0e7c7b);transition:width .4s}
   #toast .toast-link{background:none;border:0;color:#f3d18a;text-decoration:underline;font:inherit;cursor:pointer;margin-left:8px;padding:0}
@@ -242,7 +249,7 @@
         <button data-tab="quality" data-perm="integrations.view|messages.view" role="menuitem">Quality<span class="count hidden" id="quality-count"></span></button>
       </div>
     </div>
-    <div class="navdrop" id="admin-menu" data-perm="users.manage|roles.manage|audit.view|integrations.view">
+    <div class="navdrop" id="admin-menu">
       <button type="button" class="navtop" id="admin-btn" aria-haspopup="true" aria-expanded="false">Admin<span class="count hidden" id="admin-count"></span> <span class="caret">▾</span></button>
       <div class="navmenu hidden" id="admin-items" role="menu">
         <button data-tab="users" data-perm="users.manage" role="menuitem">Users</button>
@@ -250,6 +257,7 @@
         <button data-tab="settings" data-perm="roles.manage" role="menuitem">Settings</button>
         <button data-tab="audit" data-perm="audit.view" role="menuitem">Audit</button>
         <button data-tab="approvals" data-perm="integrations.view" role="menuitem">Approvals<span class="count hidden" id="pending-count"></span></button>
+        <button data-tab="about" role="menuitem">About</button>
       </div>
     </div>
   </nav>
@@ -490,6 +498,9 @@
     </div>
   </div></div>
 
+  <!-- ABOUT: version, build, release notes (app/release_notes.yaml) -->
+  <section id="tab-about" class="hidden"><div id="ab-body" style="max-width:1000px"><p class="muted">Loading…</p></div></section>
+
   <!-- QUALITY: regression tests, saved test cases, message repairs -->
   <section id="tab-quality" class="hidden">
     <div class="toolbar"><span class="seg" id="q-views"><button data-v="regression" class="on">Regression tests <span class="count hidden" id="cnt-reg"></span></button><button data-v="cases">Test cases <span class="count hidden" id="cnt-cases"></span></button><button data-v="repairs">Message repairs <span class="count hidden" id="cnt-repairs"></span></button></span>
@@ -683,8 +694,8 @@ function badge(s){ return `<span class="badge s-${esc(s)}">${esc(s)}</span>`; }
 function fmtTime(iso){ if(!iso) return ""; const d=new Date(iso); return d.toLocaleString(undefined,{month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"}); }
 
 /* ---------- tabs ---------- */
-const TABS=["dashboard","messages","integrations","depmap","formats","reftables","matching","playground","quality","approvals","audit","users","roles","settings"];
-const ADMIN_TABS=["users","roles","settings","audit","approvals"];
+const TABS=["dashboard","messages","integrations","depmap","formats","reftables","matching","playground","quality","approvals","about","audit","users","roles","settings"];
+const ADMIN_TABS=["users","roles","settings","audit","approvals","about"];
 const DATA_TABS=["depmap","formats","reftables","matching","quality"];
 const MENUS=[["data-btn","data-items"],["admin-btn","admin-items"]];
 function navMenus(openId){ MENUS.forEach(([b,m])=>{ const open=b===openId; $("#"+m).classList.toggle("hidden",!open); $("#"+b).setAttribute("aria-expanded",open?"true":"false"); }); }
@@ -711,6 +722,7 @@ document.querySelectorAll("nav button[data-tab]").forEach(b=>b.onclick=()=>{
   if(tab==="audit") { auOffset=0; loadAudit(); }
   if(tab==="approvals") setAView(aview);
   if(tab==="quality") setQView(qview);
+  if(tab==="about") loadAbout();
   if(tab==="formats") loadFormats();
   if(tab==="reftables") loadRefTables();
   if(tab==="matching") loadMatchJobs();
@@ -2057,6 +2069,29 @@ $("#d-case").onclick=()=>{ if(!state.current) return; const cur=state.current;
   m.querySelector("#sc-ok").onclick=async()=>{ try{ await api("/api/v1/regression/cases",{method:"POST",body:JSON.stringify({message_id:cur.id,name:$("#sc-n").value})}); closeModal(); toast("Saved as a test case"); }catch(e){ $("#sc-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } }; };
 if($("#s-rg-open")) $("#s-rg-open").onclick=e=>{ e.preventDefault(); goRegression({}); };
 if($("#s-rg-save")) $("#s-rg-save").onclick=async()=>{ try{ await api("/api/v1/settings",{method:"PUT",body:JSON.stringify({regression_on_submit:$("#s-rg-on").checked,regression_sample:+$("#s-rg-n").value,regression_days:+$("#s-rg-d").value,regression_gate:$("#s-rg-g").value})}); toast("Regression settings saved"); }catch(e){ toast(e.message); } };
+/* ---------- About: version and release notes ---------- */
+function relHtml(r,open){
+  return `<div class="ab-rel"><div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><b style="font-size:16px">Version ${esc(r.version)}</b><span class="badge">${esc(r.name||"")}</span><span class="muted">${esc(r.date||"")}</span></div>
+    ${r.summary?`<p style="margin:6px 0 0">${esc(r.summary)}</p>`:""}
+    ${(r.sections||[]).map(sc=>`<h4>${esc(sc.title)}</h4>${(sc.items||[]).map(it=>`<div class="ab-item"><div><b>${esc(it.title)}</b>${it.area?`<span class="muted">${esc(it.area)}</span>`:""}</div><div>${esc(it.text||"")}</div></div>`).join("")}`).join("")}</div>`;
+}
+async function loadAbout(){
+  try{ const a=await api("/api/v1/about"); const cur=a.releases.find(r=>r.version===a.version), older=a.releases.filter(r=>r.version!==a.version);
+    const b=a.build||{};
+    const support=`${a.name} ${a.version}${b.commit?` (build ${b.commit})`:""} · ${b.database||""} · Python ${b.python||""}${b.environment?` · ${b.environment}`:""}`;
+    $("#ab-body").innerHTML=`<div class="ab-head"><img src="/brand/mark-dark.svg" alt=""><div><h2>${esc(a.name)}</h2><div class="ab-tag">${esc(a.tagline)} · ${esc(a.category)}</div></div>
+        <div class="ab-ver"><b>Version ${esc(a.version)}</b><span>${a.release_name?esc(a.release_name)+" · ":""}released ${esc(a.released||"–")}</span></div></div>
+      <div class="meta" style="margin-top:14px"><div><span>Version</span>${esc(a.version)}</div><div><span>Released</span>${esc(a.released||"–")}</div>
+        <div><span>Build</span><span class="mono">${esc(b.commit||"–")}</span></div><div><span>Server started</span>${b.server_started?fmtTime(b.server_started):"–"}</div>
+        <div><span>Database</span>${esc(b.database||"–")}</div><div><span>Python</span>${esc(b.python||"–")}</div>${b.environment?`<div><span>Environment</span>${esc(b.environment)}</div>`:""}</div>
+      <div class="toolbar" style="margin:10px 0 0"><button class="btn" id="ab-copy">Copy version details</button><span class="muted" style="font-size:12.5px">Paste them into a support request.</span></div>
+      <h3 style="margin:22px 0 4px">What's new in version ${esc(a.version)}</h3>
+      ${cur?relHtml(cur,true):`<p class="muted">No release notes for this version yet.</p>`}
+      ${older.length?`<h3 style="margin:22px 0 4px">Earlier versions</h3>${older.map(r=>`<details style="margin-top:8px"><summary style="cursor:pointer"><b>Version ${esc(r.version)}</b> <span class="muted">${esc(r.name||"")} · ${esc(r.date||"")}</span></summary>${relHtml(r)}</details>`).join("")}`:""}`;
+    $("#ab-copy").onclick=async()=>{ try{ await navigator.clipboard.writeText(support); toast("Version details copied"); }catch(e){ toast(support); } };
+  }catch(e){ $("#ab-body").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
+}
+
 /* ---------- Regression tests screen (roadmap item 28) ---------- */
 const RG={batch:null,change:null,sel:null,timer:null};
 function goRegression(o){ o=o||{}; RG.batch=o.batch||null; RG.change=o.change||null; RG.sel=o.run||null; goQuality("regression"); }

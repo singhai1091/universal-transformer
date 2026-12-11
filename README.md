@@ -249,6 +249,15 @@ The response is ISO 20022-style pain.001 XML, and the message appears in the UI.
 
 Run tests: `pytest -q`
 
+## Versions and release notes
+
+The version and what changed in each version are kept in `app/release_notes.yaml` and shown in
+**Admin › About** (everyone signed in can open it), with the build (commit), database and Python version.
+To release: add a new entry at the top of `releases` (version, date, name, summary, sections with items) and
+set `current` to it. The API (`GET /api/v1/about`) and the OpenAPI document report the same version. The build
+commit comes from `PARLEY_COMMIT`, `RENDER_GIT_COMMIT` (set by Render) or the local git checkout; set
+`PARLEY_ENV` (e.g. `UAT`, `Production`) to show the environment's name.
+
 ## Production (Docker)
 
 ```bash
@@ -399,6 +408,7 @@ person checks them against the original PDF, corrects and approves (processing c
 | GET | `/api/v1/assist/status` | signed in (is Envoy on, may I use it) |
 | GET, PUT | `/api/v1/assist/settings`; POST `/api/v1/assist/models`, `/api/v1/assist/test` | admin (switch Envoy on, connect the bank's own model; see `docs/ENVOY.md`) |
 | POST | `/api/v1/regression/run` | `integrations.edit` or `integrations.approve` (rerun recent messages through a proposed config or a change and compare) |
+| GET | `/api/v1/about` | signed in (version, build, release notes) |
 | GET | `/api/v1/regression/runs`, `/api/v1/regression/runs/{id}` | `integrations.view` (results; a change's latest run is also in `GET /api/v1/changes/{id}`) |
 | GET, POST, DELETE | `/api/v1/regression/cases`; POST `/api/v1/regression/cases/run?integration=` | view / `integrations.edit` (saved test messages) |
 | POST | `/api/v1/assist/chat` | `assist.use` (Envoy assistant: a request in plain words → results, buttons, or a change to confirm) |

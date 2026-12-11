@@ -89,7 +89,9 @@ def _restore_configs_from_db() -> None:
             log.error("could not restore %s: %s", v.integration_id, e)
 
 
-app = FastAPI(title="Parley", version="0.1.0", lifespan=lifespan)
+from . import about as _about  # noqa: E402
+
+app = FastAPI(title="Parley", version=_about.version(), lifespan=lifespan)
 STATIC = Path(__file__).parent / "static"
 
 
@@ -128,6 +130,12 @@ def ui(ut_session: Optional[str] = Cookie(default=None)):
     if session_principal(ut_session) is None:
         return RedirectResponse("/login", status_code=303)
     return FileResponse(STATIC / "index.html")
+
+
+@app.get("/api/v1/about")
+def about_info(_: Principal = Depends(require(None))):
+    """Version, build and release notes (Admin › About)."""
+    return _about.info()
 
 
 @app.get("/brand/{name}.svg", include_in_schema=False)
