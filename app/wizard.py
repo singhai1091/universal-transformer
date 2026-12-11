@@ -321,9 +321,10 @@ def build_config(*, integration_id: str, name: str, description: str = "", tenan
                  target_options: dict | None, fields: list[dict]) -> str:
     rules = []
     for f in fields:
-        if not f.get("to") or not (f.get("from") or "value" in f):
+        if not f.get("to") or not (f.get("from") or "value" in f or f.get("calc")):
             continue
-        rule = {k: f[k] for k in ("from", "to", "value", "default", "prepare", "transform", "lookup", "join", "required", "description", "note") if
+        rule = {k: f[k] for k in ("from", "to", "value", "calc", "default", "prepare", "transform", "lookup",
+                                  "lookup_table", "join", "required", "description", "note") if
                 f.get(k) not in (None, "", False)}
         rules.append(rule)
     if not rules:

@@ -56,10 +56,13 @@ sections:
         status: solved
         today: >-
           No-code field mapping with renames, value transforms, lookups and defaults; smart mapping suggestions
-          with the reason for each match; schema validation of input and output; every configuration versioned
-          with maker-checker approval and a signed specification, so API changes are controlled and traceable.
+          with the reason for each match; Envoy, an optional assistant switched on by your administrator, drafts
+          whole mappings with a confidence per rule and writes rules from plain words, on its built-in engine or
+          on a model your bank runs inside its own network; schema validation of input and output; every
+          configuration versioned with maker-checker approval and a signed specification, so API changes are
+          controlled and traceable.
         gap: Automatically noticing when a partner changes its API and proposing the mapping update.
-        roadmap: [17]
+        roadmap: [17, 35]
         proof: [SAS-02, SAS-03, RET-19, AI-06]
       - id: P05
         problem: Data trapped in PDFs

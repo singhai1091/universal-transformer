@@ -37,11 +37,13 @@ def config() -> dict:
         "enabled": get_setting("assist_enabled", "false") == "true",
         "name": get_setting("assist_name", DEFAULT_NAME) or DEFAULT_NAME,
         "engine": get_setting("assist_engine", "builtin") or "builtin",
-        "endpoint_env": get_setting("assist_endpoint_env", "PARLEY_ASSIST_URL") or "PARLEY_ASSIST_URL",
+        "server_type": get_setting("assist_server_type", "ollama") or "ollama",
+        "endpoint_url": get_setting("assist_endpoint_url", "") or "",
         "api_key_env": get_setting("assist_api_key_env", "") or "",
         "model": get_setting("assist_model", "") or "",
         "allow_external": get_setting("assist_allow_external", "false") == "true",
         "share_samples": get_setting("assist_share_samples", "false") == "true",
+        "last_test": get_setting("assist_last_test", "") or "",
     }
 
 
@@ -117,6 +119,10 @@ def _sample_checks(src: dict, tgt: dict) -> tuple[dict, list[str], float]:
     elif codes and ss and str(ss).upper() not in {str(c).upper() for c in codes}:
         notes.append(f"sample {ss!r} is not one of the target codes: a lookup may be needed")
         adj -= 0.1
+    # same letters, different case (e.g. "inr" -> "INR")
+    if not codes and ss and ts and str(ss) != str(ts) and str(ts).isupper() and str(ss).upper() == str(ts):
+        rule.setdefault("transform", []).append("upper")
+        notes.append("target sample is upper case")
     # zero-padded identifiers
     if ts and ss and str(ts).isdigit() and str(ss).isdigit() and len(str(ts)) > len(str(ss)) \
             and str(ts).startswith("0"):
@@ -178,12 +184,16 @@ def draft_mapping(source: list[dict], target: list[dict], threshold: float = 0.4
         out.append({"to": r["to"], "from": r["from"], "rule": rule, "confidence": conf,
                     "reason": "; ".join([r["reason"] or "similar name", *notes]),
                     "source_sample": s.get("sample"), "target_sample": t.get("sample"),
-                    "status": "suggested"})
-    matched = sum(1 for x in out if x["rule"])
-    return {"rules": out, "summary": {"targets": len(out), "suggested": matched,
-                                      "high": sum(1 for x in out if x["confidence"] >= 85),
-                                      "review": sum(1 for x in out if 0 < x["confidence"] < 85),
-                                      "unmatched": len(out) - matched}}
+                    "status": "suggested", "engine": "builtin"})
+    return {"rules": out, "summary": summarise(out)}
+
+
+def summarise(rules: list[dict]) -> dict:
+    matched = sum(1 for x in rules if x["rule"])
+    return {"targets": len(rules), "suggested": matched,
+            "high": sum(1 for x in rules if x["rule"] and x["confidence"] >= 85),
+            "review": sum(1 for x in rules if x["rule"] and x["confidence"] < 85),
+            "unmatched": len(rules) - matched}
 
 
 # ------------------------------------------------------------------ 2. rule from plain words

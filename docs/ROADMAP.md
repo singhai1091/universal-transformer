@@ -366,7 +366,7 @@ piece of an item, the item says so and builds on it.
 
 ### Tier 3: AI assistance and evidence
 
-### 35. Assisted mapping ("Envoy"): mapping drafts, rules from plain words, gap suggestions 🟡 in progress
+### 35. Envoy (assisted mapping): mapping drafts, rules from plain words, gap suggestions ✅
 **Builds on:** item 17 and the smart matcher. AI stays optional and is never marketed as the engine.
 
 **Decisions**
@@ -378,9 +378,10 @@ piece of an item, the item says so and builds on it.
 
 **Phases**
 - [x] 35.1 Admin switch, `assist.use` permission, built-in engine and API: draft mapping (`POST /api/v1/assist/draft-mapping`), rule from plain words with a preview (`POST /api/v1/assist/rule`), gap suggestions (`GET /api/v1/assist/gaps/{comparison}`), e.g. "Missing DebtorAccount; suggested source AcctNo; confidence 92%"
-- [ ] 35.2 Model inside the bank's network, with the built-in engine as fallback
-- [ ] 35.3 Screens: accept or reject each suggestion in the mapping editor, the rule box and the gap report
-- [ ] 35.4 Air-gapped installation guide, feature guide, client documents
+- [x] 35.2 The bank's own model, set up by the administrator when switching Envoy on (Ollama, vLLM, llama.cpp, LM Studio or any OpenAI-compatible server): load the model list, test the connection, and Envoy is switched on only if the test passes. Public addresses refused unless allowed; API key from an environment variable; field names only unless samples are allowed; every answer checked (fields exist, transforms known, calculations compile, unknown keys dropped, confidence capped at 95%); the model is asked only where the built-in engine is unsure; built-in fallback when it is unreachable
+- [x] 35.3 Screens: Envoy tab (draft a mapping with tick boxes, confidence and reason, copy as YAML or create a draft integration for approval; rule from plain words with a preview), "Ask Envoy" in the gap report (ticked suggestions replace the TODO values), set-up dialog in Admin › Settings
+- [x] 35.4 Installation guide for banks with no internet (`docs/ENVOY.md`): Ollama, vLLM and llama.cpp offline, model choice and licences, sizing, network rules
+- [ ] Later: measure acceptance (share of suggestions accepted, built-in vs model); Envoy drafts of specification text
 
 ### 36. Partner self-service portal ⬜
 (Same as the open point in item 21.)

@@ -65,6 +65,15 @@ class DraftBody(BaseModel):
     with_spec: bool = True
     validate_output: bool = True     # attach the directory XSD/JSON Schema as output validation
     comment: Optional[str] = None
+    extra_rules: list[dict] = []     # accepted Envoy suggestions for mandatory fields with no source
+
+
+def _with_extra(fields: list[dict], extra: list[dict]) -> list[dict]:
+    """Accepted suggestions replace the TODO placeholders of the same target."""
+    by_to = {r["to"]: r for r in extra if isinstance(r, dict) and r.get("to")}
+    out = [dict(by_to.pop(f["to"]), note="suggested by Envoy, accepted by the maker") if f.get("to") in by_to
+           else f for f in fields]
+    return out + [dict(r, note="suggested by Envoy, accepted by the maker") for r in by_to.values()]
 
 
 @router.get("/api/v1/formats")
@@ -203,7 +212,7 @@ def draft_integration(cid: int, body: DraftBody, p: Principal = Depends(can_edit
             integration_id=iid, name=body.name, tenant="default",
             description=f"Draft from the gap analysis #{cid} against {f['standard']} {f['message_type']} {f['version']}.",
             source_format=src_fmt, source_options=src_opts, target_format=tgt_fmt, target_options=tgt_opts,
-            fields=directory.proposed_fields(rep))
+            fields=_with_extra(directory.proposed_fields(rep), body.extra_rules))
     except Exception as ex:  # noqa: BLE001
         raise HTTPException(422, str(ex)) from ex
     dtype, content, sname, enc = entry_schema

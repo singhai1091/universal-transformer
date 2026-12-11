@@ -396,6 +396,10 @@ person checks them against the original PDF, corrects and approves (processing c
 | POST | `/api/v1/impact/preview` `{integration_id, content, action}` | viewer (what a change would break, before submitting) |
 | GET | `/api/v1/lineage/{id}`, `/api/v1/lineage/{id}/trace?field=` | viewer (field lineage; one field traced back to its source system and on to its target) |
 | GET | `/api/v1/messages/{id}/lineage` | viewer (the values of one message at each step, routed messages included) |
+| GET | `/api/v1/assist/status` | signed in (is Envoy on, may I use it) |
+| GET, PUT | `/api/v1/assist/settings`; POST `/api/v1/assist/models`, `/api/v1/assist/test` | admin (switch Envoy on, connect the bank's own model; see `docs/ENVOY.md`) |
+| POST | `/api/v1/assist/draft-mapping`, `/api/v1/assist/rule`; GET `/api/v1/assist/gaps/{comparison}` | `assist.use` (draft mapping, rule from plain words, gap suggestions) |
+| POST | `/api/v1/assist/draft-integration` | `assist.use` + `integrations.edit` (accepted rules become a change request) |
 | GET | `/api/v1/sla?hours=` | viewer (service levels per integration: met / at risk / breached, recent SLA alerts) |
 | GET | `/api/v1/business?hours=` | viewer (business value and counts per kind, in the reporting currency) |
 | GET | `/api/v1/messages/{id}/original` | viewer (the received file, e.g. the PDF) |

@@ -9,7 +9,7 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 | P01 | Different data formats | ✅ Solved today | — | RET-01, RET-06, RET-10, BNK-02, BNK-17, MFG-09, AI-01 |
 | P02 | Legacy systems cannot talk to modern systems | ✅ Solved today | — | BNK-16, GOV-09, BNK-01, SAS-01, SAS-07 |
 | P03 | EDI integration | ✅ Solved today | — | RET-17, MFG-05, LOG-09, LOG-19 |
-| P04 | API incompatibility | ✅ Solved today | 17 | SAS-02, SAS-03, RET-19, AI-06 |
+| P04 | API incompatibility | ✅ Solved today | 17, 35 | SAS-02, SAS-03, RET-19, AI-06 |
 | P05 | Data trapped in PDFs | ✅ Solved today | — | AI-01, AI-02, RET-18, BNK-09, GOV-02, HLT-07, AI-05 |
 | P06 | ERP integration challenges | ✅ Solved today | — | RET-15, LOG-05, LOG-06, MFG-01, MFG-11, BNK-13 |
 | P07 | Multi-country standards | ✅ Solved today | — | RET-12, RET-13, BNK-11, RET-08, MFG-07, BNK-04 |
@@ -64,9 +64,9 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **The problem:** Every system names and shapes fields differently ("customerName" vs "full_name"), so each connection needs costly mapping work and breaks when an API changes.
 
-**Parley today:** No-code field mapping with renames, value transforms, lookups and defaults; smart mapping suggestions with the reason for each match; schema validation of input and output; every configuration versioned with maker-checker approval and a signed specification, so API changes are controlled and traceable.
+**Parley today:** No-code field mapping with renames, value transforms, lookups and defaults; smart mapping suggestions with the reason for each match; Envoy, an optional assistant switched on by your administrator, drafts whole mappings with a confidence per rule and writes rules from plain words, on its built-in engine or on a model your bank runs inside its own network; schema validation of input and output; every configuration versioned with maker-checker approval and a signed specification, so API changes are controlled and traceable.
 
-**Still missing:** Automatically noticing when a partner changes its API and proposing the mapping update. → roadmap item 17
+**Still missing:** Automatically noticing when a partner changes its API and proposing the mapping update. → roadmap item 17, 35
 
 **Shown in use cases:** SAS-02, SAS-03, RET-19, AI-06
 
@@ -289,3 +289,4 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 | 17 | P04, D01 |
 | 19 | T04 |
 | 20 | T05 |
+| 35 | P04 |

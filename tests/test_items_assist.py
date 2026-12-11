@@ -104,3 +104,155 @@ def test_gap_suggestions():
     assert got["Doc.ChrgBr"]["rule"] == {"to": "Doc.ChrgBr", "value": "SHAR"}
     assert got["Doc.GrpHdr.CreDtTm"]["suggestion"] == "generated"
     assert got["Doc.Purp.Cd"]["rule"] is None
+
+
+# ------------------------------------------------------------------ 35.2: the bank's own model
+import json as _json
+
+import httpx
+
+from app import assist_model
+
+MODEL_URL = "http://llm.bank.internal:11434/v1"
+
+
+class FakeModel:
+    """An OpenAI-compatible server inside the bank, answering with canned JSON."""
+    def __init__(self, answer=None, down=False):
+        self.answer, self.down, self.requests = answer or {}, down, []
+
+    def __call__(self, request: httpx.Request):
+        if self.down:
+            raise httpx.ConnectError("connection refused")
+        self.requests.append(request)
+        if request.url.path.endswith("/models"):
+            return httpx.Response(200, json={"data": [{"id": "qwen2.5:7b-instruct"}, {"id": "llama3.1:8b"}]})
+        body = _json.loads(request.content)
+        system = body["messages"][0]["content"]
+        if "Are you ready" in body["messages"][1]["content"]:
+            content = '{"ok": true}'
+        else:
+            key = "rules" if "map fields" in system else "suggestions" if "missing mandatory" in system else "rule"
+            content = _json.dumps(self.answer.get(key, {}))
+        return httpx.Response(200, json={"choices": [{"message": {"content": content}}]})
+
+
+def _use_model(monkeypatch, fake):
+    monkeypatch.setattr(assist_model, "_client", httpx.Client(transport=httpx.MockTransport(fake)))
+
+
+def _connect(client, **extra):
+    return client.put("/api/v1/assist/settings", headers=TOK, json={
+        "enabled": True, "engine": "local", "server_type": "ollama", "endpoint_url": MODEL_URL,
+        "model": "qwen2.5:7b-instruct", "share_samples": False, **extra})
+
+
+@pytest.mark.parametrize("url,ok", [
+    ("http://localhost:11434/v1", True), ("http://10.20.30.40:8000/v1", True), ("http://192.168.1.5/v1", True),
+    ("http://llm.bank.internal/v1", True), ("http://gpu01:8080/v1", True),
+    ("https://8.8.8.8/v1", False), ("ftp://llm.local", False),
+])
+def test_only_addresses_inside_the_network(url, ok):
+    if ok:
+        assist_model.check_address(url)
+    else:
+        with pytest.raises(assist_model.ModelError):
+            assist_model.check_address(url)
+    assist_model.check_address("https://8.8.8.8/v1", allow_external=True)
+
+
+def test_enable_with_model_needs_a_working_connection(client, monkeypatch):
+    _switch(client, False)
+    _use_model(monkeypatch, FakeModel(down=True))
+    r = _connect(client)
+    assert r.status_code == 422 and "not switched on" in r.json()["detail"]
+    assert client.get("/api/v1/assist/status", headers=TOK).json()["enabled"] is False
+    _use_model(monkeypatch, FakeModel())
+    m = client.post("/api/v1/assist/models", headers=TOK, json={"server_type": "ollama", "endpoint_url": MODEL_URL})
+    assert m.json()["models"] == ["llama3.1:8b", "qwen2.5:7b-instruct"]
+    bad = client.post("/api/v1/assist/test", headers=TOK, json={"endpoint_url": MODEL_URL, "model": "gpt-9"})
+    assert bad.json()["ok"] is False and "no model called" in bad.json()["error"]
+    r = _connect(client)
+    assert r.status_code == 200, r.text
+    assert r.json()["last_test"].startswith("ok") and r.json()["engine"] == "local"
+    pub = client.put("/api/v1/assist/settings", headers=TOK, json={"endpoint_url": "https://8.8.8.8/v1"})
+    assert pub.status_code == 422 and "public address" in pub.json()["detail"]
+    _connect(client)
+
+
+def test_model_fills_what_builtin_missed_and_is_checked(client, monkeypatch):
+    fake = FakeModel({"rules": {"rules": [
+        {"to": "Doc.Narr", "rule": {"from": "Pay.Memo", "transform": ["upper", "explode"]}, "confidence": 0.8,
+         "reason": "memo is the narrative"},
+        {"to": "Doc.Ghost", "rule": {"from": "Pay.DoesNotExist"}, "confidence": 0.9, "reason": "made up"}]}})
+    _use_model(monkeypatch, fake)
+    assert _connect(client).status_code == 200
+    r = client.post("/api/v1/assist/draft-mapping", headers=TOK, json={
+        "source": {"fields": [{"path": "Pay.Memo", "sample": "SECRET-VALUE-123"}, {"path": "Pay.AcctNo", "sample": "1"}]},
+        "target": {"fields": [{"path": "Doc.Narr"}, {"path": "Doc.Ghost"}]}}).json()
+    rules = {x["to"]: x for x in r["rules"]}
+    assert r["engine"] == "model" and not r["warning"]
+    assert rules["Doc.Narr"]["rule"] == {"to": "Doc.Narr", "from": "Pay.Memo", "transform": "upper"}
+    assert rules["Doc.Narr"]["engine"] == "model" and "explode" in rules["Doc.Narr"]["reason"]
+    assert rules["Doc.Ghost"]["rule"] is None                     # invented field rejected
+    sent = b"".join(q.content for q in fake.requests)
+    assert b"Pay.Memo" in sent and b"SECRET-VALUE-123" not in sent  # field names only by default
+
+
+def test_samples_sent_only_when_allowed(client, monkeypatch):
+    fake = FakeModel({"rules": {"rules": []}})
+    _use_model(monkeypatch, fake)
+    assert _connect(client, share_samples=True).status_code == 200
+    client.post("/api/v1/assist/draft-mapping", headers=TOK, json={
+        "source": {"fields": [{"path": "Pay.Memo", "sample": "SAMPLE-OK"}]}, "target": {"fields": [{"path": "Doc.Q"}]}})
+    assert b"SAMPLE-OK" in b"".join(q.content for q in fake.requests)
+    _connect(client, share_samples=False)
+
+
+def test_falls_back_to_builtin_when_model_is_down(client, monkeypatch):
+    _use_model(monkeypatch, FakeModel())
+    assert _connect(client).status_code == 200
+    _use_model(monkeypatch, FakeModel(down=True))
+    r = client.post("/api/v1/assist/draft-mapping", headers=TOK, json={
+        "source": {"content": SRC, "format": "json"}, "target": {"content": TGT, "format": "json"}}).json()
+    assert r["engine"] == "builtin" and "could not use your model" in r["warning"]
+    assert {x["to"]: x for x in r["rules"]}["Doc.InstdAmt"]["rule"]["calc"]
+
+
+def test_rule_and_gaps_with_model(client, monkeypatch):
+    _use_model(monkeypatch, FakeModel({
+        "rule": {"rule": {"calc": "round({txn.Fee} * 1.09, 2)"}, "confidence": 0.82,
+                 "explanation": ["fee plus 9% GST, 2 decimals"]},
+        "suggestions": {"suggestions": [{"field": "Doc.Purp.Cd", "source": "file.why", "confidence": 0.74,
+                                         "reason": "purpose of payment"}]}}))
+    assert _connect(client).status_code == 200
+    r = client.post("/api/v1/assist/rule", headers=TOK, json={
+        "text": "the fee with the singapore goods tax on top", "target": "out.fee", "source_fields": ["txn.Fee"]}).json()
+    assert r["engine"] == "model" and r["rule"]["calc"] == "round({txn.Fee} * 1.09, 2)" and r["confidence"] == 82
+    # a clear instruction is handled by the built-in reader, without the model
+    r2 = client.post("/api/v1/assist/rule", headers=TOK, json={"text": "always SHAR", "target": "x"}).json()
+    assert r2["engine"] == "builtin"
+    report = {"direction": "to_directory", "missing_mandatory": [{"path": "Doc.Purp.Cd"}],
+              "extra": [{"path": "file.why", "sample": "rent"}]}
+    items = assist.gap_suggestions(report)
+    assert items[0]["rule"] is None
+    assist_model.gaps(assist.config(), items, report)
+    assert items[0]["source"] == "file.why" and items[0]["engine"] == "model" and items[0]["confidence"] == 74
+    _switch(client, False)
+    client.put("/api/v1/assist/settings", headers=TOK, json={"engine": "builtin"})
+
+
+def test_accepted_rules_become_a_draft_integration(client):
+    _switch(client, True)
+    d = client.post("/api/v1/assist/draft-mapping", headers=TOK, json={
+        "source": {"content": SRC, "format": "json"}, "target": {"content": TGT, "format": "json"}}).json()
+    assert d["source"]["format"] == "json" and d["target"]["format"] == "json"
+    accepted = [x["rule"] for x in d["rules"] if x["rule"]]
+    r = client.post("/api/v1/assist/draft-integration", headers=TOK, json={
+        "integration_id": "envoy-demo", "name": "Envoy demo", "source_format": "json", "target_format": "json",
+        "rules": accepted})
+    assert r.status_code == 202, r.text
+    text = r.json()["content"]
+    assert "calc: round({Pay.AmtPaise} / 100, 2)" in text and "suggested by Envoy" in text
+    ch = client.get(f"/api/v1/changes/{r.json()['change_id']}", headers=TOK).json()
+    assert ch["status"] == "pending"

@@ -19,9 +19,10 @@
   header h1{font-size:16px;font-weight:600;margin:0;letter-spacing:.2px}
   header h1 span{color:#d4a84b}
   nav{display:flex;gap:4px}
-  nav button{background:none;border:0;color:#9dbdbe;padding:8px 14px;border-radius:6px;cursor:pointer;font:inherit}
+  nav button{background:none;border:0;color:#9dbdbe;padding:8px 11px;white-space:nowrap;border-radius:6px;cursor:pointer;font:inherit}
   nav button.active,nav button:hover{background:#16454c;color:#fff}
   nav button.active{box-shadow:inset 0 -2px 0 var(--brass)}
+  #ev-rule .box label{display:block;margin:10px 0 4px;font-weight:600;font-size:13px} #ev-rule .box input{width:100%;box-sizing:border-box}
   .navdrop{position:relative}
   .navdrop .caret{font-size:10px;opacity:.8}
   .navmenu{position:absolute;left:0;top:42px;background:#0b2f35;border:1px solid #24585f;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.25);min-width:230px;padding:6px;z-index:40;display:flex;flex-direction:column;gap:2px}
@@ -201,6 +202,7 @@
     <button data-tab="reftables" data-perm="integrations.view">Reference tables<span class="count hidden" id="ref-count"></span></button>
     <button data-tab="matching" data-perm="integrations.view">Matching</button>
     <button data-tab="playground" data-perm="integrations.view">Playground</button>
+    <button data-tab="envoy" data-perm="assist.use" id="nav-envoy" class="hidden">Envoy</button>
     <div class="navdrop" id="admin-menu" data-perm="users.manage|roles.manage|audit.view|integrations.view">
       <button type="button" class="navtop" id="admin-btn" aria-haspopup="true" aria-expanded="false">Admin<span class="count hidden" id="admin-count"></span> <span class="caret">▾</span></button>
       <div class="navmenu hidden" id="admin-items" role="menu">
@@ -412,6 +414,35 @@
       <div class="box"><h4>Output <span id="p-time"></span></h4><pre id="p-output" style="max-height:none;min-height:420px"></pre></div>
     </div>
   </section>
+  <!-- ENVOY (assisted mapping, roadmap item 35) -->
+  <section id="tab-envoy" class="hidden">
+    <div class="toolbar"><b>Envoy</b><span class="muted" id="ev-engine"></span><span style="margin-left:auto"></span>
+      <button class="btn primary" data-ev="map">Draft a mapping</button><button class="btn" data-ev="rule">Rule from plain words</button></div>
+    <div id="ev-warn"></div>
+    <div id="ev-map">
+      <p class="muted" style="margin-top:0">Give a sample of the source and of the target, or pick the target from the format directory. Envoy proposes a rule for each target field, with a confidence and the reason. Tick the rules you accept; they go for approval as a new integration, like any other change.</p>
+      <div class="grid2">
+        <div class="box"><h4>Source sample <label class="btn" style="padding:2px 8px;font-size:12px;font-weight:400">Open file<input type="file" id="ev-sfile" class="hidden"></label></h4><textarea id="ev-src" rows="12" spellcheck="false" placeholder="Paste a source message (JSON, XML, CSV, fixed width, MT…)"></textarea></div>
+        <div class="box"><h4>Target <select id="ev-tdir" style="font-size:12px"><option value="">sample (paste below)</option></select> <label class="btn" style="padding:2px 8px;font-size:12px;font-weight:400">Open file<input type="file" id="ev-tfile" class="hidden"></label></h4><textarea id="ev-tgt" rows="12" spellcheck="false" placeholder="Paste a target message, or pick a format from the directory"></textarea></div>
+      </div>
+      <div class="toolbar"><button class="btn primary" id="ev-run">Draft the mapping</button><span class="muted" id="ev-sum"></span></div>
+      <div id="ev-result"></div>
+    </div>
+    <div id="ev-rule" class="hidden">
+      <p class="muted" style="margin-top:0">Describe one rule in your own words, e.g. <i>convert INR paise to rupees, round to 2 decimals</i>, <i>look up BranchCode in table branch-bic column bic</i>, <i>date from DD/MM/YYYY to YYYY-MM-DD</i>. Envoy writes the rule and, with a sample, shows what it would produce.</p>
+      <div class="grid2">
+        <div class="box">
+          <label>Target field</label><input id="er-to" placeholder="e.g. Document.InstdAmt">
+          <label>The rule, in plain words</label><input id="er-text" placeholder="convert INR paise to rupees, round to 2 decimals">
+          <label>Source field names (optional, comma separated)</label><input id="er-fields" placeholder="AmountPaise, Currency">
+          <div class="toolbar" style="margin-top:10px"><button class="btn primary" id="er-run">Write the rule</button></div>
+          <div id="er-out"></div>
+        </div>
+        <div class="box"><h4>Source sample (optional: gives the field names and a preview)</h4><textarea id="er-src" rows="14" spellcheck="false"></textarea></div>
+      </div>
+    </div>
+  </section>
+
   <!-- APPROVALS (maker-checker) -->
   <section id="tab-approvals" class="hidden">
     <div class="toolbar"><span class="seg" id="a-views"><button data-v="changes" class="on">Config changes <span class="count hidden" id="cnt-changes"></span></button><button data-v="specs">Spec sign-offs <span class="count hidden" id="cnt-specs"></span></button><button data-v="repairs">Message repairs <span class="count hidden" id="cnt-repairs"></span></button><button data-v="formats">Format directory <span class="count hidden" id="cnt-formats"></span></button><button data-v="documents">Documents <span class="count hidden" id="cnt-docs"></span></button></span>
@@ -502,11 +533,10 @@
     </div>
 
     <div class="panel" style="padding:14px 16px;margin-top:10px" data-perm="roles.manage">
-      <div class="switch"><input type="checkbox" id="as-on"><label for="as-on"><b>Assisted mapping</b> <span class="muted" id="as-label"></span></label>
-        <span class="muted">Off by default. When on, people whose role has <i>Use assisted mapping</i> can get a draft mapping, a rule from plain words and suggestions for gap-analysis gaps. Every suggestion has a confidence and a reason, and nothing is applied until a person accepts it and a checker approves the change. When off, everything is done by hand as before.</span></div>
-      <div class="toolbar" style="margin:8px 0 0">Name shown to users <input id="as-name" maxlength="40" style="width:140px">
-        Engine <select id="as-engine"><option value="builtin">Built-in: runs inside Parley, no model, no network</option></select>
-        <button class="btn" id="as-save">Save</button></div>
+      <b>Envoy (assisted mapping)</b> <span id="as-status" class="badge"></span>
+      <p class="muted" style="margin:4px 0 8px;font-size:12.5px">Off by default. When on, people whose role has <i>Use assisted mapping</i> get draft mappings, rules from plain words and suggestions for gap-analysis gaps, each with a confidence and a reason. Nothing is applied until a person accepts it and a checker approves the change. Envoy can run on its built-in engine (no model, no network) or on a language model your bank runs inside its own network. When off, everything is done by hand as before.</p>
+      <div id="as-detail" class="muted" style="font-size:12.5px;margin-bottom:8px"></div>
+      <div class="toolbar" style="margin:0"><button class="btn primary" id="as-setup">Set up and switch on</button><button class="btn" id="as-off">Switch off</button></div>
     </div>
 
     <div class="panel" style="padding:14px 16px;margin-top:10px" data-perm="roles.manage">
@@ -567,7 +597,7 @@ function badge(s){ return `<span class="badge s-${esc(s)}">${esc(s)}</span>`; }
 function fmtTime(iso){ if(!iso) return ""; const d=new Date(iso); return d.toLocaleString(undefined,{month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"}); }
 
 /* ---------- tabs ---------- */
-const TABS=["dashboard","messages","integrations","depmap","formats","reftables","matching","playground","approvals","audit","users","roles","settings"];
+const TABS=["dashboard","messages","integrations","depmap","formats","reftables","matching","playground","envoy","approvals","audit","users","roles","settings"];
 const ADMIN_TABS=["users","roles","settings","audit","approvals"];
 function adminMenu(open){ $("#admin-items").classList.toggle("hidden",!open); $("#admin-btn").setAttribute("aria-expanded",open?"true":"false"); }
 $("#admin-btn").onclick=e=>{ e.stopPropagation(); adminMenu($("#admin-items").classList.contains("hidden")); };
@@ -590,6 +620,7 @@ document.querySelectorAll("nav button[data-tab]").forEach(b=>b.onclick=()=>{
   if(tab==="reftables") loadRefTables();
   if(tab==="matching") loadMatchJobs();
   if(tab==="depmap") loadDepMap();
+  if(tab==="envoy") loadEnvoy();
 });
 function showTab(t){ const b=document.querySelector(`nav button[data-tab="${t}"]`); if(b) b.click(); }
 
@@ -865,6 +896,7 @@ function canAny(spec){ return spec.split("|").some(can); }
 function applyRoles(){
   document.querySelectorAll("[data-perm]").forEach(el=>el.classList.toggle("hidden",!canAny(el.dataset.perm)));
   $("#i-editor").readOnly = !can("integrations.edit");
+  loadEnvoyStatus();
   const first=document.querySelector("nav button[data-tab]:not(.hidden)");
   if(first && document.querySelector("nav button[data-tab].active.hidden")) first.click();
 }
@@ -1096,6 +1128,7 @@ function renderGap(r){
     <div class="kpis gap-tiles">${tile(s.mandatory_coverage+"%","Mandatory fields covered ("+s.mandatory_covered+"/"+s.mandatory_total+")")}${tile(s.matched,"Fields matched")}
       ${tile(s.missing_mandatory,"Mandatory fields missing",s.missing_mandatory?"#a3261c":"")}${tile(s.conflicts,"Conflicts",s.conflicts?"#a3261c":"")}${tile(s.extra,"Your fields not used",s.extra?"#8a5a00":"")}</div>
     ${r.missing_mandatory.length?`<h4 class="muted" style="margin:10px 0 6px">MANDATORY IN ${esc(r.format.message_type.toUpperCase())}, NO SOURCE</h4><table>${r.missing_mandatory.map(mm=>`<tr style="cursor:default"><td class="mono" style="font-size:12.5px">${esc(mm.path)}</td><td>${esc(mm.type||"")}${mm.max_length?" (max "+mm.max_length+")":""}</td><td class="muted" style="font-size:12px;white-space:normal">${esc(mm.description||mm.note||"")}</td></tr>`).join("")}</table>`:""}
+    ${state.envoy&&state.envoy.can_use&&r.missing_mandatory.length?`<div class="toolbar" style="margin:8px 0 0"><button class="btn" id="gp-envoy">Ask ${esc(state.envoy.name)} about the missing fields</button></div><div id="gp-envoy-out"></div>`:""}
     <h4 class="muted" style="margin:14px 0 6px">PROPOSED MAPPING</h4>
     <table><thead><tr><th>Your field</th><th>${esc(r.format.message_type)} field</th><th>Why</th><th>Findings</th></tr></thead><tbody>
       ${r.matched.map(mm=>`<tr style="cursor:default"><td class="mono" style="font-size:12.5px">${esc(mm.your_field)}${mm.your_sample?`<div class="muted">e.g. ${esc(String(mm.your_sample))}</div>`:""}</td>
@@ -1106,6 +1139,14 @@ function renderGap(r){
   </div>`;
   box.scrollIntoView({behavior:"smooth",block:"start"});
   const d=$("#gp-draft"); if(d) d.onclick=()=>draftDialog(r);
+  const ev=$("#gp-envoy"); if(ev) ev.onclick=async()=>{ $("#gp-envoy-out").innerHTML='<p class="muted">Working…</p>';
+    try{ const o=await api(`/api/v1/assist/gaps/${r.id}`); r._envoy=o.suggestions;
+      $("#gp-envoy-out").innerHTML=`${o.warning?`<div class="banner">${esc(o.warning)}</div>`:""}<table style="margin-top:6px"><tbody>${o.suggestions.map((g,i)=>`<tr style="cursor:default">
+        <td style="width:28px">${g.rule?`<input type="checkbox" data-gi="${i}" style="width:auto" ${g.confidence>=70?"checked":""}>`:""}</td>
+        <td style="white-space:normal">${esc(g.message)}${g.sample!=null?` <span class="muted">(e.g. ${esc(g.sample)})</span>`:""}</td><td>${confPill(g.confidence)}${engChip(g.engine)}</td>
+        <td class="muted" style="font-size:12px;white-space:normal">${esc(g.reason||"")}</td></tr>`).join("")}</tbody></table>
+        <p class="muted" style="font-size:12px;margin:4px 0 0">Ticked suggestions replace the TODO values when you create the draft integration.</p>`; }
+    catch(e){ $("#gp-envoy-out").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
 }
 function draftDialog(r){
   const needFmt=!r.your_format.format||!r.format.format, slugBase=(r.your_format.name.replace(/\.[^.]+$/,"")+"-to-"+r.format.message_type).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,60);
@@ -1120,7 +1161,8 @@ function draftDialog(r){
   m.querySelector("#dd-x").onclick=closeModal;
   m.querySelector("#dd-ok").onclick=async()=>{
     try{ const o=await api(`/api/v1/formats/comparisons/${r.id}/integration`,{method:"POST",body:JSON.stringify({integration_id:$("#dd-id").value,name:$("#dd-n").value,
-           source_format:needFmt?$("#dd-sf").value:null,target_format:needFmt?$("#dd-tf").value:null,with_spec:true})});
+           source_format:needFmt?$("#dd-sf").value:null,target_format:needFmt?$("#dd-tf").value:null,with_spec:true,
+           extra_rules:[...document.querySelectorAll("#gp-envoy-out input[data-gi]:checked")].map(c=>r._envoy[+c.dataset.gi].rule)})});
       closeModal(); toast(`Draft ${o.integration_id} sent for approval as change #${o.change_id}`); refreshPending(); await loadIntegrations();
       showTab("integrations"); openIntegration(o.integration_id); if(o.spec_id) setIView("spec"); }
     catch(e){ $("#dd-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
@@ -1586,15 +1628,133 @@ async function loadBusiness(){
       ${rows?`<details><summary class="muted" style="font-size:12.5px;cursor:pointer">Value by currency</summary><table style="font-size:13px;margin-top:6px"><tr><th>Kind</th><th style="text-align:right">Count</th><th>By currency</th><th style="text-align:right">In ${esc(b.currency)}</th></tr>${rows}</table></details>`:""}`;
   }catch(e){ box.innerHTML=""; }
 }
+/* ---------- Envoy (assisted mapping, roadmap item 35) ---------- */
+let AS=null;
 async function loadAssistSettings(){
-  if(!$("#as-on")) return;
-  try{ const a=await api("/api/v1/assist/settings");
-    $("#as-on").checked=a.enabled; $("#as-name").value=a.name; $("#as-engine").value=a.engine==="local"?"builtin":a.engine;
-    $("#as-label").textContent=a.enabled?`(${a.name} is on)`:"(off)";
-  }catch(e){ /* not an administrator */ }
+  if(!$("#as-setup")) return;
+  try{ AS=await api("/api/v1/assist/settings"); }catch(e){ return; }
+  const on=AS.enabled, eng=AS.engine==="local"?`your model <span class="mono">${esc(AS.model)}</span> at <span class="mono">${esc(AS.endpoint_url)}</span> (${esc((AS.servers[AS.server_type]||{}).label||AS.server_type)})`:"the built-in engine (no model, no network)";
+  $("#as-status").className="badge "+(on?"s-approved":"s-pending"); $("#as-status").textContent=on?`${AS.name} is on`:"off";
+  $("#as-detail").innerHTML=on?`Runs on ${eng}. Sample values sent to the model: <b>${AS.share_samples?"yes":"no, field names only"}</b>${AS.engine==="local"&&AS.last_test?` · last connection test: ${esc(AS.last_test)}`:""}.`:"";
+  $("#as-off").classList.toggle("hidden",!on); $("#as-setup").textContent=on?"Change set-up":"Set up and switch on";
 }
-if($("#as-save")) $("#as-save").onclick=async()=>{ try{ await api("/api/v1/assist/settings",{method:"PUT",body:JSON.stringify({enabled:$("#as-on").checked,name:$("#as-name").value.trim()||"Envoy",engine:$("#as-engine").value})}); toast("Assisted mapping settings saved"); loadAssistSettings(); }catch(e){ toast(e.message); } };
-if($("#as-on")) $("#as-on").onchange=()=>$("#as-save").click();
+async function loadEnvoyStatus(){
+  try{ state.envoy=await api("/api/v1/assist/status"); }catch(e){ state.envoy=null; }
+  const nb=$("#nav-envoy"); if(nb) nb.classList.toggle("hidden",!(state.envoy&&state.envoy.can_use));
+  if(nb&&state.envoy) nb.textContent=state.envoy.name;
+}
+if($("#as-off")) $("#as-off").onclick=async()=>{ try{ await api("/api/v1/assist/settings",{method:"PUT",body:JSON.stringify({enabled:false})}); toast("Envoy switched off"); loadAssistSettings(); loadEnvoyStatus(); }catch(e){ toast(e.message); } };
+if($("#as-setup")) $("#as-setup").onclick=()=>envoySetup();
+function envoySetup(){
+  const a=AS||{servers:{}}, srv=Object.entries(a.servers||{});
+  const m=modal(`<h3>Set up Envoy</h3><div id="sw-err"></div>
+    <label>Name shown to users</label><input id="sw-name" maxlength="40" value="${esc(a.name||"Envoy")}">
+    <label>Which engine should Envoy use?</label>
+    <div class="vstack" style="gap:6px">
+      <label style="font-weight:400;display:flex;gap:8px;align-items:flex-start"><input type="radio" name="sw-eng" value="builtin" ${a.engine!=="local"?"checked":""} style="width:auto;margin-top:3px"><span><b>Built-in</b> – runs inside Parley with no model and no network. Field matching, sample checks and a reader for plain-word rules.</span></label>
+      <label style="font-weight:400;display:flex;gap:8px;align-items:flex-start"><input type="radio" name="sw-eng" value="local" ${a.engine==="local"?"checked":""} style="width:auto;margin-top:3px"><span><b>Our own language model</b> – a model server your bank runs inside its own network (no internet needed). Envoy asks it only where the built-in engine is unsure, checks every answer, and falls back to the built-in engine if the model is unreachable.</span></label>
+    </div>
+    <div id="sw-local" class="${a.engine==="local"?"":"hidden"}" style="border-left:3px solid var(--brass);padding-left:12px;margin-top:8px">
+      <div style="display:grid;grid-template-columns:1fr 2fr;gap:10px">
+        <div><label>Model server</label><select id="sw-type">${srv.map(([k,v])=>`<option value="${k}" ${k===a.server_type?"selected":""}>${esc(v.label)}</option>`).join("")}</select></div>
+        <div><label>Address of its API</label><input id="sw-url" value="${esc(a.endpoint_url||((a.servers[a.server_type]||{}).default_url||""))}" placeholder="http://llm.yourbank.internal:11434/v1"></div>
+      </div>
+      <label>API key (only if your server needs one)</label><input id="sw-key" value="${esc(a.api_key_env||"")}" placeholder="name of the environment variable, e.g. PARLEY_ENVOY_KEY">
+      <div class="muted" style="font-size:12px">Only the variable's name is stored. Set the key itself on the Parley server.</div>
+      <label>Model</label><div style="display:flex;gap:8px"><input id="sw-model" list="sw-models" value="${esc(a.model||"")}" placeholder="click Load models, or type the name"><datalist id="sw-models"></datalist><button class="btn" id="sw-load" type="button">Load models</button><button class="btn" id="sw-test" type="button">Test connection</button></div>
+      <div id="sw-res" style="margin-top:6px;font-size:13px"></div>
+      <label style="font-weight:400;display:flex;gap:8px;margin-top:8px"><input type="checkbox" id="sw-samples" ${a.share_samples?"checked":""} style="width:auto"><span>Send sample values to the model, not only field names (better suggestions for dates, amounts and codes; never whole messages)</span></label>
+      <label style="font-weight:400;display:flex;gap:8px"><input type="checkbox" id="sw-ext" ${a.allow_external?"checked":""} style="width:auto"><span>Allow a model server outside our network <b style="color:var(--bad)">(not recommended: field names, and samples if ticked above, would leave your network)</b></span></label>
+    </div>
+    <div class="actions"><button class="btn" id="sw-x">Cancel</button><button class="btn primary" id="sw-ok">Switch on ${esc(a.name||"Envoy")}</button></div>`);
+  const eng=()=>m.querySelector('input[name="sw-eng"]:checked').value, conn=()=>({server_type:$("#sw-type").value,endpoint_url:$("#sw-url").value.trim(),api_key_env:$("#sw-key").value.trim(),model:$("#sw-model").value.trim(),allow_external:$("#sw-ext").checked});
+  m.querySelectorAll('input[name="sw-eng"]').forEach(r=>r.onchange=()=>$("#sw-local").classList.toggle("hidden",eng()!=="local"));
+  let prevDefault=(a.servers[$("#sw-type")?.value]||{}).default_url;
+  if($("#sw-type")) $("#sw-type").onchange=()=>{ const d=(a.servers[$("#sw-type").value]||{}).default_url||""; if(!$("#sw-url").value||$("#sw-url").value===prevDefault) $("#sw-url").value=d; prevDefault=d; };
+  $("#sw-load").onclick=async()=>{ $("#sw-res").textContent="Asking the server…";
+    try{ const o=await api("/api/v1/assist/models",{method:"POST",body:JSON.stringify(conn())});
+      $("#sw-models").innerHTML=o.models.map(x=>`<option value="${esc(x)}">`).join(""); if(!$("#sw-model").value&&o.models.length) $("#sw-model").value=o.models[0];
+      $("#sw-res").innerHTML=o.models.length?`<span style="color:var(--good,#1e6b34)">✓ ${o.models.length} model(s): ${o.models.map(esc).join(", ")}</span>`:"The server has no models yet. Load one into it first (see the Envoy installation guide)."; }
+    catch(e){ $("#sw-res").innerHTML=`<span style="color:var(--bad)">✕ ${esc(e.message)}</span>`; } };
+  $("#sw-test").onclick=async()=>{ $("#sw-res").textContent="Testing… (a model on CPU can take a minute)";
+    try{ const o=await api("/api/v1/assist/test",{method:"POST",body:JSON.stringify(conn())});
+      if(o.models&&o.models.length) $("#sw-models").innerHTML=o.models.map(x=>`<option value="${esc(x)}">`).join("");
+      $("#sw-res").innerHTML=o.ok?`<span style="color:#1e6b34">✓ Connected: the model answered in ${o.reply_ms} ms</span>`:`<span style="color:var(--bad)">✕ ${esc(o.error)}</span>`; }
+    catch(e){ $("#sw-res").innerHTML=`<span style="color:var(--bad)">✕ ${esc(e.message)}</span>`; } };
+  $("#sw-x").onclick=closeModal;
+  $("#sw-ok").onclick=async()=>{ const b={enabled:true,name:$("#sw-name").value.trim()||"Envoy",engine:eng(),share_samples:$("#sw-samples").checked};
+    if(eng()==="local") Object.assign(b,conn());
+    $("#sw-ok").disabled=true; $("#sw-ok").textContent=eng()==="local"?"Testing the connection…":"Switching on…";
+    try{ await api("/api/v1/assist/settings",{method:"PUT",body:JSON.stringify(b)}); closeModal(); toast(`${b.name} is on`); loadAssistSettings(); loadEnvoyStatus(); }
+    catch(e){ $("#sw-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; $("#sw-ok").disabled=false; $("#sw-ok").textContent=`Switch on ${b.name}`; } };
+}
+function confPill(c){ const cls=c>=85?"s-approved":c>=60?"s-pending":c>0?"s-failed":""; return `<span class="badge ${cls}" title="confidence">${c?c+"%":"–"}</span>`; }
+function engChip(e){ return e==="model"?' <span class="chip" title="suggested by your model, checked by Parley">your model</span>':""; }
+function yamlVal(v){ return typeof v==="string"&&/^[A-Za-z_][\w.\[\]*@#\-]*$/.test(v)&&!/^(true|false|yes|no|null|on|off|y|n)$/i.test(v)?v:JSON.stringify(v); }
+function ruleYaml(r,withTo=true){ return Object.entries(r).filter(([k])=>withTo||k!=="to").map(([k,v],i)=>(withTo?(i?"  ":"- "):"")+k+": "+yamlVal(v)).join("\n"); }
+function readFileInto(input,ta){ input.onchange=()=>{ const f=input.files[0]; if(!f) return; const rd=new FileReader(); rd.onload=()=>{ ta.value=rd.result; ta.dataset.name=f.name; }; rd.readAsText(f); }; }
+readFileInto($("#ev-sfile"),$("#ev-src")); readFileInto($("#ev-tfile"),$("#ev-tgt"));
+document.querySelectorAll("[data-ev]").forEach(b=>b.onclick=()=>{ document.querySelectorAll("[data-ev]").forEach(x=>x.classList.toggle("primary",x===b));
+  $("#ev-map").classList.toggle("hidden",b.dataset.ev!=="map"); $("#ev-rule").classList.toggle("hidden",b.dataset.ev!=="rule"); });
+async function loadEnvoy(){
+  await loadEnvoyStatus(); const st=state.envoy||{};
+  $("#ev-engine").textContent=st.engine==="local"?" · using your bank's model, with the built-in engine as back-up":" · built-in engine: no model, no network";
+  try{ const fs=await api("/api/v1/formats?status=active"); const cur=$("#ev-tdir").value;
+    $("#ev-tdir").innerHTML=`<option value="">sample (paste below)</option>`+fs.map(f=>`<option value="${f.id}">${esc(f.standard)} ${esc(f.message_type)} v${esc(f.version)}</option>`).join(""); $("#ev-tdir").value=cur; }catch(e){}
+}
+$("#ev-tdir").onchange=()=>{ $("#ev-tgt").disabled=!!$("#ev-tdir").value; };
+let EV=null;
+$("#ev-run").onclick=async()=>{
+  $("#ev-warn").innerHTML=""; $("#ev-sum").textContent="Working…"; $("#ev-result").innerHTML="";
+  const sample=ta=>({content:ta.value,filename:ta.dataset.name||null});
+  try{ EV=await api("/api/v1/assist/draft-mapping",{method:"POST",body:JSON.stringify({source:sample($("#ev-src")),target:$("#ev-tdir").value?{format_entry_id:+$("#ev-tdir").value}:sample($("#ev-tgt"))})}); }
+  catch(e){ $("#ev-sum").textContent=""; $("#ev-warn").innerHTML=`<div class="alert">${esc(e.message)}</div>`; return; }
+  const s=EV.summary; $("#ev-sum").textContent=`${s.suggested} of ${s.targets} target fields have a suggestion: ${s.high} confident, ${s.review} to check, ${s.unmatched} with no source.`;
+  if(EV.warning) $("#ev-warn").innerHTML=`<div class="banner">${esc(EV.warning)}</div>`;
+  $("#ev-result").innerHTML=`<table><thead><tr><th style="width:28px"><input type="checkbox" id="ev-all" style="width:auto" title="tick all"></th><th>Target field</th><th>Rule</th><th>Confidence</th><th>Why</th></tr></thead><tbody>
+    ${EV.rules.map((r,i)=>`<tr style="cursor:default"><td>${r.rule?`<input type="checkbox" data-i="${i}" style="width:auto" ${r.confidence>=85?"checked":""}>`:""}</td>
+      <td class="mono" style="font-size:12.5px">${esc(r.to)}${r.target_sample!=null?`<div class="muted">e.g. ${esc(r.target_sample)}</div>`:""}</td>
+      <td>${r.rule?`<div class="mono" style="font-size:12px;white-space:pre-wrap;color:var(--ink,#16302f)">${esc(ruleYaml(r.rule,false))}</div>${r.source_sample!=null?`<div class="muted" style="font-size:12px">source e.g. ${esc(r.source_sample)}</div>`:""}`:`<span class="muted">no source found${r.mandatory?' <span class="chip">required</span>':""}</span>`}</td>
+      <td>${confPill(r.confidence)}${engChip(r.engine)}</td><td class="muted" style="font-size:12px;white-space:normal">${esc(r.reason||"")}</td></tr>`).join("")}</tbody></table>
+    <div class="toolbar" style="margin-top:10px"><span class="muted">Ticked rules are the ones you accept. Nothing changes until you create the draft and a checker approves it.</span><span style="margin-left:auto"></span>
+      <button class="btn" id="ev-copy">Copy ticked rules (YAML)</button>${can("integrations.edit")?`<button class="btn primary" id="ev-draft">Create draft integration…</button>`:""}</div>`;
+  const ticked=()=>[...document.querySelectorAll("#ev-result input[data-i]:checked")].map(c=>EV.rules[+c.dataset.i].rule);
+  $("#ev-all").onchange=e=>document.querySelectorAll("#ev-result input[data-i]").forEach(c=>c.checked=e.target.checked);
+  $("#ev-copy").onclick=async()=>{ const t=ticked(); if(!t.length) return toast("Tick at least one rule");
+    const y="mapping:\n  mode: explicit\n  fields:\n"+t.map(r=>ruleYaml(r).split("\n").map(l=>"    "+l).join("\n")).join("\n");
+    try{ await navigator.clipboard.writeText(y); toast(`${t.length} rules copied`); }catch(e){ modal(`<h3>Ticked rules</h3><pre>${esc(y)}</pre><div class="actions"><button class="btn" onclick="closeModal()">Close</button></div>`); } };
+  if($("#ev-draft")) $("#ev-draft").onclick=()=>{ const t=ticked(); if(!t.length) return toast("Tick at least one rule"); envoyDraftDialog(t); };
+};
+function envoyDraftDialog(rules){
+  const fmts=["json","xml","csv","txt","yaml","x12","edifact","tradacoms","hl7","xlsx","cobol"];
+  const sel=(id,v)=>`<select id="${id}">${[...new Set([v,...fmts].filter(Boolean))].map(f=>`<option ${f===v?"selected":""}>${esc(f)}</option>`).join("")}</select>`;
+  const m=modal(`<h3>Create draft integration</h3><div id="ed-err"></div>
+    <p class="muted" style="margin-top:0">The ${rules.length} rules you ticked become a new integration, sent for approval (maker–checker). Each rule is marked "suggested by Envoy, accepted by you" in the configuration and the audit log.</p>
+    <label>Integration ID</label><input id="ed-id" placeholder="e.g. legacy-to-pain001"><label>Name</label><input id="ed-n" placeholder="e.g. Legacy payments to pain.001">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label>Source format</label>${sel("ed-sf",EV.source.format||"json")}</div><div><label>Target format</label>${sel("ed-tf",EV.target.format||"json")}</div></div>
+    <div class="actions"><button class="btn" id="ed-x">Cancel</button><button class="btn primary" id="ed-ok">Create and send for approval</button></div>`);
+  m.querySelector("#ed-x").onclick=closeModal;
+  m.querySelector("#ed-ok").onclick=async()=>{ const sf=$("#ed-sf").value, tf=$("#ed-tf").value;
+    try{ const o=await api("/api/v1/assist/draft-integration",{method:"POST",body:JSON.stringify({integration_id:$("#ed-id").value,name:$("#ed-n").value||$("#ed-id").value,
+        source_format:sf,source_options:sf===EV.source.format?(EV.source.options||{}):{},target_format:tf,target_options:tf===EV.target.format?(EV.target.options||{}):{},rules})});
+      closeModal(); toast(`Draft ${o.integration_id} sent for approval as change #${o.change_id}`); refreshPending(); await loadIntegrations(); showTab("integrations"); openIntegration(o.integration_id); }
+    catch(e){ $("#ed-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
+}
+$("#er-run").onclick=async()=>{
+  const src=$("#er-src").value.trim(), body={text:$("#er-text").value,target:$("#er-to").value.trim()||"target",source_fields:$("#er-fields").value.split(",").map(x=>x.trim()).filter(Boolean)};
+  if(src) body.sample={content:src};
+  $("#er-out").innerHTML='<p class="muted">Working…</p>';
+  try{ const o=await api("/api/v1/assist/rule",{method:"POST",body:JSON.stringify(body)});
+    const y=ruleYaml(o.rule);
+    $("#er-out").innerHTML=`${o.warning?`<div class="banner">${esc(o.warning)}</div>`:""}<div class="panel" style="padding:12px;margin-top:10px">
+      <div class="toolbar" style="margin:0 0 6px"><b>Suggested rule</b> ${confPill(o.confidence)}${engChip(o.engine)}<span style="margin-left:auto"></span><button class="btn" id="er-copy">Copy</button></div>
+      <pre class="mono" style="margin:0;min-height:0">${esc(y)}</pre>
+      ${o.explanation.length?`<ul style="margin:8px 0 0;padding-left:18px">${o.explanation.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
+      ${o.problems.length?`<div class="banner" style="margin-top:8px">${o.problems.map(esc).join("<br>")}</div>`:""}
+      ${o.preview?(o.preview.ok?`<p style="margin:8px 0 0">With your sample it writes: <b class="mono">${esc(JSON.stringify(o.preview.value))}</b></p>`:`<div class="alert" style="margin:8px 0 0">With your sample: ${esc(o.preview.error)}</div>`):""}</div>`;
+    $("#er-copy").onclick=async()=>{ try{ await navigator.clipboard.writeText(y); toast("Rule copied"); }catch(e){ toast("Select the rule and copy it"); } };
+  }catch(e){ $("#er-out").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
+};
 if($("#s-bsave")) $("#s-bsave").onclick=async()=>{ try{ await api("/api/v1/settings",{method:"PUT",body:JSON.stringify({business_currency:$("#s-bcur").value.trim().toUpperCase(),business_fx_table:$("#s-bfx").value.trim()})}); toast("Business dashboard settings saved"); }catch(e){ toast(e.message); } };
 /* ---------- impact analysis (roadmap item 25) ---------- */
 const IMPACT_RISK={high:["s-failed","High risk: something breaks"],medium:["s-pending","Check: other places use these fields"],low:["s-approved","Low risk"]};
