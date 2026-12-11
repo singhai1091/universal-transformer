@@ -682,8 +682,10 @@ async function openMessage(id){
       </div>
       <h4 class="muted" style="margin:18px 0 6px">TIMELINE</h4>
       <ul class="events">${m.events.map(e=>`<li><span class="muted mono">${fmtTime(e.at)}</span> &nbsp;<b>${esc(e.event)}</b> ${esc(e.detail||"")}</li>`).join("")}</ul>
-      ${m.children.length?`<h4 class="muted" style="margin:18px 0 6px">RESENDS</h4><ul class="events">${m.children.map(c=>`<li><a href="#" data-open="${c.id}" class="mono">${c.id.slice(0,8)}</a> ${badge(c.status)} <span class="muted">${fmtTime(c.created_at)}</span></li>`).join("")}</ul>`:""}
+      <details id="d-lineage" style="margin-top:14px"><summary style="cursor:pointer"><b>Lineage</b> <span class="muted">how each output value was produced${m.flow?", for the whole flow":""}</span></summary><div id="d-lineage-body" style="margin-top:8px"><p class="muted">Loading…</p></div></details>
+      ${m.children.length?`<h4 class="muted" style="margin:18px 0 6px">LINKED MESSAGES</h4><ul class="events">${m.children.map(c=>`<li><a href="#" data-open="${c.id}" class="mono">${c.id.slice(0,8)}</a> ${badge(c.status)} <span class="muted">${esc(c.integration_id)} · ${esc({route:"routed",resend:"resend",review:"after review"}[c.channel]||c.channel)} · ${fmtTime(c.created_at)}</span></li>`).join("")}</ul>`:""}
       <details style="margin-top:14px"><summary class="muted">Request headers</summary><pre>${esc(JSON.stringify(m.request_headers||{},null,2))}</pre></details>`;
+    const dl=$("#d-lineage"); if(dl) dl.ontoggle=()=>{ if(dl.open && !dl.dataset.loaded){ dl.dataset.loaded=1; loadMessageLineage(m.id); } };
     const rb=$("#d-retry"); if(rb) rb.onclick=async()=>{ try{ const x=await api(`/api/v1/messages/${m.id}/retry-delivery`,{method:"POST"});
       toast(x.status==="delivered"?"Delivered":"Retry failed: "+(x.status==="dead"?"still in dead-letter queue":"rescheduled")); openMessage(m.id); loadMessages(); }catch(e){ toast(e.message); } };
     $("#d-body").querySelectorAll("[data-open-repair]").forEach(a=>a.onclick=e=>{ e.preventDefault(); $("#drawer").classList.remove("open"); showTab("approvals"); setAView("repairs"); openRepair(+a.dataset.openRepair); });
@@ -1478,6 +1480,57 @@ function fmtDur(ms){ if(ms==null||isNaN(ms)) return "–"; ms=Math.max(0,ms);
   if(ms<1000) return Math.round(ms)+" ms"; const s=ms/1000; if(s<60) return s.toFixed(s<10?1:0)+" s";
   const m=Math.floor(s/60); if(m<60) return `${m} min ${Math.round(s%60)} s`; const h=Math.floor(m/60);
   if(h<48) return `${h} h ${m%60} min`; return `${Math.floor(h/24)} d ${h%24} h`; }
+/* ---------- data lineage (roadmap item 24) ---------- */
+function linVal(v){ return v===undefined?"":`<code>${esc(typeof v==="object"?JSON.stringify(v):String(v))}</code>`; }
+function linStep(st){
+  switch(st.step){
+    case "source": return `from <span class="mono">${esc(st.path)}</span> ${linVal(st.value)}`;
+    case "calculation": return `calculation <span class="mono">${esc(st.how)}</span> with ${Object.entries(st.inputs||{}).map(([k,v])=>`<span class="mono">${esc(k)}</span> ${linVal(v)}`).join(", ")||"–"} → ${linVal(st.value)}`;
+    case "reference table": return `table <b>${esc(st.table)}</b>${st.version?" v"+st.version:""} ${st.column?"("+esc(st.column)+") ":""}for ${linVal(st.key)} → ${st.how==="skipped"?"not found, field left out":linVal(st.value)}`;
+    case "lookup": return `code lookup ${esc(st.how)}`;
+    case "transform": case "prepare": return `${st.step} <span class="mono">${esc(st.how)}</span> → ${linVal(st.value)}`;
+    case "default": return `default ${linVal(st.value)} <span class="muted">(${esc(st.how)})</span>`;
+    case "fixed value": return `fixed value ${linVal(st.value)}`;
+    case "joined": return `joined from ${esc((st.how||[]).join(", "))} → ${linVal(st.value)}`;
+    default: return `${esc(st.step)} ${linVal(st.value)}`; }
+}
+function linTable(fields){
+  if(!fields||!fields.length) return '<p class="muted" style="margin:4px 0">No mapping rules: the message was passed on unchanged.</p>';
+  return `<table style="font-size:12.5px;table-layout:fixed;width:100%"><thead><tr><th style="width:26%">Output field</th><th style="width:18%">Value</th><th>How it was produced</th></tr></thead><tbody>${fields.map(f=>`<tr style="cursor:default"><td class="mono" style="word-break:break-all">${esc(f.to)}</td><td style="word-break:break-all">${f.masked?'<span class="muted">*** masked</span>':linVal(f.value)}</td><td>${f.steps.map(linStep).join(' <span class="muted">→</span> ')}</td></tr>`).join("")}</tbody></table>`;
+}
+async function loadMessageLineage(id){
+  const box=$("#d-lineage-body");
+  try{
+    const l=await api(`/api/v1/messages/${id}/lineage`);
+    box.innerHTML=(l.purged?'<div class="banner" style="display:block">The payloads of this message were deleted by the retention policy, so its values are no longer available.</div>':"")+
+      `<div class="muted" style="font-size:12px;margin:2px 0 4px">${esc(l.integration_id)}</div>${linTable(l.fields)}`+
+      l.children.map(c=>`<div class="muted" style="font-size:12px;margin:14px 0 4px">${esc({route:"Routed to",review:"After review",resend:"Resent as"}[c.channel]||c.channel)} <b>${esc(c.integration_id)}</b> · <a href="#" data-open="${c.id}" class="mono">${c.id.slice(0,8)}</a> ${badge(c.status)}</div>${linTable(c.fields)}`).join("");
+    box.querySelectorAll("[data-open]").forEach(a=>a.onclick=e=>{e.preventDefault();openMessage(a.dataset.open);});
+  }catch(e){ box.innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
+}
+async function showFieldLineage(iid){
+  const m=modal(`<h3>Field lineage: ${esc(iid)}</h3><div id="fl-body"><p class="muted">Loading…</p></div><div class="actions"><button class="btn" id="fl-close">Close</button></div>`);
+  m.style.width="min(1000px,94vw)"; $("#fl-close").onclick=closeModal;
+  try{
+    const r=await api(`/api/v1/lineage/${encodeURIComponent(iid)}`);
+    $("#fl-body").innerHTML=`<p class="muted" style="margin:0 0 8px">Where each output field comes from in the running configuration. Click a field to follow it back to the system it came from and on to where it goes.</p>
+      <table style="font-size:12.5px"><thead><tr><th>Output field</th><th>From</th><th>Steps</th></tr></thead><tbody>${r.fields.map(f=>`<tr data-fl="${esc(f.target)}" style="cursor:${f.target.startsWith("(")?"default":"pointer"}"><td class="mono">${esc(f.target)}</td><td class="mono">${esc(f.sources.join(", "))||'<span class="muted">–</span>'}</td><td>${esc(f.steps.join(" → "))||'<span class="muted">copied as is</span>'}</td></tr>`).join("")}</tbody></table>
+      <div id="fl-trace" style="margin-top:12px"></div>`;
+    $("#fl-body").querySelectorAll("tr[data-fl]").forEach(tr=>{ if(!tr.dataset.fl.startsWith("(")) tr.onclick=()=>traceField(iid,tr.dataset.fl); });
+  }catch(e){ $("#fl-body").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
+}
+async function traceField(iid,field){
+  const box=$("#fl-trace"); box.innerHTML='<p class="muted">Tracing…</p>';
+  const hop=h=>h.system!==undefined?`<div class="chip" style="display:inline-block;background:#e0f2f1;padding:6px 10px;border-radius:16px"><b>${esc(h.system)}</b><div class="mono muted" style="font-size:11px">${esc((h.fields||[]).join(", "))}</div></div>`
+    :`<div style="display:inline-block;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#fff;max-width:300px;vertical-align:top"><b>${esc(h.name||h.integration)}</b>${h.field?` <span class="mono">${esc(h.field)}</span>`:""}<div class="muted" style="font-size:11.5px">${esc((h.steps||[]).join(" → "))}</div></div>`;
+  const chain=c=>`<div style="margin:6px 0;line-height:2.4">${c.map(hop).join(' <span class="muted" style="font-size:16px">→</span> ')}</div>`;
+  try{
+    const t=await api(`/api/v1/lineage/${encodeURIComponent(iid)}/trace?field=${encodeURIComponent(field)}`);
+    box.innerHTML=`<h4 class="muted" style="margin:6px 0">WHERE <span class="mono">${esc(field)}</span> COMES FROM</h4>${t.upstream.map(c=>chain(c)).join("")}
+      <h4 class="muted" style="margin:10px 0 6px">WHERE IT GOES</h4>${t.downstream.map(c=>chain([{integration:iid,name:iid,field,steps:[]} ,...c])).join("")}
+      ${t.routes_receive_input.length?`<p class="muted" style="font-size:12px">${t.routes_receive_input.map(esc).join(", ")} receive${t.routes_receive_input.length===1?"s":""} this integration's input as routed (not this field).</p>`:""}`;
+  }catch(e){ box.innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
+}
 /* ---------- SLA monitoring (roadmap item 30) ---------- */
 const SLA_BADGE={breached:["s-failed","Breached"],at_risk:["s-pending","At risk"],met:["s-approved","Met"],not_due:["","Not due"]};
 async function loadSla(){
@@ -1712,7 +1765,7 @@ async function dmSelect(id){
         <h4 class="muted" style="margin:6px 0 2px">FED BY</h4>${dmList(r.upstream,"Callers of its HTTPS endpoint (name them with inbound.system).")}
         <h4 class="muted" style="margin:6px 0 2px">FEEDS</h4>${dmList(r.downstream,"Nothing: the result goes back to the caller.")}
         <h4 class="muted" style="margin:6px 0 2px">DEPENDS ON</h4>${dmList([...r.template,...r.reference_tables],"No template or reference table.")}`;
-      h+=`<p><a href="#" id="dm-open-int" data-int="${esc(n.integration)}">Open the integration</a></p>`;
+      h+=`<p><a href="#" id="dm-open-int" data-int="${esc(n.integration)}">Open the integration</a> · <a href="#" id="dm-lineage" data-int="${esc(n.integration)}">Field lineage</a></p>`;
     }
     if(can("messages.view")){
       h+=`<h4 class="muted" style="margin:14px 0 4px">RECENT MESSAGES${r.integrations.length?` <a href="#" id="dm-msgs" style="font-weight:400;text-transform:none;letter-spacing:0">open in Messages</a>`:""}</h4>`+
@@ -1722,6 +1775,7 @@ async function dmSelect(id){
     box.innerHTML=h;
     box.querySelectorAll("[data-dmgo]").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); dmSelect(a.dataset.dmgo); });
     box.querySelectorAll("tr[data-mid]").forEach(tr=>tr.onclick=()=>{ showTab("messages"); openMessage(tr.dataset.mid); });
+    const ol=$("#dm-lineage"); if(ol) ol.onclick=ev=>{ ev.preventDefault(); showFieldLineage(ol.dataset.int); };
     const oi=$("#dm-open-int"); if(oi) oi.onclick=ev=>{ ev.preventDefault(); showTab("integrations"); openIntegration(oi.dataset.int); };
     const orf=$("#dm-open-ref"); if(orf) orf.onclick=ev=>{ ev.preventDefault(); showTab("reftables"); };
     const om=$("#dm-msgs"); if(om) om.onclick=ev=>{ ev.preventDefault(); dmOpenMessages(r.integrations); };

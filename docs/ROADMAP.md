@@ -294,16 +294,18 @@ piece of an item, the item says so and builds on it.
 
 **Done when:** an operator can answer "what breaks if SAP goes down?" in one click.
 
-### 24. Data lineage ⬜
+### 24. Data lineage ✅
 **Why it matters:** auditors and banks want to see how a reported number was produced.
-- [ ] Field-level lineage from the mapping: source field → transforms, lookups, calculations → target field, across routed integrations
-- [ ] Lineage of one message: the actual values at each step (e.g. invoice amount → FX conversion with the rate used → accounting amount → ledger)
-- [ ] Shown in the specification and the audit pack
+- [x] Field lineage of the running configuration: every output field's source fields and steps (transforms, code lookups, reference tables, calculations, defaults) (`GET /api/v1/lineage/{id}`; Map › integration › Field lineage)
+- [x] Trace a field across integrations: back through the routers to the system that sent it, and on to the system it is delivered to (`GET /api/v1/lineage/{id}/trace?field=`). Routes hand on the router's input as received, so the trace follows the source fields through them
+- [x] Lineage of one message: the actual values at each step, recorded while it was processed: source path and value, each transform, the reference table with its version and the key used, a calculation with its inputs and result; for routed messages, the whole flow (message › Lineage; `GET /api/v1/messages/{id}/lineage`). Masked fields stay masked; deleted with the payloads by the retention policy
+- [x] `lineage.csv` in the audit pack
+- [ ] Later: lineage into systems outside Parley (reports, data warehouses)
 
 ### 25. Impact analysis ✅
 **Why it matters:** a renamed field can silently break a routed integration, a partner or a report; the approver should see that before approving, not after.
 - [x] Where used (Map tab › "Where is a field used?", `GET /api/v1/impact/where-used?field=customer_name`): mapping rules that read or write it (request and response), partner integrations through their template, routes and filters, validation and duplicate checks, masked fields, input and output schemas, reference-table columns, format-directory entries, and the signed specifications that will need re-signing
-- [x] Every change request shows its impact to the approver (Approvals › Config changes): fields removed, renamed, changed, added, no longer read and newly read; what breaks (routed integrations that read a removed field, its own route conditions, output rules and masked fields, the output schema, partners of a deleted template, routes to a deleted integration); where else the fields are used; a risk level (high / check / low)
+- [x] Every change request shows its impact to the approver (Approvals › Config changes): fields removed, renamed, changed, added, no longer read and newly read; what breaks (output rules and masked fields still naming a removed field, the output schema, routed integrations when the source format or split changes, partners of a deleted template, routes to a deleted integration); where else the fields are used; a risk level (high / check / low)
 - [x] The maker sees the same impact in the submit dialog before submitting (`POST /api/v1/impact/preview`), for edits and deletions
 - [ ] Later: usage in downstream systems outside Parley (reports, data warehouses), once lineage (item 24) records them
 

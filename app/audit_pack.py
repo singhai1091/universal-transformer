@@ -97,6 +97,11 @@ def build(integration_id: str, requested_by: str) -> bytes:
     files["audit_log.csv"] = _csv([[e.id, _ts(e.at), e.actor, e.action, json.dumps(e.detail or {}), e.ip or "",
                                     e.hash] for e in events],
                                   ["event", "at", "actor", "action", "detail", "ip", "chain hash"])
+    if live is not None:                       # data lineage of the running config (roadmap item 24)
+        from . import lineage
+        integ = registry.get(integration_id)
+        if integ:
+            files["lineage.csv"] = lineage.lineage_csv(integ).encode()
     st = signed_status(integration_id, live)
     last_ok = next((c for c in reversed(changes) if c.status == "approved"), None)
     lines = [f"Parley audit pack: {integration_id}",
@@ -116,6 +121,8 @@ def build(integration_id: str, requested_by: str) -> bytes:
                          f"approved by {last_ok.checker} on {_ts(last_ok.decided_at)}.")
     lines += ["", f"{len(versions)} approved versions, {len(changes)} change requests, {len(specs)} specification "
                   f"versions, {len(signoffs)} sign-off decisions, {len(events)} audit events.",
+              "", "lineage.csv shows, for every target field, its source fields and each step (transforms,",
+              "lookups, reference tables, calculations) of the running configuration.",
               "", "manifest.json lists the SHA-256 of every file in this pack."]
     files["README.txt"] = "\n".join(lines).encode()
     manifest = {name: hashlib.sha256(data).hexdigest() for name, data in sorted(files.items())}

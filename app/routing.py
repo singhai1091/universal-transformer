@@ -11,8 +11,9 @@
         - {to: stock-lazada, when: "{rows[0].channel} in ('lazada', 'all')"}
         - {to: stock-wms}            # no condition: always
 
-Each route hands the message to another integration (its own mapping, validation, delivery, retries and
-repair). The routed messages are linked to this one (parent) and share its correlation id. An
+Each route hands the message AS RECEIVED (this integration's input, one item at a time when split; not
+this integration's mapped output) to another integration, which applies its own mapping, validation,
+delivery, retries and repair. Route conditions are tested on the input too. The routed messages are linked to this one (parent) and share its correlation id. An
 integration with routing and no mapping or delivery of its own is a pure router.
 """
 from __future__ import annotations

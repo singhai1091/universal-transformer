@@ -5,8 +5,10 @@ where_used(term)      every place a field is used: mapping rules (read or writte
                       reference-table columns, format-directory entries, and the signed specifications that
                       describe those integrations.
 change_impact(...)    what a proposed change does to fields (removed, renamed, added, changed) and what that
-                      breaks elsewhere: routed integrations that read a removed field, partners of a template,
-                      routes to a deleted integration, the target schema. Shown to the approver before approval.
+                      breaks: output rules, masking and the output schema still naming a removed field;
+                      routed integrations when the source format or split changes (routes hand on the input,
+                      not the mapped output); partners of a template; routes to a deleted integration.
+                      Shown to the approver before approval.
 
 A term matches a path when it is the whole path or its last part(s): "customer_name" matches
 "order.customer_name" and "rows[*].customer_name"; "customer.name" matches "order.customer.name".
@@ -220,25 +222,24 @@ def change_impact(integration_id: str, action: str, before_text: str | None, aft
     breaks: list[dict] = []
     integs = {i.id: i for i, _, err in registry.all() if not err and i}
     gone = removed + [r["from"] for r in renamed]
-    # integrations this one routes to read its output: a removed output field breaks their rules
+    # Routed integrations receive this integration's INPUT (not its mapped output), so mapping changes
+    # don't reach them; a change to the source format or the split does.
     routes_to = [r.to for r in (before.routing.routes if before and before.routing else [])]
-    for rid in routes_to:
-        child = integs.get(rid)
-        if not child:
-            continue
-        for u in rule_uses(child.mapping):
-            if u["side"] == "read" and any(matches(u["path"], g) or matches(g, u["path"]) for g in gone):
-                breaks.append({"kind": "routed_reader", "integration": rid, "path": u["path"],
-                               "text": f"{rid} reads {u['path']}, which this change no longer produces"})
+    if before and after and routes_to:
+        b_split = before.routing.split if before.routing else None
+        a_split = after.routing.split if after.routing else None
+        if before.source != after.source or b_split != a_split:
+            what = "source format" if before.source != after.source else f"split ({b_split} -> {a_split})"
+            for rid in routes_to:
+                if rid in integs:
+                    breaks.append({"kind": "routed_input", "integration": rid,
+                                   "text": f"{rid} receives this integration's input as routed; the {what} "
+                                           f"changes, so check {rid}'s mapping"})
     # the changed integration itself still refers to a field it no longer writes
-    # (route conditions and output rules run on the output; masked names match output keys)
+    # (output rules run on the output; masked names match the keys of the stored output)
     if after:
         for g in gone:
             own = _uses_in(after, g)
-            for u in own["routes"]:
-                if u["how"].startswith("route to"):
-                    breaks.append({"kind": "own_route", "path": g,
-                                   "text": f"its own {u['how']} still tests {u['path']}: {u.get('condition')}"})
             for u in own["validation"]:
                 if u["side"] == "write":
                     breaks.append({"kind": "own_rule", "path": g, "text": f"its own {u['how']} still checks {u['path']}"})

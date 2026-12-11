@@ -394,6 +394,8 @@ person checks them against the original PDF, corrects and approves (processing c
 | GET | `/api/v1/dependencies/impact?node=sys:sap-s-4hana` | viewer (what breaks if it goes down; recent messages need messages.view) |
 | GET | `/api/v1/impact/where-used?field=customer_name` | viewer (where a field is used: mappings, partners, routes, checks, schemas, tables, directory, specs) |
 | POST | `/api/v1/impact/preview` `{integration_id, content, action}` | viewer (what a change would break, before submitting) |
+| GET | `/api/v1/lineage/{id}`, `/api/v1/lineage/{id}/trace?field=` | viewer (field lineage; one field traced back to its source system and on to its target) |
+| GET | `/api/v1/messages/{id}/lineage` | viewer (the values of one message at each step, routed messages included) |
 | GET | `/api/v1/sla?hours=` | viewer (service levels per integration: met / at risk / breached, recent SLA alerts) |
 | GET | `/api/v1/business?hours=` | viewer (business value and counts per kind, in the reporting currency) |
 | GET | `/api/v1/messages/{id}/original` | viewer (the received file, e.g. the PDF) |

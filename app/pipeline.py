@@ -3,6 +3,7 @@ transform response -> store. Used by the HTTP ingest API, MQ workers and resend.
 from __future__ import annotations
 
 import logging
+import json
 import re
 import time
 import uuid
@@ -47,6 +48,32 @@ def mask(text: str | None, fields: list[str]) -> str | None:
         text = re.sub(rf"(<{k}(\s[^>]*)?>)[^<]*(</{k}>)", r"\1***\3", text)
         text = re.sub(rf"(^|\n)({k}\s*[=:]\s*)[^\n]*", r"\1\2***", text)
     return text
+
+
+def lineage_json(steps: list, mask_fields: list[str]) -> str | None:
+    """The mapping trace as stored: values of masked fields replaced by ***."""
+    if not steps:
+        return None
+    masked = {f.lower() for f in mask_fields or []}
+
+    def hidden(path) -> bool:
+        if not path or not masked:
+            return False
+        last = re.split(r"[.\[\]@]+", str(path).strip("]"))
+        return any(p.lower() in masked for p in last if p)
+
+    out = []
+    for e in steps:
+        hide = hidden(e.get("to")) or any(hidden(st.get("path")) for st in e["steps"])
+        if hide:                       # keep the steps (the how), hide every value
+            def scrub(st: dict) -> dict:
+                st = {k: ("***" if k in ("value", "key", "inputs") else v) for k, v in st.items()}
+                if st.get("step") in ("lookup", "joined"):
+                    st["how"] = "***"
+                return st
+            e = {**e, "value": "***", "masked": True, "steps": [scrub(st) for st in e["steps"]]}
+        out.append(e)
+    return json.dumps(out, default=str)
 
 
 def _clean_headers(headers: dict) -> dict:
@@ -198,9 +225,13 @@ def process(integ: Integration, raw: str | bytes, *, headers: dict | None = None
         if routes and not integ.mapping and integ.outbound.type == "none" and not integ.xslt.pre:
             return do_routing()          # a pure router
 
-        # 1. transform request
+        # 1. transform request (each target value's lineage is recorded: roadmap item 24)
+        from .transform.mapping import tracing
         try:
-            result = transform(raw, integ.request_spec(), settings.INTEGRATIONS_DIR)
+            with tracing() as steps:
+                result = transform(raw, integ.request_spec(), settings.INTEGRATIONS_DIR)
+            if store:
+                msg.lineage = lineage_json(steps, integ.mask_fields)
         except TransformError as e:
             return fail(e.stage, str(e), 422)
         except Exception as e:  # noqa: BLE001

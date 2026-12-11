@@ -64,6 +64,7 @@ class Message(Base):
     dedup_text: Mapped[str | None] = mapped_column(Text)            # normalised text for fuzzy duplicate checks
     extracted_payload: Mapped[str | None] = mapped_column(Text)     # PDF: fields read from the document (JSON)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)  # reached a final status
+    lineage: Mapped[str | None] = mapped_column(Text)           # how each target value was produced (JSON)
 
     events: Mapped[list["MessageEvent"]] = relationship(
         back_populates="message", cascade="all, delete-orphan", order_by="MessageEvent.id")

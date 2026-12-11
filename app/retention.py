@@ -49,7 +49,8 @@ def run(actor: str = "system") -> dict:
                 res = db.execute(update(Message).where(Message.integration_id == iid, Message.created_at < cutoff,
                                                        Message.payload_purged_at.is_(None))
                                  .values(request_payload=None, transformed_payload=None, target_response=None,
-                                         response_payload=None, request_headers=None, payload_purged_at=now))
+                                         response_payload=None, request_headers=None, lineage=None,
+                                         payload_purged_at=now))
                 purged_payloads += res.rowcount or 0
         db.commit()
     result = {"payloads_purged": purged_payloads, "messages_deleted": deleted}

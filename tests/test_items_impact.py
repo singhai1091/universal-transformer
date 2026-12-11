@@ -68,14 +68,19 @@ def _propose(client, iid, content=None, delete=False):
     return imp
 
 
-def test_rename_breaks_routed_reader(setup):
+def test_rename_output_field(setup):
     imp = _propose(setup, "im-orders", ORDERS.replace("to: customer_name", "to: customerFullName"))
     assert imp["fields"]["renamed"] == [{"from": "customer_name", "to": "customerFullName"}]
-    assert imp["risk"] == "high"
-    assert any(b["kind"] == "routed_reader" and b["integration"] == "im-crm" for b in imp["breaks"])
-    assert "customer_name" in imp["elsewhere"]
     kinds = {b["kind"] for b in imp["breaks"]}
-    assert {"own_route", "own_mask"} <= kinds
+    assert kinds == {"own_mask"} and imp["risk"] == "high"        # the new name would be stored unmasked
+    assert "customer_name" in imp["elsewhere"]                    # im-crm and others still use the name
+    # routed integrations get the input, not the mapped output: a mapping change doesn't break them
+    assert not any(b.get("integration") == "im-crm" for b in imp["breaks"])
+
+
+def test_split_or_source_change_reaches_routed_integrations(setup):
+    imp = _propose(setup, "im-orders", ORDERS.replace("routing:\n", "routing:\n  split: 'orders[*]'\n"))
+    assert any(b["kind"] == "routed_input" and b["integration"] == "im-crm" for b in imp["breaks"])
 
 
 def test_added_field_is_low_risk(setup):
@@ -100,5 +105,5 @@ def test_preview_before_submitting(setup):
     r = setup.post("/api/v1/impact/preview", headers=TOK,
                    json={"integration_id": "im-orders", "content": ORDERS.replace("    - {from: order.id, to: id}\n", "")})
     imp = r.json()
-    assert imp["fields"]["removed"] == ["id"]
-    assert any(b["integration"] == "im-crm" and b["path"] == "id" for b in imp["breaks"])
+    assert imp["fields"]["removed"] == ["id"] and imp["breaks"] == []
+    assert "id" in imp["elsewhere"]

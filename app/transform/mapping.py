@@ -86,6 +86,66 @@ def resolve(data: Any, tokens: list, _idx: tuple = ()) -> Iterator[tuple[tuple, 
 
 _PARAMS: contextvars.ContextVar[dict] = contextvars.ContextVar("parley_params", default={})
 
+# ------------------------------------------------------------------ lineage (roadmap item 24)
+# When a trace list is active, every rule records how each target value was produced: the source path and
+# value, each transform, lookup, reference-table lookup (table, version, key) and calculation (inputs, result).
+_TRACE: contextvars.ContextVar[list | None] = contextvars.ContextVar("parley_trace", default=None)
+TRACE_LIMIT = 2000
+
+
+@contextlib.contextmanager
+def tracing():
+    """with tracing() as steps: apply_mapping(...)  -> steps holds one entry per target value written."""
+    steps: list = []
+    token = _TRACE.set(steps)
+    try:
+        yield steps
+    finally:
+        _TRACE.reset(token)
+
+
+def _short(v: Any) -> Any:
+    if isinstance(v, (dict, list)):
+        t = str(v)
+        return t if len(t) <= 200 else t[:197] + "..."
+    if isinstance(v, str) and len(v) > 200:
+        return v[:197] + "..."
+    return v
+
+
+def _concrete(path: str, idx: tuple) -> str:
+    """rows[*].amount with index (2,) -> rows[2].amount"""
+    out, i = [], 0
+    for part in re.split(r"(\[\*\])", path):
+        if part == "[*]":
+            out.append(f"[{idx[i]}]" if i < len(idx) else "[*]")
+            i += 1
+        else:
+            out.append(part)
+    return "".join(out)
+
+
+def _transform_steps(value: Any, spec: str | list | None) -> list[dict]:
+    steps = []
+    for s in spec if isinstance(spec, list) else [spec] if spec else []:
+        if value is None:
+            break
+        value = apply_transform(value, s)
+        steps.append({"step": "transform", "how": s, "value": _short(value)})
+    return steps
+
+
+def _calc_inputs(data: Any, expr: str, idx: tuple) -> dict:
+    out = {}
+    for p in re.findall(r"\{\s*([^{}]+?)\s*\}", expr):
+        vals = [(i, v) for i, v in source(data, tokenize(p))]
+        pick = next((v for i, v in vals if i == idx[:len(i)] or idx[:len(i)] == i), None) if vals else None
+        if pick is None and vals and not any(t == "*" for t in tokenize(p)):
+            pick = vals[0][1]
+        out[_concrete(p, idx)] = _short(pick if pick is not None or not vals else
+                                        [v for _, v in vals][:20])
+    return out
+
 
 @contextlib.contextmanager
 def params_scope(params: dict | None):
@@ -310,19 +370,56 @@ def _rule_values(data: Any, rule: dict, wild: int = 0) -> list[tuple[tuple, Any]
     if not matches and rule.get("required"):
         raise MappingError(f"Required field '{rule.get('from')}' not found in source")
     lookup, out = rule.get("lookup"), []
+    trace = _TRACE.get()
     for idx, value in matches:
         original = value
+        steps: list[dict] | None = [] if trace is not None else None
+        if steps is not None:
+            if "calc" in rule:
+                steps.append({"step": "calculation", "how": str(rule["calc"]),
+                              "inputs": _calc_inputs(data, str(rule["calc"]), idx), "value": _short(value)})
+            elif "value" in rule:
+                steps.append({"step": "fixed value", "value": _short(value)})
+            elif isinstance(rule.get("from"), list):
+                steps.append({"step": "joined", "how": [p if isinstance(p, str) else p.get("from") or p.get("value")
+                                                        for p in rule["from"]], "value": _short(value)})
+            elif not list(source(data, tokenize(rule["from"]))):
+                steps.append({"step": "default", "how": f"{rule['from']} not found", "value": _short(value)})
+            else:
+                steps.append({"step": "source", "path": _concrete(str(rule["from"]), idx), "value": _short(value)})
         if rule.get("prepare"):                 # transform applied before the lookup
             value = apply_transform(value, rule["prepare"])
+            if steps is not None:
+                steps.append({"step": "prepare", "how": rule["prepare"], "value": _short(value)})
         if lookup is not None and value is not None:
+            before = value
             value = lookup.get(str(value), lookup.get("*", value))
+            if steps is not None:
+                steps.append({"step": "lookup", "how": f"{before} -> {value}", "value": _short(value)})
         if rule.get("lookup_table") and value is not None:
+            before = value
             keep, value = _table_lookup(value, rule["lookup_table"], data)
+            if steps is not None:
+                spec = rule["lookup_table"]
+                spec = {"table": spec} if isinstance(spec, str) else spec
+                try:
+                    t = reference.get(str(spec["table"]))
+                    ver = t.version
+                except Exception:  # noqa: BLE001
+                    ver = None
+                steps.append({"step": "reference table", "table": spec["table"], "version": ver,
+                              "key": _short(before), "column": spec.get("column"),
+                              "value": _short(value) if keep else None, **({} if keep else {"how": "skipped"})})
             if not keep:
                 continue
+        if steps is not None and rule.get("transform"):
+            steps += _transform_steps(value, rule.get("transform"))
         value = apply_transform(value, rule.get("transform"))
         if value is None and original is not None:
             continue                            # a transform found nothing (e.g. regex, line): leave it out
+        if steps is not None and len(trace) < TRACE_LIMIT:
+            trace.append({"to": _concrete(str(rule.get("to")), idx), "rule_to": rule.get("to"),
+                          "value": _short(value), "steps": steps})
         out.append((idx, value))
     return out
 

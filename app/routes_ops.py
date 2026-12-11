@@ -499,3 +499,34 @@ def business_metrics(hours: float = 24, _: Principal = Depends(require("business
 def sla_status(hours: float = 24, _: Principal = Depends(require("messages.view"))):
     from . import sla
     return sla.evaluate(max(1.0, min(hours, 24 * 31)))
+
+
+# ------------------------------------------------------------------ data lineage (roadmap item 24)
+@router.get("/api/v1/lineage/{integration_id}")
+def lineage_fields(integration_id: str, _: Principal = Depends(require("integrations.view"))):
+    from . import lineage
+    from .registry import registry
+    integ = registry.get(integration_id)
+    if not integ:
+        raise HTTPException(404, f"Unknown integration {integration_id}")
+    return {"integration": integration_id, "name": integ.name, "fields": lineage.field_lineage(integ)}
+
+
+@router.get("/api/v1/lineage/{integration_id}/trace")
+def lineage_trace(integration_id: str, field: str, _: Principal = Depends(require("integrations.view"))):
+    from . import lineage
+    try:
+        return lineage.trace(integration_id, field)
+    except KeyError:
+        raise HTTPException(404, f"Unknown integration {integration_id}")
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+
+
+@router.get("/api/v1/messages/{message_id}/lineage")
+def message_lineage(message_id: str, _: Principal = Depends(require("messages.view"))):
+    from . import lineage
+    try:
+        return lineage.message_lineage(message_id)
+    except KeyError:
+        raise HTTPException(404, "Message not found")
