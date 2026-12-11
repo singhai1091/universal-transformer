@@ -282,7 +282,8 @@ Agreed 11 Dec 2026. Built one at a time, **in this order** (tier 1 first). Where
 piece of an item, the item says so and builds on it.
 
 Order changed on 11 Dec 2026: after item 35, **28 (regression testing) → 26 (Git) → 27 (promotion)**,
-so that a merged pull request and a promotion can carry the regression result. Item 34 (replay) is deferred.
+so that a merged pull request and a promotion can carry the regression result. Items 34 (replay), 26 (Git) and
+27 (promotion) are deferred until they have been designed together.
 
 ### Tier 1: visibility and developer trust
 
@@ -312,12 +313,12 @@ so that a merged pull request and a promotion can carry the regression result. I
 - [x] The maker sees the same impact in the submit dialog before submitting (`POST /api/v1/impact/preview`), for edits and deletions
 - [ ] Later: usage in downstream systems outside Parley (reports, data warehouses), once lineage (item 24) records them
 
-### 26. Git integration ⬜
+### 26. Git integration ⬜ (deferred 11 Dec 2026: to be designed together)
 - [ ] Integrations stored as `integration.yaml` in the customer's GitHub, GitLab, Bitbucket or Azure DevOps repository
 - [ ] Changes as pull requests; a merge creates the Parley change request (maker-checker stays)
 - [ ] Sync status and the commit shown on each integration
 
-### 27. Environment promotion (CI/CD) ⬜
+### 27. Environment promotion (CI/CD) ⬜ (deferred 11 Dec 2026: to be designed together)
 - [ ] Dev → Test → UAT → Production, each a Parley environment; promotion is a signed, approved step
 - [ ] Promotion carries the configuration, spec, reference tables and format-directory entries it depends on
 - [ ] Command-line tool and API for pipelines
