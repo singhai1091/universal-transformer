@@ -502,6 +502,14 @@
     </div>
 
     <div class="panel" style="padding:14px 16px;margin-top:10px" data-perm="roles.manage">
+      <div class="switch"><input type="checkbox" id="as-on"><label for="as-on"><b>Assisted mapping</b> <span class="muted" id="as-label"></span></label>
+        <span class="muted">Off by default. When on, people whose role has <i>Use assisted mapping</i> can get a draft mapping, a rule from plain words and suggestions for gap-analysis gaps. Every suggestion has a confidence and a reason, and nothing is applied until a person accepts it and a checker approves the change. When off, everything is done by hand as before.</span></div>
+      <div class="toolbar" style="margin:8px 0 0">Name shown to users <input id="as-name" maxlength="40" style="width:140px">
+        Engine <select id="as-engine"><option value="builtin">Built-in: runs inside Parley, no model, no network</option></select>
+        <button class="btn" id="as-save">Save</button></div>
+    </div>
+
+    <div class="panel" style="padding:14px 16px;margin-top:10px" data-perm="roles.manage">
       <b>Data retention (default for all integrations)</b>
       <p class="muted" style="margin:4px 0 8px;font-size:12.5px">Leave empty to keep forever. An integration can override this with <span class="mono">retention: {payload_days: 30, message_days: 365}</span>. Purges run hourly and are recorded in the audit log.</p>
       <div class="toolbar" style="margin:0">Delete stored payloads after <input type="number" id="rt-p" min="1" style="width:90px"> days, delete whole messages after <input type="number" id="rt-m" min="1" style="width:90px"> days
@@ -1578,6 +1586,15 @@ async function loadBusiness(){
       ${rows?`<details><summary class="muted" style="font-size:12.5px;cursor:pointer">Value by currency</summary><table style="font-size:13px;margin-top:6px"><tr><th>Kind</th><th style="text-align:right">Count</th><th>By currency</th><th style="text-align:right">In ${esc(b.currency)}</th></tr>${rows}</table></details>`:""}`;
   }catch(e){ box.innerHTML=""; }
 }
+async function loadAssistSettings(){
+  if(!$("#as-on")) return;
+  try{ const a=await api("/api/v1/assist/settings");
+    $("#as-on").checked=a.enabled; $("#as-name").value=a.name; $("#as-engine").value=a.engine==="local"?"builtin":a.engine;
+    $("#as-label").textContent=a.enabled?`(${a.name} is on)`:"(off)";
+  }catch(e){ /* not an administrator */ }
+}
+if($("#as-save")) $("#as-save").onclick=async()=>{ try{ await api("/api/v1/assist/settings",{method:"PUT",body:JSON.stringify({enabled:$("#as-on").checked,name:$("#as-name").value.trim()||"Envoy",engine:$("#as-engine").value})}); toast("Assisted mapping settings saved"); loadAssistSettings(); }catch(e){ toast(e.message); } };
+if($("#as-on")) $("#as-on").onchange=()=>$("#as-save").click();
 if($("#s-bsave")) $("#s-bsave").onclick=async()=>{ try{ await api("/api/v1/settings",{method:"PUT",body:JSON.stringify({business_currency:$("#s-bcur").value.trim().toUpperCase(),business_fx_table:$("#s-bfx").value.trim()})}); toast("Business dashboard settings saved"); }catch(e){ toast(e.message); } };
 /* ---------- impact analysis (roadmap item 25) ---------- */
 const IMPACT_RISK={high:["s-failed","High risk: something breaks"],medium:["s-pending","Check: other places use these fields"],low:["s-approved","Low risk"]};
@@ -2100,6 +2117,7 @@ async function loadPolicies(){
   try{
     const st=await api("/api/v1/settings");
     if($("#s-bcur")){ $("#s-bcur").value=st.business_currency||"SGD"; $("#s-bfx").value=st.business_fx_table||"fx-rates"; }
+    loadAssistSettings();
     $("#s-2fa").checked=st.require_2fa; $("#s-2fa").disabled=st.require_2fa_forced_by_env; $("#s-spec").checked=st.require_signed_spec; $("#s-repair").checked=st.require_repair_approval;
     if(st.require_2fa_forced_by_env) $("#s-2fa-note").textContent="Turned on by the server setting UT_REQUIRE_2FA.";
   }catch(e){ toast(e.message); }

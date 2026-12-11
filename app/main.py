@@ -35,6 +35,7 @@ from .pipeline import process
 from .registry import ConfigError, Registry, registry
 from .routes_build import router as build_router
 from .routes_formats import router as formats_router
+from .routes_assist import router as assist_router
 from .routes_matching import router as matching_router
 from .routes_ops import router as ops_router
 from .routes_security import router as security_router
@@ -95,6 +96,7 @@ app.include_router(security_router)
 app.include_router(build_router)
 app.include_router(ops_router)
 app.include_router(formats_router)
+app.include_router(assist_router)
 app.include_router(matching_router)
 
 can_view_messages = require("messages.view")

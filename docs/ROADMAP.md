@@ -366,11 +366,21 @@ piece of an item, the item says so and builds on it.
 
 ### Tier 3: AI assistance and evidence
 
-### 35. AI mapping assistant, rule generator and gap assistant ⬜
+### 35. Assisted mapping ("Envoy"): mapping drafts, rules from plain words, gap suggestions 🟡 in progress
 **Builds on:** item 17 and the smart matcher. AI stays optional and is never marketed as the engine.
-- [ ] Draft most of a mapping with a confidence and reason per rule, for a person to accept
-- [ ] Rule from plain words ("convert INR paise to rupees, round to 2 decimals")
-- [ ] Gap report suggestions ("missing DebtorAccount; suggested source AcctNo; confidence 92%")
+
+**Decisions**
+- Off by default. Only an administrator (roles.manage) can switch it on, name it and choose the engine. People also need the `assist.use` permission, which the administrator grants per role. When it is off, every assist call is refused and people use the manual mapping screens and format directory as before.
+- Offline first, because many banks allow no internet in production:
+  - **Built-in engine** runs inside Parley with no model and no network: the offline matcher, checks on the samples (dates, lengths, codes, paise/cents, zero padding) and a phrase reader for rules. Always available; also the fallback.
+  - **Model inside the bank's network** (35.2): an OpenAI-compatible server the bank runs itself (Ollama, vLLM, llama.cpp), installed from files copied in, with no internet. Hosts outside the bank's network are refused unless the administrator allows them. Only field names go to the model unless the administrator allows samples.
+- Every suggestion carries a confidence and a reason; nothing is applied until a person accepts it, and accepted rules go through maker-checker. Every use is in the audit log.
+
+**Phases**
+- [x] 35.1 Admin switch, `assist.use` permission, built-in engine and API: draft mapping (`POST /api/v1/assist/draft-mapping`), rule from plain words with a preview (`POST /api/v1/assist/rule`), gap suggestions (`GET /api/v1/assist/gaps/{comparison}`), e.g. "Missing DebtorAccount; suggested source AcctNo; confidence 92%"
+- [ ] 35.2 Model inside the bank's network, with the built-in engine as fallback
+- [ ] 35.3 Screens: accept or reject each suggestion in the mapping editor, the rule box and the gap report
+- [ ] 35.4 Air-gapped installation guide, feature guide, client documents
 
 ### 36. Partner self-service portal ⬜
 (Same as the open point in item 21.)
