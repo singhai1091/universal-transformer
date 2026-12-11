@@ -134,7 +134,8 @@ def bulk_resend(body: BulkResendBody, p: Principal = Depends(can_resend)):
             if not integ:
                 results.append({"id": mid, "ok": False, "error": "integration no longer exists"})
                 continue
-            payload, hdrs, corr = m.request_payload, dict(m.request_headers or {}), m.correlation_id
+            from . import protect
+            payload, hdrs, corr = protect.reveal(m.request_payload, "clear"), dict(m.request_headers or {}), m.correlation_id
             db.add(MessageEvent(message_id=mid, event="resent", detail=f"bulk resend by {p.username}"))
             db.commit()
         out = process(integ, payload, headers=hdrs, channel="resend", parent_id=mid, user=p.username,
@@ -412,6 +413,13 @@ def review_decide(message_id: str, body: ReviewBody, p: Principal = Depends(requ
     return review.decide(message_id, body.approve, p.username, p.ip, body.fields, body.tables, body.note)
 
 
+def _integ_of(message_id: str) -> str | None:
+    from .db import Message, SessionLocal
+    with SessionLocal() as db:
+        m = db.get(Message, message_id)
+        return m.integration_id if m else None
+
+
 @router.get("/api/v1/messages/{message_id}/original")
 def original_file(message_id: str, _: Principal = Depends(require("messages.view"))):
     """The message as received, for binary sources (PDF, Excel, mainframe files)."""
@@ -431,7 +439,9 @@ def original_file(message_id: str, _: Principal = Depends(require("messages.view
         except Exception as e:  # noqa: BLE001
             raise HTTPException(409, "The stored file was cut off (larger than UT_MAX_STORED_PAYLOAD)") from e
     else:
-        raw = data.encode("utf-8")
+        from . import protect                   # protected values stay masked in the original file view
+        integ = registry.get(m_integration) if (m_integration := _integ_of(message_id)) else None
+        raw = protect.reveal(data, "mask", integ.protect_show if integ else "last4").encode("utf-8")
     ctype = formats.CONTENT_TYPES.get(fmt, "application/octet-stream").split(";")[0]
     return Response(raw, media_type=ctype, headers={"Content-Disposition": f'inline; filename="{message_id}.{fmt}"',
                                                      "X-Content-Type-Options": "nosniff",

@@ -310,7 +310,9 @@ def build_document(spec: Spec, integ: Integration, signoffs: list[SpecSignoff] |
             f"Outbound: {describe_auth(integ.outbound.auth, False) if integ.outbound.type != 'none' else 'not applicable'}.",
             "Secrets are held in environment variables, never in the configuration.",
             ("Payloads are stored for issue analysis" + (f"; these fields are masked: {', '.join(integ.mask_fields)}"
-             if integ.mask_fields else "; no fields are masked")) if integ.store_payloads else "Payloads are not stored.",
+             if integ.mask_fields else "; no fields are masked")
+             + (f"; these fields are encrypted and shown masked: {', '.join(integ.protect_fields)}"
+                if integ.protect_fields else "")) if integ.store_payloads else "Payloads are not stored.",
             "Credentials in request headers are never stored.",
         ]},
         {"type": "h2", "text": "7. Volumes and service levels"},

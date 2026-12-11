@@ -126,7 +126,7 @@ def t_explain_message(p: Principal, message: str | None = None, **_: Any) -> dic
     if not message:
         return _out("Which message? Open it, or give me its id.")
     try:
-        m = get_message(message, _=p)
+        m = get_message(message, p=p)
     except HTTPException:
         return _out(f"I can't find message {message}.")
     sid = _short(m["id"])
@@ -352,7 +352,7 @@ def t_resend(p: Principal, message: str | None = None, **_) -> dict:
     if not message:
         return _out("Which message should I resend? Open it or give its id.")
     try:
-        m = get_message(message, _=p)
+        m = get_message(message, p=p)
     except HTTPException:
         return _out(f"I can't find message {message}.")
     return _out("Please confirm:", confirm={

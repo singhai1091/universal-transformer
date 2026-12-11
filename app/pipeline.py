@@ -50,7 +50,13 @@ def mask(text: str | None, fields: list[str]) -> str | None:
     return text
 
 
-def lineage_json(steps: list, mask_fields: list[str]) -> str | None:
+def stored(integ, text: str | None, fmt: str | None = None) -> str | None:
+    """The copy of a payload Parley keeps: masked fields replaced by ***, protected fields encrypted (item 32)."""
+    from . import protect
+    return _clip(protect.protect(mask(text, integ.mask_fields), integ.protect_fields, fmt))
+
+
+def lineage_json(steps: list, mask_fields: list[str], protect_fields: list[str] | None = None) -> str | None:
     """The mapping trace as stored: values of masked fields replaced by ***."""
     if not steps:
         return None
@@ -62,8 +68,21 @@ def lineage_json(steps: list, mask_fields: list[str]) -> str | None:
         last = re.split(r"[.\[\]@]+", str(path).strip("]"))
         return any(p.lower() in masked for p in last if p)
 
+    protected = {f.lower() for f in protect_fields or []}
+
+    def guarded(path) -> bool:
+        if not path or not protected:
+            return False
+        last = re.split(r"[.\[\]@]+", str(path).strip("]"))
+        return any(p.lower() in protected for p in last if p)
+
     out = []
     for e in steps:
+        if guarded(e.get("to")) or any(guarded(st.get("path")) for st in e["steps"]):
+            from . import protect                # the how stays readable; the values are encrypted
+            enc = lambda v: protect.encrypt_value(str(v)) if v not in (None, "") else v  # noqa: E731
+            e = {**e, "value": enc(e.get("value")), "protected": True,
+                 "steps": [{k: (enc(v) if k in ("value", "key") else v) for k, v in st.items()} for st in e["steps"]]}
         hide = hidden(e.get("to")) or any(hidden(st.get("path")) for st in e["steps"])
         if hide:                       # keep the steps (the how), hide every value
             def scrub(st: dict) -> dict:
@@ -118,7 +137,7 @@ def process(integ: Integration, raw: str | bytes, *, headers: dict | None = None
             tenant=integ.tenant, integration_id=integ.id, correlation_id=correlation_id, parent_id=parent_id,
             channel=channel, status="received", source_format=integ.source.format,
             target_format=integ.target.format, created_by=user,
-            request_payload=_clip(mask(text, integ.mask_fields)) if store else None,
+            request_payload=stored(integ, text, integ.source.format) if store else None,
             request_headers=_clean_headers(headers),
         )
         db.add(msg)
@@ -231,7 +250,7 @@ def process(integ: Integration, raw: str | bytes, *, headers: dict | None = None
             with tracing() as steps:
                 result = transform(raw, integ.request_spec(), settings.INTEGRATIONS_DIR)
             if store:
-                msg.lineage = lineage_json(steps, integ.mask_fields)
+                msg.lineage = lineage_json(steps, integ.mask_fields, integ.protect_fields)
         except TransformError as e:
             return fail(e.stage, str(e), 422)
         except Exception as e:  # noqa: BLE001
@@ -245,11 +264,11 @@ def process(integ: Integration, raw: str | bytes, *, headers: dict | None = None
                 if errs:
                     text = "; ".join(errs[:validation.MAX_ERRORS])
                     if integ.validation.mode == "reject":
-                        msg.transformed_payload = _clip(mask(result.output, integ.mask_fields)) if store else None
+                        msg.transformed_payload = stored(integ, result.output, integ.target.format) if store else None
                         return fail(stage, text, 422)
                     _event(db, msg, "validation_warning", f"{stage}: {text}")
         msg.status = "transformed"
-        msg.transformed_payload = _clip(mask(result.output, integ.mask_fields)) if store else None
+        msg.transformed_payload = stored(integ, result.output, integ.target.format) if store else None
         _event(db, msg, "transformed", f"timings_ms={result.timings_ms}")
         if integ.metrics:                # business measures (roadmap item 31); never fail a message
             from . import business
@@ -283,7 +302,7 @@ def process(integ: Integration, raw: str | bytes, *, headers: dict | None = None
             if last_err is not None:
                 if last_err.result:
                     msg.target_status = last_err.result.status
-                    msg.target_response = _clip(last_err.result.body)
+                    msg.target_response = stored(integ, last_err.result.body)
                 if last_err.retryable and integ.retry.max_attempts > 0:
                     from .ops import schedule_retry
                     schedule_retry(db, msg, integ, result.output, result.content_type, str(last_err))
@@ -293,7 +312,7 @@ def process(integ: Integration, raw: str | bytes, *, headers: dict | None = None
                                                        f"retry at {msg.next_retry_at:%H:%M:%S} UTC", "text/plain")
                 return fail("delivery", str(last_err), 502)
             msg.target_status = delivery.status
-            msg.target_response = _clip(mask(delivery.body, integ.mask_fields)) if store else None
+            msg.target_response = stored(integ, delivery.body) if store else None
             _event(db, msg, "delivered", f"{integ.outbound.type} status={delivery.status}")
 
         # 3. build the response for the caller
@@ -310,7 +329,7 @@ def process(integ: Integration, raw: str | bytes, *, headers: dict | None = None
                     return fail("response_" + e.stage, str(e), 502)
 
         msg.status = "delivered" if delivery is not None else "transformed"
-        msg.response_payload = _clip(mask(body, integ.mask_fields)) if store else None
+        msg.response_payload = stored(integ, body) if store else None
         msg.duration_ms = round((time.perf_counter() - started) * 1000, 2)
         db.commit()
         if routes:                       # delivered here, and also handed on

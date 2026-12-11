@@ -61,6 +61,8 @@ PERMISSIONS: dict[str, str] = {
     "formats.manage": "Upload, update and retire formats and reference tables (maker)",
     "formats.approve": "Approve or reject format directory and reference-table changes (checker)",
     "business.view": "See the business dashboard: value and counts of payments, invoices, orders",
+    "data.unmask": "See protected values (NRIC, passport, account numbers) in full; every time is recorded in "
+                   "the audit log",
     "assist.use": "Use assisted mapping (draft mappings, rules from plain words, gap suggestions) when an "
                   "administrator has switched it on",
 }
@@ -75,6 +77,7 @@ PERMISSION_INFO: dict[str, tuple[str, str]] = {
     "integrations.edit": ("Integrations", "Change integrations"),
     "specs.edit": ("Specifications & format directory", "Write specifications"),
     "assist.use": ("Specifications & format directory", "Use assisted mapping"),
+    "data.unmask": ("Messages", "View protected values"),
     "formats.manage": ("Specifications & format directory", "Manage formats"),
     "formats.approve": ("Specifications & format directory", "Approve format changes"),
     "audit.view": ("Audit & administration", "View audit log"),

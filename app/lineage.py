@@ -138,7 +138,12 @@ def trace(integration_id: str, field: str, limit: int = 50) -> dict:
 # ------------------------------------------------------------------ one message
 def _load(m: Message) -> list:
     try:
-        return json.loads(m.lineage) if m.lineage else []
+        if not m.lineage:
+            return []
+        from . import protect                   # protected values are stored encrypted; shown masked (item 32)
+        from .registry import registry
+        integ = registry.get(m.integration_id)
+        return json.loads(protect.reveal(m.lineage, "mask", integ.protect_show if integ else "last4"))
     except ValueError:
         return []
 

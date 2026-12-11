@@ -819,6 +819,8 @@ async function openMessage(id){
       </div>
       ${(m.repairs||[]).filter(x=>x.status==="pending").map(x=>`<div class="banner">Repair #${x.id} by ${esc(x.maker)} is waiting for approval. <a href="#" data-open-repair="${x.id}">Review it</a></div>`).join("")}
       ${m.repair_approval_required?`<p class="muted" style="font-size:12.5px;margin:0 0 10px">Edited messages for this integration need a second person's approval before they are resent.</p>`:""}
+      ${m.protected_values?`<div class="banner" id="d-protected"><span>🔒 ${m.protected_values} protected value${m.protected_values===1?" is":"s are"} masked. Resend, retries and repairs still use the real values.</span>
+        ${m.can_reveal?`<button class="btn" id="d-reveal" style="margin-left:auto">Show protected values</button>`:""}</div>`:""}
       <div id="edit-area"></div>
       <div class="grid2">
         ${payloadBox("1 · Request received ("+esc(m.source_format)+")", m.request_payload, "pv-req")}
@@ -831,6 +833,7 @@ async function openMessage(id){
       <details id="d-lineage" style="margin-top:14px"><summary style="cursor:pointer"><b>Lineage</b> <span class="muted">how each output value was produced${m.flow?", for the whole flow":""}</span></summary><div id="d-lineage-body" style="margin-top:8px"><p class="muted">Loading…</p></div></details>
       ${m.children.length?`<h4 class="muted" style="margin:18px 0 6px">LINKED MESSAGES</h4><ul class="events">${m.children.map(c=>`<li><a href="#" data-open="${c.id}" class="mono">${c.id.slice(0,8)}</a> ${badge(c.status)} <span class="muted">${esc(c.integration_id)} · ${esc({route:"routed",resend:"resend",review:"after review"}[c.channel]||c.channel)} · ${fmtTime(c.created_at)}</span></li>`).join("")}</ul>`:""}
       <details style="margin-top:14px"><summary class="muted">Request headers</summary><pre>${esc(JSON.stringify(m.request_headers||{},null,2))}</pre></details>`;
+    const rv=$("#d-reveal"); if(rv) rv.onclick=()=>revealMessage(m);
     const dl=$("#d-lineage"); if(dl) dl.ontoggle=()=>{ if(dl.open && !dl.dataset.loaded){ dl.dataset.loaded=1; loadMessageLineage(m.id); } };
     const rb=$("#d-retry"); if(rb) rb.onclick=async()=>{ try{ const x=await api(`/api/v1/messages/${m.id}/retry-delivery`,{method:"POST"});
       toast(x.status==="delivered"?"Delivered":"Retry failed: "+(x.status==="dead"?"still in dead-letter queue":"rescheduled")); openMessage(m.id); loadMessages(); }catch(e){ toast(e.message); } };
@@ -839,6 +842,20 @@ async function openMessage(id){
     $("#d-body").querySelectorAll("[data-copy]").forEach(a=>a.onclick=e=>{e.preventDefault();navigator.clipboard.writeText($("#"+a.dataset.copy).textContent).then(()=>toast("Copied"));});
     $("#drawer").classList.add("open");
   }catch(e){ toast(e.message); }
+}
+/* Protected values (roadmap item 32): shown in full only with a reason, and recorded in the audit log */
+function revealMessage(m){
+  const md=modal(`<h3>Show protected values</h3><p class="muted" style="margin:0 0 8px">The full values are shown on this screen only. Your name, the time and your reason are recorded in the audit log.</p>
+    <div id="rv-err"></div><label>Reason</label><input id="rv-r" placeholder="For example: customer dispute 4471" style="width:100%">
+    <div class="actions"><button class="btn" id="rv-x">Cancel</button><button class="btn primary" id="rv-ok">Show values</button></div>`);
+  md.querySelector("#rv-x").onclick=closeModal;
+  md.querySelector("#rv-ok").onclick=async()=>{ const reason=$("#rv-r").value.trim();
+    if(reason.length<5){ $("#rv-err").innerHTML=`<div class="alert">Give a reason of at least 5 characters.</div>`; return; }
+    try{ const x=await api(`/api/v1/messages/${m.id}/reveal`,{method:"POST",body:JSON.stringify({reason})}); closeModal();
+      [["pv-req","request_payload"],["pv-tr","transformed_payload"],["pv-tg","target_response"],["pv-res","response_payload"]].forEach(([id,k])=>{ const el=$("#"+id); if(el&&x[k]) el.textContent=pretty(x[k]); });
+      const b=$("#d-protected"); if(b){ b.style.background="#fbeed5"; b.innerHTML=`<span>🔓 Protected values are shown in full. This was recorded in the audit log. Close the message to mask them again.</span>`; }
+    }catch(e){ $("#rv-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
+  setTimeout(()=>{ const i=$("#rv-r"); if(i) i.focus(); },50);
 }
 $("#d-close").onclick=()=>$("#drawer").classList.remove("open");
 document.addEventListener("keydown",e=>{ if(e.key==="Escape") $("#drawer").classList.remove("open"); });
@@ -2084,6 +2101,8 @@ async function loadAbout(){
       <div class="meta" style="margin-top:14px"><div><span>Version</span>${esc(a.version)}</div><div><span>Released</span>${esc(a.released||"–")}</div>
         <div><span>Build</span><span class="mono">${esc(b.commit||"–")}</span></div><div><span>Server started</span>${b.server_started?fmtTime(b.server_started):"–"}</div>
         <div><span>Database</span>${esc(b.database||"–")}</div><div><span>Python</span>${esc(b.python||"–")}</div>${b.environment?`<div><span>Environment</span>${esc(b.environment)}</div>`:""}</div>
+      ${a.data_protection?`<div class="meta" style="margin-top:10px"><div><span>Protected fields key</span>${esc(a.data_protection.key_id)} <span class="muted">(${esc(a.data_protection.source)})</span></div></div>
+        ${a.data_protection.warning?`<div class="banner" style="margin-top:8px">${esc(a.data_protection.warning)}</div>`:""}`:""}
       <div class="toolbar" style="margin:10px 0 0"><button class="btn" id="ab-copy">Copy version details</button><span class="muted" style="font-size:12.5px">Paste them into a support request.</span></div>
       <h3 style="margin:22px 0 4px">What's new in version ${esc(a.version)}</h3>
       ${cur?relHtml(cur,true):`<p class="muted">No release notes for this version yet.</p>`}

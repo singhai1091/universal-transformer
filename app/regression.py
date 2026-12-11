@@ -150,10 +150,17 @@ def _general(path: str) -> str:
 
 
 def _masked(path: str, value: str | None, mask_fields: list[str]) -> str | None:
+    """mask_fields: ***; protected fields (listed with a "~" prefix): shown masked like on screen (item 32)."""
     if value is None:
         return None
     leaf = re.split(r"[.\[]", _general(path).replace("[*]", ""))[-1].lstrip("@#").lower()
-    return "***" if leaf in {m.lower() for m in mask_fields} else value[:200]
+    names = {m.lower() for m in mask_fields}
+    if leaf in names:
+        return "***"
+    if "~" + leaf in names:
+        from . import protect
+        return protect.display(value)
+    return value[:200]
 
 
 def diff_values(a: dict, b: dict, ignore: set[str], mask_fields: list[str]) -> list[dict]:
@@ -201,7 +208,9 @@ def samples(integration_id: str, sample: int, days: int) -> list[dict]:
         if h in seen:
             continue
         seen.add(h)
-        out.append({"id": mid, "payload": payload, "status": status, "at": at.isoformat() if at else None})
+        from . import protect
+        out.append({"id": mid, "payload": protect.reveal(payload, "clear"), "status": status,
+                    "at": at.isoformat() if at else None})
         if len(out) >= sample:
             break
     return out
@@ -285,7 +294,7 @@ def run_pair(live: Integration, new: Integration, sample: int, days: int, rows: 
         if tick:
             tick()
         old, nw = outcome(live, r["payload"]), outcome(new, r["payload"])
-        cat, diffs = compare(old, nw, ignore | vol, new.mask_fields)
+        cat, diffs = compare(old, nw, ignore | vol, new.mask_fields + ["~" + f for f in new.protect_fields])
         counts[cat] += 1
         if cat != "same" and len(results) < MAX_RESULTS:
             item = {"message_id": r["id"], "integration": live.id, "category": cat, "received": r["at"],
@@ -479,11 +488,29 @@ def latest_for_change(change_id: int) -> RegressionRun | None:
 
 
 # ------------------------------------------------------------------ saved test cases
-def _expected(o: dict) -> dict:
-    return {k: o.get(k) for k in ("ok", "stage", "error", "values", "routes") if k in o}
+def _leaf(path: str) -> str:
+    return re.split(r"[.\[]", _general(path).replace("[*]", ""))[-1].lstrip("@#").lower()
+
+
+def _expected(o: dict, integ: Integration | None = None) -> dict:
+    """What a test case must keep producing; protected values in it are stored encrypted (item 32)."""
+    out = {k: o.get(k) for k in ("ok", "stage", "error", "values", "routes") if k in o}
+    if integ and integ.protect_fields and out.get("values"):
+        from . import protect
+        names = {f.lower() for f in integ.protect_fields}
+        out["values"] = {p: (protect.encrypt_value(v) if _leaf(p) in names and v else v) for p, v in out["values"].items()}
+    return out
+
+
+def _unsealed(expected: dict) -> dict:
+    if not expected.get("values"):
+        return expected
+    from . import protect
+    return {**expected, "values": {p: protect.reveal(v, "clear") for p, v in expected["values"].items()}}
 
 
 def add_case(message_id: str, name: str | None, user: str) -> RegressionCase:
+    from . import protect
     from .registry import registry
     with SessionLocal() as db:
         m = db.get(Message, message_id)
@@ -495,7 +522,8 @@ def add_case(message_id: str, name: str | None, user: str) -> RegressionCase:
         if integ is None:
             raise RegressionError(f"Integration '{m.integration_id}' not found")
         c = RegressionCase(integration_id=m.integration_id, name=(name or f"Message {m.id[:8]}")[:200],
-                           payload=m.request_payload, expected=_expected(outcome(integ, m.request_payload)),
+                           payload=m.request_payload,
+                           expected=_expected(outcome(integ, protect.reveal(m.request_payload, "clear")), integ),
                            source_message_id=m.id, created_by=user)
         db.add(c)
         db.commit()
@@ -511,9 +539,11 @@ def run_cases(integ: Integration, ignore: set[str] | None = None) -> dict:
         cases = [(c.id, c.name, c.payload, c.expected or {}) for c in cases]
     out = {"total": len(cases), "passed": 0, "changed": 0, "failing": 0, "results": []}
     ignore = (ignore or set()) | _static_volatile(integ)
+    from . import protect
     for cid, name, payload, expected in cases:
-        nw = outcome(integ, payload)
-        cat, diffs = compare(expected, nw, ignore or set(), integ.mask_fields)
+        nw = outcome(integ, protect.reveal(payload, "clear"))
+        expected = _unsealed(expected)
+        cat, diffs = compare(expected, nw, ignore or set(), integ.mask_fields + ["~" + f for f in integ.protect_fields])
         if cat in ("same", "layout", "still_failing"):
             out["passed"] += 1
             continue

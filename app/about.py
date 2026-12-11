@@ -45,6 +45,16 @@ def commit() -> str | None:
         return None
 
 
+def _protection() -> dict | None:
+    """Which key protects the protected fields (item 32). Names only, never the key."""
+    try:
+        from . import protect
+        s = protect.key_status()
+        return {"key_id": s["key_id"], "source": s["source"], "warning": s["warning"]}
+    except Exception:          # noqa: BLE001 — About must always open
+        return None
+
+
 def info() -> dict:
     from .db import engine
     n = notes()
@@ -54,4 +64,5 @@ def info() -> dict:
             "build": {"commit": commit(), "server_started": STARTED.isoformat(),
                       "python": platform.python_version(), "database": engine.dialect.name,
                       "environment": os.getenv("PARLEY_ENV") or None},
+            "data_protection": _protection(),
             "releases": [{**r, "version": str(r.get("version")), "date": str(r.get("date"))} for r in n["releases"]]}

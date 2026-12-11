@@ -256,6 +256,8 @@ class Integration(BaseModel):
     response: Optional[ResponseSpec] = None
     store_payloads: bool = True
     mask_fields: list[str] = []    # keys whose values are masked in the stored copy (PII)
+    protect_fields: list[str] = []  # keys whose values are encrypted in stored copies and shown masked (item 32)
+    protect_show: Literal["last4", "first2last4", "none"] = "last4"   # how protected values are shown
     require_repair_approval: bool = False   # edited messages need a second person's approval before resend
     retention: Retention = Retention()      # overrides the global retention defaults
     retry: RetryPolicy = RetryPolicy()      # scheduled retries, then dead-letter queue

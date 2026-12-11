@@ -44,7 +44,12 @@ def _pretty(text: str | None) -> list[str]:
 
 
 def diff(r: RepairRequest) -> str:
-    return "\n".join(difflib.unified_diff(_pretty(r.original_payload), _pretty(r.edited_payload),
+    from . import protect                       # compare the real values, then show them masked (item 32)
+    a, b = protect.reveal(r.original_payload, "clear"), protect.reveal(r.edited_payload, "clear")
+    integ = registry.get(r.integration_id)
+    if integ and integ.protect_fields:
+        a, b = protect.protect(a, integ.protect_fields), protect.protect(b, integ.protect_fields)
+    return "\n".join(difflib.unified_diff(_pretty(a), _pretty(b),
                                           fromfile="original", tofile="edited", lineterm="", n=3))
 
 
@@ -58,7 +63,7 @@ def request(message: Message, edited: str, maker: str, comment: str | None, ip: 
                                                  RepairRequest.status == "pending")):
             raise HTTPException(409, "A repair for this message is already waiting for approval")
         r = RepairRequest(message_id=message.id, integration_id=message.integration_id,
-                          original_payload=message.request_payload, edited_payload=edited, maker=maker,
+                          original_payload=message.request_payload, edited_payload=_kept(message, edited), maker=maker,
                           maker_comment=(comment or "").strip() or None)
         db.add(r)
         db.flush()
@@ -67,6 +72,13 @@ def request(message: Message, edited: str, maker: str, comment: str | None, ip: 
         db.refresh(r)
     audit.record(maker, "repair.requested", message.integration_id, {"repair_id": r.id, "message_id": message.id}, ip)
     return r
+
+
+def _kept(message: Message, edited: str) -> str:
+    """An edited payload is stored like the original: protected values encrypted (item 32)."""
+    from . import protect
+    integ = registry.get(message.integration_id)
+    return protect.protect(edited, integ.protect_fields, integ.source.format) if integ else edited
 
 
 def _get(db, repair_id: int) -> RepairRequest:
@@ -92,7 +104,8 @@ def approve(repair_id: int, checker: str, comment: str | None, ip: str | None) -
         r.status, r.checker, r.checker_comment, r.decided_at = "approved", checker, (comment or "").strip() or None, _now()
         _event(db, r.message_id, "repair_approved", f"#{r.id} by {checker}" + (f": {comment}" if comment else ""))
         db.commit()
-    out = process(integ, r.edited_payload, headers=hdrs, channel="resend", parent_id=r.message_id,
+    from . import protect
+    out = process(integ, protect.reveal(r.edited_payload, "clear"), headers=hdrs, channel="resend", parent_id=r.message_id,
                   user=f"{r.maker} (approved by {checker})", correlation_id=corr)
     with SessionLocal() as db:
         r = db.get(RepairRequest, repair_id)

@@ -4,9 +4,33 @@
 # Sections are free text: "New features", "Improvements and fixes", "Upgrade notes", ...
 # Each item has a title and one or two sentences; `area` (optional) is where to find it in Parley.
 
-current: "1.0.0"
+current: "1.1.0"
 
 releases:
+  - version: "1.1.0"
+    date: "2026-12-11"
+    name: "Security and evidence"
+    summary: >-
+      Protected fields: account numbers, NRIC and passport numbers encrypted in stored copies and shown masked.
+    sections:
+      - title: New features
+        items:
+          - title: Protected fields (field-level encryption and masking)
+            area: Integration config (protect_fields) · Message detail
+            text: >-
+              Fields listed in protect_fields are encrypted in every stored copy and shown masked (XXXX-XXXX-9012).
+              Resend, retries, repairs and regression tests still use the real values.
+          - title: Show protected values
+            area: Message detail › Show protected values
+            text: >-
+              People with the "View protected values" permission (admin only by default) can see the full values
+              after giving a reason. Each time is recorded in the audit log.
+      - title: Upgrade notes
+        items:
+          - title: Set UT_DATA_KEY
+            text: >-
+              Protected fields are encrypted with the key in UT_DATA_KEY (32 bytes, base64), kept outside the
+              database. Without it Parley uses a fallback key and Admin › About shows a warning.
   - version: "1.0.0"
     date: "2026-12-11"
     name: "December 2026"

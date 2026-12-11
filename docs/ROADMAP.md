@@ -362,11 +362,14 @@ so that a merged pull request and a promotion can carry the regression result. I
 - [x] Reporting currency and FX reference table set in Admin › Settings; rates come from the customer's own approved reference table (dated rates use today's rate); currencies without a rate are shown, not guessed
 - [ ] Later: trend chart per kind, per-partner and per-tenant breakdowns, scheduled e-mail summary for executives
 
-### 32. Data masking and field-level encryption ⬜
+### 32. Data masking and field-level encryption ✅
 **Builds on:** `mask_fields` (stored copies masked today).
-- [ ] Masking by role in the UI and API: operators see `XXXX-XXXX-1234`
-- [ ] Field-level encryption at rest for NRIC, passport, account numbers, patient IDs (keys outside the database)
-- [ ] Who unmasked what, in the audit log
+- [x] `protect_fields` per integration (e.g. `[account, nric, passport]`): values are encrypted (AES-256-GCM) in every stored copy — request, transformed, target response, response, lineage, saved test cases, repairs
+- [x] Shown masked everywhere on screen and in the API (`XXXX-XXXX-9012`; `protect_show: last4 | first2last4 | none`)
+- [x] Resend, scheduled retries, bulk resend, four-eyes repairs and regression tests decrypt and use the real values; an edited payload can keep the masked values as shown
+- [x] Keys outside the database: `UT_DATA_KEY` (+ `UT_DATA_KEY_ID`, `UT_DATA_KEYS_OLD` for rotation); without it a fallback key is used and Admin › About warns
+- [x] New permission `data.unmask` (admin only by default): "Show protected values" needs a reason and is recorded in the audit log as `data.unmasked`
+- [ ] Later: re-encrypt stored values after a key rotation; masking rules by role for other fields
 
 ### 33. Secrets manager support ⬜
 - [ ] HashiCorp Vault, AWS Secrets Manager, Azure Key Vault alongside environment variables

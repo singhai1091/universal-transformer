@@ -118,6 +118,20 @@ is not set, a random password is printed in the server log. New users get a temp
 and must change it at first sign-in. For automation, the `X-Admin-Token` header
 (`UT_ADMIN_TOKEN`) works as an admin that can propose but not approve changes.
 
+## Protected fields (masking and field-level encryption)
+
+List sensitive keys in an integration's `protect_fields` (for example `[account, nric, passport]`).
+Their values are encrypted (AES-256-GCM) in every copy Parley keeps — request, output, responses, lineage,
+saved test cases and repairs — and shown masked, e.g. `XXXX-XXXX-9012` (`protect_show: last4 | first2last4 | none`).
+Resend, retries, repairs and regression tests decrypt them and use the real values; when you edit and resend,
+masked values you leave as shown keep their real value.
+
+Set `UT_DATA_KEY` (32 random bytes, base64: `python -c "import os,base64;print(base64.b64encode(os.urandom(32)).decode())"`)
+outside the database. To rotate, move the old key into `UT_DATA_KEYS_OLD` (`id:key,…`) and give the new one a
+`UT_DATA_KEY_ID`. Without `UT_DATA_KEY` a fallback key is used and Admin › About shows a warning.
+Seeing the full values needs the `data.unmask` permission (admin only by default) and a reason; every time is
+recorded in the audit log as `data.unmasked`.
+
 ## Operations and validation
 
 **Operations console.** The **Dashboard** tab shows volume, success rate, failures, retries,
@@ -421,6 +435,7 @@ person checks them against the original PDF, corrects and approves (processing c
 | POST | `/api/v1/reviews/{id}` `{approve, fields, tables, note}` | operator (`messages.resend`) |
 | GET | `/api/v1/messages/{id}` | viewer |
 | POST | `/api/v1/messages/{id}/resend` `{payload?, note?}` | operator |
+| POST | `/api/v1/messages/{id}/reveal` `{reason}` — protected values in full, audited | data.unmask |
 | GET | `/api/v1/integrations/{id}` | viewer |
 | PUT/DELETE | `/api/v1/integrations/{id}` → creates a change request (202) | admin (maker) |
 | GET | `/api/v1/integrations/{id}/versions` | viewer |

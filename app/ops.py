@@ -53,7 +53,7 @@ def schedule_retry(db, msg: Message, integ, payload: str, content_type: str, err
 
 def run_retries(limit: int = 50) -> dict:
     from .connectors import DeliveryError, deliver
-    from .pipeline import _clip, mask
+    from .pipeline import _clip, stored  # noqa: F401
     from .registry import registry
     from .security import decrypt
     from .transform import TransformError, transform
@@ -84,7 +84,7 @@ def run_retries(limit: int = 50) -> dict:
                               {"X-Correlation-Id": m.correlation_id or ""})
                 m.status, m.error, m.error_stage, m.next_retry_at = "delivered", None, None, None
                 m.target_status = res.status
-                m.target_response = _clip(mask(res.body, integ.mask_fields)) if integ.store_payloads else None
+                m.target_response = stored(integ, res.body) if integ.store_payloads else None
                 body = res.body or ""
                 rspec = integ.response_spec()
                 if rspec and body:
@@ -92,14 +92,14 @@ def run_retries(limit: int = 50) -> dict:
                         body = transform(body, rspec).output
                     except TransformError:
                         pass
-                m.response_payload = _clip(mask(body, integ.mask_fields)) if integ.store_payloads else None
+                m.response_payload = stored(integ, body) if integ.store_payloads else None
                 m.retry_payload = None
                 db.add(MessageEvent(message_id=mid, event="delivered",
                                     detail=f"scheduled retry {m.retry_count} succeeded, status={res.status}"))
                 done["delivered"] += 1
             except DeliveryError as e:
                 if e.result:
-                    m.target_status, m.target_response = e.result.status, _clip(e.result.body)
+                    m.target_status, m.target_response = e.result.status, stored(integ, e.result.body)
                 m.error = str(e)
                 if e.retryable and m.retry_count < integ.retry.max_attempts:
                     m.status = "retry_scheduled"

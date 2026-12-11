@@ -22,7 +22,7 @@ from typing import Optional
 
 from fastapi import Cookie, Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 
 from . import settings
@@ -236,7 +236,7 @@ def _flow_time(db, m: Message) -> dict | None:
 
 
 @app.get("/api/v1/messages/{message_id}")
-def get_message(message_id: str, _: Principal = Depends(can_view_messages)):
+def get_message(message_id: str, p: Principal = Depends(can_view_messages)):
     with SessionLocal() as db:
         m = db.get(Message, message_id)
         if not m:
@@ -248,7 +248,47 @@ def get_message(message_id: str, _: Principal = Depends(can_view_messages)):
         d["repairs"] = [r.public() for r in db.scalars(
             select(RepairRequest).where(RepairRequest.message_id == message_id).order_by(RepairRequest.id)).all()]
     d["repair_approval_required"] = repairs_mod.required_for(d["integration_id"])
+    _show_protected(d, p, clear=False)
     return d
+
+
+PAYLOAD_KEYS = ("request_payload", "transformed_payload", "target_response", "response_payload")
+
+
+def _protect_style(integration_id: str) -> str:
+    integ = registry.get(integration_id)
+    return integ.protect_show if integ else "last4"
+
+
+def _show_protected(d: dict, p: Principal, clear: bool) -> int:
+    """Protected values (item 32) in a message's payloads: masked, or in full for the reveal endpoint."""
+    from . import protect
+    style, n = _protect_style(d.get("integration_id") or ""), 0
+    for k in PAYLOAD_KEYS:
+        n += protect.fields_in(d.get(k))
+        d[k] = protect.reveal(d.get(k), "clear" if clear else "mask", style)
+    d["protected_values"] = n
+    d["can_reveal"] = bool(n) and p.can("data.unmask")
+    return n
+
+
+class RevealBody(BaseModel):
+    reason: str = Field(min_length=5, max_length=300)
+
+
+@app.post("/api/v1/messages/{message_id}/reveal")
+def reveal_message(message_id: str, body: RevealBody, p: Principal = Depends(require("data.unmask"))):
+    """The message's payloads with protected values in full. Every call is recorded in the audit log."""
+    with SessionLocal() as db:
+        m = db.get(Message, message_id)
+        if not m:
+            raise HTTPException(404, "Message not found")
+        d = {k: getattr(m, k) for k in PAYLOAD_KEYS}
+        d["integration_id"] = m.integration_id
+    n = _show_protected(d, p, clear=True)
+    audit.record(p.username, "data.unmasked", d["integration_id"],
+                 {"message_id": message_id, "values": n, "reason": body.reason.strip()}, p.ip)
+    return {k: d[k] for k in (*PAYLOAD_KEYS, "protected_values")}
 
 
 class ResendBody(BaseModel):
@@ -263,15 +303,20 @@ def resend(message_id: str, body: ResendBody, p: Principal = Depends(can_resend)
         m = db.get(Message, message_id)
         if not m:
             raise HTTPException(404, "Message not found")
-        if body.payload is not None and body.payload != m.request_payload and repairs_mod.required_for(m.integration_id):
+        from . import protect
+        style = _protect_style(m.integration_id)
+        original = protect.reveal(m.request_payload, "clear")            # protected values decrypted (item 32)
+        if body.payload is not None:                  # masked values left as shown get their real value back
+            body.payload = protect.restore(body.payload, m.request_payload, style)
+        if body.payload is not None and body.payload != original and repairs_mod.required_for(m.integration_id):
             db.expunge(m)
             r = repairs_mod.request(m, body.payload, user, body.note, p.ip)
             return JSONResponse({"repair_id": r.id, "status": "pending",
                                  "message": "Edited message sent for approval. It will be resent after a second "
                                             "person approves it."}, status_code=202)
-        payload = body.payload if body.payload is not None else m.request_payload
+        payload = body.payload if body.payload is not None else original
         integ_id, corr, hdrs = m.integration_id, m.correlation_id, dict(m.request_headers or {})
-        edited = body.payload is not None and body.payload != m.request_payload
+        edited = body.payload is not None and body.payload != original
         m.events.append(MessageEvent(event="resent", detail=("edited payload" if edited else "original payload")
                                      + (f" — {body.note}" if body.note else "")))
         db.commit()
@@ -308,6 +353,10 @@ def get_repair(repair_id: int, p: Principal = Depends(can_view_messages)):
             raise HTTPException(404, "Repair request not found")
         d = r.public(full=True)
         d["diff"] = repairs_mod.diff(r)
+    from . import protect
+    style = _protect_style(d["integration_id"])
+    for k in ("original_payload", "edited_payload", "diff"):
+        d[k] = protect.reveal(d.get(k), "mask", style)
     d["can_approve"] = d["status"] == "pending" and p.can("messages.approve") and p.username != d["maker"] \
         and p.via == "session"
     d["can_withdraw"] = d["status"] == "pending" and p.username == d["maker"]

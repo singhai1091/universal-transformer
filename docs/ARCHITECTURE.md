@@ -74,7 +74,9 @@ mapping:
   wrap:    RootName
 xslt:     {pre: file.xsl, post: file.xsl, params: {...}}
 response: {source, target, mapping, xslt}   # reshape the target's answer for the caller
-mask_fields: [email, phone]                  # masked in the stored copy
+mask_fields: [email, phone]                  # masked in the stored copy (gone for good)
+protect_fields: [account, nric, passport]   # encrypted in the stored copy, shown masked, real value kept for resend
+protect_show: last4                         # last4 | first2last4 | none
 ```
 
 Path syntax: `order.items[*].sku` (dots, `[n]`, `[*]` for each element).
