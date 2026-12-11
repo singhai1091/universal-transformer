@@ -542,7 +542,7 @@
       <select id="au-action"><option value="">Any action</option><option value="login">Sign-ins</option><option value="2fa">2FA</option>
         <option value="user">Users</option><option value="role">Roles</option><option value="settings">Settings</option>
         <option value="change">Config changes</option><option value="spec">Specifications</option><option value="repair">Message repairs</option>
-        <option value="message">Resends</option><option value="format">Format directory</option><option value="retention">Retention</option><option value="audit">Audit</option></select>
+        <option value="message">Resends</option><option value="format">Format directory</option><option value="retention">Retention</option><option value="audit">Audit</option><option value="evidence">Evidence packs</option><option value="data.unmask">Protected values shown</option></select>
       <input id="au-target" placeholder="Integration or user" style="width:180px">
       <select id="au-since"><option value="24">Last 24 h</option><option value="168" selected>Last 7 days</option><option value="720">Last 30 days</option><option value="">All time</option></select>
       <button class="btn" id="au-go">Search</button>
@@ -550,6 +550,7 @@
       <button class="btn" id="au-verify">Verify chain</button>
       <a class="btn" id="au-csv" href="/api/v1/audit/export?format=csv" download>Export CSV</a>
       <a class="btn" id="au-jsonl" href="/api/v1/audit/export?format=jsonl" download>Export JSONL</a>
+      <button class="btn primary" id="au-evidence">Evidence pack</button>
     </div>
     <div id="au-msg"></div>
     <p class="muted" style="margin-top:0">Every security and configuration event is recorded. Each entry is chained to the previous one with a fingerprint, so any change or deletion is detected by <b>Verify chain</b>.</p>
@@ -862,6 +863,47 @@ function revealMessage(m){
     }catch(e){ $("#rv-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
   setTimeout(()=>{ const i=$("#rv-r"); if(i) i.focus(); },50);
 }
+/* Regulatory evidence pack (roadmap item 37) */
+async function evidenceDialog(){
+  let o; try{ o=await api("/api/v1/evidence/options"); }catch(e){ toast(e.message); return; }
+  const today=new Date(), iso=d=>d.toISOString().slice(0,10), from=new Date(today.getTime()-90*864e5);
+  const m=modal(`<h3>Evidence pack</h3><p class="muted" style="margin:0 0 8px">One ZIP for auditors and regulators: a cover report mapping each control area to its evidence, the exceptions found, and per integration the configs, signed specifications, approvals, regression results, test cases, repairs and audit trail. Masked and protected values stay masked; secrets are listed by name only.</p>
+    <div id="ev-err"></div>
+    <label>Prepared for</label><select id="ev-p">${o.purposes.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")}</select>
+    <div style="display:flex;gap:10px"><div style="flex:1"><label>From</label><input type="date" id="ev-f" value="${iso(from)}"></div><div style="flex:1"><label>To</label><input type="date" id="ev-t" value="${iso(today)}"></div></div>
+    <label>Integrations</label><div class="switch" style="margin:2px 0 4px"><input type="checkbox" id="ev-all" checked><label for="ev-all">All integrations (${o.integrations.length})</label></div>
+    <div id="ev-list" class="hidden" style="max-height:170px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px 10px">${o.integrations.map(i=>`<div><label style="display:flex;gap:8px;align-items:center;margin:3px 0;font-weight:400"><input type="checkbox" class="ev-i" value="${esc(i.id)}" style="width:auto"> ${esc(i.name)} <span class="muted mono" style="font-size:11.5px">${esc(i.id)}</span></label></div>`).join("")}</div>
+    <label>Sample messages per integration</label><input type="number" id="ev-s" min="0" max="${o.max_samples}" value="3" style="width:100px">
+    <div class="actions" style="justify-content:space-between"><button class="btn" id="ev-check">Check a pack…</button><span><button class="btn" id="ev-x">Cancel</button> <button class="btn primary" id="ev-go">Download pack</button></span></div>
+    <input type="file" id="ev-file" accept=".zip" class="hidden"><div id="ev-res"></div>`);
+  m.style.width="620px";
+  m.querySelector("#ev-x").onclick=closeModal;
+  m.querySelector("#ev-all").onchange=e=>$("#ev-list").classList.toggle("hidden",e.target.checked);
+  m.querySelector("#ev-go").onclick=async()=>{
+    const all=$("#ev-all").checked, ids=[...document.querySelectorAll(".ev-i:checked")].map(x=>x.value);
+    if(!all&&!ids.length){ $("#ev-err").innerHTML=`<div class="alert">Choose at least one integration.</div>`; return; }
+    const btn=$("#ev-go"); btn.disabled=true; btn.textContent="Preparing…"; $("#ev-err").innerHTML="";
+    try{ const r=await fetch("/api/v1/evidence/pack",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-UT-CSRF":"1"},
+        body:JSON.stringify({purpose:$("#ev-p").value,date_from:$("#ev-f").value,date_to:$("#ev-t").value,samples:+$("#ev-s").value||0,integrations:all?null:ids})});
+      if(!r.ok){ const b=await r.json().catch(()=>({detail:r.statusText})); throw new Error(typeof b.detail==="string"?b.detail:JSON.stringify(b.detail)); }
+      const blob=await r.blob(), a=document.createElement("a"), n=+(r.headers.get("X-Findings")||0);
+      a.href=URL.createObjectURL(blob); a.download=`parley-evidence-${$("#ev-f").value}-to-${$("#ev-t").value}.zip`; document.body.appendChild(a); a.click(); a.remove();
+      closeModal(); toast(`Evidence pack downloaded · ${n} exception${n===1?"":"s"} listed in the report`);
+    }catch(e){ $("#ev-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; btn.disabled=false; btn.textContent="Download pack"; }
+  };
+  m.querySelector("#ev-check").onclick=()=>$("#ev-file").click();
+  m.querySelector("#ev-file").onchange=async e=>{ const f=e.target.files[0]; if(!f) return;
+    $("#ev-res").innerHTML=`<p class="muted">Checking ${esc(f.name)}…</p>`;
+    try{ const r=await fetch("/api/v1/evidence/verify",{method:"POST",credentials:"same-origin",headers:{"X-UT-CSRF":"1","Content-Type":"application/zip"},body:f});
+      const x=await r.json(); if(!r.ok) throw new Error(x.detail||r.statusText);
+      const list=(t,a)=>a.length?`<div style="margin-top:4px"><b>${t}:</b> <span class="mono" style="font-size:12px">${a.map(esc).join(", ")}</span></div>`:"";
+      $("#ev-res").innerHTML=`<div class="${x.ok?"banner":"alert"}" style="display:block;margin-top:10px">${x.ok?"✓ ":"✗ "}${esc(x.message)}
+        <div class="muted" style="font-size:12px;margin-top:4px">Pack ${esc(x.pack_id||"–")} · ${esc((x.period||[]).join(" to "))} · made by ${esc(x.generated_by||"–")} ${esc(x.generated_at||"")}</div>
+        ${list("Changed",x.changed)}${list("Missing",x.missing)}${list("Added",x.added)}</div>`;
+    }catch(err){ $("#ev-res").innerHTML=`<div class="alert">${esc(err.message)}</div>`; }
+    e.target.value=""; };
+}
+$("#au-evidence").onclick=evidenceDialog;
 $("#d-close").onclick=()=>$("#drawer").classList.remove("open");
 document.addEventListener("keydown",e=>{ if(e.key==="Escape") $("#drawer").classList.remove("open"); });
 $("#d-edit").onclick=()=>{

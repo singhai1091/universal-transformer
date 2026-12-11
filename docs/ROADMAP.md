@@ -411,9 +411,16 @@ not a separate replay environment. To be designed together before building.
 ### 36. Partner self-service portal ⬜
 (Same as the open point in item 21.)
 
-### 37. Regulatory evidence pack ⬜
+### 37. Regulatory evidence pack ✅
 **Builds on:** the audit pack (item 1).
-- [ ] One ZIP for MAS, RBI, internal audit or ISO audits: signed spec, mapping, approvals, sample messages, test runs (item 28), audit trail, deployment history (item 27)
+- [x] One ZIP for a period and a scope (all integrations or some), prepared for MAS TRM, RBI, ISO/IEC 27001:2022 or internal audit (Admin › Audit › Evidence pack, `POST /api/v1/evidence/pack`)
+- [x] Branded cover report: control areas (change management, testing, access, segregation of duties, data protection, secrets, audit-trail integrity, operations, lineage) with what the evidence shows, ISO 27001:2022 Annex A references, and a "your reference" column for the bank's own framework
+- [x] Exceptions found automatically: configs not matching a signed spec, own approvals, approved changes with no regression run or with accepted differences, users without 2FA, missing secrets, data key kept in the database, broken audit chain
+- [x] Per integration: running config, approved versions, signed specs, approvals, sign-offs, lineage, and for the period the changes, regression runs with results, test cases, message figures, repairs, resends and sample messages (masked/protected values stay masked)
+- [x] Platform: version, policies, users and roles (access review), sign-in log, audit log and its integrity check, unmask log, secrets by name, data-protection key id
+- [x] Deployment history: every approved change that went live in the period (until promotion between environments, item 27, is designed)
+- [x] Signed manifest (SHA-256 per file, HMAC signature); "Check a pack" / `POST /api/v1/evidence/verify` says whether anything was changed
+- [ ] Later: clause numbers for MAS TRM and RBI once the bank's compliance team confirms the mapping; scheduled quarterly packs
 
 ---
 

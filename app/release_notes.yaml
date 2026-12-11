@@ -11,8 +11,8 @@ releases:
     date: "2026-12-11"
     name: "Security and evidence"
     summary: >-
-      Protected fields (account, NRIC and passport numbers encrypted and shown masked) and secrets from
-      HashiCorp Vault, AWS Secrets Manager or Azure Key Vault.
+      Protected fields (account, NRIC and passport numbers encrypted and shown masked), secrets from
+      HashiCorp Vault, AWS Secrets Manager or Azure Key Vault, and a signed evidence pack for auditors.
     sections:
       - title: New features
         items:
@@ -32,6 +32,12 @@ releases:
               Passwords, keys and tokens can come from HashiCorp Vault, AWS Secrets Manager or Azure Key Vault as
               well as environment variables. Configs keep naming secrets as before; the screen shows where each
               one is found and which integrations use it, never the value.
+          - title: Evidence pack for auditors and regulators
+            area: Admin › Audit › Evidence pack
+            text: >-
+              One signed ZIP for a period, prepared for MAS TRM, RBI, ISO 27001 or internal audit: a cover report
+              mapping each control area to its evidence, the exceptions found, and every integration's configs,
+              approvals, tests and audit trail. "Check a pack" shows whether anything in it was changed.
       - title: Upgrade notes
         items:
           - title: Set UT_DATA_KEY

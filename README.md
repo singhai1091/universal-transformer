@@ -149,6 +149,16 @@ Admin › Settings › Secrets shows where each needed name was found and which 
 Platform secrets read at start-up (`UT_DATABASE_URL`, `UT_SECRET_KEY`, `UT_ADMIN_TOKEN`, `UT_OIDC_CLIENT_SECRET`) need a restart after rotation;
 connector credentials and `UT_DATA_KEY` are picked up after "Check again" or within the cache time.
 
+## Evidence pack for auditors and regulators
+
+Admin › Audit › **Evidence pack** builds one ZIP for a period and a set of integrations, prepared for MAS TRM, RBI,
+ISO/IEC 27001:2022 or internal audit. It starts with a cover report that lists each control area (change management,
+testing, access, segregation of duties, data protection, secrets, audit-trail integrity, operations, lineage), what
+the evidence shows and the files that show it, then the exceptions Parley found (for example a running config that
+doesn't match a signed specification, or users without 2FA). Masked and protected values stay masked; secrets are
+listed by name only. `manifest.json` holds the SHA-256 of every file and a signature; **Check a pack** (or
+`POST /api/v1/evidence/verify` with the ZIP as the body) tells you whether anything was changed.
+
 ## Operations and validation
 
 **Operations console.** The **Dashboard** tab shows volume, success rate, failures, retries,
@@ -454,6 +464,8 @@ person checks them against the original PDF, corrects and approves (processing c
 | POST | `/api/v1/messages/{id}/resend` `{payload?, note?}` | operator |
 | POST | `/api/v1/messages/{id}/reveal` `{reason}` — protected values in full, audited | data.unmask |
 | GET | `/api/v1/admin/secrets` — where each secret name is found (names only) | roles.manage |
+| POST | `/api/v1/evidence/pack` `{integrations?, date_from, date_to, purpose, samples}` — evidence ZIP | audit.view |
+| POST | `/api/v1/evidence/verify` (ZIP as body) — was the pack changed? | audit.view |
 | POST | `/api/v1/admin/secrets/refresh` — read the secrets managers again | roles.manage |
 | GET | `/api/v1/integrations/{id}` | viewer |
 | PUT/DELETE | `/api/v1/integrations/{id}` → creates a change request (202) | admin (maker) |

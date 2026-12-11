@@ -60,6 +60,16 @@ def _ts(d: datetime | None) -> str:
 
 
 def build(integration_id: str, requested_by: str) -> bytes:
+    files = files_for(integration_id, requested_by)
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, data in files.items():
+            z.writestr(f"{integration_id}-audit-pack/{name}", data)
+    return buf.getvalue()
+
+
+def files_for(integration_id: str, requested_by: str) -> dict[str, bytes]:
+    """The audit pack's files by name (also used by the evidence pack, item 37)."""
     live = registry.raw_text(integration_id)
     with SessionLocal() as db:
         versions = db.scalars(select(IntegrationVersion).where(IntegrationVersion.integration_id == integration_id)
@@ -128,8 +138,4 @@ def build(integration_id: str, requested_by: str) -> bytes:
     manifest = {name: hashlib.sha256(data).hexdigest() for name, data in sorted(files.items())}
     files["manifest.json"] = json.dumps({"integration": integration_id, "generated_by": requested_by,
                                          "files": manifest}, indent=2).encode()
-    buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
-        for name, data in files.items():
-            z.writestr(f"{integration_id}-audit-pack/{name}", data)
-    return buf.getvalue()
+    return files
