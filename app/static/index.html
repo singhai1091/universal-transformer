@@ -124,6 +124,7 @@
   .ilist .item b{display:block}
   .chip{display:inline-block;font-size:11px;padding:1px 7px;border-radius:4px;background:#eeeae0;color:#4a5a5b;margin-right:4px}
   .hidden{display:none!important}
+  .toolbar.subbar{margin-top:-6px;min-height:0} .toolbar.subbar:empty{display:none}
   .rg-bar{height:6px;background:#ece8de;border-radius:3px;overflow:hidden;margin-top:4px} .rg-bar>span{display:block;height:100%;background:var(--teal,#0e7c7b);transition:width .4s}
   #toast .toast-link{background:none;border:0;color:#f3d18a;text-decoration:underline;font:inherit;cursor:pointer;margin-left:8px;padding:0}
   #toast.show.has-link{pointer-events:auto}
@@ -234,6 +235,7 @@
     <button data-tab="reftables" data-perm="integrations.view">Reference tables<span class="count hidden" id="ref-count"></span></button>
     <button data-tab="matching" data-perm="integrations.view">Matching</button>
     <button data-tab="playground" data-perm="integrations.view">Playground</button>
+    <button data-tab="quality" data-perm="integrations.view|messages.view">Quality<span class="count hidden" id="quality-count"></span></button>
     <div class="navdrop" id="admin-menu" data-perm="users.manage|roles.manage|audit.view|integrations.view">
       <button type="button" class="navtop" id="admin-btn" aria-haspopup="true" aria-expanded="false">Admin<span class="count hidden" id="admin-count"></span> <span class="caret">▾</span></button>
       <div class="navmenu hidden" id="admin-items" role="menu">
@@ -481,16 +483,30 @@
     </div>
   </div></div>
 
-  <!-- APPROVALS (maker-checker) -->
-  <section id="tab-approvals" class="hidden">
-    <div class="toolbar"><span class="seg" id="a-views"><button data-v="changes" class="on">Config changes <span class="count hidden" id="cnt-changes"></span></button><button data-v="specs">Spec sign-offs <span class="count hidden" id="cnt-specs"></span></button><button data-v="repairs">Message repairs <span class="count hidden" id="cnt-repairs"></span></button><button data-v="formats">Format directory <span class="count hidden" id="cnt-formats"></span></button><button data-v="documents">Documents <span class="count hidden" id="cnt-docs"></span></button><button data-v="regression">Regression tests <span class="count hidden" id="cnt-reg"></span></button></span>
-      <button class="btn envoy-btn envoy-only hidden" data-envoy-ask="What's waiting for me?" title="Ask Envoy"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg> What's waiting for me?</button>
+  <!-- QUALITY: regression tests, saved test cases, message repairs -->
+  <section id="tab-quality" class="hidden">
+    <div class="toolbar"><span class="seg" id="q-views"><button data-v="regression" class="on">Regression tests <span class="count hidden" id="cnt-reg"></span></button><button data-v="cases">Test cases <span class="count hidden" id="cnt-cases"></span></button><button data-v="repairs">Message repairs <span class="count hidden" id="cnt-repairs"></span></button></span>
+      <button class="btn envoy-btn envoy-only hidden" data-envoy-open title="Ask Envoy, e.g. is change 12 safe?"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg> Ask Envoy</button></div>
+    <div class="toolbar subbar">
+      <select id="rg-filter"><option value="">All test runs</option><option value="running">Running or queued</option><option value="breaking">Breaking</option><option value="check">Values differ</option><option value="safe">No differences</option><option value="failed">Could not run</option></select>
+      <button class="btn primary" id="rg-runbtn" title="Choose the pending changes to test">Run regression…</button>
+      <select id="tc-int" class="hidden"><option value="">All integrations</option></select>
       <select id="r-filter" class="hidden"><option value="pending" selected>Waiting for approval</option><option value="">All</option>
         <option value="approved">Approved</option><option value="rejected">Rejected</option><option value="withdrawn">Withdrawn</option></select>
+      <span class="muted" id="q-help"></span></div>
+    <div class="split">
+      <div class="panel ilist"><div id="q-list"></div></div>
+      <div class="panel" style="padding:16px" id="q-detail"><p class="muted">Select a test run to see its results.</p></div>
+    </div>
+  </section>
+
+  <!-- APPROVALS (maker-checker) -->
+  <section id="tab-approvals" class="hidden">
+    <div class="toolbar"><span class="seg" id="a-views"><button data-v="changes" class="on">Config changes <span class="count hidden" id="cnt-changes"></span></button><button data-v="specs">Spec sign-offs <span class="count hidden" id="cnt-specs"></span></button><button data-v="formats">Format directory <span class="count hidden" id="cnt-formats"></span></button><button data-v="documents">Documents <span class="count hidden" id="cnt-docs"></span></button></span>
+      <button class="btn envoy-btn envoy-only hidden" data-envoy-ask="What's waiting for me?" title="Ask Envoy"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg> What's waiting for me?</button></div>
+    <div class="toolbar subbar">
       <select id="s-filter" class="hidden"><option value="mine" selected>Waiting for my sign-off</option><option value="in_review">All in review</option>
         <option value="signed_off">Signed off</option><option value="changes_requested">Changes requested</option><option value="">All</option></select>
-      <select id="rg-filter" class="hidden"><option value="">All test runs</option><option value="running">Running or queued</option><option value="breaking">Breaking</option><option value="check">Values differ</option><option value="safe">No differences</option><option value="failed">Could not run</option></select>
-      <button class="btn primary hidden" id="rg-runbtn" title="Choose the pending changes to test">Run regression…</button>
       <select id="a-status"><option value="pending" selected>Waiting for approval</option><option value="">All</option>
         <option value="approved">Approved</option><option value="rejected">Rejected</option>
         <option value="withdrawn">Withdrawn</option><option value="conflict">Conflict</option></select>
@@ -660,7 +676,7 @@ function badge(s){ return `<span class="badge s-${esc(s)}">${esc(s)}</span>`; }
 function fmtTime(iso){ if(!iso) return ""; const d=new Date(iso); return d.toLocaleString(undefined,{month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"}); }
 
 /* ---------- tabs ---------- */
-const TABS=["dashboard","messages","integrations","depmap","formats","reftables","matching","playground","approvals","audit","users","roles","settings"];
+const TABS=["dashboard","messages","integrations","depmap","formats","reftables","matching","playground","quality","approvals","audit","users","roles","settings"];
 const ADMIN_TABS=["users","roles","settings","audit","approvals"];
 function adminMenu(open){ $("#admin-items").classList.toggle("hidden",!open); $("#admin-btn").setAttribute("aria-expanded",open?"true":"false"); }
 $("#admin-btn").onclick=e=>{ e.stopPropagation(); adminMenu($("#admin-items").classList.contains("hidden")); };
@@ -681,6 +697,7 @@ document.querySelectorAll("nav button[data-tab]").forEach(b=>b.onclick=()=>{
   if(tab==="settings" && can("roles.manage")) { loadPolicies(); loadRetention(); loadAlerts(); }
   if(tab==="audit") { auOffset=0; loadAudit(); }
   if(tab==="approvals") setAView(aview);
+  if(tab==="quality") setQView(qview);
   if(tab==="formats") loadFormats();
   if(tab==="reftables") loadRefTables();
   if(tab==="matching") loadMatchJobs();
@@ -792,7 +809,7 @@ async function openMessage(id){
     const dl=$("#d-lineage"); if(dl) dl.ontoggle=()=>{ if(dl.open && !dl.dataset.loaded){ dl.dataset.loaded=1; loadMessageLineage(m.id); } };
     const rb=$("#d-retry"); if(rb) rb.onclick=async()=>{ try{ const x=await api(`/api/v1/messages/${m.id}/retry-delivery`,{method:"POST"});
       toast(x.status==="delivered"?"Delivered":"Retry failed: "+(x.status==="dead"?"still in dead-letter queue":"rescheduled")); openMessage(m.id); loadMessages(); }catch(e){ toast(e.message); } };
-    $("#d-body").querySelectorAll("[data-open-repair]").forEach(a=>a.onclick=e=>{ e.preventDefault(); $("#drawer").classList.remove("open"); showTab("approvals"); setAView("repairs"); openRepair(+a.dataset.openRepair); });
+    $("#d-body").querySelectorAll("[data-open-repair]").forEach(a=>a.onclick=e=>{ e.preventDefault(); $("#drawer").classList.remove("open"); goQuality("repairs"); setTimeout(()=>openRepair(+a.dataset.openRepair),250); });
     $("#d-body").querySelectorAll("[data-open]").forEach(a=>a.onclick=e=>{e.preventDefault();openMessage(a.dataset.open);});
     $("#d-body").querySelectorAll("[data-copy]").forEach(a=>a.onclick=e=>{e.preventDefault();navigator.clipboard.writeText($("#"+a.dataset.copy).textContent).then(()=>toast("Copied"));});
     $("#drawer").classList.add("open");
@@ -989,7 +1006,8 @@ async function refreshPending(){
     const n1 = canAny("integrations.approve|integrations.edit") ? c.pending : 0, n2 = sp.waiting_for_me, n3 = can("messages.approve") ? rp.pending : 0;
     const n4 = can("formats.approve") ? fc.filter(x=>x.requested_by!==state.me.username).length : 0;
     const set=(el,n)=>{ el.textContent=n; el.classList.toggle("hidden",!n); };
-    set($("#pending-count"), n1+n2+n3+n4+n6); set($("#admin-count"), n1+n2+n3+n4+n6); set($("#cnt-changes"), c.pending); set($("#cnt-specs"), n2); set($("#cnt-repairs"), rp.pending); set($("#cnt-formats"), fc.length);
+    set($("#pending-count"), n1+n2+n4+n6); set($("#admin-count"), n1+n2+n4+n6); set($("#cnt-changes"), c.pending); set($("#cnt-specs"), n2); set($("#cnt-repairs"), rp.pending); set($("#cnt-formats"), fc.length);
+    set($("#quality-count"), n3);
   }catch(e){}
 }
 async function loadChanges(){
@@ -1007,34 +1025,71 @@ $("#a-status").onchange=loadChanges;
 let aview="changes";
 function setAView(v){
   aview=v; document.querySelectorAll("#a-views button").forEach(x=>x.classList.toggle("on",x.dataset.v===v));
-  $("#a-status").classList.toggle("hidden",v!=="changes"); $("#s-filter").classList.toggle("hidden",v!=="specs"); $("#r-filter").classList.toggle("hidden",v!=="repairs");
-  $("#rg-filter").classList.toggle("hidden",v!=="regression"); $("#rg-runbtn").classList.toggle("hidden",v!=="regression"||!(can("integrations.edit")||can("integrations.approve")));
+  if(v==="repairs"||v==="regression"){ goQuality(v); return; }      // moved to the Quality menu
+  $("#a-status").classList.toggle("hidden",v!=="changes"); $("#s-filter").classList.toggle("hidden",v!=="specs");
   $("#a-help").textContent = {changes:"An admin proposes a change; a different person with approval rights checks and approves it.",
     specs:"Specifications are signed off by the reviewers the author chose. Every reviewer must approve.",
-    repairs:"An operator's edited message is resent only after a different person approves the change.",
     formats:"Additions, edits and retirements in the format directory need a second person's approval.",
-    regression:"Each change to an integration is rerun on its recent real messages, without delivering, and compared with what the live configuration produces. Results stay here; open one to see every difference.",
     documents:"Fields read from PDF and scanned documents wait here when something is missing, came from OCR or the AI model, or the integration asks for every document to be checked."}[v];
-  $("#a-detail").innerHTML=`<p class="muted">Select ${{changes:"a change",specs:"a specification",repairs:"a repair",formats:"a format change",documents:"a document",regression:"a test run"}[v]} to ${v==="regression"?"see its results":"review it"}.</p>`;
-  ({changes:loadChanges,specs:loadSpecInbox,repairs:loadRepairs,formats:loadFormatChanges,documents:loadDocReviews,regression:loadRegRuns})[v]();
+  $("#a-detail").innerHTML=`<p class="muted">Select ${{changes:"a change",specs:"a specification",formats:"a format change",documents:"a document"}[v]} to review it.</p>`;
+  ({changes:loadChanges,specs:loadSpecInbox,formats:loadFormatChanges,documents:loadDocReviews})[v]();
 }
 document.querySelectorAll("#a-views button").forEach(b=>b.onclick=()=>setAView(b.dataset.v));
+let qview="regression";
+function goQuality(v){ qview=v||qview; showTab("quality"); }
+function setQView(v){
+  qview=v; document.querySelectorAll("#q-views button").forEach(x=>x.classList.toggle("on",x.dataset.v===v));
+  const runner=can("integrations.edit")||can("integrations.approve");
+  $("#rg-filter").classList.toggle("hidden",v!=="regression"); $("#rg-runbtn").classList.toggle("hidden",v!=="regression"||!runner);
+  $("#tc-int").classList.toggle("hidden",v!=="cases"); $("#r-filter").classList.toggle("hidden",v!=="repairs");
+  $("#q-help").textContent={regression:"Each change to an integration is rerun on its recent real messages, without delivering, and compared with what the live configuration produces. Open a run to see every difference.",
+    cases:"Saved test messages: every change to their integration must keep producing the same output. Save one from a message with Save as test case.",
+    repairs:"An operator's edited message is resent only after a different person approves the change."}[v];
+  $("#q-detail").innerHTML=`<p class="muted">Select ${{regression:"a test run to see its results",cases:"a test case",repairs:"a repair to review it"}[v]}.</p>`;
+  ({regression:loadRegRuns,cases:loadCases,repairs:loadRepairs})[v]();
+}
+document.querySelectorAll("#q-views button").forEach(b=>b.onclick=()=>{ if(b.dataset.v==="regression"){ RG.batch=RG.change=RG.sel=null; } setQView(b.dataset.v); });
+$("#tc-int").onchange=()=>loadCases();
+async function loadCases(){
+  try{ const iid=$("#tc-int").value; const rows=await api("/api/v1/regression/cases"+(iid?`?integration=${encodeURIComponent(iid)}`:""));
+    if(!iid){ const ids=[...new Set(rows.map(c=>c.integration_id))].sort(); const cur=$("#tc-int").value;
+      $("#tc-int").innerHTML=`<option value="">All integrations</option>`+ids.map(i=>`<option>${esc(i)}</option>`).join(""); $("#tc-int").value=cur;
+      $("#cnt-cases").textContent=rows.length; $("#cnt-cases").classList.toggle("hidden",!rows.length); }
+    $("#q-list").innerHTML=rows.map(c=>`<div class="item" data-tc="${c.id}"><b>${esc(c.name)}</b> <span class="badge ${c.expected_ok?"s-approved":"s-failed"}">${c.expected_ok?"passes":"expected to fail"}</span>
+      <div class="muted" style="font-size:12px">${esc(c.integration_id)} · saved by ${esc(c.created_by||"")} · ${fmtTime(c.created_at)}</div></div>`).join("")
+      ||`<p class="muted" style="padding:14px">No saved test cases. Open a message and click Save as test case.</p>`;
+    document.querySelectorAll("#q-list .item").forEach(el=>el.onclick=()=>openCase(rows.find(c=>c.id===+el.dataset.tc)));
+  }catch(e){ $("#q-list").innerHTML=`<div class="alert" style="margin:10px">${esc(e.message)}</div>`; }
+}
+function openCase(c){
+  document.querySelectorAll("#q-list .item").forEach(el=>el.classList.toggle("sel",+el.dataset.tc===c.id));
+  $("#q-detail").innerHTML=`<div class="toolbar"><b style="font-size:15px">Test case · ${esc(c.name)}</b></div>
+    <div class="meta"><div><span>Integration</span>${esc(c.integration_id)}</div><div><span>Saved by</span>${esc(c.created_by||"–")}</div><div><span>Saved</span>${fmtTime(c.created_at)}</div>
+      <div><span>From message</span>${c.source_message_id?`<a href="#" data-rg-msg="${esc(c.source_message_id)}" class="mono">${esc(c.source_message_id.slice(0,8))}</a>`:"–"}</div><div><span>Expected</span>${c.expected_ok?"passes, with the output it had when saved":"fails at the same step"}</div></div>
+    <div class="toolbar" style="margin:10px 0"><button class="btn primary" id="tc-run1">Run ${esc(c.integration_id)}'s test cases</button>${can("integrations.edit")?`<button class="btn" id="tc-del1">Remove this test case</button>`:""}</div><div id="tc-res1"></div>`;
+  $("#tc-run1").onclick=async()=>{ $("#tc-res1").innerHTML='<p class="muted">Running…</p>'; const t0=Date.now();
+    try{ const r=await api(`/api/v1/regression/cases/run?integration=${encodeURIComponent(c.integration_id)}`,{method:"POST"});
+      $("#tc-res1").innerHTML=`<div style="margin:8px 0"><span class="badge ${r.changed||r.failing?"s-failed":"s-approved"}">${r.passed} of ${r.total} unchanged</span> <span class="muted">on the live configuration · took ${fmtDur(Date.now()-t0)}</span></div>`
+        +(r.results.length?renderRegression({status:"done",summary:{verdict:"breaking",headline:"",counts:{},cases:{}},results:r.results},false):""); }
+    catch(e){ $("#tc-res1").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
+  if($("#tc-del1")) $("#tc-del1").onclick=async()=>{ if(!confirm("Remove this test case?")) return; await api(`/api/v1/regression/cases/${c.id}`,{method:"DELETE"}); toast("Test case removed"); loadCases(); $("#q-detail").innerHTML=""; };
+}
 $("#s-filter").onchange=loadSpecInbox;
 $("#r-filter").onchange=()=>loadRepairs();
 async function loadRepairs(){
   try{
     const st=$("#r-filter").value; const r=await api("/api/v1/repairs"+(st?`?status=${st}`:""));
-    $("#a-list").innerHTML = r.items.map(x=>`<div class="item" data-rid="${x.id}"><b>#${x.id} · ${esc(x.integration_id)}</b>
+    $("#q-list").innerHTML = r.items.map(x=>`<div class="item" data-rid="${x.id}"><b>#${x.id} · ${esc(x.integration_id)}</b>
       <span class="badge s-${esc(x.status)}">${esc(x.status)}</span>
       <div class="muted" style="font-size:12px">by ${esc(x.maker)} · ${fmtTime(x.created_at)}</div></div>`).join("")
       || `<p class="muted" style="padding:14px">${st==="pending"?"No repairs are waiting for approval.":"No repairs."}</p>`;
-    document.querySelectorAll("#a-list .item").forEach(el=>el.onclick=()=>openRepair(+el.dataset.rid));
+    document.querySelectorAll("#q-list .item").forEach(el=>el.onclick=()=>openRepair(+el.dataset.rid));
     refreshPending();
-  }catch(e){ $("#a-list").innerHTML=`<div class="alert" style="margin:10px">${esc(e.message)}</div>`; }
+  }catch(e){ $("#q-list").innerHTML=`<div class="alert" style="margin:10px">${esc(e.message)}</div>`; }
 }
 async function openRepair(id){
-  document.querySelectorAll("#a-list .item").forEach(el=>el.classList.toggle("sel",+el.dataset.rid===id));
-  const box=$("#a-detail");
+  document.querySelectorAll("#q-list .item").forEach(el=>el.classList.toggle("sel",+el.dataset.rid===id));
+  const box=$("#q-detail");
   try{
     const x=await api("/api/v1/repairs/"+id);
     box.innerHTML=`<div class="toolbar"><b style="font-size:15px">Repair #${x.id} · ${esc(x.integration_id)}</b> <span class="badge s-${esc(x.status)}">${esc(x.status)}</span></div>
@@ -1991,7 +2046,7 @@ if($("#s-rg-open")) $("#s-rg-open").onclick=e=>{ e.preventDefault(); goRegressio
 if($("#s-rg-save")) $("#s-rg-save").onclick=async()=>{ try{ await api("/api/v1/settings",{method:"PUT",body:JSON.stringify({regression_on_submit:$("#s-rg-on").checked,regression_sample:+$("#s-rg-n").value,regression_days:+$("#s-rg-d").value,regression_gate:$("#s-rg-g").value})}); toast("Regression settings saved"); }catch(e){ toast(e.message); } };
 /* ---------- Regression tests screen (roadmap item 28) ---------- */
 const RG={batch:null,change:null,sel:null,timer:null};
-function goRegression(o){ o=o||{}; RG.batch=o.batch||null; RG.change=o.change||null; RG.sel=o.run||null; aview="regression"; showTab("approvals"); }
+function goRegression(o){ o=o||{}; RG.batch=o.batch||null; RG.change=o.change||null; RG.sel=o.run||null; goQuality("regression"); }
 $("#rg-filter").onchange=()=>{ RG.batch=RG.change=null; loadRegRuns(); };
 function rgStatusBadge(r){ const v=(r.summary||{}).verdict;
   if(r.status==="queued") return `<span class="badge">queued</span>`;
@@ -2014,21 +2069,21 @@ async function loadRegRuns(){
     const busy=rows.filter(r=>r.status==="running"||r.status==="queued").length;
     $("#cnt-reg").textContent=busy; $("#cnt-reg").classList.toggle("hidden",!busy);
     const scope=RG.batch?`Showing the ${rows.length} run(s) you just started`:RG.change?`Showing the tests of change #${RG.change}`:"";
-    $("#a-list").innerHTML=(scope?`<div class="muted" style="padding:8px 12px;font-size:12.5px;border-bottom:1px solid var(--line)">${scope} · <a href="#" id="rg-all">show all</a></div>`:"")
+    $("#q-list").innerHTML=(scope?`<div class="muted" style="padding:8px 12px;font-size:12.5px;border-bottom:1px solid var(--line)">${scope} · <a href="#" id="rg-all">show all</a></div>`:"")
       +rows.map(r=>`<div class="item" data-rg="${r.id}"><b>${r.change_id?`Change #${r.change_id} · `:""}${esc(r.integration_id)}</b> ${rgStatusBadge(r)}
         <div class="muted" style="font-size:12px">Run #${r.id} · ${esc(r.created_by||"")} · ${fmtTime(r.created_at)}${r.change?` · change ${esc(r.change.status)}`:""}</div>
         <div style="font-size:12px">${r.status==="done"?esc(((r.summary||{}).headline||"").replace(/ Took .*$/,"")):r.status==="failed"?esc(r.error||""):""} <span class="muted">${rgTime(r)}</span></div>${rgProgress(r)}</div>`).join("")
       ||`<p class="muted" style="padding:14px">No regression tests${f||RG.batch||RG.change?" match":" yet. They run when a change to an integration is submitted, or with Run regression…"}.</p>`;
     if($("#rg-all")) $("#rg-all").onclick=e=>{ e.preventDefault(); RG.batch=RG.change=null; loadRegRuns(); };
-    document.querySelectorAll("#a-list .item").forEach(el=>el.onclick=()=>openRegRun(+el.dataset.rg));
+    document.querySelectorAll("#q-list .item").forEach(el=>el.onclick=()=>openRegRun(+el.dataset.rg));
     if(!RG.sel&&RG.change&&rows.length) RG.sel=rows[0].id;
     if(RG.sel) openRegRun(RG.sel,true);
-    if(busy&&aview==="regression") RG.timer=setTimeout(()=>{ if(aview==="regression"&&!$("#tab-approvals").classList.contains("hidden")) loadRegRuns(); },1500);
-  }catch(e){ $("#a-list").innerHTML=`<div class="alert" style="margin:10px">${esc(e.message)}</div>`; }
+    if(busy&&qview==="regression") RG.timer=setTimeout(()=>{ if(qview==="regression"&&!$("#tab-quality").classList.contains("hidden")) loadRegRuns(); },1500);
+  }catch(e){ $("#q-list").innerHTML=`<div class="alert" style="margin:10px">${esc(e.message)}</div>`; }
 }
 async function openRegRun(id,quiet){
-  RG.sel=id; document.querySelectorAll("#a-list .item").forEach(el=>el.classList.toggle("sel",+el.dataset.rg===id));
-  const box=$("#a-detail");
+  RG.sel=id; document.querySelectorAll("#q-list .item").forEach(el=>el.classList.toggle("sel",+el.dataset.rg===id));
+  const box=$("#q-detail");
   try{ const r=await api("/api/v1/regression/runs/"+id); const s=r.summary||{};
     const open=[...box.querySelectorAll("details[open] summary a[data-rg-msg]")].map(a=>a.dataset.rgMsg);
     box.innerHTML=`<div class="toolbar"><b style="font-size:15px">Regression test #${r.id}${r.change_id?` · change #${r.change_id}`:""}</b> ${rgStatusBadge(r)}</div>
@@ -2830,11 +2885,14 @@ function renderPending(){
 }
 document.querySelectorAll("#pw-tabs button").forEach(b=>b.onclick=()=>{ pwView=b.dataset.v; if(pwData) renderPending(); });
 async function goPending(l){
-  if(l.tab==="approvals"){
+  if(l.tab==="quality"||(l.tab==="approvals"&&(l.view==="repairs"||l.view==="regression"))){
+    goQuality(l.view||"regression");
+    if(l.id!=null) setTimeout(()=>{ if(l.view==="repairs") openRepair(l.id); else openRegRun(l.id); },250);
+  } else if(l.tab==="approvals"){
     aview=l.view; showTab("approvals");
     if(l.id!=null) setTimeout(()=>{ if(l.view==="changes") openChange(l.id); else if(l.view==="specs") openSpecInApprovals(l.id); else if(l.view==="repairs") openRepair(l.id);
       else if(l.view==="formats") api("/api/v1/formats/changes").then(rows=>{ const c=rows.find(r=>r.id===l.id); if(c) openFormatChange(c); });
-      else if(l.view==="regression") openRegRun(l.id); },250);
+ },250);
   } else if(l.tab==="integrations"){
     showTab("integrations"); if(l.integration){ await loadIntegrations(); openIntegration(l.integration); if(l.view) setIView(l.view); }
   } else if(l.tab==="messages"){ openMessagesFiltered({status:l.status||""}); }

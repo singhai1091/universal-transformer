@@ -314,7 +314,7 @@ def pending_work(p: Principal = Depends(require("integrations.view"))):
                                   link={"tab": "integrations", "integration": s.integration_id, "view": "spec"}))
         # four-eyes message repairs
         for r in db.scalars(select(RepairRequest).where(RepairRequest.status == "pending").order_by(RepairRequest.created_at)):
-            link = {"tab": "approvals", "view": "repairs", "id": r.id}
+            link = {"tab": "quality", "view": "repairs", "id": r.id}
             title = f"Repair #{r.id} of a {r.integration_id} message"
             if r.maker == me:
                 others.append(_item("Message repair", title, who="waiting for a checker", since=r.created_at, link=link))

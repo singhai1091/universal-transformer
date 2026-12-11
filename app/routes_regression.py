@@ -123,10 +123,13 @@ def get_run(run_id: int, _: Principal = Depends(can_view)):
 
 # ------------------------------------------------------------------ saved test cases
 @router.get("/api/v1/regression/cases")
-def cases(integration: str, _: Principal = Depends(can_view)):
+def cases(integration: Optional[str] = None, _: Principal = Depends(can_view)):
+    """Saved test cases, of one integration or of all."""
     with SessionLocal() as db:
-        return [c.public() for c in db.execute(select(RegressionCase).where(
-            RegressionCase.integration_id == integration).order_by(RegressionCase.id)).scalars()]
+        q = select(RegressionCase).order_by(RegressionCase.integration_id, RegressionCase.id)
+        if integration:
+            q = q.where(RegressionCase.integration_id == integration)
+        return [c.public() for c in db.execute(q).scalars()]
 
 
 class CaseBody(BaseModel):

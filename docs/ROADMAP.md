@@ -328,9 +328,9 @@ so that a merged pull request and a promotion can carry the regression result.
 - [x] Result in the change request for the approver: "Tested on 500 messages: 498 same, 2 different values", each differing message with field, before and after (masked fields stay masked), messages that now fail or now pass; verdict safe / check / breaking; "Test again"
 - [x] Before approval (Admin › Settings › Regression testing): don't show, show the result, or differences must be confirmed by the approver (recorded in the audit log)
 - [x] The maker can test before submitting ("Test on recent messages" in the submit dialog)
-- [x] Saved test cases per integration (message › "Save as test case"; integration › Tests): every change must keep their output; also runnable on the live configuration
+- [x] Saved test cases per integration (message › "Save as test case"; integration › Tests; Quality › Test cases): every change must keep their output; also runnable on the live configuration
 - [x] A change to a partner template is tested on every partner that extends it
-- [x] Regression tests screen (Approvals › Regression tests): every run with its verdict, progress while running, a live timer and the time taken; click a run for every difference; links from the submitted change, the change detail, Settings and Envoy
+- [x] Regression tests screen (Quality › Regression tests): every run with its verdict, progress while running, a live timer and the time taken; click a run for every difference; links from the submitted change, the change detail, Settings and Envoy
 - [x] Run regression…: choose the pending changes to test (select all / none), or test all pending changes; they run one after another in the background (`POST /api/v1/regression/batch`, `GET /api/v1/regression/pending`)
 - [x] Envoy: "is change 12 safe?", "run the tests for td-swift-mt103"
 - [x] API: `POST /api/v1/regression/run`, `GET /api/v1/regression/runs[/{id}]`, `/api/v1/regression/cases`
