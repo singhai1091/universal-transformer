@@ -149,6 +149,7 @@ machine never connecting to the internet.
 - [ ] Editions (e.g. Starter, Business, Enterprise) with a flat price per environment
 - [ ] Licence key and usage reporting
 - [ ] Published benchmark: messages per second per instance (Python now, Java later)
+- [ ] Package matching, golden records, survivorship and cross-reference (item 22) as a light MDM offer ("Parley Reference Hub") for customers who want 20% of an MDM suite
 
 ---
 
@@ -422,6 +423,40 @@ not a separate replay environment. To be designed together before building.
 - [x] Deployment history: every approved change that went live in the period (until promotion between environments, item 27, is designed)
 - [x] Signed manifest (SHA-256 per file, HMAC signature); "Check a pack" / `POST /api/v1/evidence/verify` says whether anything was changed
 - [ ] Later: clause numbers for MAS TRM and RBI once the bank's compliance team confirms the mapping; scheduled quarterly packs
+
+---
+
+## J. From the market scan (11 Dec 2026): to do later
+
+Gaps found in what customers report about MuleSoft, Boomi, IBM App Connect and Informatica that Parley
+does not cover yet. Already covered and not repeated here: up-to-date documentation (1, 24), impact
+analysis (25), message journey (24, 30), business dashboards (31), light MDM (22), evidence packs (37),
+dependency map (23); replay (34), canonical models (29), Git (26) and promotion (27) are already listed.
+
+### 38. Step trace for failed messages ⬜
+- [ ] Keep the steps up to the one that failed (read, lookup, transform…), so a failed message shows "step 3: branch code not found" like a debugger; today the trace is kept only when the transformation succeeds
+
+### 39. Schema drift detection ⬜
+- [ ] Notice when incoming messages change shape (a field the mapping reads stops arriving, new fields appear), with the integrations affected and a suggested mapping ("customerName removed, map fullName?")
+- [ ] When a new version of a format is uploaded to the directory: which integrations use it and their risk (builds on 9 and 25)
+
+### 40. Continuous compliance check ⬜
+- [ ] Every night, compare each running integration with its signed-off specification and approved version; "Compliant" or "Drift detected" with evidence, an alert, and a history the evidence pack (37) can include
+
+### 41. Failure clusters and likely cause ⬜
+- [ ] Group failures by cause ("700 failures: partner changed the currency code format"), with counts, first seen, the integrations and partners involved, and a suggested fix a person confirms; built in, with Envoy (35) to explain
+
+### 42. Integration health report ⬜
+- [ ] Monthly report: integrations and connectors with no traffic, reference tables nobody uses, old format versions, near-duplicate mappings, configs without a signed spec
+
+### 43. Test data generator ⬜
+- [ ] Generate valid and deliberately invalid messages (e.g. 1,000 of each) from a format-directory entry or schema, for testing and regression cases
+
+### 44. Business glossary ⬜
+- [ ] A business term per field (Dbtr.Nm, CustomerName, ClientName → "Customer legal name"), shown in specs, lineage and where-used; fits with canonical models (29)
+
+### 45. Stage timings per integration ⬜
+- [ ] Trends per integration for parse, mapping, lookups, delivery and partner response time, and retries (messages already record their own timings)
 
 ---
 
