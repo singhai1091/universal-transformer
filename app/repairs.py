@@ -47,8 +47,9 @@ def diff(r: RepairRequest) -> str:
     from . import protect                       # compare the real values, then show them masked (item 32)
     a, b = protect.reveal(r.original_payload, "clear"), protect.reveal(r.edited_payload, "clear")
     integ = registry.get(r.integration_id)
-    if integ and integ.protect_fields:
-        a, b = protect.protect(a, integ.protect_fields), protect.protect(b, integ.protect_fields)
+    from .protect_rules import fields_for
+    if integ and fields_for(integ):
+        a, b = protect.protect(a, fields_for(integ)), protect.protect(b, fields_for(integ))
     return "\n".join(difflib.unified_diff(_pretty(a), _pretty(b),
                                           fromfile="original", tofile="edited", lineterm="", n=3))
 
@@ -74,11 +75,18 @@ def request(message: Message, edited: str, maker: str, comment: str | None, ip: 
     return r
 
 
+def fields_for_message(message_id: str) -> list[str]:
+    from .protect_rules import message_fields
+    return message_fields(message_id)
+
+
 def _kept(message: Message, edited: str) -> str:
     """An edited payload is stored like the original: protected values encrypted (item 32)."""
     from . import protect
     integ = registry.get(message.integration_id)
-    return protect.protect(edited, integ.protect_fields, integ.source.format) if integ else edited
+    from .protect_rules import fields_for
+    fields = list(fields_for(integ)) + (fields_for_message(message.id) if integ else [])
+    return protect.protect(edited, fields, integ.source.format) if integ else edited
 
 
 def _get(db, repair_id: int) -> RepairRequest:

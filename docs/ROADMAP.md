@@ -369,6 +369,7 @@ so that a merged pull request and a promotion can carry the regression result. I
 - [x] Resend, scheduled retries, bulk resend, four-eyes repairs and regression tests decrypt and use the real values; an edited payload can keep the masked values as shown
 - [x] Keys outside the database: `UT_DATA_KEY` (+ `UT_DATA_KEY_ID`, `UT_DATA_KEYS_OLD` for rotation); without it a fallback key is used and Admin › About warns
 - [x] New permission `data.unmask` (admin only by default): "Show protected values" needs a reason and is recorded in the audit log as `data.unmasked`
+- [x] Data maintenance › Protected fields: pick a field (from fields seen in mappings and recent messages, or typed) and where it applies: all integrations, chosen integrations, or one message; optionally also protect messages already stored (background job with progress). Select a value in a message › "Protect this field". New permission `data.protect` (admin only by default); no approval step, every change in the audit log
 - [ ] Later: re-encrypt stored values after a key rotation; masking rules by role for other fields
 
 ### 33. Secrets manager support ✅

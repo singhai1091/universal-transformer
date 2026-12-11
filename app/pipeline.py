@@ -53,7 +53,32 @@ def mask(text: str | None, fields: list[str]) -> str | None:
 def stored(integ, text: str | None, fmt: str | None = None) -> str | None:
     """The copy of a payload Parley keeps: masked fields replaced by ***, protected fields encrypted (item 32)."""
     from . import protect
-    return _clip(protect.protect(mask(text, integ.mask_fields), integ.protect_fields, fmt))
+    from .protect_rules import fields_for
+    return _clip(protect.protect(mask(text, integ.mask_fields), fields_for(integ), fmt))
+
+
+def protect_lineage_entry(e: dict, protect_fields: list[str] | None) -> dict:
+    """A lineage entry with the values of protected fields encrypted; the steps (the how) stay readable."""
+    protected = {f.lower() for f in protect_fields or []}
+    if not protected:
+        return e
+
+    def guarded(path) -> bool:
+        if not path:
+            return False
+        last = re.split(r"[.\[\]@]+", str(path).strip("]"))
+        return any(p.lower() in protected for p in last if p)
+
+    if not (guarded(e.get("to")) or any(guarded(st.get("path")) for st in e.get("steps") or [])):
+        return e
+    from . import protect
+
+    def enc(v):
+        if v in (None, "") or (isinstance(v, str) and protect.TOKEN.fullmatch(v)):
+            return v
+        return protect.encrypt_value(str(v))
+    return {**e, "value": enc(e.get("value")), "protected": True,
+            "steps": [{k: (enc(v) if k in ("value", "key") else v) for k, v in st.items()} for st in e.get("steps") or []]}
 
 
 def lineage_json(steps: list, mask_fields: list[str], protect_fields: list[str] | None = None) -> str | None:
@@ -68,21 +93,9 @@ def lineage_json(steps: list, mask_fields: list[str], protect_fields: list[str] 
         last = re.split(r"[.\[\]@]+", str(path).strip("]"))
         return any(p.lower() in masked for p in last if p)
 
-    protected = {f.lower() for f in protect_fields or []}
-
-    def guarded(path) -> bool:
-        if not path or not protected:
-            return False
-        last = re.split(r"[.\[\]@]+", str(path).strip("]"))
-        return any(p.lower() in protected for p in last if p)
-
     out = []
     for e in steps:
-        if guarded(e.get("to")) or any(guarded(st.get("path")) for st in e["steps"]):
-            from . import protect                # the how stays readable; the values are encrypted
-            enc = lambda v: protect.encrypt_value(str(v)) if v not in (None, "") else v  # noqa: E731
-            e = {**e, "value": enc(e.get("value")), "protected": True,
-                 "steps": [{k: (enc(v) if k in ("value", "key") else v) for k, v in st.items()} for st in e["steps"]]}
+        e = protect_lineage_entry(e, protect_fields)
         hide = hidden(e.get("to")) or any(hidden(st.get("path")) for st in e["steps"])
         if hide:                       # keep the steps (the how), hide every value
             def scrub(st: dict) -> dict:
@@ -250,7 +263,8 @@ def process(integ: Integration, raw: str | bytes, *, headers: dict | None = None
             with tracing() as steps:
                 result = transform(raw, integ.request_spec(), settings.INTEGRATIONS_DIR)
             if store:
-                msg.lineage = lineage_json(steps, integ.mask_fields, integ.protect_fields)
+                from .protect_rules import fields_for
+                msg.lineage = lineage_json(steps, integ.mask_fields, fields_for(integ))
         except TransformError as e:
             return fail(e.stage, str(e), 422)
         except Exception as e:  # noqa: BLE001

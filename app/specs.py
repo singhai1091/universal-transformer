@@ -311,8 +311,8 @@ def build_document(spec: Spec, integ: Integration, signoffs: list[SpecSignoff] |
             "Secrets are held in environment variables, never in the configuration.",
             ("Payloads are stored for issue analysis" + (f"; these fields are masked: {', '.join(integ.mask_fields)}"
              if integ.mask_fields else "; no fields are masked")
-             + (f"; these fields are encrypted and shown masked: {', '.join(integ.protect_fields)}"
-                if integ.protect_fields else "")) if integ.store_payloads else "Payloads are not stored.",
+             + (f"; these fields are encrypted and shown masked: {', '.join(_protected(integ))}"
+                if _protected(integ) else "")) if integ.store_payloads else "Payloads are not stored.",
             "Credentials in request headers are never stored.",
         ]},
         {"type": "h2", "text": "7. Volumes and service levels"},
@@ -389,6 +389,11 @@ def render_html(doc: list[dict], branded: bool = False) -> str:
                        "".join("<tr>" + "".join(f"<td>{e(str(c))}</td>" for c in r) + "</tr>" for r in b["rows"]) +
                        "</tbody></table>")
     return "\n".join(out)
+
+
+def _protected(integ) -> list[str]:
+    from .protect_rules import fields_for
+    return fields_for(integ)
 
 
 from .brand import INK, LINE, MUTED, PETROL, TEAL  # noqa: E402,F401  (one place for brand colours)

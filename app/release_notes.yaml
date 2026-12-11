@@ -21,6 +21,11 @@ releases:
             text: >-
               Fields listed in protect_fields are encrypted in every stored copy and shown masked (XXXX-XXXX-9012).
               Resend, retries, repairs and regression tests still use the real values.
+          - title: Choose protected fields on a screen
+            area: Data maintenance › Protected fields · Message › select a value
+            text: >-
+              Pick a field and where it applies: all integrations, chosen integrations or one message, and
+              optionally protect messages already stored. On a message, select a value and choose Protect this field.
           - title: Show protected values
             area: Message detail › Show protected values
             text: >-

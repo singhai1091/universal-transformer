@@ -20,6 +20,8 @@ from fastapi.testclient import TestClient
 import app.regression as _regression
 
 _regression.ASYNC = False      # regression runs started by a submitted change run inline in tests  # noqa: E402
+import app.protect_rules as _pr  # noqa: E402
+_pr.ASYNC = False
 
 from app.main import app  # noqa: E402
 

@@ -126,6 +126,10 @@ saved test cases and repairs — and shown masked, e.g. `XXXX-XXXX-9012` (`prote
 Resend, retries, repairs and regression tests decrypt them and use the real values; when you edit and resend,
 masked values you leave as shown keep their real value.
 
+Fields can also be chosen on a screen: **Data maintenance › Protected fields** (permission `data.protect`).
+A rule applies to all integrations, chosen integrations, or one message, and can also protect messages already
+stored (a background job). On a message, select a value and choose **Protect this field**.
+
 Set `UT_DATA_KEY` (32 random bytes, base64: `python -c "import os,base64;print(base64.b64encode(os.urandom(32)).decode())"`)
 outside the database. To rotate, move the old key into `UT_DATA_KEYS_OLD` (`id:key,…`) and give the new one a
 `UT_DATA_KEY_ID`. Without `UT_DATA_KEY` a fallback key is used and Admin › About shows a warning.
@@ -463,6 +467,9 @@ person checks them against the original PDF, corrects and approves (processing c
 | GET | `/api/v1/messages/{id}` | viewer |
 | POST | `/api/v1/messages/{id}/resend` `{payload?, note?}` | operator |
 | POST | `/api/v1/messages/{id}/reveal` `{reason}` — protected values in full, audited | data.unmask |
+| GET/POST | `/api/v1/protection/rules` `{field, scope: all\|integrations\|message, integrations?, message_id?, apply_stored}` | data.protect |
+| DELETE | `/api/v1/protection/rules/{id}` | data.protect |
+| GET | `/api/v1/protection/fields?integration=` — field names to pick from | data.protect |
 | GET | `/api/v1/admin/secrets` — where each secret name is found (names only) | roles.manage |
 | POST | `/api/v1/evidence/pack` `{integrations?, date_from, date_to, purpose, samples}` — evidence ZIP | audit.view |
 | POST | `/api/v1/evidence/verify` (ZIP as body) — was the pack changed? | audit.view |

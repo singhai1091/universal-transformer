@@ -117,7 +117,7 @@ def protect(text: str | None, fields: list[str], fmt: str | None = None) -> str 
     if not text or not fields:
         return text
     for f in fields:
-        k = re.escape(f)
+        k = "(?i:" + re.escape(f) + ")"
         text = re.sub(rf'("{k}"\s*:\s*)"((?:[^"\\]|\\.)*)"',
                       lambda m: f'{m.group(1)}"{encrypt_value(m.group(2))}"' if not TOKEN.fullmatch(m.group(2))
                       else m.group(0), text)

@@ -247,6 +247,7 @@
         <button data-tab="reftables" data-perm="integrations.view" role="menuitem">Reference tables<span class="count hidden" id="ref-count"></span></button>
         <button data-tab="matching" data-perm="integrations.view" role="menuitem">Matching</button>
         <button data-tab="quality" data-perm="integrations.view|messages.view" role="menuitem">Quality<span class="count hidden" id="quality-count"></span></button>
+        <button data-tab="protection" data-perm="data.protect" role="menuitem">Protected fields</button>
       </div>
     </div>
     <div class="navdrop" id="admin-menu">
@@ -502,6 +503,16 @@
   <section id="tab-about" class="hidden"><div id="ab-body" style="max-width:1000px"><p class="muted">Loading…</p></div></section>
 
   <!-- QUALITY: regression tests, saved test cases, message repairs -->
+  <section id="tab-protection" class="hidden">
+    <div class="toolbar"><b style="font-size:15px">Protected fields</b>
+      <span class="muted">Values of these fields are encrypted in everything Parley stores and shown masked (XXXX-XXXX-9012). Resend, retries and repairs still use the real values.</span>
+      <span style="margin-left:auto"></span>
+      <label style="display:flex;gap:6px;align-items:center;font-weight:400;margin:0"><input type="checkbox" id="pf-removed" style="width:auto"> Show removed</label>
+      <button class="btn primary" id="pf-new">+ Protect a field</button></div>
+    <div class="panel"><table id="pf-table"></table></div>
+    <p class="muted" style="font-size:12.5px">Fields are matched by name, case ignored, in JSON, XML, key=value and CSV: <span class="mono">Dbtr.Acct.Id</span> protects every field called <span class="mono">Id</span>. Fields listed in an integration's <span class="mono">protect_fields</span> are protected too and are shown here as "in config". Removing a rule protects nothing new; values already encrypted stay encrypted. To protect one value in a message, open the message, select the value and choose <b>Protect this field</b>.</p>
+  </section>
+
   <section id="tab-quality" class="hidden">
     <div class="toolbar"><span class="seg" id="q-views"><button data-v="regression" class="on">Regression tests <span class="count hidden" id="cnt-reg"></span></button><button data-v="cases">Test cases <span class="count hidden" id="cnt-cases"></span></button><button data-v="repairs">Message repairs <span class="count hidden" id="cnt-repairs"></span></button></span>
       <button class="btn envoy-btn envoy-only hidden" data-envoy-open title="Ask Envoy, e.g. is change 12 safe?"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg> Ask Envoy</button></div>
@@ -700,9 +711,9 @@ function badge(s){ return `<span class="badge s-${esc(s)}">${esc(s)}</span>`; }
 function fmtTime(iso){ if(!iso) return ""; const d=new Date(iso); return d.toLocaleString(undefined,{month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"}); }
 
 /* ---------- tabs ---------- */
-const TABS=["dashboard","messages","integrations","depmap","formats","reftables","matching","playground","quality","approvals","about","audit","users","roles","settings"];
+const TABS=["dashboard","messages","integrations","depmap","formats","reftables","matching","playground","quality","protection","approvals","about","audit","users","roles","settings"];
 const ADMIN_TABS=["users","roles","settings","audit","approvals","about"];
-const DATA_TABS=["depmap","formats","reftables","matching","quality"];
+const DATA_TABS=["depmap","formats","reftables","matching","quality","protection"];
 const MENUS=[["data-btn","data-items"],["admin-btn","admin-items"]];
 function navMenus(openId){ MENUS.forEach(([b,m])=>{ const open=b===openId; $("#"+m).classList.toggle("hidden",!open); $("#"+b).setAttribute("aria-expanded",open?"true":"false"); }); }
 function adminMenu(open){ navMenus(open?"admin-btn":null); }
@@ -731,6 +742,7 @@ document.querySelectorAll("nav button[data-tab]").forEach(b=>b.onclick=()=>{
   if(tab==="about") loadAbout();
   if(tab==="formats") loadFormats();
   if(tab==="reftables") loadRefTables();
+  if(tab==="protection") loadProtection();
   if(tab==="matching") loadMatchJobs();
   if(tab==="depmap") loadDepMap();
 });
@@ -904,6 +916,80 @@ async function evidenceDialog(){
     e.target.value=""; };
 }
 $("#au-evidence").onclick=evidenceDialog;
+/* Protected fields (Data maintenance › Protected fields) */
+const PF_SCOPE={all:"All integrations",integrations:"Chosen integrations",message:"One message"};
+async function loadProtection(){
+  try{ const [r,ints]=await Promise.all([api("/api/v1/protection/rules"+($("#pf-removed").checked?"?removed=true":"")),api("/api/v1/integrations")]);
+    const cfg=(ints.items||ints||[]).filter(i=>(i.protect_fields||[]).length);
+    const rows=r.items.map(x=>{ const b=x.backfill; const st=!x.apply_stored?'<span class="muted">new messages only</span>'
+        :b&&b.status==="done"?`stored messages done · ${b.changed} changed of ${b.done}`:b&&b.status==="running"?`<span class="badge s-retrying">protecting stored</span> ${b.done}/${b.total??"?"}`
+        :b&&String(b.status).startsWith("failed")?`<span class="badge s-failed">failed</span> ${esc(b.status)}`:'<span class="badge">queued</span>';
+      const where=x.scope==="integrations"?x.integrations.map(i=>`<span class="mono">${esc(i)}</span>`).join(", "):x.scope==="message"?`<a href="#" data-pf-msg="${esc(x.message_id)}" class="mono">${esc((x.message_id||"").slice(0,8))}</a>`:"every integration";
+      return `<tr${x.active?"":' style="opacity:.55"'}><td class="mono"><b>${esc(x.field)}</b></td><td>${PF_SCOPE[x.scope]}<div class="muted" style="font-size:12px">${where}</div></td><td>${st}</td>
+        <td class="muted" style="font-size:12.5px">${esc(x.note||"")}</td><td style="font-size:12.5px">${esc(x.created_by||"")}<div class="muted">${fmtTime(x.created_at)}</div></td>
+        <td>${x.active?`<button class="btn" data-pf-del="${x.id}">Remove</button>`:`<span class="muted" style="font-size:12px">removed by ${esc(x.removed_by||"")}</span>`}</td></tr>`; }).join("");
+    const cfgRows=cfg.map(i=>`<tr><td class="mono"><b>${(i.protect_fields||[]).map(esc).join(", ")}</b></td><td>In config<div class="muted mono" style="font-size:12px">${esc(i.id)}</div></td><td class="muted">new messages</td><td class="muted" style="font-size:12.5px">protect_fields in the integration</td><td></td><td></td></tr>`).join("");
+    $("#pf-table").innerHTML=`<thead><tr><th>Field</th><th>Where</th><th>Messages already stored</th><th>Note</th><th>Added</th><th></th></tr></thead><tbody>${rows+cfgRows||'<tr><td colspan="6" class="muted">No protected fields yet. Choose <b>+ Protect a field</b>.</td></tr>'}</tbody>`;
+    $("#pf-table").querySelectorAll("[data-pf-del]").forEach(b=>b.onclick=async()=>{ if(!confirm("Remove this rule? New messages will no longer be protected for it; values already encrypted stay encrypted.")) return;
+      try{ await api("/api/v1/protection/rules/"+b.dataset.pfDel,{method:"DELETE"}); toast("Rule removed"); loadProtection(); }catch(e){ toast(e.message); } });
+    $("#pf-table").querySelectorAll("[data-pf-msg]").forEach(a=>a.onclick=e=>{ e.preventDefault(); showTab("messages"); openMessage(a.dataset.pfMsg); });
+    if(r.items.some(x=>x.backfill&&["queued","running"].includes(x.backfill.status))) setTimeout(()=>{ if(!$("#tab-protection").classList.contains("hidden")) loadProtection(); },2000);
+  }catch(e){ $("#pf-table").innerHTML=`<tr><td class="alert">${esc(e.message)}</td></tr>`; }
+}
+$("#pf-removed").onchange=loadProtection;
+$("#pf-new").onclick=()=>protectDialog({});
+async function protectDialog(o){
+  let ints=[]; try{ const r=await api("/api/v1/integrations"); ints=(r.items||r||[]); }catch(e){}
+  const m=modal(`<h3>Protect a field</h3><div id="pf-err"></div>
+    <label>Field</label><input id="pf-f" list="pf-known" placeholder="Pick or type, e.g. account, nric, passport" value="${esc(o.field||"")}" autocomplete="off"><datalist id="pf-known"></datalist>
+    <div class="muted" id="pf-hint" style="font-size:12px;margin-top:4px">Loading the fields Parley has seen…</div>
+    <label>Where</label>
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <label style="font-weight:400;display:flex;gap:8px;align-items:center;margin:0"><input type="radio" name="pf-s" value="all" style="width:auto" ${o.message_id?"":"checked"}> All integrations</label>
+      <label style="font-weight:400;display:flex;gap:8px;align-items:center;margin:0"><input type="radio" name="pf-s" value="integrations" style="width:auto" ${o.integration&&!o.message_id?"checked":""}> Chosen integrations</label>
+      <div id="pf-ints" class="hidden" style="max-height:150px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin-left:24px">${ints.map(i=>`<label style="display:flex;gap:8px;align-items:center;margin:3px 0;font-weight:400"><input type="checkbox" class="pf-i" value="${esc(i.id)}" style="width:auto" ${o.integration===i.id?"checked":""}> ${esc(i.name||i.id)} <span class="muted mono" style="font-size:11.5px">${esc(i.id)}</span></label>`).join("")}</div>
+      <label style="font-weight:400;display:flex;gap:8px;align-items:center;margin:0"><input type="radio" name="pf-s" value="message" style="width:auto" ${o.message_id?"checked":""}> One message only</label>
+      <input id="pf-m" class="hidden" placeholder="Message id" value="${esc(o.message_id||"")}" style="margin-left:24px;width:calc(100% - 24px)">
+    </div>
+    <div class="switch" id="pf-store-row" style="margin-top:10px"><input type="checkbox" id="pf-store"><label for="pf-store"><b>Also protect messages already stored</b></label><span class="muted">Runs in the background; the list shows progress.</span></div>
+    <label>Note (optional)</label><input id="pf-n" placeholder="Why, e.g. PDPA review 2026">
+    <div class="actions"><button class="btn" id="pf-x">Cancel</button><button class="btn primary" id="pf-ok">Protect</button></div>`);
+  m.style.width="600px";
+  const sync=()=>{ const s=m.querySelector('input[name=pf-s]:checked').value; $("#pf-ints").classList.toggle("hidden",s!=="integrations"); $("#pf-m").classList.toggle("hidden",s!=="message"); $("#pf-store-row").classList.toggle("hidden",s==="message"); };
+  m.querySelectorAll("input[name=pf-s]").forEach(r=>r.onchange=sync); sync();
+  m.querySelector("#pf-x").onclick=closeModal;
+  api("/api/v1/protection/fields"+(o.integration?"?integration="+encodeURIComponent(o.integration):"")).then(r=>{
+    $("#pf-known").innerHTML=r.items.map(f=>`<option value="${esc(f.field)}">${f.protected?"already protected · ":""}${esc(f.integrations.slice(0,3).join(", "))}${f.integrations.length>3?" …":""}</option>`).join("");
+    $("#pf-hint").textContent=r.items.length?`${r.items.length} fields seen in mappings and recent messages; pick one or type any name. A dotted path is matched on its last part.`:"Type the field name. A dotted path is matched on its last part.";
+  }).catch(()=>{ $("#pf-hint").textContent=""; });
+  m.querySelector("#pf-ok").onclick=async()=>{ const scope=m.querySelector('input[name=pf-s]:checked').value;
+    const body={field:$("#pf-f").value.trim(),scope,note:$("#pf-n").value,apply_stored:scope==="message"||$("#pf-store").checked,
+      integrations:scope==="integrations"?[...document.querySelectorAll(".pf-i:checked")].map(x=>x.value):null,message_id:scope==="message"?$("#pf-m").value.trim():null};
+    try{ const r=await api("/api/v1/protection/rules",{method:"POST",body:JSON.stringify(body)}); closeModal();
+      toast(scope==="message"?`'${r.field}' is now protected in this message`:`'${r.field}' is protected${r.apply_stored?"; protecting stored messages…":" for new messages"}`);
+      if(scope==="message"&&state.current&&state.current.id===body.message_id) openMessage(body.message_id);
+      if(!$("#tab-protection").classList.contains("hidden")) loadProtection();
+    }catch(e){ $("#pf-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
+}
+/* Select a value in a message payload → "Protect this field" */
+function fieldAtSelection(sel){
+  const node=sel.anchorNode; const pre=node&&(node.nodeType===1?node:node.parentElement).closest("pre"); if(!pre||!pre.id||!pre.id.startsWith("pv-")) return null;
+  const text=pre.textContent, picked=sel.toString().trim(); if(!picked) return null;
+  const r=sel.getRangeAt(0), pr=document.createRange(); pr.setStart(pre,0); pr.setEnd(r.startContainer,r.startOffset);
+  const before=pr.toString(), line=before.slice(before.lastIndexOf("\n")+1);
+  let m=line.match(/"([^"]+)"\s*:\s*"?[^"]*$/)||line.match(/<([A-Za-z_][\w\-.:]*)[^>]*>[^<]*$/)||line.match(/^\s*([A-Za-z_][\w.\-]*)\s*[=:]/);
+  if(!m){ const lines=text.split("\n"), row=before.split("\n").length-1, col=line.split(",").length-1; const hdr=(lines[0]||"").split(",");
+    if(row>0&&hdr[col]) m=[null,hdr[col].trim()]; }
+  return m?{field:m[1].split(":").pop(),value:picked}:null;
+}
+const pfBtn=document.createElement("button"); pfBtn.className="btn primary hidden"; pfBtn.id="pf-sel"; pfBtn.style.cssText="position:fixed;z-index:60;padding:4px 10px;font-size:12.5px";
+document.body.appendChild(pfBtn);
+document.addEventListener("mouseup",e=>{ if(e.target===pfBtn) return; setTimeout(()=>{ const sel=window.getSelection();
+  const hit=sel&&sel.rangeCount&&can("data.protect")&&state.current?fieldAtSelection(sel):null;
+  if(!hit){ pfBtn.classList.add("hidden"); return; }
+  const rc=sel.getRangeAt(0).getBoundingClientRect(); pfBtn.textContent=`🔒 Protect "${hit.field}"`; pfBtn.style.left=Math.max(8,rc.left)+"px"; pfBtn.style.top=(rc.bottom+6)+"px";
+  pfBtn.classList.remove("hidden"); pfBtn.onclick=()=>{ pfBtn.classList.add("hidden"); protectDialog({field:hit.field,message_id:state.current.id,integration:state.current.integration_id}); };
+},10); });
 $("#d-close").onclick=()=>$("#drawer").classList.remove("open");
 document.addEventListener("keydown",e=>{ if(e.key==="Escape") $("#drawer").classList.remove("open"); });
 $("#d-edit").onclick=()=>{

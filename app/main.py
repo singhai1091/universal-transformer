@@ -38,6 +38,7 @@ from .routes_formats import router as formats_router
 from .routes_assist import router as assist_router
 from .routes_regression import router as regression_router
 from .routes_evidence import router as evidence_router
+from .routes_protect import router as protect_router
 from .routes_matching import router as matching_router
 from .routes_ops import router as ops_router
 from .routes_security import router as security_router
@@ -104,6 +105,7 @@ app.include_router(assist_router)
 app.include_router(regression_router)
 app.include_router(matching_router)
 app.include_router(evidence_router)
+app.include_router(protect_router)
 
 can_view_messages = require("messages.view")
 can_resend = require("messages.resend")
@@ -400,7 +402,8 @@ def list_integrations(_: Principal = Depends(can_view_integrations)):
                         "signed": signed_status(integ.id, path.read_text(encoding="utf-8")),
                         "inbound": integ.inbound.type, "outbound": integ.outbound.type,
                         "source": integ.source.format, "target": integ.target.format,
-                        "file": path.name, "error": None, "pending_change": pending.get(integ.id)})
+                        "file": path.name, "error": None, "pending_change": pending.get(integ.id),
+                        "protect_fields": list(integ.protect_fields or [])})
         else:
             out.append({"id": path.stem, "name": path.stem, "file": path.name, "error": err,
                         "pending_change": pending.get(path.stem)})

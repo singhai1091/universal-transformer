@@ -63,6 +63,7 @@ PERMISSIONS: dict[str, str] = {
     "business.view": "See the business dashboard: value and counts of payments, invoices, orders",
     "data.unmask": "See protected values (NRIC, passport, account numbers) in full; every time is recorded in "
                    "the audit log",
+    "data.protect": "Choose protected fields (Data maintenance › Protected fields) and protect values in a message",
     "assist.use": "Use assisted mapping (draft mappings, rules from plain words, gap suggestions) when an "
                   "administrator has switched it on",
 }
@@ -78,6 +79,7 @@ PERMISSION_INFO: dict[str, tuple[str, str]] = {
     "specs.edit": ("Specifications & format directory", "Write specifications"),
     "assist.use": ("Specifications & format directory", "Use assisted mapping"),
     "data.unmask": ("Messages", "View protected values"),
+    "data.protect": ("Messages", "Manage protected fields"),
     "formats.manage": ("Specifications & format directory", "Manage formats"),
     "formats.approve": ("Specifications & format directory", "Approve format changes"),
     "audit.view": ("Audit & administration", "View audit log"),

@@ -294,7 +294,7 @@ def run_pair(live: Integration, new: Integration, sample: int, days: int, rows: 
         if tick:
             tick()
         old, nw = outcome(live, r["payload"]), outcome(new, r["payload"])
-        cat, diffs = compare(old, nw, ignore | vol, new.mask_fields + ["~" + f for f in new.protect_fields])
+        cat, diffs = compare(old, nw, ignore | vol, new.mask_fields + ["~" + f for f in _pf(new)])
         counts[cat] += 1
         if cat != "same" and len(results) < MAX_RESULTS:
             item = {"message_id": r["id"], "integration": live.id, "category": cat, "received": r["at"],
@@ -488,6 +488,11 @@ def latest_for_change(change_id: int) -> RegressionRun | None:
 
 
 # ------------------------------------------------------------------ saved test cases
+def _pf(integ) -> list[str]:
+    from .protect_rules import fields_for
+    return fields_for(integ)
+
+
 def _leaf(path: str) -> str:
     return re.split(r"[.\[]", _general(path).replace("[*]", ""))[-1].lstrip("@#").lower()
 
@@ -495,9 +500,9 @@ def _leaf(path: str) -> str:
 def _expected(o: dict, integ: Integration | None = None) -> dict:
     """What a test case must keep producing; protected values in it are stored encrypted (item 32)."""
     out = {k: o.get(k) for k in ("ok", "stage", "error", "values", "routes") if k in o}
-    if integ and integ.protect_fields and out.get("values"):
+    if integ and _pf(integ) and out.get("values"):
         from . import protect
-        names = {f.lower() for f in integ.protect_fields}
+        names = {f.lower() for f in _pf(integ)}
         out["values"] = {p: (protect.encrypt_value(v) if _leaf(p) in names and v else v) for p, v in out["values"].items()}
     return out
 
@@ -543,7 +548,7 @@ def run_cases(integ: Integration, ignore: set[str] | None = None) -> dict:
     for cid, name, payload, expected in cases:
         nw = outcome(integ, protect.reveal(payload, "clear"))
         expected = _unsealed(expected)
-        cat, diffs = compare(expected, nw, ignore or set(), integ.mask_fields + ["~" + f for f in integ.protect_fields])
+        cat, diffs = compare(expected, nw, ignore or set(), integ.mask_fields + ["~" + f for f in _pf(integ)])
         if cat in ("same", "layout", "still_failing"):
             out["passed"] += 1
             continue

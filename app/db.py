@@ -499,6 +499,33 @@ class FormatComparison(Base):
     spec_id: Mapped[int | None] = mapped_column(Integer)
 
 
+class ProtectionRule(Base):
+    """A field to protect (encrypt in stored copies, show masked), chosen on the Protected fields screen."""
+    __tablename__ = "protection_rules"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    field: Mapped[str] = mapped_column(String(128), index=True)
+    scope: Mapped[str] = mapped_column(String(16), default="all")          # all | integrations | message
+    integrations: Mapped[list | None] = mapped_column(JSON)
+    message_id: Mapped[str | None] = mapped_column(String(36), index=True)
+    note: Mapped[str | None] = mapped_column(Text)
+    apply_stored: Mapped[bool] = mapped_column(Boolean, default=False)
+    backfill: Mapped[dict | None] = mapped_column(JSON)                    # status, done, total, changed
+    active: Mapped[bool] = mapped_column(Boolean, default=True, index=True)
+    created_by: Mapped[str | None] = mapped_column(String(128))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    removed_by: Mapped[str | None] = mapped_column(String(128))
+    removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    def public(self) -> dict:
+        return {"id": self.id, "field": self.field, "scope": self.scope, "integrations": self.integrations or [],
+                "message_id": self.message_id, "note": self.note, "apply_stored": self.apply_stored,
+                "backfill": self.backfill, "active": self.active, "created_by": self.created_by,
+                "created_at": self.created_at.isoformat() if self.created_at else None,
+                "removed_by": self.removed_by,
+                "removed_at": self.removed_at.isoformat() if self.removed_at else None}
+
+
 class AuditEvent(Base):
     """Tamper-evident audit log: each row's hash covers the previous row's hash."""
     __tablename__ = "audit_events"

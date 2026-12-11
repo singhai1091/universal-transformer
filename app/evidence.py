@@ -271,7 +271,7 @@ def _integration(iid: str, start, end, samples: int, requested_by: str, files: d
     return {"id": iid, "name": integ.name if integ else iid, "live": registry.raw_text(iid) is not None,
             "signed": st["state"], "changes": len(changes), "approved": sum(c.status == "approved" for c in changes),
             "runs": len(runs), "cases": len(cases), "messages": total, "failed": failed, "repairs": len(repairs),
-            "resends": len(resend_rows), "protected": list(integ.protect_fields) if integ else [],
+            "resends": len(resend_rows), "protected": __import__("app.protect_rules", fromlist=["fields_for"]).fields_for(integ) if integ else [],
             "masked": list(integ.mask_fields) if integ else []}
 
 
