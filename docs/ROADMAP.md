@@ -281,8 +281,8 @@ The use-case library (`test-automation/reports/COVERAGE.md`) shows which of the 
 Agreed 11 Dec 2026. Built one at a time, **in this order** (tier 1 first). Where Parley already has a
 piece of an item, the item says so and builds on it.
 
-Order changed on 11 Dec 2026: after item 35, **28 (regression testing) → 34 (replay) → 26 (Git) → 27 (promotion)**,
-so that a merged pull request and a promotion can carry the regression result.
+Order changed on 11 Dec 2026: after item 35, **28 (regression testing) → 26 (Git) → 27 (promotion)**,
+so that a merged pull request and a promotion can carry the regression result. Item 34 (replay) is deferred.
 
 ### Tier 1: visibility and developer trust
 
@@ -370,8 +370,10 @@ so that a merged pull request and a promotion can carry the regression result.
 ### 33. Secrets manager support ⬜
 - [ ] HashiCorp Vault, AWS Secrets Manager, Azure Key Vault alongside environment variables
 
-### 34. Replay environment ⬜
+### 34. Replay environment ⬜ (deferred 11 Dec 2026: needs brainstorming)
 **Builds on:** resend and bulk resend.
+**Open question:** replaying a failed transaction with modified values belongs under resend / four-eyes repair,
+not a separate replay environment. To be designed together before building.
 - [ ] Replay all messages of a period (e.g. 5–8 Dec) through a new mapping in a sandbox, without delivering
 - [ ] Compare replay output with what was delivered
 
