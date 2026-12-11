@@ -25,6 +25,7 @@
   nav button.active{box-shadow:inset 0 -2px 0 var(--brass)}
   #ev-rule .box label{display:block;margin:10px 0 4px;font-weight:600;font-size:13px} #ev-rule .box input{width:100%;box-sizing:border-box}
   .navdrop{position:relative}
+  nav .nav-offscreen{display:none!important}
   .navdrop .caret{font-size:10px;opacity:.8}
   .navmenu{position:absolute;left:0;top:42px;background:#0b2f35;border:1px solid #24585f;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.25);min-width:230px;padding:6px;z-index:40;display:flex;flex-direction:column;gap:2px}
   .navmenu.hidden{display:none}
@@ -230,12 +231,17 @@
     <button data-tab="dashboard" class="active" data-perm="messages.view">Dashboard</button>
     <button data-tab="messages" data-perm="messages.view">Messages</button>
     <button data-tab="integrations" data-perm="integrations.view">Integrations</button>
-    <button data-tab="depmap" data-perm="integrations.view">Map</button>
-    <button data-tab="formats" data-perm="integrations.view">Format directory</button>
-    <button data-tab="reftables" data-perm="integrations.view">Reference tables<span class="count hidden" id="ref-count"></span></button>
-    <button data-tab="matching" data-perm="integrations.view">Matching</button>
-    <button data-tab="playground" data-perm="integrations.view">Playground</button>
-    <button data-tab="quality" data-perm="integrations.view|messages.view">Quality<span class="count hidden" id="quality-count"></span></button>
+    <button data-tab="playground" data-perm="integrations.view" class="nav-offscreen" tabindex="-1" aria-hidden="true">Playground</button>
+    <div class="navdrop" id="data-menu" data-perm="integrations.view|messages.view">
+      <button type="button" class="navtop" id="data-btn" aria-haspopup="true" aria-expanded="false">Data maintenance<span class="count hidden" id="data-count"></span> <span class="caret">▾</span></button>
+      <div class="navmenu hidden" id="data-items" role="menu">
+        <button data-tab="depmap" data-perm="integrations.view" role="menuitem">Map</button>
+        <button data-tab="formats" data-perm="integrations.view" role="menuitem">Format directory</button>
+        <button data-tab="reftables" data-perm="integrations.view" role="menuitem">Reference tables<span class="count hidden" id="ref-count"></span></button>
+        <button data-tab="matching" data-perm="integrations.view" role="menuitem">Matching</button>
+        <button data-tab="quality" data-perm="integrations.view|messages.view" role="menuitem">Quality<span class="count hidden" id="quality-count"></span></button>
+      </div>
+    </div>
     <div class="navdrop" id="admin-menu" data-perm="users.manage|roles.manage|audit.view|integrations.view">
       <button type="button" class="navtop" id="admin-btn" aria-haspopup="true" aria-expanded="false">Admin<span class="count hidden" id="admin-count"></span> <span class="caret">▾</span></button>
       <div class="navmenu hidden" id="admin-items" role="menu">
@@ -253,6 +259,7 @@
       <div class="who"><b id="menu-name"></b><br><small id="menu-sub"></small></div>
       <button id="m-password">Change password</button>
       <button id="m-2fa">Two-factor authentication</button>
+      <button id="m-playground" data-perm="integrations.view">Playground</button>
       <button id="m-logout" class="out">Sign out</button>
     </div>
   </div>
@@ -678,15 +685,21 @@ function fmtTime(iso){ if(!iso) return ""; const d=new Date(iso); return d.toLoc
 /* ---------- tabs ---------- */
 const TABS=["dashboard","messages","integrations","depmap","formats","reftables","matching","playground","quality","approvals","audit","users","roles","settings"];
 const ADMIN_TABS=["users","roles","settings","audit","approvals"];
-function adminMenu(open){ $("#admin-items").classList.toggle("hidden",!open); $("#admin-btn").setAttribute("aria-expanded",open?"true":"false"); }
-$("#admin-btn").onclick=e=>{ e.stopPropagation(); adminMenu($("#admin-items").classList.contains("hidden")); };
-document.addEventListener("click",e=>{ if(!e.target.closest("#admin-menu")) adminMenu(false); });
-document.addEventListener("keydown",e=>{ if(e.key==="Escape") adminMenu(false); });
+const DATA_TABS=["depmap","formats","reftables","matching","quality"];
+const MENUS=[["data-btn","data-items"],["admin-btn","admin-items"]];
+function navMenus(openId){ MENUS.forEach(([b,m])=>{ const open=b===openId; $("#"+m).classList.toggle("hidden",!open); $("#"+b).setAttribute("aria-expanded",open?"true":"false"); }); }
+function adminMenu(open){ navMenus(open?"admin-btn":null); }
+MENUS.forEach(([b,m])=>$("#"+b).onclick=e=>{ e.stopPropagation(); navMenus($("#"+m).classList.contains("hidden")?b:null); });
+document.addEventListener("click",e=>{ if(!e.target.closest(".navdrop")) navMenus(null); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") navMenus(null); });
+$("#m-playground").onclick=()=>{ $("#user-menu").classList.add("hidden"); showTab("playground"); };
 document.querySelectorAll("nav button[data-tab]").forEach(b=>b.onclick=()=>{
   const tab=b.dataset.tab;
   document.querySelectorAll("nav button[data-tab]").forEach(x=>x.classList.toggle("active",x===b));
   $("#admin-btn").classList.toggle("active",ADMIN_TABS.includes(tab));
-  adminMenu(false);
+  $("#data-btn").classList.toggle("active",DATA_TABS.includes(tab));
+  $("#user-btn").classList.toggle("active",tab==="playground");
+  navMenus(null);
   TABS.forEach(t=>$("#tab-"+t).classList.toggle("hidden",t!==tab));
   const keepFilter=state.keepMsgFilter; state.keepMsgFilter=false;
   if(tab==="messages"&&!keepFilter) clearMessageFilters();   // a filter set from a link lasts until you leave Messages
@@ -1002,12 +1015,12 @@ async function refreshPending(){
     const n6 = can("messages.resend") ? dr.length : 0;
     $("#cnt-docs").textContent=dr.length; $("#cnt-docs").classList.toggle("hidden",!dr.length);
     const n5 = can("formats.approve") ? rc.filter(x=>x.requested_by!==state.me.username).length : 0;
-    $("#ref-count").textContent=n5; $("#ref-count").classList.toggle("hidden",!n5);
+    $("#ref-count").textContent=n5; $("#ref-count").classList.toggle("hidden",!n5); state.refPending=n5;
     const n1 = canAny("integrations.approve|integrations.edit") ? c.pending : 0, n2 = sp.waiting_for_me, n3 = can("messages.approve") ? rp.pending : 0;
     const n4 = can("formats.approve") ? fc.filter(x=>x.requested_by!==state.me.username).length : 0;
     const set=(el,n)=>{ el.textContent=n; el.classList.toggle("hidden",!n); };
     set($("#pending-count"), n1+n2+n4+n6); set($("#admin-count"), n1+n2+n4+n6); set($("#cnt-changes"), c.pending); set($("#cnt-specs"), n2); set($("#cnt-repairs"), rp.pending); set($("#cnt-formats"), fc.length);
-    set($("#quality-count"), n3);
+    set($("#quality-count"), n3); set($("#data-count"), n3+(state.refPending||0));
   }catch(e){}
 }
 async function loadChanges(){
