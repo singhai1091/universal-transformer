@@ -311,7 +311,10 @@ class RegressionRun(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     integration_id: Mapped[str] = mapped_column(String(64), index=True)
     change_id: Mapped[int | None] = mapped_column(Integer, index=True)
-    status: Mapped[str] = mapped_column(String(12), default="running")    # running | done | failed
+    batch_id: Mapped[str | None] = mapped_column(String(36), index=True)    # runs started together
+    status: Mapped[str] = mapped_column(String(12), default="running")    # queued | running | done | failed
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    progress: Mapped[dict | None] = mapped_column(JSON)       # {"done": n, "total": n} while running
     created_by: Mapped[str | None] = mapped_column(String(128))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -319,10 +322,21 @@ class RegressionRun(Base):
     results: Mapped[list | None] = mapped_column(JSON)        # messages that differ (capped)
     error: Mapped[str | None] = mapped_column(Text)
 
+    def duration_ms(self) -> int | None:
+        if not self.started_at:
+            return None
+        start = self.started_at if self.started_at.tzinfo else self.started_at.replace(tzinfo=timezone.utc)
+        end = self.finished_at or datetime.now(timezone.utc)
+        end = end if end.tzinfo else end.replace(tzinfo=timezone.utc)
+        return max(0, int((end - start).total_seconds() * 1000))
+
     def public(self, with_results: bool = False) -> dict:
         d = {"id": self.id, "integration_id": self.integration_id, "change_id": self.change_id, "status": self.status,
-             "created_by": self.created_by, "created_at": self.created_at.isoformat() if self.created_at else None,
+             "batch_id": self.batch_id, "created_by": self.created_by,
+             "created_at": self.created_at.isoformat() if self.created_at else None,
+             "started_at": self.started_at.isoformat() if self.started_at else None,
              "finished_at": self.finished_at.isoformat() if self.finished_at else None,
+             "duration_ms": self.duration_ms(), "progress": self.progress,
              "summary": self.summary or {}, "error": self.error}
         if with_results:
             d["results"] = self.results or []

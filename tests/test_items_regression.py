@@ -131,3 +131,19 @@ def test_envoy_checks_a_change(setup):
     out = setup.post("/api/v1/assist/chat", headers=TOK, json={"message": f"is change {cid} safe?"}).json()
     assert out["tool"] == "check_change" and "breaks messages" in out["reply"] and "test case" in out["reply"].lower() and out["items"]
     setup.post(f"/api/v1/changes/{cid}/withdraw", headers=TOK)
+
+
+def test_batch_of_pending_changes_with_duration(setup):
+    a = propose(setup, BASE.replace("transform: upper", "transform: lower"))
+    listed = setup.get("/api/v1/regression/pending", headers=TOK).json()
+    assert a in [c["id"] for c in listed]
+    r = setup.post("/api/v1/regression/batch", headers=TOK, json={"change_ids": [a]})
+    assert r.status_code == 202, r.text
+    runs = setup.get(f"/api/v1/regression/runs?batch_id={r.json()['batch_id']}", headers=TOK).json()
+    assert len(runs) == 1 and runs[0]["status"] == "done" and runs[0]["duration_ms"] is not None
+    assert runs[0]["progress"]["done"] == runs[0]["progress"]["total"] == runs[0]["summary"]["sampled"]
+    assert runs[0]["change"]["status"] == "pending" and "Took" in runs[0]["summary"]["headline"]
+    allp = setup.post("/api/v1/regression/batch", headers=TOK, json={"all_pending": True})
+    assert allp.status_code == 202 and a in allp.json()["changes"]
+    assert setup.post("/api/v1/regression/batch", headers=TOK, json={}).status_code == 422
+    setup.post(f"/api/v1/changes/{a}/withdraw", headers=TOK)

@@ -274,13 +274,16 @@ def _volatile(live: Integration, rows: list[dict]) -> set[str]:
     return vol
 
 
-def run_pair(live: Integration, new: Integration, sample: int, days: int) -> dict:
-    rows = samples(live.id, sample, days)
+def run_pair(live: Integration, new: Integration, sample: int, days: int, rows: list[dict] | None = None,
+             tick=None) -> dict:
+    rows = samples(live.id, sample, days) if rows is None else rows
     ignore = {_general(p) for p in (new.regression.ignore if new.regression else [])}
     vol = _volatile(live, rows)
     counts = dict.fromkeys(CATEGORIES, 0)
     results = []
     for r in rows:
+        if tick:
+            tick()
         old, nw = outcome(live, r["payload"]), outcome(new, r["payload"])
         cat, diffs = compare(old, nw, ignore | vol, new.mask_fields)
         counts[cat] += 1
@@ -330,13 +333,23 @@ def run(integration_id: str, proposed_text: str, *, change_id: int | None = None
     with SessionLocal() as db:
         rr = db.get(RegressionRun, run_id) if run_id else None
         if rr is None:
-            rr = RegressionRun(integration_id=integration_id, change_id=change_id, created_by=user, status="running")
+            rr = RegressionRun(integration_id=integration_id, change_id=change_id, created_by=user)
             db.add(rr)
-            db.commit()
+        rr.status, rr.started_at = "running", datetime.now(timezone.utc)
+        db.commit()
         rid = rr.id
     try:
         prs = pairs(integration_id, proposed_text)
-        parts = [run_pair(live, new, sample, days) for live, new in prs]
+        todo = [(live, new, samples(live.id, sample, days)) for live, new in prs]
+        total = sum(len(rows) for _, _, rows in todo)
+        state = {"done": 0}
+
+        def tick() -> None:
+            state["done"] += 1
+            if state["done"] % 25 == 1 or state["done"] == total:
+                _progress(rid, state["done"], total)
+        _progress(rid, 0, total)
+        parts = [run_pair(live, new, sample, days, rows, tick) for live, new, rows in todo]
         counts = dict.fromkeys(CATEGORIES, 0)
         cases = {"total": 0, "passed": 0, "changed": 0, "failing": 0, "results": []}
         results: list[dict] = []
@@ -361,7 +374,10 @@ def run(integration_id: str, proposed_text: str, *, change_id: int | None = None
         summary["headline"] = headline(summary)
         with SessionLocal() as db:
             rr = db.get(RegressionRun, rid)
-            rr.status, rr.summary = "done", summary
+            rr.finished_at = datetime.now(timezone.utc)
+            summary["duration_ms"] = rr.duration_ms()
+            summary["headline"] += f" Took {fmt_duration(summary['duration_ms'])}."
+            rr.status, rr.summary, rr.progress = "done", summary, {"done": total, "total": total}
             rr.results = (cases["results"] + results)[:MAX_RESULTS]
             rr.finished_at = datetime.now(timezone.utc)
             db.commit()
@@ -380,10 +396,68 @@ def run(integration_id: str, proposed_text: str, *, change_id: int | None = None
             return rr
 
 
+def fmt_duration(ms: int | None) -> str:
+    if ms is None:
+        return "–"
+    if ms < 1000:
+        return f"{ms} ms"
+    if ms < 60_000:
+        return f"{ms / 1000:.1f} s"
+    return f"{ms // 60_000} min {round(ms % 60_000 / 1000)} s"
+
+
+def _progress(rid: int, done: int, total: int) -> None:
+    with SessionLocal() as db:
+        rr = db.get(RegressionRun, rid)
+        if rr:
+            rr.progress = {"done": done, "total": total}
+            db.commit()
+
+
+def pending_changes() -> list[dict]:
+    """Changes waiting for approval that can be regression tested (updates to existing integrations)."""
+    from .db import ChangeRequest
+    with SessionLocal() as db:
+        rows = db.execute(select(ChangeRequest).where(ChangeRequest.status == "pending",
+                                                      ChangeRequest.action == "update")
+                          .order_by(ChangeRequest.id)).scalars().all()
+        return [{"id": c.id, "integration_id": c.integration_id, "maker": c.maker,
+                 "comment": c.maker_comment, "created_at": c.created_at.isoformat() if c.created_at else None}
+                for c in rows]
+
+
+def start_batch(change_ids: list[int], user: str | None, sample: int | None = None, days: int | None = None) -> dict:
+    """Queue one run per change and work through them one after another (in the background)."""
+    import uuid
+    from .db import ChangeRequest
+    batch = str(uuid.uuid4())
+    jobs: list[tuple[int, str, str, int]] = []
+    with SessionLocal() as db:
+        for cid in dict.fromkeys(change_ids):
+            cr = db.get(ChangeRequest, cid)
+            if cr is None or cr.action != "update":
+                continue
+            rr = RegressionRun(integration_id=cr.integration_id, change_id=cid, created_by=user, status="queued",
+                               batch_id=batch)
+            db.add(rr)
+            db.flush()
+            jobs.append((rr.id, cr.integration_id, cr.content or "", cid))
+        db.commit()
+
+    def work() -> None:
+        for rid, iid, content, cid in jobs:
+            run(iid, content, change_id=cid, user=user, sample=sample, days=days, run_id=rid)
+    if ASYNC:
+        threading.Thread(target=work, daemon=True).start()
+    else:
+        work()
+    return {"batch_id": batch, "runs": [j[0] for j in jobs], "changes": [j[3] for j in jobs]}
+
+
 def start_for_change(change_id: int, integration_id: str, content: str, user: str | None) -> int:
     """Start a run for a submitted change (in the background unless ASYNC is off); returns the run id."""
     with SessionLocal() as db:
-        rr = RegressionRun(integration_id=integration_id, change_id=change_id, created_by=user, status="running")
+        rr = RegressionRun(integration_id=integration_id, change_id=change_id, created_by=user, status="queued")
         db.add(rr)
         db.commit()
         rid = rr.id
@@ -436,6 +510,7 @@ def run_cases(integ: Integration, ignore: set[str] | None = None) -> dict:
                            .order_by(RegressionCase.id)).scalars().all()
         cases = [(c.id, c.name, c.payload, c.expected or {}) for c in cases]
     out = {"total": len(cases), "passed": 0, "changed": 0, "failing": 0, "results": []}
+    ignore = (ignore or set()) | _static_volatile(integ)
     for cid, name, payload, expected in cases:
         nw = outcome(integ, payload)
         cat, diffs = compare(expected, nw, ignore or set(), integ.mask_fields)

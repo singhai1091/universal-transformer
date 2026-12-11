@@ -295,7 +295,8 @@ def t_check_change(p: Principal, change: str | None = None, **_) -> dict:
     if rr is None:
         return _out(f"Change #{cid} hasn't been tested yet, and your role can't start a test.")
     if rr.status == "running":
-        return _out(f"Change #{cid} is being tested on recent messages right now. Ask me again in a moment.")
+        return _out(f"Change #{cid} is being tested on recent messages right now. Ask me again in a moment.",
+                    buttons=[{"label": "Follow it", "do": {"type": "regression", "run": rr.id}}])
     s = rr.summary or {}
     word = {"safe": "Looks safe.", "check": "Check the differences.", "breaking": "Careful: this change breaks messages."}
     items = [{"title": f"Message {str(r.get('message_id') or '')[:8]} · {regression.LABELS.get(r['category'], r['category'])}"
@@ -305,7 +306,9 @@ def t_check_change(p: Principal, change: str | None = None, **_) -> dict:
               **({"do": {"type": "message", "id": r["message_id"]}} if r.get("message_id") else {})}
              for r in (rr.results or [])[:6]]
     return _out(f"{word.get(s.get('verdict'), '')} {s.get('headline', '')}".strip(), items,
-                [{"label": "Open the change", "do": {"type": "tab", "tab": "approvals"}}])
+                [{"label": "Open the results", "do": {"type": "regression", "run": rr.id}},
+                 {"label": "Open the change", "do": {"type": "link", "link": {"tab": "approvals", "view": "changes",
+                                                                           "id": cid}}}])
 
 
 def t_run_tests(p: Principal, integration: str | None = None, **_) -> dict:

@@ -54,16 +54,62 @@ def run(body: RunBody, p: Principal = Depends(can_view)):
     return rr.public(with_results=True)
 
 
+class BatchBody(BaseModel):
+    change_ids: list[int] = Field(default_factory=list, max_length=500)
+    all_pending: bool = False                 # every change waiting for approval
+    sample: Optional[int] = Field(default=None, ge=1, le=regression.MAX_SAMPLE)
+    days: Optional[int] = Field(default=None, ge=1, le=365)
+
+
+@router.get("/api/v1/regression/pending")
+def pending(_: Principal = Depends(can_view)):
+    """Changes waiting for approval that can be tested, with their latest run."""
+    out = []
+    for c in regression.pending_changes():
+        rr = regression.latest_for_change(c["id"])
+        out.append({**c, "last_run": rr.public() if rr else None})
+    return out
+
+
+@router.post("/api/v1/regression/batch", status_code=202)
+def batch(body: BatchBody, p: Principal = Depends(can_view)):
+    """Test several changes, or every pending one, one after another in the background."""
+    _may_run(p)
+    ids = [c["id"] for c in regression.pending_changes()] if body.all_pending else body.change_ids
+    if not ids:
+        raise HTTPException(422, "Choose at least one change, or all pending changes")
+    out = regression.start_batch(ids, p.username, body.sample, body.days)
+    if not out["runs"]:
+        raise HTTPException(422, "None of the chosen changes can be tested (only updates to existing integrations)")
+    audit.record(p.username, "regression.batch", None, {"batch_id": out["batch_id"], "changes": out["changes"]}, p.ip)
+    return out
+
+
 @router.get("/api/v1/regression/runs")
-def runs(integration: Optional[str] = None, change_id: Optional[int] = None, limit: int = 20,
+def runs(integration: Optional[str] = None, change_id: Optional[int] = None, batch_id: Optional[str] = None,
+         status: Optional[str] = None, verdict: Optional[str] = None, limit: int = 50,
          _: Principal = Depends(can_view)):
+    from .db import ChangeRequest
     with SessionLocal() as db:
-        q = select(RegressionRun).order_by(RegressionRun.id.desc()).limit(max(1, min(limit, 100)))
+        q = select(RegressionRun).order_by(RegressionRun.id.desc()).limit(max(1, min(limit, 200)))
         if integration:
             q = q.where(RegressionRun.integration_id == integration)
         if change_id:
             q = q.where(RegressionRun.change_id == change_id)
-        return [r.public() for r in db.execute(q).scalars()]
+        if batch_id:
+            q = q.where(RegressionRun.batch_id == batch_id)
+        if status:
+            q = q.where(RegressionRun.status.in_(status.split(",")))
+        rows = [r.public() for r in db.execute(q).scalars()]
+        if verdict:
+            rows = [r for r in rows if (r["summary"] or {}).get("verdict") in verdict.split(",")]
+        ids = {r["change_id"] for r in rows if r["change_id"]}
+        changes = {c.id: c for c in db.execute(select(ChangeRequest).where(ChangeRequest.id.in_(ids))).scalars()} \
+            if ids else {}
+        for r in rows:
+            c = changes.get(r["change_id"])
+            r["change"] = {"status": c.status, "maker": c.maker, "comment": c.maker_comment} if c else None
+        return rows
 
 
 @router.get("/api/v1/regression/runs/{run_id}")
