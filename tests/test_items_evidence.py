@@ -40,7 +40,8 @@ def test_pack_contents_and_no_secrets(client):
               "manifest.json", "platform/users.csv", "platform/roles.csv", "platform/audit-chain-check.json",
               "platform/secrets.csv", "integrations/ev-pay/config/running.yaml",
               "integrations/ev-pay/period/changes.csv", "integrations/ev-pay/period/regression-runs.csv",
-              "integrations/ev-pay/period/message-figures.json", "integrations/ev-pay/period/sample-messages.json"):
+              "integrations/ev-pay/period/message-figures.json", "integrations/ev-pay/period/sample-messages.json",
+              "platform/compliance-checks.csv"):
         assert root + f in names, f
     assert z.read(root + "00-cover-report.pdf").startswith(b"%PDF")
     every = b"".join(z.read(n) for n in names)

@@ -153,6 +153,22 @@ def _platform(start, end, files: dict, findings: list) -> dict:
     files["platform/secrets.csv"] = _csv(["name", "found in", "used by"],
                                          [[n["name"], n["source"] or ("not set (optional)" if n["optional"] else "NOT FOUND"),
                                            "; ".join(n["used_by"])] for n in sec["names"]])
+    from . import compliance
+    cruns = compliance.in_period(start, end)
+    files["platform/compliance-checks.csv"] = _csv(
+        ["check", "at", "trigger", "checked", "compliant", "unsigned", "drift", "new drift", "alert sent to"],
+        [[r.id, _ts(r.at), r.trigger, *[(r.summary or {}).get(k, "") for k in
+                                       ("checked", "compliant", "unsigned", "drift", "new_drift")],
+          "; ".join(r.alerted or [])] for r in cruns])
+    last_check = cruns[-1] if cruns else None
+    if last_check:
+        files["platform/compliance-latest.json"] = _j({"check": last_check.id, "at": _ts(last_check.at),
+                                                        "results": last_check.results})
+        drift = [x for x in (last_check.results or []) if x["status"] == "drift"]
+        if drift:
+            findings.append(("change", f"Last compliance check ({_ts(last_check.at)}): {len(drift)} integration(s) "
+                                       "not as approved: " + ", ".join(x["integration"] for x in drift[:15])
+                                       + (" …" if len(drift) > 15 else "")))
     key = protect.key_status()
     files["platform/data-protection.json"] = _j({"key_id": key["key_id"], "key_source": key["source"],
                                                  "readable_key_ids": key["readable_key_ids"], "warning": key["warning"]})
@@ -169,7 +185,9 @@ def _platform(start, end, files: dict, findings: list) -> dict:
         findings.append(("secrets", "Secrets needed but not found: " + ", ".join(sec["missing"])))
     if key["warning"]:
         findings.append(("protection", key["warning"]))
-    return {"version": info["version"], "users": len(active), "no2fa": no2fa, "admins": admins, "chain": chain, "events": len(events),
+    return {"compliance_runs": len(cruns), "compliance_last": (last_check.summary if last_check else None),
+            "compliance_at": _ts(last_check.at) if last_check else None,
+            "version": info["version"], "users": len(active), "no2fa": no2fa, "admins": admins, "chain": chain, "events": len(events),
             "unmask": len(unmask), "policies": policies, "secrets_missing": sec["missing"], "key": key}
 
 
@@ -357,8 +375,13 @@ def _controls(rows: list[dict], plat: dict, findings: list, purpose: str) -> lis
     out = [
         ("change", f"Every configuration change has a maker and a separate checker. {sum(r['approved'] for r in rows)} "
                    f"changes approved in the period. {signed} of {len(live)} running configurations match a signed-off "
-                   f"specification. Signed specification required before go-live: {'yes' if pol['require_signed_spec'] else 'no'}.",
-         "deployment-history.csv; integrations/*/approvals.csv, period/changes.csv, config/, specs/", "no exceptions"),
+                   f"specification. Signed specification required before go-live: {'yes' if pol['require_signed_spec'] else 'no'}. "
+                   + (f"Continuous compliance checks in the period: {plat['compliance_runs']}; the last "
+                      f"({plat['compliance_at']}) found {plat['compliance_last'].get('compliant', 0)} compliant, "
+                      f"{plat['compliance_last'].get('unsigned', 0)} unsigned and {plat['compliance_last'].get('drift', 0)} "
+                      "not as approved." if plat["compliance_last"] else "No continuous compliance check ran in the period."),
+         "deployment-history.csv; platform/compliance-checks.csv, compliance-latest.json; integrations/*/approvals.csv, "
+         "period/changes.csv, config/, specs/", "no exceptions"),
         ("testing", f"Changes are tested on stored real messages before approval ({sum(r['runs'] for r in rows)} runs in the "
                     f"period; {sum(r['cases'] for r in rows)} saved test cases). Testing on submit: "
                     f"{'on' if pol['regression'].get('on_submit') else 'off'}; approval gate: {pol['regression'].get('gate')}.",

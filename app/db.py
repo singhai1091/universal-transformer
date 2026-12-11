@@ -499,6 +499,27 @@ class FormatComparison(Base):
     spec_id: Mapped[int | None] = mapped_column(Integer)
 
 
+class ComplianceRun(Base):
+    """One continuous-compliance check: every running integration against what was approved and signed."""
+    __tablename__ = "compliance_runs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    trigger: Mapped[str] = mapped_column(String(16), default="nightly")       # nightly | manual
+    started_by: Mapped[str | None] = mapped_column(String(128))
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
+    summary: Mapped[dict | None] = mapped_column(JSON)                        # counts by status
+    results: Mapped[list | None] = mapped_column(JSON)                        # one entry per integration
+    alerted: Mapped[list | None] = mapped_column(JSON)                        # channels the alert went to
+
+    def public(self, with_results: bool = False) -> dict:
+        d = {"id": self.id, "trigger": self.trigger, "started_by": self.started_by,
+             "at": self.at.isoformat() if self.at else None, "summary": self.summary or {},
+             "alerted": self.alerted or []}
+        if with_results:
+            d["results"] = self.results or []
+        return d
+
+
 class ProtectionRule(Base):
     """A field to protect (encrypt in stored copies, show masked), chosen on the Protected fields screen."""
     __tablename__ = "protection_rules"

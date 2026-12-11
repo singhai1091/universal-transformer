@@ -441,8 +441,11 @@ dependency map (23); replay (34), canonical models (29), Git (26) and promotion 
 - [ ] Notice when incoming messages change shape (a field the mapping reads stops arriving, new fields appear), with the integrations affected and a suggested mapping ("customerName removed, map fullName?")
 - [ ] When a new version of a format is uploaded to the directory: which integrations use it and their risk (builds on 9 and 25)
 
-### 40. Continuous compliance check ⬜
-- [ ] Every night, compare each running integration with its signed-off specification and approved version; "Compliant" or "Drift detected" with evidence, an alert, and a history the evidence pack (37) can include
+### 40. Continuous compliance check ✅
+- [x] Every night (time and time zone in Quality › Compliance, default 02:00 Asia/Singapore) and on demand, each running integration is compared with its last approved version and its signed-off specification: compliant, no signed spec, or not as approved (changed after approval, never approved, can't be read, approved but not running)
+- [x] Evidence per integration: fingerprints, the approved version (change, maker, checker, when), the signed spec (version, signers, when) and the lines that differ; drift found for the first time is marked "new"
+- [x] Alert rules of kind "compliance" (threshold 2 = new drift only); every check and every new drift in the audit log
+- [x] History in Quality › Compliance; the evidence pack (37) includes the checks of the period, the last result and its drift as exceptions (`/api/v1/compliance`)
 
 ### 41. Failure clusters and likely cause ⬜
 - [ ] Group failures by cause ("700 failures: partner changed the currency code format"), with counts, first seen, the integrations and partners involved, and a suggested fix a person confirms; built in, with Envoy (35) to explain

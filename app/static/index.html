@@ -515,7 +515,7 @@
   </section>
 
   <section id="tab-quality" class="hidden">
-    <div class="toolbar"><span class="seg" id="q-views"><button data-v="regression" class="on">Regression tests <span class="count hidden" id="cnt-reg"></span></button><button data-v="cases">Test cases <span class="count hidden" id="cnt-cases"></span></button><button data-v="repairs">Message repairs <span class="count hidden" id="cnt-repairs"></span></button></span>
+    <div class="toolbar"><span class="seg" id="q-views"><button data-v="regression" class="on">Regression tests <span class="count hidden" id="cnt-reg"></span></button><button data-v="cases">Test cases <span class="count hidden" id="cnt-cases"></span></button><button data-v="repairs">Message repairs <span class="count hidden" id="cnt-repairs"></span></button><button data-v="compliance" data-perm="audit.view">Compliance <span class="count hidden" id="cnt-cc"></span></button></span>
       <button class="btn envoy-btn envoy-only hidden" data-envoy-open title="Ask Envoy, e.g. is change 12 safe?"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg> Ask Envoy</button></div>
     <div class="toolbar subbar">
       <select id="rg-filter"><option value="">All test runs</option><option value="running">Running or queued</option><option value="breaking">Breaking</option><option value="check">Values differ</option><option value="safe">No differences</option><option value="failed">Could not run</option></select>
@@ -523,6 +523,8 @@
       <select id="tc-int" class="hidden"><option value="">All integrations</option></select>
       <select id="r-filter" class="hidden"><option value="pending" selected>Waiting for approval</option><option value="">All</option>
         <option value="approved">Approved</option><option value="rejected">Rejected</option><option value="withdrawn">Withdrawn</option></select>
+      <button class="btn primary hidden" id="cc-run">Run check now</button>
+      <span class="muted hidden" id="cc-sched" style="font-size:12.5px"></span>
       <span class="muted" id="q-help"></span></div>
     <div class="split">
       <div class="panel ilist"><div id="q-list"></div></div>
@@ -1218,16 +1220,64 @@ function setAView(v){
 document.querySelectorAll("#a-views button").forEach(b=>b.onclick=()=>setAView(b.dataset.v));
 let qview="regression";
 function goQuality(v){ qview=v||qview; showTab("quality"); }
+/* Continuous compliance (roadmap item 40) */
+const CC_ST={compliant:["s-approved","compliant"],unsigned:["s-retrying","no signed spec"],drift:["s-failed","not as approved"]};
+function ccChips(s){ return `<span class="badge s-approved">${s.compliant||0} compliant</span> ${s.unsigned?`<span class="badge s-retrying">${s.unsigned} no signed spec</span>`:""} ${s.drift?`<span class="badge s-failed">${s.drift} not as approved${s.new_drift?` · ${s.new_drift} new`:""}</span>`:""}`; }
+async function loadCompliance(selectId){
+  try{ const o=await api("/api/v1/compliance"); const st=o.settings;
+    $("#cc-sched").innerHTML=`${st.enabled?`Runs every night at <b>${esc(st.time)}</b> (${esc(st.timezone)})`:"Nightly check is off"}${can("roles.manage")?` · <a href="#" id="cc-set">change</a>`:""}`;
+    const cs=$("#cc-set"); if(cs) cs.onclick=e=>{ e.preventDefault(); ccSettings(st); };
+    const last=o.latest; const n=last?(last.summary.drift||0):0; const c=$("#cnt-cc"); if(c){ c.textContent=n; c.classList.toggle("hidden",!n); }
+    $("#q-list").innerHTML=o.runs.length?o.runs.map(r=>`<div class="item" data-cc="${r.id}"><b>${fmtTime(r.at)}</b> <span class="muted" style="font-size:12px">${r.trigger==="nightly"?"nightly":"run by "+esc(r.started_by||"")}</span><div style="margin-top:4px">${ccChips(r.summary)}</div></div>`).join("")
+      :'<p class="muted" style="padding:12px">No checks yet. Choose <b>Run check now</b>.</p>';
+    $("#q-list").querySelectorAll("[data-cc]").forEach(el=>el.onclick=()=>openCompliance(+el.dataset.cc));
+    const pick=selectId||(o.runs[0]&&o.runs[0].id); if(pick) openCompliance(pick);
+  }catch(e){ $("#q-list").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
+}
+async function openCompliance(id){
+  document.querySelectorAll("#q-list [data-cc]").forEach(el=>el.classList.toggle("on",+el.dataset.cc===id));
+  try{ const r=await api("/api/v1/compliance/runs/"+id); const order={drift:0,unsigned:1,compliant:2};
+    const rows=[...r.results].sort((a,b)=>order[a.status]-order[b.status]||a.integration.localeCompare(b.integration));
+    $("#q-detail").innerHTML=`<div class="toolbar" style="margin:0 0 8px"><b style="font-size:15px">Compliance check #${r.id}</b><span class="muted">${fmtTime(r.at)} · ${r.trigger==="nightly"?"nightly":"run by "+esc(r.started_by||"")}</span></div>
+      <div style="margin-bottom:8px">${ccChips(r.summary)}</div>
+      ${r.alerted&&r.alerted.length?`<p class="muted" style="font-size:12.5px;margin:0 0 8px">Alert sent: ${r.alerted.map(esc).join("; ")}</p>`:""}
+      <table style="font-size:13px"><thead><tr><th>Integration</th><th>Result</th><th>Why</th></tr></thead><tbody>${rows.map((x,i)=>{ const [cls,txt]=CC_ST[x.status]; const ev=x.evidence||{}, av=ev.approved_version, sp=ev.specification||{};
+        return `<tr><td class="mono">${esc(x.integration)}</td><td><span class="badge ${cls}">${txt}</span>${x.new?' <span class="badge s-failed">new</span>':""}</td>
+          <td>${x.reasons.length?x.reasons.map(esc).join("<br>"):'<span class="muted">Running exactly what was approved and signed off</span>'}
+          <details style="margin-top:4px"><summary class="muted" style="font-size:12px;cursor:pointer">Evidence</summary><div style="font-size:12px;margin-top:4px">
+            ${ev.running_fingerprint?`<div>Running config fingerprint <span class="mono">${esc(ev.running_fingerprint.slice(0,16))}…</span></div>`:""}
+            ${av?`<div>Last approved: change #${esc(String(av.change??"–"))}, made by ${esc(av.made_by||"–")}, approved by ${esc(av.approved_by||"–")} on ${fmtTime(av.at)} · fingerprint <span class="mono">${esc(av.fingerprint.slice(0,16))}…</span></div>`:"<div>No approved version on record</div>"}
+            <div>Specification: ${sp.state==="signed"?`v${esc(String(sp.version))} signed off by ${esc((sp.signers||[]).join(", "))} on ${fmtTime(sp.signed_off_at)}`:"none matches the running config"}</div>
+            ${ev.differences?`<pre class="mono" style="font-size:11.5px;background:var(--bg2,#f4f4f2);padding:8px;border-radius:6px;white-space:pre-wrap;max-height:240px;overflow:auto">${ev.differences.map(l=>`<span style="color:${l.startsWith("+")&&!l.startsWith("+++")?"#1f7a4d":l.startsWith("-")&&!l.startsWith("---")?"#a3261c":"inherit"}">${esc(l)}</span>`).join("\n")}</pre>`:""}
+          </div></details></td></tr>`; }).join("")}</tbody></table>`;
+  }catch(e){ $("#q-detail").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
+}
+$("#cc-run").onclick=async()=>{ const b=$("#cc-run"); b.disabled=true; b.textContent="Checking…";
+  try{ const r=await api("/api/v1/compliance/run",{method:"POST"}); toast(`Checked ${r.summary.checked}: ${r.summary.drift||0} not as approved`); loadCompliance(r.id); }
+  catch(e){ toast(e.message); } b.disabled=false; b.textContent="Run check now"; };
+function ccSettings(st){
+  const m=modal(`<h3>Nightly compliance check</h3><div id="cs-err"></div>
+    <div class="switch"><input type="checkbox" id="cs-on" ${st.enabled?"checked":""}><label for="cs-on">Run every night</label></div>
+    <div style="display:flex;gap:10px"><div style="flex:1"><label>Time</label><input type="time" id="cs-t" value="${esc(st.time)}"></div>
+    <div style="flex:2"><label>Time zone</label><input id="cs-z" value="${esc(st.timezone)}" placeholder="Asia/Singapore"></div></div>
+    <p class="muted" style="font-size:12.5px">Drift is sent to alert rules of kind "Compliance" (Admin › Settings › Alerts).</p>
+    <div class="actions"><button class="btn" id="cs-x">Cancel</button><button class="btn primary" id="cs-ok">Save</button></div>`);
+  m.querySelector("#cs-x").onclick=closeModal;
+  m.querySelector("#cs-ok").onclick=async()=>{ try{ await api("/api/v1/compliance/settings",{method:"PUT",body:JSON.stringify({enabled:$("#cs-on").checked,time:$("#cs-t").value,timezone:$("#cs-z").value.trim()})}); closeModal(); toast("Saved"); loadCompliance(); }
+    catch(e){ $("#cs-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
+}
 function setQView(v){
   qview=v; document.querySelectorAll("#q-views button").forEach(x=>x.classList.toggle("on",x.dataset.v===v));
   const runner=can("integrations.edit")||can("integrations.approve");
   $("#rg-filter").classList.toggle("hidden",v!=="regression"); $("#rg-runbtn").classList.toggle("hidden",v!=="regression"||!runner);
   $("#tc-int").classList.toggle("hidden",v!=="cases"); $("#r-filter").classList.toggle("hidden",v!=="repairs");
+  $("#cc-run").classList.toggle("hidden",v!=="compliance"); $("#cc-sched").classList.toggle("hidden",v!=="compliance");
   $("#q-help").textContent={regression:"Each change to an integration is rerun on its recent real messages, without delivering, and compared with what the live configuration produces. Open a run to see every difference.",
     cases:"Saved test messages: every change to their integration must keep producing the same output. Save one from a message with Save as test case.",
-    repairs:"An operator's edited message is resent only after a different person approves the change."}[v];
-  $("#q-detail").innerHTML=`<p class="muted">Select ${{regression:"a test run to see its results",cases:"a test case",repairs:"a repair to review it"}[v]}.</p>`;
-  ({regression:loadRegRuns,cases:loadCases,repairs:loadRepairs})[v]();
+    repairs:"An operator's edited message is resent only after a different person approves the change.",
+    compliance:"Every night each running integration is checked against the version that was approved and the specification that was signed off."}[v];
+  $("#q-detail").innerHTML=`<p class="muted">Select ${{regression:"a test run to see its results",cases:"a test case",repairs:"a repair to review it",compliance:"a check to see its results"}[v]}.</p>`;
+  ({regression:loadRegRuns,cases:loadCases,repairs:loadRepairs,compliance:loadCompliance})[v]();
 }
 document.querySelectorAll("#q-views button").forEach(b=>b.onclick=()=>{ if(b.dataset.v==="regression"){ RG.batch=RG.change=RG.sel=null; } setQView(b.dataset.v); });
 $("#tc-int").onchange=()=>loadCases();
@@ -3120,12 +3170,12 @@ async function goPending(l){
 }
 
 /* ---------- alerts ---------- */
-const ALERT_KINDS={failures:"Failed messages ≥ threshold",failure_rate:"Failure rate ≥ threshold %",dead_letters:"Messages in dead-letter queue",no_traffic:"No traffic",sla:"SLA at risk or breached (threshold 2 = breaches only)"};
+const ALERT_KINDS={failures:"Failed messages ≥ threshold",failure_rate:"Failure rate ≥ threshold %",dead_letters:"Messages in dead-letter queue",no_traffic:"No traffic",sla:"SLA at risk or breached (threshold 2 = breaches only)",compliance:"Compliance drift (threshold 2 = new drift only)"};
 async function loadAlerts(){
   try{ const rules=await api("/api/v1/alerts");
     $("#al-table").innerHTML=`<thead><tr><th>Name</th><th>Scope</th><th>Condition</th><th>Channels</th><th>Last fired</th><th></th></tr></thead><tbody>`+
       (rules.map(r=>`<tr data-al="${r.id}" style="cursor:default"><td><b>${esc(r.name)}</b>${r.enabled?"":' <span class="chip">off</span>'}</td><td>${esc(r.integration_id||"all integrations")}</td>
-        <td>${r.kind==="sla"?(r.threshold>=2?"SLA breached":"SLA at risk or breached"):`${esc(ALERT_KINDS[r.kind])}${r.kind==="dead_letters"||r.kind==="no_traffic"?"":` ${r.threshold}${r.kind==="failure_rate"?"%":""}`} in ${r.window_minutes} min`}</td>
+        <td>${r.kind==="compliance"?(r.threshold>=2?"New compliance drift":"Compliance drift"):r.kind==="sla"?(r.threshold>=2?"SLA breached":"SLA at risk or breached"):`${esc(ALERT_KINDS[r.kind])}${r.kind==="dead_letters"||r.kind==="no_traffic"?"":` ${r.threshold}${r.kind==="failure_rate"?"%":""}`} in ${r.window_minutes} min`}</td>
         <td>${r.channels.map(c=>c.type==="email"?"e-mail":c.format||"webhook").join(", ")}</td>
         <td>${r.last_fired_at?`${fmtTime(r.last_fired_at)}<div class="muted" style="font-size:12px;white-space:normal">${esc(r.last_message||"")}</div>`:'<span class="muted">never</span>'}</td>
         <td style="text-align:right"><button class="btn" data-a="test">Send test</button> <button class="btn" data-a="edit">Edit</button> <button class="btn danger" data-a="del">Delete</button></td></tr>`).join("")

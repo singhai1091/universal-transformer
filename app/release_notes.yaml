@@ -41,6 +41,16 @@ releases:
             text: >-
               Checks every connector and live lookup of an integration without sending or reading anything:
               secrets, address, sign-in, database table, folder, mailbox, topic or queue.
+          - title: Where it stopped (failed messages)
+            area: Message › Where it stopped
+            text: >-
+              A failed message shows each stage done, failed or not reached, and for a mapping failure the field,
+              how its value was built step by step, and the error, like a debugger.
+          - title: Continuous compliance check
+            area: Data maintenance › Quality › Compliance
+            text: >-
+              Every night each running integration is compared with its approved version and signed-off
+              specification, with evidence; drift is alerted, audited and included in the evidence pack.
           - title: Show protected values
             area: Message detail › Show protected values
             text: >-

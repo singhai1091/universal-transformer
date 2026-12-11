@@ -163,6 +163,18 @@ doesn't match a signed specification, or users without 2FA). Masked and protecte
 listed by name only. `manifest.json` holds the SHA-256 of every file and a signature; **Check a pack** (or
 `POST /api/v1/evidence/verify` with the ZIP as the body) tells you whether anything was changed.
 
+## Continuous compliance
+
+Every night (Quality › Compliance; default 02:00 Asia/Singapore, changeable by an administrator) Parley
+compares each running integration with the version approved through maker-checker and with its signed-off
+specification. The result is **compliant**, **no signed spec**, or **not as approved**: changed after
+approval (the differing lines are shown), never approved, unreadable, or approved but not running. Drift goes
+to alert rules of kind `compliance` (threshold 2 = only drift found for the first time), into the audit log,
+and into the evidence pack. **Run check now** runs it at any time (`POST /api/v1/compliance/run`).
+
+A failed message shows **Where it stopped**: each stage done, failed or not reached, and for a mapping failure
+the field, how its value was built step by step, and the error.
+
 ## Operations and validation
 
 **Operations console.** The **Dashboard** tab shows volume, success rate, failures, retries,
@@ -494,6 +506,9 @@ person checks them against the original PDF, corrects and approves (processing c
 | GET/POST | `/api/v1/protection/rules` `{field, scope: all\|integrations\|message, integrations?, message_id?, apply_stored}` | data.protect |
 | DELETE | `/api/v1/protection/rules/{id}` | data.protect |
 | GET | `/api/v1/protection/fields?integration=` — field names to pick from | data.protect |
+| GET | `/api/v1/compliance` — latest check, history and schedule | audit.view |
+| POST | `/api/v1/compliance/run` — check now | audit.view |
+| PUT | `/api/v1/compliance/settings` `{enabled, time, timezone}` | roles.manage |
 | GET | `/api/v1/admin/secrets` — where each secret name is found (names only) | roles.manage |
 | POST | `/api/v1/evidence/pack` `{integrations?, date_from, date_to, purpose, samples}` — evidence ZIP | audit.view |
 | POST | `/api/v1/evidence/verify` (ZIP as body) — was the pack changed? | audit.view |
