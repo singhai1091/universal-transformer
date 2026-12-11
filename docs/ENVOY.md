@@ -144,6 +144,8 @@ When Envoy is on, people with **Use assisted mapping** see an **Envoy** button a
 | where is customer_name used? | where-used summary; **Open on the Map** |
 | trace Doc.InstdAmt in td-swift-mt103 | the field's path back to the sending system |
 | what's waiting for me? | your approvals and sign-offs |
+| is change 12 safe? | the regression test of the change: what would differ on recent real messages |
+| run the tests for td-swift-mt103 | the integration's saved test cases |
 | convert INR paise to rupees, round to 2 decimals | the mapping rule, with a link to refine it on a sample |
 | draft a new mapping | opens the mapping workbench |
 | check td-card-settlement for new files now | runs the poller after you confirm |

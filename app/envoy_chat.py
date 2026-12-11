@@ -273,6 +273,58 @@ def t_rule(p: Principal, text: str = "", target: str | None = None, integration:
                                                                        "prefill": {"text": text, "target": target or ""}}}])
 
 
+def t_check_change(p: Principal, change: str | None = None, **_) -> dict:
+    from . import regression
+    from .db import ChangeRequest, SessionLocal
+    if not change or not str(change).isdigit():
+        return _out("Which change? For example: is change 12 safe?",
+                    buttons=[{"label": "Open Approvals", "do": {"type": "tab", "tab": "approvals"}}])
+    cid = int(change)
+    with SessionLocal() as db:
+        cr = db.get(ChangeRequest, cid)
+        if cr is None:
+            return _out(f"I can't find change #{cid}.")
+        iid, action, content = cr.integration_id, cr.action, cr.content
+    if action != "update":
+        return _out(f"Change #{cid} {'creates' if action == 'create' else 'deletes'} {iid}, so there are no earlier "
+                    "messages to compare. Check its impact in Approvals.",
+                    buttons=[{"label": "Open Approvals", "do": {"type": "tab", "tab": "approvals"}}])
+    rr = regression.latest_for_change(cid)
+    if (rr is None or rr.status == "failed") and (p.can("integrations.edit") or p.can("integrations.approve")):
+        rr = regression.run(iid, content or "", change_id=cid, user=p.username)
+    if rr is None:
+        return _out(f"Change #{cid} hasn't been tested yet, and your role can't start a test.")
+    if rr.status == "running":
+        return _out(f"Change #{cid} is being tested on recent messages right now. Ask me again in a moment.")
+    s = rr.summary or {}
+    word = {"safe": "Looks safe.", "check": "Check the differences.", "breaking": "Careful: this change breaks messages."}
+    items = [{"title": f"Message {str(r.get('message_id') or '')[:8]} · {regression.LABELS.get(r['category'], r['category'])}"
+              if r.get("message_id") else f"Test case {r.get('case')} · {r['category'].replace('case_', '')}",
+              "detail": "; ".join(f"{d['path']}: {d['before']} → {d['after']}" for d in (r.get("diffs") or [])[:3])
+              or r.get("after_error") or "", "status": "failed" if "fail" in r["category"] else "pending",
+              **({"do": {"type": "message", "id": r["message_id"]}} if r.get("message_id") else {})}
+             for r in (rr.results or [])[:6]]
+    return _out(f"{word.get(s.get('verdict'), '')} {s.get('headline', '')}".strip(), items,
+                [{"label": "Open the change", "do": {"type": "tab", "tab": "approvals"}}])
+
+
+def t_run_tests(p: Principal, integration: str | None = None, **_) -> dict:
+    from . import regression
+    from .registry import registry
+    integ = registry.get(integration or "")
+    if not integ:
+        return _out("Which integration's tests should I run?")
+    ignore = {regression._general(x) for x in (integ.regression.ignore if integ.regression else [])}
+    r = regression.run_cases(integ, ignore)
+    if not r["total"]:
+        return _out(f"{integration} has no saved test cases. Open a message and choose \"Save as test case\".")
+    items = [{"title": f"Test case {x['case']}", "detail": "; ".join(f"{d['path']}: {d['before']} → {d['after']}"
+                                                                     for d in x["diffs"][:3]) or x.get("after_error", ""),
+              "status": "failed"} for x in r["results"][:6]]
+    return _out(f"{r['passed']} of {r['total']} test case(s) of {integration} unchanged.", items,
+                [{"label": "Open the integration", "do": {"type": "integration", "id": integration}}])
+
+
 # ------------------------------------------------------------------ navigate tools
 def t_open(p: Principal, tab: str | None = None, integration: str | None = None, message: str | None = None, **_) -> dict:
     if message:
@@ -361,6 +413,11 @@ TOOLS: dict[str, Tool] = {t.name: t for t in [
          "", t_pending),
     Tool("list_integrations", "read", "integrations.view", "Integrations: list or find integrations",
          "query?", t_list_integrations),
+    Tool("check_change", "read", "integrations.view",
+         "Test a change: rerun recent messages through a submitted change and compare", "change (number)",
+         t_check_change),
+    Tool("run_tests", "read", "integrations.view", "Run tests: the saved test cases of an integration",
+         "integration", t_run_tests),
     Tool("rule_from_words", "read", "assist.use", "Write a mapping rule from plain words",
          "text, target?, integration?", t_rule),
     Tool("draft_mapping", "navigate", "assist.use", "Draft a mapping from two samples or a directory format",
@@ -388,6 +445,11 @@ def builtin_intent(text: str, ctx: dict) -> tuple[str, dict] | None:
 
     if re.fullmatch(r"(help|\?|what can you do\??|hi|hello|hey)\W*", low):
         return "help", {}
+    if m := re.search(r"\bchange\s*#?\s*(\d+)\b", low):
+        if re.search(r"\b(safe|test|regression|break|differ|check|ok)\b", low):
+            return "check_change", {"change": m.group(1)}
+    if re.search(r"\b(run|show)\b.*\btests?\b|\btest cases?\b", low) and not re.search(r"\bchange\b", low):
+        return "run_tests", {"integration": integ or ctx_integ}
     if re.search(r"\b(resend|re-send|retry|replay)\b", low):
         if re.search(r"\b(all|failed|every)\b", low) and not re.search(UUID, low):
             return "resend_failed", {"integration": integ or ctx_integ, "hours": _hours(low)}
@@ -452,7 +514,7 @@ def model_intent(cfg: dict, p: Principal, text: str, ctx: dict) -> tuple[str, di
         return None
     clean: dict[str, Any] = {}
     for k, v in args.items():
-        if k in ("integration", "message", "field", "system", "status", "tab", "text", "target", "query") \
+        if k in ("integration", "message", "field", "system", "status", "tab", "text", "target", "query", "change") \
                 and isinstance(v, (str, int, float)):
             clean[k] = str(v)[:300]
         elif k == "hours":

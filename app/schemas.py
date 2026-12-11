@@ -209,6 +209,12 @@ class SlaArrival(BaseModel):
     warn_minutes: int = Field(default=30, ge=0, le=720)                # amber this long before the deadline
 
 
+class Regression(BaseModel):
+    """Regression testing (roadmap item 28): output paths to leave out when comparing, e.g. a timestamp."""
+    model_config = ConfigDict(extra="forbid")
+    ignore: list[str] = Field(default_factory=list, max_length=100)
+
+
 class Sla(BaseModel):
     """Business service levels (roadmap item 30)."""
     model_config = ConfigDict(extra="forbid")
@@ -263,6 +269,7 @@ class Integration(BaseModel):
     document_review: DocumentReview = DocumentReview()   # PDF sources: person checks the extracted fields
     metrics: list[Metric] = []              # business measures for the business dashboard (roadmap item 31)
     sla: Optional[Sla] = None                # service levels: delivery time, arrival deadlines (roadmap item 30)
+    regression: Optional[Regression] = None  # what to ignore when testing a change on stored messages (item 28)
 
     @field_validator("mapping")
     @classmethod

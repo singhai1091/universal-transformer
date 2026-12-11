@@ -337,6 +337,7 @@
           <b id="i-title" style="font-size:15px">Select an integration</b>
           <span class="seg" id="i-views"><button data-v="config" class="on">Configuration</button><button data-v="validation">Validation</button><button data-v="spec">Specification</button></span>
           <span style="margin-left:auto"></span>
+          <button class="btn" id="i-tests" title="Saved test messages and regression tests">Tests</button>
           <a class="btn" id="i-sheet" href="#" download title="Download the mapping as an Excel sheet">Mapping sheet</a>
           <a class="btn" id="i-pack" data-perm="audit.view" href="#" download>Audit pack</a>
           <button class="btn envoy-btn envoy-only hidden" data-envoy-bench="rule" title="Write a mapping rule from plain words with Envoy"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg> Rule from words</button>
@@ -566,6 +567,16 @@
       <div class="toolbar" style="margin:0">Reporting currency <input id="s-bcur" maxlength="3" style="width:70px;text-transform:uppercase">
         FX reference table <input id="s-bfx" style="width:170px"> <button class="btn" id="s-bsave">Save</button></div>
     </div>
+    <div class="panel" style="padding:14px 16px;margin-top:10px" data-perm="roles.manage">
+      <b>Regression testing</b>
+      <p class="muted" style="margin:4px 0 8px;font-size:12.5px">When a change to an integration is submitted, Parley reruns its recent real messages through the live and the proposed configuration, without delivering anything, and shows the approver what would change.</p>
+      <div class="toolbar" style="margin:0;flex-wrap:wrap">
+        <label style="font-weight:400"><input type="checkbox" id="s-rg-on" style="width:auto"> Test every submitted change</label>
+        Messages <input id="s-rg-n" type="number" min="10" max="5000" style="width:90px">
+        from the last <input id="s-rg-d" type="number" min="1" max="365" style="width:70px"> days
+        Before approval <select id="s-rg-g"><option value="off">don't show</option><option value="warn">show the result</option><option value="block">differences must be confirmed</option></select>
+        <button class="btn" id="s-rg-save">Save</button></div>
+    </div>
 
     <div class="panel" style="padding:14px 16px;margin-top:10px" data-perm="roles.manage">
       <b>Envoy (assisted mapping)</b> <span id="as-status" class="badge"></span>
@@ -604,6 +615,7 @@
     <b id="d-title">Message</b><span id="d-status"></span>
     <span style="margin-left:auto"></span>
     <button class="btn envoy-btn envoy-only hidden" id="d-envoy" title="Envoy explains the failure and what to do"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg> Why did it fail?</button>
+    <button class="btn" id="d-case" data-perm="integrations.edit" title="Keep this message as a test case: every change must keep producing the same output">Save as test case</button>
     <button class="btn" id="d-edit" data-perm="messages.resend">Edit &amp; resend</button>
     <button class="btn primary" id="d-resend" data-perm="messages.resend">Resend original</button>
     <button class="btn" id="d-close">✕</button>
@@ -867,7 +879,7 @@ async function openIntegration(id){
   if(iview==="validation") loadValidationPanel();
 }
 function commentDialog(title, text, okLabel, onOk){
-  const m=modal(`<h3>${esc(title)}</h3><p class="muted" style="margin:0">${esc(text)}</p><div id="cd-err"></div><div id="cd-impact"></div>
+  const m=modal(`<h3>${esc(title)}</h3><p class="muted" style="margin:0">${esc(text)}</p><div id="cd-err"></div><div id="cd-impact"></div><div id="cd-reg"></div>
     <label>Comment for the approver</label><textarea id="cd-c" rows="3" style="font-family:inherit" placeholder="What changed and why"></textarea>
     <div class="actions"><button class="btn" id="cd-x">Cancel</button><button class="btn primary" id="cd-ok">${esc(okLabel)}</button></div>`);
   m.querySelector("#cd-x").onclick=closeModal;
@@ -883,6 +895,12 @@ $("#i-save").onclick=()=>{
     toast("Submitted for approval"); await loadIntegrations(); refreshPending();
   });
   showImpactPreview(m[1],"update",text);
+  if(!state.draftNew&&(can("integrations.edit")||can("integrations.approve"))){
+    $("#cd-reg").innerHTML=`<div class="toolbar" style="margin:6px 0"><button class="btn" id="cd-rg">Test on recent messages</button><span class="muted" style="font-size:12.5px">Reruns recent real messages through this version, without delivering them</span></div>`;
+    $("#cd-rg").onclick=async()=>{ $("#cd-reg").innerHTML='<p class="muted">Testing on recent messages…</p>';
+      try{ const r=await api("/api/v1/regression/run",{method:"POST",body:JSON.stringify({integration_id:m[1],content:text})}); $("#cd-reg").innerHTML=renderRegression(r,true); }
+      catch(e){ $("#cd-reg").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
+  }
 };
 $("#i-delete").onclick=()=>{
   if(!selectedInt) return;
@@ -1771,7 +1789,7 @@ function envoySuggestions(){ const c=envoyCtx(), out=[];
   if(c.tab==="messages") out.push("Failed messages today","Dead letters this week");
   if(c.tab==="integrations"){ if(c.integration) out.push(`Failed messages for ${c.integration} today`,`SLA status of ${c.integration}`); out.push("Draft a new mapping","Write a rule: convert INR paise to rupees, round to 2 decimals"); }
   if(c.tab==="depmap") out.push("What breaks if Core banking goes down?","Where is customer_name used?");
-  if(c.tab==="approvals") out.push("What's waiting for me?");
+  if(c.tab==="approvals") out.push("What's waiting for me?",...(document.querySelector("#a-list .item.sel")?["Is change "+document.querySelector("#a-list .item.sel").dataset.cid+" safe?"]:[]));
   if(!out.length) out.push("What can you do?","Failed messages today","What's waiting for me?");
   return [...new Set(out)].slice(0,4); }
 function openEnvoy(){ $("#envoy-panel").classList.remove("hidden"); $("#envoy-fab").classList.add("hidden");
@@ -1920,6 +1938,43 @@ function renderImpact(imp){
     h+=`<p class="muted" style="margin:8px 0 0">No mapping fields change.</p>`;
   return h+`</div>`;
 }
+const RG_LABEL={same:"same",layout:"same values, different layout",different:"different values",newly_failing:"now fail",newly_passing:"now pass",still_failing:"still fail the same way",failing_differently:"fail differently",case_changed:"test case changed",case_failing:"test case fails"};
+const RG_VERDICT={safe:["s-approved","No differences"],check:["s-pending","Values differ: check them"],breaking:["s-failed","Breaking: messages that passed now fail"]};
+function renderRegression(r,inDialog){
+  if(r.status==="running") return `<p class="muted" style="margin:0">Testing on recent messages… (this page refreshes)</p>`;
+  if(r.status==="failed") return `<div class="alert">The regression test could not run: ${esc(r.error||"")}</div>`;
+  const s=r.summary||{}; if(s.note) return `<p class="muted" style="margin:0">${esc(s.note)}</p>`;
+  const [cls,txt]=RG_VERDICT[s.verdict]||RG_VERDICT.safe, c=s.counts||{};
+  const chips=["same","different","newly_failing","newly_passing","failing_differently","still_failing"].filter(k=>c[k]||(k==="same")).map(k=>`<span class="chip" style="margin:0 6px 6px 0;display:inline-block"><b>${((c[k]||0)+(k==="same"?(c.layout||0):0)).toLocaleString()}</b> ${RG_LABEL[k]}</span>`).join("");
+  const cs=s.cases||{}, res=(r.results||[]);
+  const rows=res.slice(0,inDialog?8:40).map(x=>`<details style="border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:4px 0;background:#fff"><summary style="cursor:pointer"><span class="badge ${x.category.includes("fail")?"s-failed":"s-pending"}">${esc(RG_LABEL[x.category]||x.category)}</span> ${x.case?`test case <b>${esc(x.case)}</b>`:`<a href="#" data-rg-msg="${esc(x.message_id||"")}">message ${esc((x.message_id||"").slice(0,8))}</a> <span class="muted">${esc(x.integration||"")} · ${x.received?fmtTime(x.received):""}</span>`}</summary>
+    ${x.before_error?`<div class="muted" style="font-size:12px">Before: ${esc(x.before_error)}</div>`:""}${x.after_error?`<div style="font-size:12px;color:var(--bad)">After: ${esc(x.after_error)}</div>`:""}
+    ${(x.diffs||[]).length?`<table style="margin-top:6px"><thead><tr><th>Field</th><th>Before</th><th>After</th></tr></thead><tbody>${x.diffs.map(d=>`<tr style="cursor:default"><td class="mono" style="font-size:12px">${esc(d.path)}</td><td class="mono" style="font-size:12px;color:#8a2b1d">${d.before==null?'<span class="muted">(none)</span>':esc(d.before)}</td><td class="mono" style="font-size:12px;color:#1e6b34">${d.after==null?'<span class="muted">(none)</span>':esc(d.after)}</td></tr>`).join("")}</tbody></table>${x.more_diffs?`<div class="muted" style="font-size:12px">…and ${x.more_diffs} more</div>`:""}`:""}</details>`).join("");
+  const by=(s.integrations||[]).length>1?`<div class="muted" style="font-size:12.5px;margin:4px 0">Partners tested: ${s.integrations.map(i=>`${esc(i.id)} (${i.sampled})`).join(", ")}</div>`:"";
+  return `<div style="margin:6px 0"><span class="badge ${cls}">${txt}</span> <span>${esc(s.headline||"")}</span></div><div>${chips}${cs.total?`<span class="chip" style="margin:0 6px 6px 0;display:inline-block"><b>${cs.passed}/${cs.total}</b> test cases unchanged</span>`:""}</div>${by}
+    ${(s.volatile||[]).length||(s.ignored||[]).length?`<div class="muted" style="font-size:12px">Not compared: ${[...(s.volatile||[]),...(s.ignored||[])].map(esc).join(", ")} (time of sending, generated ids, or listed in regression.ignore)</div>`:""}
+    ${rows}${res.length>(inDialog?8:40)?`<div class="muted" style="font-size:12px">Showing ${inDialog?8:40} of ${res.length}.</div>`:""}`;
+}
+document.addEventListener("click",e=>{ const a=e.target.closest("[data-rg-msg]"); if(!a) return; e.preventDefault(); if(a.dataset.rgMsg) openMessage(a.dataset.rgMsg); });
+$("#i-tests").onclick=()=>{ if(selectedInt) openTests(selectedInt); };
+async function openTests(iid){
+  const m=modal(`<h3>Tests of ${esc(iid)}</h3><p class="muted" style="margin:0">Saved test messages must keep producing the output they had when they were saved. Every submitted change is also tested on recent real messages. Save a message as a test case from its detail (Save as test case).</p><div id="tc-list" style="margin-top:10px"><p class="muted">Loading…</p></div><div id="tc-run"></div>
+    <div class="actions"><button class="btn" id="tc-x">Close</button><button class="btn primary" id="tc-go">Run the test cases now</button></div>`);
+  const load=async()=>{ try{ const cs=await api(`/api/v1/regression/cases?integration=${encodeURIComponent(iid)}`);
+    $("#tc-list").innerHTML=cs.length?`<table><thead><tr><th>Test case</th><th>Saved</th><th>From message</th><th></th></tr></thead><tbody>${cs.map(c=>`<tr style="cursor:default"><td>${esc(c.name)}</td><td>${fmtTime(c.created_at)} · ${esc(c.created_by||"")}</td><td>${c.source_message_id?`<a href="#" data-rg-msg="${esc(c.source_message_id)}">${esc(c.source_message_id.slice(0,8))}</a>`:"–"}</td><td>${can("integrations.edit")?`<button class="btn" data-del="${c.id}" style="padding:2px 8px">Remove</button>`:""}</td></tr>`).join("")}</tbody></table>`:`<p class="muted">No saved test cases yet.</p>`;
+    m.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{ await api(`/api/v1/regression/cases/${b.dataset.del}`,{method:"DELETE"}); load(); }); }catch(e){ $("#tc-list").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
+  load();
+  m.querySelector("#tc-x").onclick=closeModal;
+  m.querySelector("#tc-go").onclick=async()=>{ $("#tc-run").innerHTML='<p class="muted">Running…</p>';
+    try{ const r=await api(`/api/v1/regression/cases/run?integration=${encodeURIComponent(iid)}`,{method:"POST"});
+      $("#tc-run").innerHTML=r.total?`<div style="margin:8px 0"><span class="badge ${r.changed||r.failing?"s-failed":"s-approved"}">${r.passed} of ${r.total} unchanged</span></div>`+renderRegression({status:"done",summary:{verdict:r.changed||r.failing?"breaking":"safe",headline:"",counts:{},cases:{}},results:r.results},true):`<p class="muted">No test cases to run.</p>`; }
+    catch(e){ $("#tc-run").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
+}
+$("#d-case").onclick=()=>{ if(!state.current) return; const cur=state.current;
+  const m=modal(`<h3>Save as test case</h3><p class="muted" style="margin:0">This message's input is kept as a test case of <b>${esc(cur.integration_id)}</b>. From now on, every change must keep producing the same output for it.</p><div id="sc-err"></div><label>Name</label><input id="sc-n" value="${esc((cur.status||"")+" message "+cur.id.slice(0,8))}" maxlength="200"><div class="actions"><button class="btn" id="sc-x">Cancel</button><button class="btn primary" id="sc-ok">Save</button></div>`);
+  m.querySelector("#sc-x").onclick=closeModal;
+  m.querySelector("#sc-ok").onclick=async()=>{ try{ await api("/api/v1/regression/cases",{method:"POST",body:JSON.stringify({message_id:cur.id,name:$("#sc-n").value})}); closeModal(); toast("Saved as a test case"); }catch(e){ $("#sc-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } }; };
+if($("#s-rg-save")) $("#s-rg-save").onclick=async()=>{ try{ await api("/api/v1/settings",{method:"PUT",body:JSON.stringify({regression_on_submit:$("#s-rg-on").checked,regression_sample:+$("#s-rg-n").value,regression_days:+$("#s-rg-d").value,regression_gate:$("#s-rg-g").value})}); toast("Regression settings saved"); }catch(e){ toast(e.message); } };
 async function showImpactPreview(id,action,content){
   const box=$("#cd-impact"); if(!box) return;
   box.innerHTML='<p class="muted" style="margin:10px 0">Checking what this change affects…</p>';
@@ -2394,8 +2449,11 @@ async function openChange(id){
         :c.spec_required?`<span class="badge s-rejected">No signed-off specification</span> <span class="muted">This change can't go live until its specification is signed off.</span>`
         :`<span class="chip">No signed-off specification</span> <span class="muted">(not required)</span>`}</p>`:""}
       ${c.impact?`<h4 class="muted" style="margin:14px 0 6px">IMPACT</h4>${renderImpact(c.impact)}`:""}
+      ${c.action==="update"&&c.regression_gate!=="off"?`<h4 class="muted" style="margin:14px 0 6px">REGRESSION TEST</h4><div id="cx-reg">${c.regression?renderRegression(c.regression,false):`<p class="muted" style="margin:0">Not tested yet.</p>`}</div>
+        <div class="toolbar" style="margin:6px 0 0">${c.status==="pending"&&(can("integrations.edit")||can("integrations.approve"))?`<button class="btn" id="cx-rerun">${c.regression?"Test again":"Test on recent messages"}</button>`:""}</div>`:""}
       <h4 class="muted" style="margin:14px 0 6px">CHANGES (red = removed, green = added)</h4>${renderDiff(c.diff)}
       ${c.can_approve||c.can_withdraw?`<div id="cx-err" style="margin-top:12px"></div>`:""}
+      ${c.can_approve&&c.regression&&c.regression.summary&&["check","breaking"].includes(c.regression.summary.verdict)?`<label style="display:flex;gap:8px;margin:14px 0 0;font-weight:400"><input type="checkbox" id="cx-ack" style="width:auto"> I have reviewed the regression differences and accept them${c.regression_gate==="block"?" (required)":""}</label>`:""}
       ${c.can_approve?`<label style="display:block;margin:14px 0 6px;font-weight:600">Your comment</label>
         <textarea id="cx-c" rows="2" style="font-family:inherit" placeholder="Required when rejecting"></textarea>
         <div class="toolbar" style="margin-top:10px;justify-content:flex-end"><button class="btn danger" id="cx-rej">Reject</button><button class="btn primary" id="cx-ok">Approve and apply</button></div>`:""}
@@ -2403,7 +2461,11 @@ async function openChange(id){
       ${c.can_withdraw?`<div class="toolbar" style="justify-content:flex-end"><button class="btn" id="cx-wd">Withdraw my change</button></div>`:""}`;
     const act=async(path,body,msg)=>{ try{ await api(`/api/v1/changes/${id}/${path}`,{method:"POST",body:JSON.stringify(body||{})}); toast(msg); loadChanges(); openChange(id); loadIntegrations(); }
       catch(e){ $("#cx-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
-    if(c.can_approve){ $("#cx-ok").onclick=()=>act("approve",{comment:$("#cx-c").value},"Approved and live");
+    if(c.regression&&c.regression.status==="running") setTimeout(()=>{ if(document.querySelector("#cx-reg")) openChange(id); },2500);
+    if($("#cx-rerun")) $("#cx-rerun").onclick=async()=>{ $("#cx-reg").innerHTML='<p class="muted">Testing on recent messages…</p>';
+      try{ await api("/api/v1/regression/run",{method:"POST",body:JSON.stringify({change_id:id})}); openChange(id); }
+      catch(e){ $("#cx-reg").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
+    if(c.can_approve){ $("#cx-ok").onclick=()=>act("approve",{comment:$("#cx-c").value,acknowledge_regression:!!($("#cx-ack")&&$("#cx-ack").checked)},"Approved and live");
                        $("#cx-rej").onclick=()=>act("reject",{comment:$("#cx-c").value},"Rejected"); }
     if(c.can_withdraw) $("#cx-wd").onclick=()=>act("withdraw",null,"Withdrawn");
     box.querySelectorAll("[data-spec-link]").forEach(a=>a.onclick=e=>{ e.preventDefault(); setAView("specs"); openSpecInApprovals(+a.dataset.specLink); });
@@ -2416,6 +2478,7 @@ async function loadPolicies(){
     const st=await api("/api/v1/settings");
     if($("#s-bcur")){ $("#s-bcur").value=st.business_currency||"SGD"; $("#s-bfx").value=st.business_fx_table||"fx-rates"; }
     loadAssistSettings();
+    if($("#s-rg-on")){ $("#s-rg-on").checked=st.regression_on_submit; $("#s-rg-n").value=st.regression_sample; $("#s-rg-d").value=st.regression_days; $("#s-rg-g").value=st.regression_gate; }
     $("#s-2fa").checked=st.require_2fa; $("#s-2fa").disabled=st.require_2fa_forced_by_env; $("#s-spec").checked=st.require_signed_spec; $("#s-repair").checked=st.require_repair_approval;
     if(st.require_2fa_forced_by_env) $("#s-2fa-note").textContent="Turned on by the server setting UT_REQUIRE_2FA.";
   }catch(e){ toast(e.message); }

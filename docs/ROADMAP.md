@@ -319,11 +319,17 @@ piece of an item, the item says so and builds on it.
 - [ ] Promotion carries the configuration, spec, reference tables and format-directory entries it depends on
 - [ ] Command-line tool and API for pipelines
 
-### 28. Regression testing suite ⬜
+### 28. Regression testing ✅
 **Builds on:** the use-case library and format catalogue runners, message repair and resend.
-- [ ] Before a change goes live, rerun stored historical messages (e.g. the last 4,000) through the new configuration and compare with what was delivered
-- [ ] Result in the change request: "3,998 same, 2 different", with the differences shown
-- [ ] Saved test sets per integration, run on every change and on promotion
+- [x] Every submitted change to an integration is rerun on its recent real messages (default the last 500 of 30 days; identical inputs once) through the live and the proposed configuration, without delivering; compared field by field (routers: the routes taken). Two fresh runs are compared, so masked inputs and reference-table updates cause no false alarms; values that change every run (`now`, generated ids) and paths in `regression.ignore` are left out
+- [x] Result in the change request for the approver: "Tested on 500 messages: 498 same, 2 different values", each differing message with field, before and after (masked fields stay masked), messages that now fail or now pass; verdict safe / check / breaking; "Test again"
+- [x] Before approval (Admin › Settings › Regression testing): don't show, show the result, or differences must be confirmed by the approver (recorded in the audit log)
+- [x] The maker can test before submitting ("Test on recent messages" in the submit dialog)
+- [x] Saved test cases per integration (message › "Save as test case"; integration › Tests): every change must keep their output; also runnable on the live configuration
+- [x] A change to a partner template is tested on every partner that extends it
+- [x] Envoy: "is change 12 safe?", "run the tests for td-swift-mt103"
+- [x] API: `POST /api/v1/regression/run`, `GET /api/v1/regression/runs[/{id}]`, `/api/v1/regression/cases`
+- [ ] Later: run on promotion (item 27); replay of a whole period (item 34)
 
 ### Tier 2: operations and security
 

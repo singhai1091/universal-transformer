@@ -456,17 +456,23 @@ class SettingsBody(BaseModel):
     require_repair_approval: Optional[bool] = None
     business_currency: Optional[str] = Field(default=None, pattern=r"^[A-Z]{3}$")
     business_fx_table: Optional[str] = Field(default=None, min_length=1, max_length=64)
+    regression_on_submit: Optional[bool] = None
+    regression_sample: Optional[int] = Field(default=None, ge=10, le=5000)
+    regression_days: Optional[int] = Field(default=None, ge=1, le=365)
+    regression_gate: Optional[str] = Field(default=None, pattern="^(off|warn|block)$")
 
 
 @router.get("/api/v1/settings")
 def get_settings(_: Principal = Depends(signed_in)):
+    from . import regression
     from .specs import require_signed_spec
     from .security import get_setting
     return {"require_2fa": require_2fa_for_all(), "require_2fa_forced_by_env": settings.REQUIRE_2FA,
             "require_signed_spec": require_signed_spec(),
             "require_repair_approval": get_setting("require_repair_approval", "false") == "true",
             "business_currency": get_setting("business_currency", "SGD") or "SGD",
-            "business_fx_table": get_setting("business_fx_table", "fx-rates") or "fx-rates"}
+            "business_fx_table": get_setting("business_fx_table", "fx-rates") or "fx-rates",
+            **{f"regression_{k}": v for k, v in regression.config().items()}}
 
 
 @router.put("/api/v1/settings")
@@ -485,6 +491,10 @@ def put_settings(body: SettingsBody, p: Principal = Depends(can_manage_roles)):
         set_setting("business_currency", body.business_currency)
     if body.business_fx_table is not None:
         set_setting("business_fx_table", body.business_fx_table.strip())
+    for key in ("regression_on_submit", "regression_sample", "regression_days", "regression_gate"):
+        val = getattr(body, key)
+        if val is not None:
+            set_setting(key, ("true" if val else "false") if isinstance(val, bool) else str(val))
     if body.require_signed_spec is not None:
         set_setting("require_signed_spec", "true" if body.require_signed_spec else "false")
         log.warning("require_signed_spec set to %s by %s", body.require_signed_spec, p.username)
@@ -499,6 +509,7 @@ class ProposeBody(BaseModel):
 
 class DecisionBody(BaseModel):
     comment: Optional[str] = None
+    acknowledge_regression: bool = False     # the approver has looked at the regression differences
 
 
 @router.put("/api/v1/integrations/{integration_id}", status_code=202)
@@ -556,14 +567,33 @@ def get_change(change_id: int, p: Principal = Depends(can_view_integrations)):
         d["impact"] = change_impact(d["integration_id"], action, base_content, content)
     except Exception as e:                       # never block reviewing a change on the analysis
         d["impact"] = {"error": str(e)}
+    from . import regression                     # roadmap item 28: the change rerun on real messages
+    d["regression"] = regression.summary_json(regression.latest_for_change(change_id))
+    d["regression_gate"] = regression.config()["gate"]
     return d
 
 
 @router.post("/api/v1/changes/{change_id}/approve")
 def approve_change(change_id: int, body: DecisionBody, p: Principal = Depends(can_approve)):
+    from . import regression
+    gate = regression.config()["gate"]
+    if gate == "block":
+        with SessionLocal() as db:
+            pending = db.get(ChangeRequest, change_id)
+            action = pending.action if pending else None
+        rr = regression.latest_for_change(change_id) if action == "update" else None
+        if action == "update" and rr is not None:
+            if rr.status == "running":
+                raise HTTPException(409, "The regression test of this change is still running. Try again in a moment.")
+            v = (rr.summary or {}).get("verdict")
+            if v in ("breaking", "check") and not body.acknowledge_regression:
+                raise HTTPException(409, f"The regression test found differences ({(rr.summary or {}).get('headline')}). "
+                                         "Review them and confirm that you accept them before approving.")
     cr = changes_mod.approve(change_id, p.username, body.comment)
     audit.record(p.username, "change.approved", cr.integration_id, {"change_id": cr.id, "action": cr.action,
-                                                                     "maker": cr.maker}, p.ip)
+                                                                     "maker": cr.maker,
+                                                                     "regression_acknowledged": body.acknowledge_regression},
+                 p.ip)
     return cr.public()
 
 

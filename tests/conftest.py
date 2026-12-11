@@ -15,7 +15,11 @@ os.environ["CHANNEL_JWT_SECRET"] = "a-very-long-test-secret-for-hs256-signing"
 os.environ["STATEMENT_API_KEY"] = "stmt-key"
 
 import pytest  # noqa: E402
-from fastapi.testclient import TestClient  # noqa: E402
+from fastapi.testclient import TestClient
+
+import app.regression as _regression
+
+_regression.ASYNC = False      # regression runs started by a submitted change run inline in tests  # noqa: E402
 
 from app.main import app  # noqa: E402
 

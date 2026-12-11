@@ -304,6 +304,51 @@ class SlaEvent(Base):
     alerted: Mapped[str | None] = mapped_column(Text)          # channel results
 
 
+class RegressionRun(Base):
+    """Roadmap item 28: stored real messages rerun through the live and the proposed configuration."""
+    __tablename__ = "regression_runs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    integration_id: Mapped[str] = mapped_column(String(64), index=True)
+    change_id: Mapped[int | None] = mapped_column(Integer, index=True)
+    status: Mapped[str] = mapped_column(String(12), default="running")    # running | done | failed
+    created_by: Mapped[str | None] = mapped_column(String(128))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    summary: Mapped[dict | None] = mapped_column(JSON)
+    results: Mapped[list | None] = mapped_column(JSON)        # messages that differ (capped)
+    error: Mapped[str | None] = mapped_column(Text)
+
+    def public(self, with_results: bool = False) -> dict:
+        d = {"id": self.id, "integration_id": self.integration_id, "change_id": self.change_id, "status": self.status,
+             "created_by": self.created_by, "created_at": self.created_at.isoformat() if self.created_at else None,
+             "finished_at": self.finished_at.isoformat() if self.finished_at else None,
+             "summary": self.summary or {}, "error": self.error}
+        if with_results:
+            d["results"] = self.results or []
+        return d
+
+
+class RegressionCase(Base):
+    """A saved test message for an integration: its input and the output it must keep producing."""
+    __tablename__ = "regression_cases"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    integration_id: Mapped[str] = mapped_column(String(64), index=True)
+    name: Mapped[str] = mapped_column(String(200))
+    payload: Mapped[str] = mapped_column(Text)
+    expected: Mapped[dict | None] = mapped_column(JSON)       # {"ok", "stage", "error", "values" | "routes"}
+    source_message_id: Mapped[str | None] = mapped_column(String(36))
+    created_by: Mapped[str | None] = mapped_column(String(128))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+    def public(self) -> dict:
+        return {"id": self.id, "integration_id": self.integration_id, "name": self.name,
+                "source_message_id": self.source_message_id, "created_by": self.created_by,
+                "created_at": self.created_at.isoformat() if self.created_at else None,
+                "expected_ok": bool((self.expected or {}).get("ok"))}
+
+
 class BusinessMetric(Base):
     """Business measures taken from a processed message (roadmap item 31): one row per kind and currency."""
     __tablename__ = "business_metrics"

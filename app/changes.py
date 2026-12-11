@@ -68,7 +68,14 @@ def propose(integration_id: str, action: str, content: str | None, maker: str, c
         db.add(cr)
         db.commit()
         db.refresh(cr)
-        return cr
+    if action == "update":                     # roadmap item 28: rerun real messages through the change
+        from . import regression
+        if regression.config()["on_submit"]:
+            try:
+                regression.start_for_change(cr.id, integration_id, content or "", maker)
+            except Exception:  # noqa: BLE001 - a test that can't start never blocks submitting
+                pass
+    return cr
 
 
 def _get(db, change_id: int) -> ChangeRequest:

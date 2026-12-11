@@ -398,6 +398,9 @@ person checks them against the original PDF, corrects and approves (processing c
 | GET | `/api/v1/messages/{id}/lineage` | viewer (the values of one message at each step, routed messages included) |
 | GET | `/api/v1/assist/status` | signed in (is Envoy on, may I use it) |
 | GET, PUT | `/api/v1/assist/settings`; POST `/api/v1/assist/models`, `/api/v1/assist/test` | admin (switch Envoy on, connect the bank's own model; see `docs/ENVOY.md`) |
+| POST | `/api/v1/regression/run` | `integrations.edit` or `integrations.approve` (rerun recent messages through a proposed config or a change and compare) |
+| GET | `/api/v1/regression/runs`, `/api/v1/regression/runs/{id}` | `integrations.view` (results; a change's latest run is also in `GET /api/v1/changes/{id}`) |
+| GET, POST, DELETE | `/api/v1/regression/cases`; POST `/api/v1/regression/cases/run?integration=` | view / `integrations.edit` (saved test messages) |
 | POST | `/api/v1/assist/chat` | `assist.use` (Envoy assistant: a request in plain words → results, buttons, or a change to confirm) |
 | POST | `/api/v1/assist/draft-mapping`, `/api/v1/assist/rule`; GET `/api/v1/assist/gaps/{comparison}` | `assist.use` (draft mapping, rule from plain words, gap suggestions) |
 | POST | `/api/v1/assist/draft-integration` | `assist.use` + `integrations.edit` (accepted rules become a change request) |
