@@ -280,8 +280,8 @@
     <div class="toolbar"><b style="font-size:15px">Operations dashboard</b>
       <select id="db-hours"><option value="1">Last hour</option><option value="24" selected>Last 24 hours</option><option value="168">Last 7 days</option><option value="720">Last 30 days</option></select>
       <button class="btn" id="db-refresh">Refresh</button>
-      <button class="btn envoy-btn envoy-only hidden" data-envoy-ask="Which SLAs are at risk?" title="Ask Envoy"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg> SLAs at risk?</button>
-      <button class="btn envoy-btn envoy-only hidden" data-envoy-ask="What's waiting for me?" title="Ask Envoy"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg> My pending work</button></div>
+      <button class="btn envoy-btn envoy-only hidden" data-envoy-ask="Which SLAs are at risk?" title="Ask Envoy"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="3.6" cy="16" r="2.4"/><circle cx="20.4" cy="16" r="2.4"/><path d="M5.6 14C8.4 5 15.6 5 18.4 14"/></g><circle cx="12" cy="7.3" r="2.3" fill="currentColor"/></svg> SLAs at risk?</button>
+      <button class="btn envoy-btn envoy-only hidden" data-envoy-ask="What's waiting for me?" title="Ask Envoy"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="3.6" cy="16" r="2.4"/><circle cx="20.4" cy="16" r="2.4"/><path d="M5.6 14C8.4 5 15.6 5 18.4 14"/></g><circle cx="12" cy="7.3" r="2.3" fill="currentColor"/></svg> My pending work</button></div>
     <div id="db-biz" style="margin-bottom:16px"></div>
     <div id="db-sla" style="margin-bottom:16px"></div>
     <div class="muted hidden" id="db-ops-h" style="font-size:12px;letter-spacing:.06em;margin:0 0 8px">OPERATIONS</div>
@@ -331,7 +331,7 @@
       <button class="btn" id="refresh">Refresh</button>
       <label class="muted"><input type="checkbox" id="auto"> auto-refresh</label>
       <button class="btn primary hidden" id="bulk-resend">Resend selected</button>
-      <button class="btn envoy-btn envoy-only hidden" data-envoy-open title="Ask Envoy about messages"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg> Ask Envoy</button>
+      <button class="btn envoy-btn envoy-only hidden" data-envoy-open title="Ask Envoy about messages"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="3.6" cy="16" r="2.4"/><circle cx="20.4" cy="16" r="2.4"/><path d="M5.6 14C8.4 5 15.6 5 18.4 14"/></g><circle cx="12" cy="7.3" r="2.3" fill="currentColor"/></svg> Ask Envoy</button>
     </div>
     <div class="panel">
       <table>
@@ -349,7 +349,7 @@
     <div class="split">
       <div class="panel ilist">
         <div style="padding:12px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center">
-          <b>Integrations</b><span><button class="btn envoy-btn envoy-only hidden" data-envoy-bench="map" title="Draft a mapping from two samples with Envoy"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg> Draft</button> <button class="btn" id="bulk-int" data-perm="integrations.edit" title="Create many partner integrations from a template and a partner list">Partners…</button> <button class="btn" id="new-int" data-perm="integrations.edit">+ New</button></span>
+          <b>Integrations</b><span><button class="btn envoy-btn envoy-only hidden" data-envoy-bench="map" title="Draft a mapping from two samples with Envoy"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="3.6" cy="16" r="2.4"/><circle cx="20.4" cy="16" r="2.4"/><path d="M5.6 14C8.4 5 15.6 5 18.4 14"/></g><circle cx="12" cy="7.3" r="2.3" fill="currentColor"/></svg> Draft</button> <button class="btn" id="bulk-int" data-perm="integrations.edit" title="Create many partner integrations from a template and a partner list">Partners…</button> <button class="btn" id="new-int" data-perm="integrations.edit">+ New</button></span>
         </div>
         <div id="ilist"></div>
       </div>
@@ -362,8 +362,8 @@
           <button class="btn" id="i-conn" title="Check the connectors without sending anything">Test connection</button>
           <a class="btn" id="i-sheet" href="#" download title="Download the mapping as an Excel sheet">Mapping sheet</a>
           <a class="btn" id="i-pack" data-perm="audit.view" href="#" download>Audit pack</a>
-          <button class="btn envoy-btn envoy-only hidden" data-envoy-bench="rule" title="Write a mapping rule from plain words with Envoy"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg> Rule from words</button>
-          <button class="btn envoy-btn envoy-only hidden" id="i-envoy" title="Ask Envoy about this integration"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg> Ask</button>
+          <button class="btn envoy-btn envoy-only hidden" data-envoy-bench="rule" title="Write a mapping rule from plain words with Envoy"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="3.6" cy="16" r="2.4"/><circle cx="20.4" cy="16" r="2.4"/><path d="M5.6 14C8.4 5 15.6 5 18.4 14"/></g><circle cx="12" cy="7.3" r="2.3" fill="currentColor"/></svg> Rule from words</button>
+          <button class="btn envoy-btn envoy-only hidden" id="i-envoy" title="Ask Envoy about this integration"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="3.6" cy="16" r="2.4"/><circle cx="20.4" cy="16" r="2.4"/><path d="M5.6 14C8.4 5 15.6 5 18.4 14"/></g><circle cx="12" cy="7.3" r="2.3" fill="currentColor"/></svg> Ask</button>
           <button class="btn" id="i-history">History</button>
           <button class="btn" id="i-test">Test in Playground</button>
           <button class="btn danger" id="i-delete" data-perm="integrations.edit">Request deletion</button>
@@ -438,7 +438,7 @@
       <span style="margin-left:auto"></span>
       <input id="dm-q" placeholder="Find a system or integration" style="width:200px">
       <form id="dm-wu" style="display:inline-flex;gap:6px"><input id="dm-field" placeholder="Where is a field used? e.g. customer_name" style="width:270px"><button class="btn">Find</button></form>
-      <button class="btn envoy-btn envoy-only hidden" data-envoy-open title="Ask Envoy what breaks, where a field is used or where a value comes from"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg> Ask Envoy</button>
+      <button class="btn envoy-btn envoy-only hidden" data-envoy-open title="Ask Envoy what breaks, where a field is used or where a value comes from"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="3.6" cy="16" r="2.4"/><circle cx="20.4" cy="16" r="2.4"/><path d="M5.6 14C8.4 5 15.6 5 18.4 14"/></g><circle cx="12" cy="7.3" r="2.3" fill="currentColor"/></svg> Ask Envoy</button>
       <label class="muted" style="font-size:13px"><input type="checkbox" id="dm-shared" checked> Tables and templates</label>
       <label class="muted" style="font-size:13px"><input type="checkbox" id="dm-all"> Unconnected integrations</label>
       <select id="dm-hours"><option value="24">Last 24 hours</option><option value="168">Last 7 days</option><option value="720">Last 30 days</option></select>
@@ -473,7 +473,7 @@
   </section>
   <!-- ENVOY (assisted mapping, roadmap item 35) -->
   <div id="envoy-bench" class="envoy-bench hidden"><div class="envoy-bench-inner">
-    <div class="toolbar"><b class="ev-title"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg> <span class="ev-name">Envoy</span> workbench</b><span class="muted" id="ev-engine"></span><span style="margin-left:auto"></span>
+    <div class="toolbar"><b class="ev-title"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="3.6" cy="16" r="2.4"/><circle cx="20.4" cy="16" r="2.4"/><path d="M5.6 14C8.4 5 15.6 5 18.4 14"/></g><circle cx="12" cy="7.3" r="2.3" fill="currentColor"/></svg> <span class="ev-name">Envoy</span> workbench</b><span class="muted" id="ev-engine"></span><span style="margin-left:auto"></span>
       <button class="btn primary" data-ev="map">Draft a mapping</button><button class="btn" data-ev="rule">Rule from plain words</button><button class="btn" id="ev-close" title="Close (Esc)">Close ✕</button></div>
     <div id="ev-warn"></div>
     <div id="ev-map">
@@ -516,7 +516,7 @@
 
   <section id="tab-quality" class="hidden">
     <div class="toolbar"><span class="seg" id="q-views"><button data-v="regression" class="on">Regression tests <span class="count hidden" id="cnt-reg"></span></button><button data-v="cases">Test cases <span class="count hidden" id="cnt-cases"></span></button><button data-v="repairs">Message repairs <span class="count hidden" id="cnt-repairs"></span></button><button data-v="compliance" data-perm="audit.view">Compliance <span class="count hidden" id="cnt-cc"></span></button></span>
-      <button class="btn envoy-btn envoy-only hidden" data-envoy-open title="Ask Envoy, e.g. is change 12 safe?"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg> Ask Envoy</button></div>
+      <button class="btn envoy-btn envoy-only hidden" data-envoy-open title="Ask Envoy, e.g. is change 12 safe?"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="3.6" cy="16" r="2.4"/><circle cx="20.4" cy="16" r="2.4"/><path d="M5.6 14C8.4 5 15.6 5 18.4 14"/></g><circle cx="12" cy="7.3" r="2.3" fill="currentColor"/></svg> Ask Envoy</button></div>
     <div class="toolbar subbar">
       <select id="rg-filter"><option value="">All test runs</option><option value="running">Running or queued</option><option value="breaking">Breaking</option><option value="check">Values differ</option><option value="safe">No differences</option><option value="failed">Could not run</option></select>
       <button class="btn primary" id="rg-runbtn" title="Choose the pending changes to test">Run regression…</button>
@@ -536,7 +536,7 @@
   <!-- APPROVALS (maker-checker) -->
   <section id="tab-approvals" class="hidden">
     <div class="toolbar"><span class="seg" id="a-views"><button data-v="changes" class="on">Config changes <span class="count hidden" id="cnt-changes"></span></button><button data-v="specs">Spec sign-offs <span class="count hidden" id="cnt-specs"></span></button><button data-v="formats">Format directory <span class="count hidden" id="cnt-formats"></span></button><button data-v="documents">Documents <span class="count hidden" id="cnt-docs"></span></button></span>
-      <button class="btn envoy-btn envoy-only hidden" data-envoy-ask="What's waiting for me?" title="Ask Envoy"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg> What's waiting for me?</button></div>
+      <button class="btn envoy-btn envoy-only hidden" data-envoy-ask="What's waiting for me?" title="Ask Envoy"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="3.6" cy="16" r="2.4"/><circle cx="20.4" cy="16" r="2.4"/><path d="M5.6 14C8.4 5 15.6 5 18.4 14"/></g><circle cx="12" cy="7.3" r="2.3" fill="currentColor"/></svg> What's waiting for me?</button></div>
     <div class="toolbar subbar">
       <select id="s-filter" class="hidden"><option value="mine" selected>Waiting for my sign-off</option><option value="in_review">All in review</option>
         <option value="signed_off">Signed off</option><option value="changes_requested">Changes requested</option><option value="">All</option></select>
@@ -662,9 +662,9 @@
 <div id="modal-root"></div>
 
 <!-- MESSAGE DRAWER -->
-<button class="envoy-fab hidden" id="envoy-fab" title="Ask Envoy to do something in Parley"><svg class="ev-spark" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg> <span class="ev-name">Envoy</span></button>
+<button class="envoy-fab hidden" id="envoy-fab" title="Ask Envoy to do something in Parley"><svg class="ev-spark" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="3.6" cy="16" r="2.4"/><circle cx="20.4" cy="16" r="2.4"/><path d="M5.6 14C8.4 5 15.6 5 18.4 14"/></g><circle cx="12" cy="7.3" r="2.3" fill="currentColor"/></svg> <span class="ev-name">Envoy</span></button>
 <aside class="envoy-panel hidden" id="envoy-panel" aria-label="Envoy assistant">
-  <div class="ep-head"><svg class="ev-spark" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg> <b class="ev-name">Envoy</b><span class="ep-eng" id="ep-eng"></span><span style="margin-left:auto"></span>
+  <div class="ep-head"><svg class="ev-spark" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="3.6" cy="16" r="2.4"/><circle cx="20.4" cy="16" r="2.4"/><path d="M5.6 14C8.4 5 15.6 5 18.4 14"/></g><circle cx="12" cy="7.3" r="2.3" fill="currentColor"/></svg> <b class="ev-name">Envoy</b><span class="ep-eng" id="ep-eng"></span><span style="margin-left:auto"></span>
     <button class="ep-x" id="ep-bench" title="Open the mapping workbench">Workbench</button><button class="ep-x" id="ep-clear" title="Clear the conversation">Clear</button><button class="ep-x" id="ep-close" title="Close">✕</button></div>
   <div class="ep-body" id="ep-body"></div>
   <div class="ep-sugs" id="ep-sugs"></div>
@@ -674,7 +674,7 @@
   <div class="head">
     <b id="d-title">Message</b><span id="d-status"></span>
     <span style="margin-left:auto"></span>
-    <button class="btn envoy-btn envoy-only hidden" id="d-envoy" title="Envoy explains the failure and what to do"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg> Why did it fail?</button>
+    <button class="btn envoy-btn envoy-only hidden" id="d-envoy" title="Envoy explains the failure and what to do"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="3.6" cy="16" r="2.4"/><circle cx="20.4" cy="16" r="2.4"/><path d="M5.6 14C8.4 5 15.6 5 18.4 14"/></g><circle cx="12" cy="7.3" r="2.3" fill="currentColor"/></svg> Why did it fail?</button>
     <button class="btn" id="d-case" data-perm="integrations.edit" title="Keep this message as a test case: every change must keep producing the same output">Save as test case</button>
     <button class="btn" id="d-edit" data-perm="messages.resend">Edit &amp; resend</button>
     <button class="btn primary" id="d-resend" data-perm="messages.resend">Resend original</button>
@@ -1511,7 +1511,7 @@ function renderGap(r){
     <div class="kpis gap-tiles">${tile(s.mandatory_coverage+"%","Mandatory fields covered ("+s.mandatory_covered+"/"+s.mandatory_total+")")}${tile(s.matched,"Fields matched")}
       ${tile(s.missing_mandatory,"Mandatory fields missing",s.missing_mandatory?"#a3261c":"")}${tile(s.conflicts,"Conflicts",s.conflicts?"#a3261c":"")}${tile(s.extra,"Your fields not used",s.extra?"#8a5a00":"")}</div>
     ${r.missing_mandatory.length?`<h4 class="muted" style="margin:10px 0 6px">MANDATORY IN ${esc(r.format.message_type.toUpperCase())}, NO SOURCE</h4><table>${r.missing_mandatory.map(mm=>`<tr style="cursor:default"><td class="mono" style="font-size:12.5px">${esc(mm.path)}</td><td>${esc(mm.type||"")}${mm.max_length?" (max "+mm.max_length+")":""}</td><td class="muted" style="font-size:12px;white-space:normal">${esc(mm.description||mm.note||"")}</td></tr>`).join("")}</table>`:""}
-    ${state.envoy&&state.envoy.can_use&&r.missing_mandatory.length?`<div class="toolbar" style="margin:8px 0 0"><button class="btn envoy-btn" id="gp-envoy"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg> Ask ${esc(state.envoy.name)} about the missing fields</button></div><div id="gp-envoy-out"></div>`:""}
+    ${state.envoy&&state.envoy.can_use&&r.missing_mandatory.length?`<div class="toolbar" style="margin:8px 0 0"><button class="btn envoy-btn" id="gp-envoy"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="3.6" cy="16" r="2.4"/><circle cx="20.4" cy="16" r="2.4"/><path d="M5.6 14C8.4 5 15.6 5 18.4 14"/></g><circle cx="12" cy="7.3" r="2.3" fill="currentColor"/></svg> Ask ${esc(state.envoy.name)} about the missing fields</button></div><div id="gp-envoy-out"></div>`:""}
     <h4 class="muted" style="margin:14px 0 6px">PROPOSED MAPPING</h4>
     <table><thead><tr><th>Your field</th><th>${esc(r.format.message_type)} field</th><th>Why</th><th>Findings</th></tr></thead><tbody>
       ${r.matched.map(mm=>`<tr style="cursor:default"><td class="mono" style="font-size:12.5px">${esc(mm.your_field)}${mm.your_sample?`<div class="muted">e.g. ${esc(String(mm.your_sample))}</div>`:""}</td>

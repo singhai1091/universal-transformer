@@ -407,7 +407,7 @@ not a separate replay environment. To be designed together before building.
 - [x] 35.3 Screens: Envoy tab (draft a mapping with tick boxes, confidence and reason, copy as YAML or create a draft integration for approval; rule from plain words with a preview), "Ask Envoy" in the gap report (ticked suggestions replace the TODO values), set-up dialog in Admin › Settings
 - [x] 35.4 Installation guide for banks with no internet (`docs/ENVOY.md`): Ollama, vLLM and llama.cpp offline, model choice and licences, sizing, network rules
 - [x] 35.5 Envoy assistant: a chat panel on every screen (not a menu tab) that does work from plain words: find messages, explain a failure, resend one or all failed messages, run a poller, SLA status, business value, what breaks if a system goes down, where a field is used, trace a field, pending work, write a rule, draft a mapping, open screens. The user's own permissions apply; changes are shown as a card and run only after Confirm, through the normal API; Envoy never approves. Built-in reader first; the bank's model only for requests it doesn't recognise, without message contents (`POST /api/v1/assist/chat`)
-- [x] 35.6 Envoy buttons (✦) on the screens where it can help: dashboard, messages, a failed message, integrations, the Map, approvals, gap analysis; the mapping workbench opens over any screen
+- [x] 35.6 Envoy buttons (go-between mark) on the screens where it can help: dashboard, messages, a failed message, integrations, the Map, approvals, gap analysis; the mapping workbench opens over any screen
 - [ ] Later: measure acceptance (share of suggestions accepted, built-in vs model); Envoy drafts of specification text
 
 ### 36. Partner self-service portal ⬜

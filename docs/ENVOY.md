@@ -159,27 +159,27 @@ Rules the assistant follows:
 
 ### Envoy on each screen
 
-Small Envoy buttons (with the ✦ mark) appear wherever Envoy can help, only while Envoy is on:
+Small Envoy buttons (with the Envoy go-between mark: two points joined by an arc) appear wherever Envoy can help, only while Envoy is on:
 
 | Screen | Button | What it does |
 |---|---|---|
-| Dashboard | ✦ SLAs at risk? · ✦ My pending work | asks Envoy in the chat |
-| Messages | ✦ Ask Envoy | opens the chat with message suggestions |
-| A failed message | ✦ Why did it fail? | Envoy explains the failure and offers next steps |
-| Integrations list | ✦ Draft | opens the mapping workbench |
-| An integration | ✦ Rule from words · ✦ Ask | rule workbench; chat about this integration |
-| Map | ✦ Ask Envoy | what breaks, where used, lineage |
-| Approvals | ✦ What's waiting for me? | asks Envoy in the chat |
-| Format directory › gap analysis | ✦ Ask Envoy about the missing fields | suggestions to tick |
+| Dashboard | SLAs at risk? · My pending work | asks Envoy in the chat |
+| Messages | Ask Envoy | opens the chat with message suggestions |
+| A failed message | Why did it fail? | Envoy explains the failure and offers next steps |
+| Integrations list | Draft | opens the mapping workbench |
+| An integration | Rule from words · Ask | rule workbench; chat about this integration |
+| Map | Ask Envoy | what breaks, where used, lineage |
+| Approvals | What's waiting for me? | asks Envoy in the chat |
+| Format directory › gap analysis | Ask Envoy about the missing fields | suggestions to tick |
 
 ### The mapping workbench
 
-- **Workbench › Draft a mapping** (✦ Draft on the Integrations list, or **Workbench** in the chat panel):
+- **Workbench › Draft a mapping** (Draft on the Integrations list, or **Workbench** in the chat panel):
   1. Paste or open a source sample.
   2. Paste a target sample, or pick a format from the directory.
   3. Click **Draft the mapping**. Rules at 85% or more are ticked for you; check the rest.
   4. Click **Copy ticked rules (YAML)**, or **Create draft integration…**, which sends the integration for approval.
-- **Workbench › Rule from plain words** (✦ Rule from words on an integration):
+- **Workbench › Rule from plain words** (Rule from words on an integration):
   1. Enter the target field and the rule in your own words.
   2. Optionally add a source sample, for the field names and a preview of the result.
   3. Copy the rule into the integration.
