@@ -423,6 +423,19 @@ def get_integration(integration_id: str, _: Principal = Depends(can_view_integra
     return {"id": integration_id, "content": text, "signed": signed_status(integration_id, text)}
 
 
+@app.post("/api/v1/integrations/{integration_id}/test-connection")
+def test_connection(integration_id: str, p: Principal = Depends(require("integrations.view"))):
+    """Check the integration's connectors without sending or reading any message (roadmap item 15)."""
+    from . import conntest
+    integ = registry.get(integration_id)
+    if not integ:
+        raise HTTPException(404, "Integration not found")
+    out = conntest.run(integ)
+    audit.record(p.username, "integration.connection_tested", integration_id,
+                 {"ok": out["ok"], "headline": out["headline"]}, p.ip)
+    return out
+
+
 @app.get("/api/v1/integrations/{integration_id}/audit-pack")
 def audit_pack(integration_id: str, p: Principal = Depends(require("audit.view"))):
     data = build_audit_pack(integration_id, p.username)

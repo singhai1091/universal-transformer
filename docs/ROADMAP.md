@@ -195,18 +195,18 @@ The use-case library (`test-automation/reports/COVERAGE.md`) shows which of the 
 - [ ] Native SAP RFC/IDoc and stored-procedure calls; SFTP client (today: mounted share)
 - [ ] Industrial and IoT streams: MQTT, OPC UA, Modbus
 - [x] Each connector: part of the integration config, so every change is audited and goes through maker-checker; poller status and "run now" (`/api/v1/pollers`)
-- [ ] Connection test button in the UI
+- [x] Test connection (integration › Test connection, `POST /api/v1/integrations/{id}/test-connection`): secrets found, address answers (HEAD, nothing sent; OAuth2 token fetched for real), database connects and the outbound table exists, folder readable/writable, IMAP sign-in, Kafka topic and RabbitMQ queue exist (passive), and every live lookup in the mapping; audited
 
 **Done when:** a bank can move rows from an Oracle table into pain.001 files, and post the results back, without code.
 
-### 16. Enrichment 🟡
+### 16. Enrichment ✅
 **Why it matters:** messages often need data the sender doesn't have (a BIC from an account, a customer's risk rating, an FX rate).
 - [x] Reference tables inside Parley (upload CSV/Excel, versioned, maker-checker, audited), used in mappings: `lookup_table: branch-bics` and `ref()` in calculations
 - [x] Dated tables (`valid_from` / `valid_to`): the FX rate or tax rate valid on the transaction date
-- [ ] Live lookups during a transformation: call an API or run a database query, with caching and a timeout
+- [x] Live lookups during a transformation: `lookup_api` (GET/POST, bearer or API key from a secret, `result` path, timeout, cache) and `lookup_db` (one read-only SELECT with `:key`, first column of the first row); `on_missing` / `on_error`: reject, default, keep or skip; explained in the spec and the field lineage
 - [x] Clear behaviour when a lookup fails: reject (message goes to repair), use a default, keep, or leave out
 - [x] Lookups and calculations explained in plain words in the specification
-- [ ] Enrichment steps shown in the message timeline
+- [x] Enrichment steps shown in the message timeline: one "enriched" line per source (reference table with version, API, database): calls, from cache, found, missing, failed, time; also when the message fails
 
 ### 17. AI-assisted mapping 🟡
 **Why it matters:** "AI-assisted" must mean a real model helps; today's smart matching is a rule-based glossary that learns from approved mappings.

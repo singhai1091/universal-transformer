@@ -108,6 +108,34 @@ def lineage_json(steps: list, mask_fields: list[str], protect_fields: list[str] 
     return json.dumps(out, default=str)
 
 
+def enrich_summary(label: str, s: dict) -> str:
+    """'table branch-bics v3: 4 found, 1 missing' or 'API kyc.bank.local: 3 calls, 2 from cache, 1 missing, 140 ms'."""
+    bits = []
+    if s["kind"] == "table":
+        bits.append(f"{s['found']} found")
+    else:
+        bits.append(f"{s['calls']} call{'s' if s['calls'] != 1 else ''}")
+        if s["cached"]:
+            bits.append(f"{s['cached']} from cache")
+        if s["found"] and (s["missing"] or s["error"]):
+            bits.append(f"{s['found']} found")
+    if s["missing"]:
+        bits.append(f"{s['missing']} missing")
+    if s.get("error"):
+        bits.append(f"{s['error']} failed")
+    if s["kind"] != "table" and s["calls"]:
+        bits.append(f"{round(s['ms'])} ms")
+    ver = f" v{s['version']}" if s.get("version") is not None else ""
+    return f"{label}{ver}: " + ", ".join(bits)
+
+
+def _enrich_events(db, msg, enriched: dict) -> None:
+    """One timeline line per enrichment source used by the mapping (roadmap item 16)."""
+    for label, s in (enriched or {}).items():
+        _event(db, msg, "enriched", enrich_summary(label, s))
+    enriched.clear() if enriched else None
+
+
 def _clean_headers(headers: dict) -> dict:
     return {k: ("***" if k.lower() in _REDACT_HEADERS else v) for k, v in headers.items()}
 
@@ -258,16 +286,20 @@ def process(integ: Integration, raw: str | bytes, *, headers: dict | None = None
             return do_routing()          # a pure router
 
         # 1. transform request (each target value's lineage is recorded: roadmap item 24)
-        from .transform.mapping import tracing
+        from .transform.mapping import enrichment, tracing
+        enriched: dict = {}
         try:
-            with tracing() as steps:
+            with tracing() as steps, enrichment() as enriched:
                 result = transform(raw, integ.request_spec(), settings.INTEGRATIONS_DIR)
+            _enrich_events(db, msg, enriched)
             if store:
                 from .protect_rules import fields_for
                 msg.lineage = lineage_json(steps, integ.mask_fields, fields_for(integ))
         except TransformError as e:
+            _enrich_events(db, msg, enriched)
             return fail(e.stage, str(e), 422)
         except Exception as e:  # noqa: BLE001
+            _enrich_events(db, msg, enriched)
             return fail("transform", f"{type(e).__name__}: {e}", 500)
         if integ.validation.output_schema or any(r.on == "output" for r in integ.validation.rules):
             try:

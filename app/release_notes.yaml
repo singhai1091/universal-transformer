@@ -26,6 +26,21 @@ releases:
             text: >-
               Pick a field and where it applies: all integrations, chosen integrations or one message, and
               optionally protect messages already stored. On a message, select a value and choose Protect this field.
+          - title: Live lookups (API and database)
+            area: Integration mapping (lookup_api, lookup_db)
+            text: >-
+              A mapping rule can ask an API or a database for a value while the message is transformed, with a
+              timeout, a cache and a choice of what to do when nothing is found or the call fails.
+          - title: Enrichment in the message timeline
+            area: Message › Timeline
+            text: >-
+              Each reference table, API and database a message was enriched from gets one line: calls, cache
+              hits, values found or missing, and the time taken.
+          - title: Test connection
+            area: Integration › Test connection
+            text: >-
+              Checks every connector and live lookup of an integration without sending or reading anything:
+              secrets, address, sign-in, database table, folder, mailbox, topic or queue.
           - title: Show protected values
             area: Message detail › Show protected values
             text: >-

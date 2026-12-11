@@ -359,6 +359,7 @@
           <span class="seg" id="i-views"><button data-v="config" class="on">Configuration</button><button data-v="validation">Validation</button><button data-v="spec">Specification</button></span>
           <span style="margin-left:auto"></span>
           <button class="btn" id="i-tests" title="Saved test messages and regression tests">Tests</button>
+          <button class="btn" id="i-conn" title="Check the connectors without sending anything">Test connection</button>
           <a class="btn" id="i-sheet" href="#" download title="Download the mapping as an Excel sheet">Mapping sheet</a>
           <a class="btn" id="i-pack" data-perm="audit.view" href="#" download>Audit pack</a>
           <button class="btn envoy-btn envoy-only hidden" data-envoy-bench="rule" title="Write a mapping rule from plain words with Envoy"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg> Rule from words</button>
@@ -847,7 +848,7 @@ async function openMessage(id){
         ${payloadBox("4 · Response returned to caller", m.response_payload, "pv-res")}
       </div>
       <h4 class="muted" style="margin:18px 0 6px">TIMELINE</h4>
-      <ul class="events">${m.events.map(e=>`<li><span class="muted mono">${fmtTime(e.at)}</span> &nbsp;<b>${esc(e.event)}</b> ${esc(e.detail||"")}</li>`).join("")}</ul>
+      <ul class="events">${m.events.map(e=>`<li><span class="muted mono">${fmtTime(e.at)}</span> &nbsp;<b>${e.event==="enriched"?"⇄ enriched":esc(e.event)}</b> ${esc(e.detail||"")}</li>`).join("")}</ul>
       <details id="d-lineage" style="margin-top:14px"><summary style="cursor:pointer"><b>Lineage</b> <span class="muted">how each output value was produced${m.flow?", for the whole flow":""}</span></summary><div id="d-lineage-body" style="margin-top:8px"><p class="muted">Loading…</p></div></details>
       ${m.children.length?`<h4 class="muted" style="margin:18px 0 6px">LINKED MESSAGES</h4><ul class="events">${m.children.map(c=>`<li><a href="#" data-open="${c.id}" class="mono">${c.id.slice(0,8)}</a> ${badge(c.status)} <span class="muted">${esc(c.integration_id)} · ${esc({route:"routed",resend:"resend",review:"after review"}[c.channel]||c.channel)} · ${fmtTime(c.created_at)}</span></li>`).join("")}</ul>`:""}
       <details style="margin-top:14px"><summary class="muted">Request headers</summary><pre>${esc(JSON.stringify(m.request_headers||{},null,2))}</pre></details>`;
@@ -2200,6 +2201,18 @@ function renderRegression(r,inDialog){
 }
 document.addEventListener("click",e=>{ const a=e.target.closest("[data-rg-msg]"); if(!a) return; e.preventDefault(); if(a.dataset.rgMsg) openMessage(a.dataset.rgMsg); });
 $("#i-tests").onclick=()=>{ if(selectedInt) openTests(selectedInt); };
+/* Test connection (roadmap item 15): checks the connectors without sending or reading messages */
+$("#i-conn").onclick=async()=>{ if(!selectedInt) return;
+  const m=modal(`<h3>Test connection · ${esc(selectedInt)}</h3><div id="tc-body"><p class="muted">Checking connectors… nothing is sent or read.</p></div>
+    <div class="actions"><button class="btn" id="tc-again">Test again</button><button class="btn primary" id="tc-x">Close</button></div>`);
+  m.style.width="720px"; m.querySelector("#tc-x").onclick=closeModal;
+  const icon=ok=>ok===true?'<span style="color:#1f7a4d;font-weight:700">✓</span>':ok===false?'<span style="color:#a3261c;font-weight:700">✗</span>':'<span class="muted">–</span>';
+  const run=async()=>{ $("#tc-body").innerHTML='<p class="muted">Checking connectors… nothing is sent or read.</p>';
+    try{ const r=await api(`/api/v1/integrations/${encodeURIComponent(selectedInt)}/test-connection`,{method:"POST"});
+      $("#tc-body").innerHTML=`<div class="${r.ok?"banner":"alert"}" style="display:block">${esc(r.headline)}</div>`+r.items.map(i=>`<div style="margin-top:12px"><b>${icon(i.ok)} ${esc(i.connector)}</b>
+        <table style="margin-top:4px;font-size:13px">${i.checks.map(c=>`<tr><td style="width:24px">${icon(c.ok)}</td><td style="width:110px">${esc(c.check)}</td><td>${esc(c.detail)}</td><td class="muted" style="width:70px;text-align:right">${c.ms?c.ms+" ms":""}</td></tr>`).join("")}</table></div>`).join("");
+    }catch(e){ $("#tc-body").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
+  m.querySelector("#tc-again").onclick=run; run(); };
 async function openTests(iid){
   const m=modal(`<h3>Tests of ${esc(iid)}</h3><p class="muted" style="margin:0">Saved test messages must keep producing the output they had when they were saved. Every submitted change is also tested on recent real messages. Save a message as a test case from its detail (Save as test case).</p><div id="tc-list" style="margin-top:10px"><p class="muted">Loading…</p></div><div id="tc-run"></div>
     <div class="actions"><button class="btn" id="tc-x">Close</button><button class="btn primary" id="tc-go">Run the test cases now</button></div>`);

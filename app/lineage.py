@@ -40,6 +40,11 @@ def _describe(rule: dict) -> list[str]:
         lt = {"table": lt} if isinstance(lt, str) else lt
         steps.append(f"reference table {lt.get('table')}" + (f", column {lt['column']}" if lt.get("column") else "")
                      + (f", if missing: {lt['on_missing']}" if lt.get("on_missing") else ""))
+    for kind in ("lookup_api", "lookup_db"):
+        if isinstance(rule.get(kind), dict):
+            from .transform import live
+            steps.append(f"live lookup in {live.label(kind, rule[kind])}"
+                         + (f", if missing: {rule[kind]['on_missing']}" if rule[kind].get("on_missing") else ""))
     tf = rule.get("transform")
     if tf:
         steps.append("transform " + ", ".join(tf if isinstance(tf, list) else [tf]))

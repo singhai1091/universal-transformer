@@ -93,6 +93,34 @@ _TRACE: contextvars.ContextVar[list | None] = contextvars.ContextVar("parley_tra
 TRACE_LIMIT = 2000
 
 
+_ENRICH: contextvars.ContextVar[dict | None] = contextvars.ContextVar("parley_enrich", default=None)
+
+
+@contextlib.contextmanager
+def enrichment():
+    """with enrichment() as e: apply_mapping(...)  -> e = {source label: counts} for the message timeline."""
+    found: dict = {}
+    token = _ENRICH.set(found)
+    try:
+        yield found
+    finally:
+        _ENRICH.reset(token)
+
+
+def _enriched(label: str, kind: str, outcome: str, ms: float | None = None, cached: bool = False,
+              version: Any = None) -> None:
+    e = _ENRICH.get()
+    if e is None:
+        return
+    s = e.setdefault(label, {"kind": kind, "found": 0, "missing": 0, "error": 0, "calls": 0, "cached": 0, "ms": 0.0})
+    s[outcome] = s.get(outcome, 0) + 1
+    if kind != "table":
+        s["cached" if cached else "calls"] += 1
+        s["ms"] += ms or 0.0
+    if version is not None:
+        s["version"] = version
+
+
 @contextlib.contextmanager
 def tracing():
     """with tracing() as steps: apply_mapping(...)  -> steps holds one entry per target value written."""
@@ -338,9 +366,12 @@ def _table_lookup(value: Any, spec: Any, data: Any) -> tuple[bool, Any]:
     as_of = get(data, spec["as_of"]) if spec.get("as_of") else None
     keys = value if isinstance(value, list) and len(table.key) > 1 else [value]
     try:
-        return True, table.lookup(spec.get("column"), keys, as_of)
+        out = table.lookup(spec.get("column"), keys, as_of)
+        _enriched(f"table {spec['table']}", "table", "found", version=getattr(table, "version", None))
+        return True, out
     except reference.LookupMissing as e:
         action = spec.get("on_missing", "default" if "default" in spec else "reject")
+        _enriched(f"table {spec['table']}", "table", "missing", version=getattr(table, "version", None))
         if action == "default":
             return True, spec.get("default")
         if action == "keep":
@@ -412,6 +443,31 @@ def _rule_values(data: Any, rule: dict, wild: int = 0) -> list[tuple[tuple, Any]
                               "value": _short(value) if keep else None, **({} if keep else {"how": "skipped"})})
             if not keep:
                 continue
+        for kind in ("lookup_api", "lookup_db"):
+            if rule.get(kind) and value is not None:
+                from . import live
+                before = value
+                lbl = live.label(kind, rule[kind])
+                try:
+                    keep, value, info = live.lookup(kind, rule[kind], value)
+                except MappingError as e:
+                    outcome = "missing" if "no entry" in str(e) or "no row" in str(e) or "not in the reply" in str(e) \
+                        or "empty reply" in str(e) else "error"
+                    _enriched(lbl, "api" if kind == "lookup_api" else "database", outcome)
+                    raise
+                _enriched(lbl, "api" if kind == "lookup_api" else "database", info["outcome"], info.get("ms"),
+                          info.get("cached", False))
+                if steps is not None:
+                    steps.append({"step": "live lookup", "source": lbl, "key": _short(before),
+                                  "value": _short(value) if keep else None,
+                                  "how": ("from cache" if info.get("cached") else f"{info.get('ms', 0):g} ms")
+                                  if info["outcome"] == "found" else f"{info['outcome']}: {info.get('detail')} → {info.get('action')}"})
+                if not keep:
+                    break
+        else:
+            keep = True
+        if not keep:
+            continue
         if steps is not None and rule.get("transform"):
             steps += _transform_steps(value, rule.get("transform"))
         value = apply_transform(value, rule.get("transform"))

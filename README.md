@@ -358,6 +358,30 @@ be repaired), `default`, `keep` or `skip`. Small tables can also be written inli
 (`reference_tables: {name: {rows: [...]}}`), or kept as `reference/<name>.csv` next to the integrations.
 Parley ships no reference content: rates and codes are yours.
 
+**Live lookups** ask an API or a database during the transformation, for values that change too often for a
+reference table (a customer's risk rating, today's limit, the branch of an account):
+
+```yaml
+- from: customer.id
+  to: Customer.RiskRating
+  lookup_api: {url: "https://kyc.bank.local/customers/{value}/risk", token_env: KYC_TOKEN,
+               result: risk.rating, timeout: 5, cache_seconds: 300, on_missing: default, default: UNKNOWN}
+- from: payment.account
+  to: Payment.BranchBic
+  prepare: "slice:0:3"
+  lookup_db: {dsn_env: CORE_DB_URL, query: "SELECT bic FROM branches WHERE prefix = :key", on_missing: skip}
+```
+
+`{value}` is URL-encoded; `url_env` takes the address from a secret. `lookup_db` runs one read-only SELECT and
+uses the first column of the first row. Answers are cached (`cache_seconds`, default 300). `on_missing` (404,
+no row, result not in the reply) and `on_error` (timeout, refused, 5xx) take `reject`, `default`, `keep` or
+`skip`, as for reference tables. Every lookup appears in the message timeline as an **enriched** line
+("database CORE_DB_URL: 3 calls, 1 from cache, 1 missing, 12 ms") and, value by value, in the message lineage.
+
+**Test connection** (integration › Test connection, `POST /api/v1/integrations/{id}/test-connection`) checks
+each connector and live lookup without sending or reading anything: secrets found, address answers, database
+connects and the table exists, folder readable or writable, IMAP sign-in, Kafka topic and RabbitMQ queue exist.
+
 **Connectors (inbound and outbound):**
 
 | Type | In | Out | Main settings |

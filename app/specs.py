@@ -182,6 +182,17 @@ def describe_rule(rule: dict) -> str:
         parts.append(s)
     if rule.get("lookup_table"):
         parts.append(_describe_table(rule["lookup_table"]))
+    for kind in ("lookup_api", "lookup_db"):
+        if isinstance(rule.get(kind), dict):
+            from .transform import live
+            sp = rule[kind]
+            what = f"the value '{sp['result']}' of the reply" if sp.get("result") else "the reply"
+            if kind == "lookup_db":
+                what = "the first column of the first row"
+            parts.append(f"look up live in {live.label(kind, sp)} and use {what}"
+                         + f"; if not found: {sp.get('on_missing', 'reject')}; if it fails: {sp.get('on_error', 'reject')}"
+                         + (f" (default '{sp['default']}')" if "default" in sp else "")
+                         + (f"; answers kept {sp.get('cache_seconds', 300)} s" if sp.get("cache_seconds", 300) else ""))
     tr = rule.get("transform")
     for t in (tr if isinstance(tr, list) else [tr] if tr else []):
         parts.append(_describe_transform(t))
