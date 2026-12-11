@@ -169,8 +169,8 @@ machine never connecting to the internet.
 ### 14. Brand and pitch 🟡
 - [x] Name: **Parley**, tagline "Where every system meets."
 - [x] Category: **Enterprise Data Interoperability Platform**; positioning line and vision agreed (see `docs/BRAND.md`)
-- [ ] Use the category line on the login page, README and spec documents
-- [ ] Logo and favicon
+- [x] Use the category line on the login page, README and spec documents (generated documents carry it in their footer)
+- [x] Logo and favicon: "the meeting point" (decided 11 Dec 2026), applied to the app, login page, favicon and every generated PDF, Word and HTML document (`app/brand/`, `docs/BRAND.md`)
 - [ ] One-page website and a 2-minute demo video
 - [ ] Pitch deck for mid-size banks, NBFCs and payment companies
 - [ ] Check trademark and domain availability for "Parley" in Singapore and India
@@ -280,6 +280,9 @@ The use-case library (`test-automation/reports/COVERAGE.md`) shows which of the 
 
 Agreed 11 Dec 2026. Built one at a time, **in this order** (tier 1 first). Where Parley already has a
 piece of an item, the item says so and builds on it.
+
+Order changed on 11 Dec 2026: after item 35, **28 (regression testing) → 34 (replay) → 26 (Git) → 27 (promotion)**,
+so that a merged pull request and a promotion can carry the regression result.
 
 ### Tier 1: visibility and developer trust
 
