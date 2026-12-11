@@ -297,6 +297,9 @@ def process(integ: Integration, raw: str | bytes, *, headers: dict | None = None
                 msg.lineage = lineage_json(steps, integ.mask_fields, fields_for(integ))
         except TransformError as e:
             _enrich_events(db, msg, enriched)
+            if store and steps:                  # the steps up to the one that failed (item 38)
+                from .protect_rules import fields_for
+                msg.lineage = lineage_json(steps, integ.mask_fields, fields_for(integ))
             return fail(e.stage, str(e), 422)
         except Exception as e:  # noqa: BLE001
             _enrich_events(db, msg, enriched)

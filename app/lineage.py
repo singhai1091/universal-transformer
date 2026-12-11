@@ -153,13 +153,62 @@ def _load(m: Message) -> list:
         return []
 
 
+STAGES = [("received", "Received"), ("validation", "Checked the input (schema and business rules)"),
+          ("duplicate", "Duplicate check"), ("parse", "Read the {src} input"), ("mapping", "Mapping"),
+          ("serialize", "Wrote the {tgt} output"), ("output_validation", "Checked the output"),
+          ("routing", "Routing"), ("delivery", "Delivered to {target}")]
+STAGE_ALIAS = {"transform": "mapping", "xslt": "parse"}
+
+
+def step_trace(m, fields: list[dict] | None = None) -> list[dict] | None:
+    """For a failed message: each stage done, the one that failed (with the field and steps when it was the
+    mapping), and the stages not reached; like a debugger (roadmap item 38)."""
+    stage = STAGE_ALIAS.get(m.error_stage or "", m.error_stage or "")
+    if m.status not in ("failed", "dead", "rejected") or not stage:
+        return None
+    from .registry import registry
+    integ = registry.get(m.integration_id)
+    names = {"src": integ.source.format.upper() if integ else "", "tgt": integ.target.format.upper() if integ else "",
+             "target": (integ.outbound.system or integ.outbound.type) if integ else "the target"}
+    keys = [k for k, _ in STAGES]
+    if stage.startswith("response_"):
+        stage = "delivery"
+    if stage not in keys:
+        return [{"step": 1, "stage": stage, "label": stage, "status": "failed", "detail": m.error}]
+    fail_at = keys.index(stage)
+    used = {"validation": bool(integ and (integ.validation.input_schema or integ.validation.rules)),
+            "duplicate": bool(integ and (integ.duplicates.fields or integ.duplicates.fuzzy)),
+            "output_validation": bool(integ and integ.validation.output_schema),
+            "routing": bool(integ and integ.routing and integ.routing.routes),
+            "delivery": bool(integ and integ.outbound.type != "none")} if integ else {}
+    out, n = [], 0
+    for i, (key, label) in enumerate(STAGES):
+        if i != fail_at and not used.get(key, True):
+            continue
+        n += 1
+        row = {"step": n, "stage": key, "label": label.format(**names),
+               "status": "done" if i < fail_at else "failed" if i == fail_at else "not reached"}
+        if key == "mapping" and fields is not None and i <= fail_at:
+            done = [f for f in fields if not f.get("failed")]
+            bad = next((f for f in fields if f.get("failed")), None)
+            row["detail"] = f"{len(done)} field(s) mapped" + (f"; failed at {bad['to']}" if bad else "")
+            if bad:
+                row["field"] = bad["to"]
+                row["steps"] = bad["steps"]
+        if i == fail_at:
+            row["error"] = m.error
+        out.append(row)
+    return out
+
+
 def message_lineage(message_id: str) -> dict:
     with SessionLocal() as db:
         m = db.get(Message, message_id)
         if not m:
             raise KeyError(message_id)
-        out = {"id": m.id, "integration_id": m.integration_id, "status": m.status, "fields": _load(m),
-               "purged": m.payload_purged_at is not None, "children": []}
+        fields = _load(m)
+        out = {"id": m.id, "integration_id": m.integration_id, "status": m.status, "fields": fields,
+               "purged": m.payload_purged_at is not None, "children": [], "step_trace": step_trace(m, fields)}
         frontier, seen = [m.id], {m.id}
         while frontier and len(seen) < 200:
             kids = db.scalars(select(Message).where(Message.parent_id.in_(frontier))

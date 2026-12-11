@@ -253,6 +253,11 @@ def get_message(message_id: str, p: Principal = Depends(can_view_messages)):
             select(RepairRequest).where(RepairRequest.message_id == message_id).order_by(RepairRequest.id)).all()]
     d["repair_approval_required"] = repairs_mod.required_for(d["integration_id"])
     _show_protected(d, p, clear=False)
+    if d.get("status") in ("failed", "dead", "rejected"):      # where it stopped, step by step (item 38)
+        from .lineage import _load, step_trace
+        with SessionLocal() as db:
+            mm = db.get(Message, message_id)
+            d["step_trace"] = step_trace(mm, _load(mm)) if mm else None
     return d
 
 

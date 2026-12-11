@@ -433,8 +433,9 @@ does not cover yet. Already covered and not repeated here: up-to-date documentat
 analysis (25), message journey (24, 30), business dashboards (31), light MDM (22), evidence packs (37),
 dependency map (23); replay (34), canonical models (29), Git (26) and promotion (27) are already listed.
 
-### 38. Step trace for failed messages ⬜
-- [ ] Keep the steps up to the one that failed (read, lookup, transform…), so a failed message shows "step 3: branch code not found" like a debugger; today the trace is kept only when the transformation succeeds
+### 38. Step trace for failed messages ✅
+- [x] A failed message keeps the steps up to the one that failed: the fields already mapped, and for the failing field its source, each step (prepare, lookups, reference table, live lookup, transform) and the error
+- [x] "Where it stopped" on the message: each stage (received, input checks, read, mapping, write, output checks, routing, delivery) done, failed or not reached, like a debugger; also in `GET /api/v1/messages/{id}/lineage` (`step_trace`)
 
 ### 39. Schema drift detection ⬜
 - [ ] Notice when incoming messages change shape (a field the mapping reads stops arriving, new fields appear), with the integrations affected and a suggested mapping ("customerName removed, map fullName?")

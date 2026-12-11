@@ -820,6 +820,11 @@ async function openMessage(id){
     $("#d-envoy").classList.toggle("hidden",!(state.envoy&&state.envoy.can_use&&m.error));
     $("#d-body").innerHTML = `
       ${m.error?`<div class="alert"><b>${esc(m.error_stage||"error")}:</b> ${esc(m.error)}</div>`:""}
+      ${m.step_trace?`<div class="panel" style="padding:10px 14px;margin:8px 0"><b style="font-size:13px">Where it stopped</b>
+        <ol style="margin:6px 0 0;padding-left:0;list-style:none;font-size:13px">${m.step_trace.map(s=>`<li style="padding:4px 0;${s.status==="not reached"?"opacity:.5":""}">
+          <span style="display:inline-block;width:22px;font-weight:700;color:${s.status==="done"?"#1f7a4d":s.status==="failed"?"#a3261c":"#888"}">${s.status==="done"?"✓":s.status==="failed"?"✗":"·"}</span>
+          <span class="muted">Step ${s.step}</span> &nbsp;<b>${esc(s.label)}</b>${s.detail?` <span class="muted">· ${esc(s.detail)}</span>`:""}${s.status==="not reached"?' <span class="muted">· not reached</span>':""}
+          ${s.status==="failed"&&s.steps?`<div style="margin:4px 0 0 22px">${s.steps.map(linStep).join(' <span class="muted">→</span> ')}</div>`:s.status==="failed"&&s.error?`<div style="margin:4px 0 0 22px;color:#a3261c">${esc(s.error)}</div>`:""}</li>`).join("")}</ol></div>`:""}
       ${(m.status==="dead"||m.status==="retry_scheduled")&&can("messages.resend")?`<div class="banner" style="${m.status==="dead"?"background:#f9e3e1;color:#a3261c":""}">${m.status==="dead"?`In the dead-letter queue after ${m.retry_count} scheduled retries.`:`Delivery failed; automatic retry ${m.retry_count+1} at ${fmtTime(m.next_retry_at)}.`}
         <button class="btn" id="d-retry" style="margin-left:auto">Retry delivery now</button></div>`:""}
       <div class="meta">
@@ -1849,11 +1854,13 @@ function linStep(st){
     case "default": return `default ${linVal(st.value)} <span class="muted">(${esc(st.how)})</span>`;
     case "fixed value": return `fixed value ${linVal(st.value)}`;
     case "joined": return `joined from ${esc((st.how||[]).join(", "))} → ${linVal(st.value)}`;
+    case "live lookup": return `live lookup <b>${esc(st.source)}</b> for ${linVal(st.key)} → ${st.value==null?'<span class="muted">'+esc(st.how||"")+'</span>':linVal(st.value)+' <span class="muted">('+esc(st.how||"")+')</span>'}`;
+    case "failed": return `<b style="color:#a3261c">✗ failed:</b> <span style="color:#a3261c">${esc(st.how)}</span>`;
     default: return `${esc(st.step)} ${linVal(st.value)}`; }
 }
 function linTable(fields){
   if(!fields||!fields.length) return '<p class="muted" style="margin:4px 0">No mapping rules: the message was passed on unchanged.</p>';
-  return `<table style="font-size:12.5px;table-layout:fixed;width:100%"><thead><tr><th style="width:26%">Output field</th><th style="width:18%">Value</th><th>How it was produced</th></tr></thead><tbody>${fields.map(f=>`<tr style="cursor:default"><td class="mono" style="word-break:break-all">${esc(f.to)}</td><td style="word-break:break-all">${f.masked?'<span class="muted">*** masked</span>':linVal(f.value)}</td><td>${f.steps.map(linStep).join(' <span class="muted">→</span> ')}</td></tr>`).join("")}</tbody></table>`;
+  return `<table style="font-size:12.5px;table-layout:fixed;width:100%"><thead><tr><th style="width:26%">Output field</th><th style="width:18%">Value</th><th>How it was produced</th></tr></thead><tbody>${fields.map(f=>`<tr style="cursor:default${f.failed?';background:#fdecea':''}"><td class="mono" style="word-break:break-all">${esc(f.to)}${f.failed?' <span class="badge s-failed">failed</span>':''}</td><td style="word-break:break-all">${f.failed?'<span class="muted">–</span>':f.masked?'<span class="muted">*** masked</span>':linVal(f.value)}</td><td>${f.steps.map(linStep).join(' <span class="muted">→</span> ')}</td></tr>`).join("")}</tbody></table>`;
 }
 async function loadMessageLineage(id){
   const box=$("#d-lineage-body");

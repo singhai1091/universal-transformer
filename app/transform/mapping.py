@@ -90,6 +90,8 @@ _PARAMS: contextvars.ContextVar[dict] = contextvars.ContextVar("parley_params", 
 # When a trace list is active, every rule records how each target value was produced: the source path and
 # value, each transform, lookup, reference-table lookup (table, version, key) and calculation (inputs, result).
 _TRACE: contextvars.ContextVar[list | None] = contextvars.ContextVar("parley_trace", default=None)
+_CURRENT: contextvars.ContextVar[dict | None] = contextvars.ContextVar("parley_trace_current", default=None)
+TRACE_ROOM = 5                                  # entries kept beyond TRACE_LIMIT for the failing step
 TRACE_LIMIT = 2000
 
 
@@ -405,6 +407,8 @@ def _rule_values(data: Any, rule: dict, wild: int = 0) -> list[tuple[tuple, Any]
     for idx, value in matches:
         original = value
         steps: list[dict] | None = [] if trace is not None else None
+        if steps is not None:                    # if this value fails, the trace keeps the steps so far (item 38)
+            _CURRENT.set({"to": _concrete(str(rule.get("to")), idx), "rule_to": rule.get("to"), "steps": steps})
         if steps is not None:
             if "calc" in rule:
                 steps.append({"step": "calculation", "how": str(rule["calc"]),
@@ -506,6 +510,21 @@ def apply_filters(data: Any, filters: list) -> Any:
     return data
 
 
+def _trace_failure(rule: dict, e: Exception) -> None:
+    """Record the step that failed, with the steps that led to it, so a failed message shows where it stopped."""
+    trace = _TRACE.get()
+    if trace is None or len(trace) >= TRACE_LIMIT + TRACE_ROOM:
+        return
+    cur = _CURRENT.get()
+    if not cur or cur.get("rule_to") != rule.get("to"):
+        cur = {"to": str(rule.get("to")), "rule_to": rule.get("to"), "steps": []}
+        if rule.get("from") and not isinstance(rule.get("from"), list):
+            cur["steps"].append({"step": "source", "path": str(rule["from"]), "value": None})
+    trace.append({"to": cur["to"], "rule_to": cur["rule_to"], "value": None, "failed": True, "error": str(e),
+                  "steps": list(cur["steps"]) + [{"step": "failed", "how": str(e)}]})
+    _CURRENT.set(None)
+
+
 def apply_mapping(data: Any, mapping: dict | None) -> Any:
     if not mapping:
         return data
@@ -520,7 +539,11 @@ def apply_mapping(data: Any, mapping: dict | None) -> Any:
             raise MappingError(f"Mapping rule missing 'to': {rule}")
         to_tokens = tokenize(to)
         wild = sum(1 for t in to_tokens if t == "*")
-        values = _rule_values(data, rule, wild)
+        try:
+            values = _rule_values(data, rule, wild)
+        except MappingError as e:
+            _trace_failure(rule, e)
+            raise
         depth = max((len(idx) for idx, _ in values), default=0)
         planned.append((to_tokens, wild, values, bool(values) and depth < wild))
 
