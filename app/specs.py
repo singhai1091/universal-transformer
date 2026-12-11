@@ -349,9 +349,24 @@ def _full_names(usernames: list[str]) -> dict[str, str]:
 
 
 # ------------------------------------------------------------------ renderers
-def render_html(doc: list[dict]) -> str:
+HTML_STYLE = ("<style>body{font:14px/1.5 system-ui,Segoe UI,Roboto,sans-serif;color:#1B2A2C;max-width:960px;margin:0 auto;"
+              "padding:0 24px 40px}.brandbar{display:flex;align-items:center;gap:12px;background:#0B2F35;color:#fff;"
+              "padding:12px 20px;margin:0 -24px 20px}.brandbar svg{height:28px;width:auto}.brandbar b{font-size:20px}"
+              ".brandbar span{color:#9dbdbe;font-size:13px}h1,h2{color:#0B2F35}table{border-collapse:collapse;width:100%;"
+              "margin:6px 0 14px;font-size:12.5px}th,td{border:1px solid #E2DDD2;padding:4px 6px;text-align:left;"
+              "vertical-align:top}thead th{background:#0B2F35;color:#fff}table.kv th{background:#F6F4EF;width:30%}"
+              "pre{background:#F6F4EF;padding:10px;overflow:auto;font-size:12px}</style>")
+
+
+def brand_header_html() -> str:
+    from . import brand
+    return (f'<div class="brandbar">{brand.mark_svg(dark=True)}<b>{html.escape(brand.NAME)}</b>'
+            f'<span>{html.escape(brand.TAGLINE)}</span></div>')
+
+
+def render_html(doc: list[dict], branded: bool = False) -> str:
     e = html.escape
-    out = []
+    out = [HTML_STYLE, brand_header_html()] if branded else []
     for b in doc:
         t = b["type"]
         if t == "title":
@@ -374,7 +389,7 @@ def render_html(doc: list[dict]) -> str:
     return "\n".join(out)
 
 
-PETROL, TEAL, INK, MUTED, LINE = "#0B2F35", "#0E7C7B", "#1B2A2C", "#5E6B6C", "#E2DDD2"
+from .brand import INK, LINE, MUTED, PETROL, TEAL  # noqa: E402,F401  (one place for brand colours)
 
 
 def render_pdf(doc: list[dict]) -> bytes:
@@ -436,22 +451,37 @@ def render_pdf(doc: list[dict]) -> bytes:
             story.append(tbl)
             story.append(Spacer(1, 6))
 
+    from . import brand
+    logo = brand.mark_on_dark_png()
+
     def frame(canvas, d):
         canvas.saveState()
+        band = 11 * mm
         canvas.setFillColor(colors.HexColor(PETROL))
-        canvas.rect(0, A4[1] - 9 * mm, A4[0], 9 * mm, stroke=0, fill=1)
+        canvas.rect(0, A4[1] - band, A4[0], band, stroke=0, fill=1)
+        x = 18 * mm
+        if logo:
+            canvas.drawImage(str(logo), x, A4[1] - band + 2 * mm, width=7.8 * mm, height=7 * mm, mask="auto")
+            x += 10 * mm
         canvas.setFillColor(colors.white)
-        canvas.setFont("Helvetica-Bold", 9)
-        canvas.drawString(18 * mm, A4[1] - 6 * mm, "Parley - Where every system meets.")
+        canvas.setFont("Helvetica-Bold", 11)
+        canvas.drawString(x, A4[1] - band + 4 * mm, brand.NAME)
+        canvas.setFillColor(colors.HexColor("#9DBDBE"))
+        canvas.setFont("Helvetica", 8.5)
+        canvas.drawString(x + canvas.stringWidth(brand.NAME, "Helvetica-Bold", 11) + 3 * mm, A4[1] - band + 4 * mm,
+                          brand.TAGLINE)
+        canvas.setStrokeColor(colors.HexColor(LINE))
+        canvas.line(18 * mm, 14 * mm, A4[0] - 18 * mm, 14 * mm)
         canvas.setFillColor(colors.HexColor(MUTED))
         canvas.setFont("Helvetica", 8)
-        canvas.drawString(18 * mm, 10 * mm, doc[0]["text"] if doc else "")
-        canvas.drawRightString(A4[0] - 18 * mm, 10 * mm, f"Page {d.page}")
+        canvas.drawString(18 * mm, 10 * mm, (doc[0]["text"] if doc else "")[:110])
+        canvas.drawRightString(A4[0] - 18 * mm, 10 * mm, f"{brand.NAME} · Page {d.page}")
         canvas.restoreState()
 
     buf = io.BytesIO()
-    SimpleDocTemplate(buf, pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm, topMargin=18 * mm,
-                      bottomMargin=18 * mm, title=doc[0]["text"] if doc else "Specification").build(
+    SimpleDocTemplate(buf, pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm, topMargin=20 * mm,
+                      bottomMargin=20 * mm, title=doc[0]["text"] if doc else "Specification", author=brand.NAME,
+                      creator=f"{brand.NAME} - {brand.CATEGORY}").build(
         story, onFirstPage=frame, onLaterPages=frame)
     return buf.getvalue()
 
@@ -463,10 +493,28 @@ def render_docx(doc: list[dict]) -> bytes:
     from docx.oxml.ns import qn
     from docx.shared import Pt, RGBColor
 
+    from docx.shared import Mm
+
+    from . import brand
     d = Document()
     st = d.styles["Normal"]
     st.font.name, st.font.size = "Calibri", Pt(10.5)
-    petrol = RGBColor(0x0B, 0x2F, 0x35)
+    petrol = RGBColor.from_string(PETROL.lstrip("#").upper())
+    sec = d.sections[0]
+    hp = sec.header.paragraphs[0]
+    if brand.mark_png():
+        hp.add_run().add_picture(str(brand.mark_png()), height=Mm(6))
+        hp.add_run("  ")
+    r = hp.add_run(brand.NAME)
+    r.bold, r.font.size, r.font.color.rgb = True, Pt(13), petrol
+    r = hp.add_run(f"   {brand.TAGLINE}")
+    r.font.size, r.font.color.rgb = Pt(9), RGBColor.from_string(MUTED.lstrip("#").upper())
+    fp = sec.footer.paragraphs[0]
+    r = fp.add_run(f"{brand.NAME} · {brand.CATEGORY}" + (f" · {doc[0]['text']}" if doc else ""))
+    r.font.size, r.font.color.rgb = Pt(8), RGBColor.from_string(MUTED.lstrip("#").upper())
+    d.core_properties.author = brand.NAME
+    if doc:
+        d.core_properties.title = doc[0]["text"]
 
     def shade(cell, hex_color):
         tc = cell._tc.get_or_add_tcPr()

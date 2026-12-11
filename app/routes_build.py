@@ -269,7 +269,7 @@ def export_spec(spec_id: int, format: str = "pdf", _: Principal = Depends(can_vi
                         media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                         headers={"Content-Disposition": f'attachment; filename="{base}.docx"'})
     if format == "html":
-        return HTMLResponse(f"<!doctype html><meta charset=utf-8><title>{base}</title>{specs_mod.render_html(doc)}")
+        return HTMLResponse(f"<!doctype html><meta charset=utf-8><title>{base}</title>{specs_mod.render_html(doc, branded=True)}")
     raise HTTPException(400, "format must be pdf, docx or html")
 
 

@@ -97,3 +97,17 @@ roadmap item ships.
 - **"Universal Enterprise Transformation Fabric"**: kept as inspiration for the vision. Not used as a
   name or category: "fabric" puts us against the largest vendors, and "universal" promises everything.
 - **"Universal Transformer"**: the original working name.
+
+## Logo (decided 11 Dec 2026): "The meeting point"
+
+Two lines from each side, brass from the left and teal from the right, meet at one point: "Where every system meets", drawn.
+
+| File | Use |
+|---|---|
+| `app/brand/mark.svg` | light backgrounds, browser tab icon, Word headers (centre dot in petrol `#0B2F35`) |
+| `app/brand/mark-dark.svg` | dark backgrounds: app header, login page, PDF header band (centre dot white) |
+| `app/brand/mark.png`, `mark-on-dark.png` | PNG copies for PDF and Word, built with `python tools/build_brand.py` |
+
+Colours: brass `#D4A84B` (`#C9962E` on white), teal `#0E7C7B` (`#2BB3A6` on dark), petrol `#0B2F35`.
+Every generated document (specifications, gap analyses, audit packs, client documents) takes the logo, name and
+tagline from `app/brand.py`, so changing the logo means replacing the two SVG files and running the build script.

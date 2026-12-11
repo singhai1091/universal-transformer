@@ -174,7 +174,8 @@ def comparison_report(cid: int, format: str = "pdf", _: Principal = Depends(can_
     doc = directory.report_document(c.report)
     stem = f"gap-analysis-{cid}"
     if format == "html":
-        return Response(specs_mod.render_html(doc), media_type="text/html")
+        return Response("<!doctype html><meta charset=utf-8>" + specs_mod.render_html(doc, branded=True),
+                        media_type="text/html")
     if format == "docx":
         return Response(specs_mod.render_docx(doc), headers={"Content-Disposition": f'attachment; filename="{stem}.docx"'},
                         media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document")

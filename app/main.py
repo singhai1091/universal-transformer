@@ -128,6 +128,16 @@ def ui(ut_session: Optional[str] = Cookie(default=None)):
     return FileResponse(STATIC / "index.html")
 
 
+@app.get("/brand/{name}.svg", include_in_schema=False)
+def brand_mark(name: str):
+    """The logo (app/brand): mark = for light backgrounds and the favicon, mark-dark = for dark backgrounds."""
+    from . import brand
+    if name not in ("mark", "mark-dark"):
+        raise HTTPException(404)
+    return Response(brand.mark_svg(dark=name == "mark-dark"), media_type="image/svg+xml",
+                    headers={"Cache-Control": "public, max-age=3600"})
+
+
 @app.get("/login")
 def login_page(ut_session: Optional[str] = Cookie(default=None)):
     if session_principal(ut_session) is not None:
