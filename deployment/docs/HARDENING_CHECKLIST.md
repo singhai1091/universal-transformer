@@ -1,0 +1,56 @@
+# Hardening checklist
+
+Work through this before go-live. The Helm chart, Compose file and systemd services already do the items marked
+*(default)*. Check that nobody has turned them off.
+
+## Running Parley
+
+- [ ] Runs as a non-root user with no capabilities and no privilege escalation *(default)*.
+- [ ] Read-only root filesystem; writes only to the data volume and `/tmp` *(default)*.
+- [ ] `PARLEY_ENV=production` (Parley then refuses a SQLite database).
+- [ ] Image from your own registry, pinned to a version tag (or digest), scanned by your image scanner.
+- [ ] Logs collected centrally. Logs can contain parts of error messages, including field values from a
+      failed message: treat them as confidential.
+
+## Network
+
+- [ ] HTTPS only, terminated at your proxy or ingress with a certificate from your CA. HTTP redirected.
+- [ ] `FORWARDED_ALLOW_IPS` set to the proxy's address only.
+- [ ] Parley not reachable except through the proxy. Kubernetes NetworkPolicy is on *(default)*; on servers,
+      a firewall allows port 8000 only from the proxy.
+- [ ] Outbound traffic limited to the database, partners, queues, SMTP, the secret manager and the identity
+      provider (Helm: `networkPolicy.allowAllEgress: false` and `egressCIDRs`).
+
+## Database
+
+- [ ] Parley signs in as a least-privilege application user with `UT_DB_SCHEMA`; the schema owner is used only
+      for upgrades (`../database/README.md`).
+- [ ] `UT_DB_AUTO_UPGRADE=off` in production; upgrades run as a separate, reviewed step.
+- [ ] Connections to the database encrypted (PostgreSQL `sslmode=verify-full`; Oracle TLS / native encryption).
+- [ ] Backups encrypted and tested (`BACKUP_AND_RESTORE.md`).
+
+## Secrets and keys
+
+- [ ] `UT_SECRET_KEY` and `UT_DATA_KEY` set, long and random, never in Git or Helm values. Admin › About shows
+      no key warning.
+- [ ] Passwords and keys in a secret manager (`UT_SECRETS_PROVIDERS`), or in a Kubernetes Secret / root-only file.
+- [ ] `UT_ADMIN_TOKEN` empty unless an automation needs it; if set, stored as a secret and rotated.
+- [ ] A plan to rotate `UT_DATA_KEY` (`UT_DATA_KEY_ID` + `UT_DATA_KEYS_OLD`).
+
+## People and access
+
+- [ ] The first admin password changed after the first sign-in.
+- [ ] Two-factor authentication required for everyone (`UT_REQUIRE_2FA=true`), or single sign-on with your
+      identity provider's MFA.
+- [ ] Roles given by least privilege. Makers and checkers are different people. Admin kept to a few named people.
+- [ ] Session length (`UT_SESSION_HOURS`) per your policy; session cookie `Secure` (`UT_COOKIE_SECURE`).
+- [ ] Protected fields set up for account numbers, national ids and other sensitive values
+      (Data maintenance › Protected fields). Only named people have "Show protected values".
+
+## Governance
+
+- [ ] Signed-off specifications required before going live (Admin › Settings), if your policy needs it.
+- [ ] Regression testing set to "differences must be confirmed" (Admin › Settings › Regression testing).
+- [ ] Nightly compliance check and monthly health report on, with alert rules.
+- [ ] Audit log chain verified (Admin › Audit › Verify) as part of regular checks.
+- [ ] Envoy: off, or switched on deliberately with the bank's own model and samples not shared (Admin › Settings › Envoy).

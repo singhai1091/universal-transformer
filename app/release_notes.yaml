@@ -57,6 +57,13 @@ releases:
               Fields the mapping reads that stopped arriving, and new fields, found every night with a suggested
               replacement and a one-click change request; a new format version shows what changed and which
               integrations it puts at risk.
+          - title: Deployment options for banks
+            area: deployment/
+            text: >-
+              Install on Kubernetes or OpenShift (Helm chart), on plain Linux servers (systemd) or on one server
+              (Docker Compose), also with no internet (checked offline bundle). Oracle 19c+ alongside PostgreSQL,
+              versioned database upgrades with SQL for DBAs, least-privilege database users, and guides including a
+              data-residency note.
           - title: Stage timings per integration
             area: Integrations
             text: >-

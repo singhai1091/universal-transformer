@@ -16,6 +16,8 @@ The application code is in `app/`. This folder is only about getting it running.
 
 Every route uses the same database steps (`database/`) and the same settings (`config/`).
 
+Read `docs/INSTALLATION_GUIDE.md` first. It says what to prepare and points to the right route.
+
 ## Folders
 
 | Folder | What is in it | Status |
@@ -26,7 +28,7 @@ Every route uses the same database steps (`database/`) and the same settings (`c
 | `vm/` | Install, upgrade, rollback and systemd services for plain servers | ✅ ready |
 | `offline/` | Builds and checks the air-gapped bundle | ✅ ready |
 | `config/` | Example settings, every value explained (`parley.env.example`) | ✅ ready |
-| `docs/` | Installation, upgrade, backup and restore, sizing, hardening, data residency | planned (10.7) |
+| `docs/` | Installation, upgrade, backup and restore, sizing, hardening, data residency | ✅ ready |
 
 ## Rules for this folder
 

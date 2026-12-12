@@ -1,0 +1,40 @@
+# Sizing
+
+**These are starting points, not measured figures.** Parley has no published benchmark yet (roadmap item 11).
+Size from your own volumes, then adjust using Parley's own measurements (below).
+
+## Starting points
+
+| Installation | Web | Database | Storage |
+|---|---|---|---|
+| UAT or pilot, up to ~50,000 messages a day | 1 instance, 2 vCPU, 4 GB, `WEB_CONCURRENCY=2` | 2 vCPU, 8 GB | data volume 5 GB |
+| Production, up to ~500,000 messages a day | 2-3 instances, 2-4 vCPU, 4-8 GB each, `WEB_CONCURRENCY=4` | 4 vCPU, 16 GB | data volume 20 GB, ReadWriteMany for several instances |
+| Larger | Scale web instances out; queue workers for Kafka or RabbitMQ | Size with your DBA from the database growth below | — |
+
+What drives the load:
+- **Message size and mapping work:** large XML or PDF documents, OCR, many lookups.
+- **Partner response time:** a slow partner holds a web process while Parley waits.
+- **Stored payloads:** see database growth.
+
+## Database growth
+
+Each message stores several copies of its payload: as received, transformed, the partner's response, and its
+lineage. As a rough rule, allow **4 to 6 times the average message size** per message, plus about 2 KB of
+other data per message.
+
+> Example: 100,000 messages a day of 5 KB → about 100,000 × (5 × 5 + 2) KB ≈ 2.7 GB a day.
+> With payloads deleted after 30 days and message records after 400 days (Admin › Settings › Retention),
+> that settles at around 80 GB of payloads plus about 80 GB of records.
+
+To keep the database small:
+- Use retention per integration (`retention:` in the integration, or the defaults in Admin › Settings).
+- Turn off payload storage for an integration that doesn't need it (`store_payloads: false`).
+- `UT_MAX_STORED_PAYLOAD` caps the stored size of a single payload (default 5 MB).
+
+## Measure, then adjust
+
+- **Integration › Timings:** where each integration's time goes (mapping, lookups, partner response, retries),
+  per day, and what got slower.
+- **Dashboard:** volumes, failures and SLA status.
+- **The database:** watch table sizes for `messages` and `message_events`, and connections. Each web process
+  keeps a small connection pool (default up to 15 connections per process).

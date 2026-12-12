@@ -139,7 +139,7 @@ machine never connecting to the internet.
 
 ## E. Run anywhere, simple price
 
-### 10. Deployment options 🟡
+### 10. Deployment options ✅
 Decided 12 Dec 2026: everything lives in `deployment/`; Oracle 19c and later; Kubernetes with OpenShift, plain
 servers (systemd) and single-server Docker Compose; Alembic for database upgrades; SQL Server later (item 46).
 - [x] 10.1 Database upgrades (`deployment/database`): numbered Alembic upgrade scripts with a 1.1.0 baseline;
@@ -177,7 +177,14 @@ servers (systemd) and single-server Docker Compose; Alembic for database upgrade
       outbound call of its own (a test keeps hard-coded addresses out). Tested: bundle built and verified, tampering
       caught, plain-server install from the bundle with no package index; CI builds the full bundle and runs the
       loaded image with no network
-- [ ] 10.7 Guides: installation, upgrade, backup and restore, sizing, hardening, data-residency note (`deployment/docs`)
+- [x] 10.7 Guides (`deployment/docs`): installation (preparation, checks, go-live), upgrade and rollback, backup and
+      restore (database, keys, data volume, settings), sizing (starting points, database growth; no benchmark
+      yet, item 11), hardening checklist, and a data-residency note (what is stored where, what leaves the network
+      and when, retention) for risk and compliance teams
+
+### 47. Client certificates (mutual TLS) ⬜ (found while writing the data-residency note, 12 Dec 2026)
+- [ ] Outbound calls with a client certificate from a secret (partners and payment hubs that require mTLS); optionally
+      verifying client certificates on inbound calls at the proxy, passed on to Parley
 
 ### 46. Microsoft SQL Server support ⬜ (agreed 12 Dec 2026: after Oracle)
 - [ ] SQL Server 2019+ as Parley's database: driver, upgrade scripts and generated SQL, tests (some banks in India and Southeast Asia run Microsoft)

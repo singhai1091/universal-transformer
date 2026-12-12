@@ -1,0 +1,81 @@
+# Data residency and data handling
+
+This note is for a bank's risk, compliance and data protection teams, and for the regulators they report to
+(for example under MAS Technology Risk Management or RBI guidelines). It describes facts about how Parley
+stores and moves data. It doesn't claim that an installation complies with any regulation: that depends on
+how the bank installs and runs it.
+
+## Where Parley runs
+
+- **Parley runs entirely in the bank's own environment:** its data centre, private cloud or cloud account.
+- **No vendor service:** there is no Parley-hosted service, no licence server, no telemetry, no update check
+  and no download at run time.
+- The online demo on Render is for fictional data only and isn't part of an installation.
+- An installation can run with no internet access at all (`../offline/README.md`).
+
+## What is stored, and where
+
+| Data | Where | Protection |
+|---|---|---|
+| Messages: the payload as received, as transformed, the partner's response, the reply to the sender, and each value's lineage | Database | Protected fields encrypted (AES-256-GCM) in every stored copy and shown masked; masked fields replaced in stored copies; retention rules delete payloads and then records |
+| Request headers of each message | Database | Credential headers (e.g. `Authorization`) stored as `***` |
+| Original PDF documents and the fields read from them | Database, with the message | As messages |
+| Audit log: who did what, when, from which IP address | Database | Hash-chained, so changes can be detected; kept for audit |
+| Users: names, e-mail, password hashes, two-factor secrets, sessions | Database | Passwords hashed; two-factor secrets encrypted with `UT_SECRET_KEY`; session tokens stored as hashes |
+| Configurations, approvals, specifications, test cases, repairs, format directory, reference tables, glossary | Database | Test cases and repairs keep protected values encrypted |
+| Matching jobs (two lists being matched, e.g. customer records) | Database | Delete jobs when finished if the lists hold personal data |
+| Integration configurations (latest approved) | Data volume `integrations/` | Contain no secrets, only secret *names* |
+| File-exchange folders: files read from or written for partners, including archived `processed/` and `failed/` files | Data volume `files/` (`UT_FILE_ROOTS`) | As the bank's storage; archive folders need the bank's own clean-up rule |
+| Temporary OCR files | `/tmp` of the process, deleted after use | — |
+| Logs | Standard output, collected by the bank's log system | Can contain parts of error messages, including a field value from a failed message |
+
+**Not stored by Parley:**
+- the passwords, keys and tokens that integrations use; they are read at run time from environment variables
+  or the bank's secret manager
+- `UT_DATA_KEY` and `UT_SECRET_KEY`
+
+One exception: if `UT_SECRET_KEY` is not set, Parley generates one and keeps it in the database. Admin › About
+warns, and production installations should always set it.
+
+**Encryption at rest** beyond protected fields relies on the bank's database and storage encryption (for
+example PostgreSQL on encrypted volumes, Oracle TDE), which we recommend.
+
+## What leaves the bank's network, and when
+
+Parley sends data only where its configuration tells it to:
+
+| Data sent | To | When |
+|---|---|---|
+| Transformed messages | The targets in each integration (APIs, queues, databases, folders) | By design; each integration is approved by maker-checker |
+| A field value (e.g. an account number) | A lookup service named in a mapping (`lookup_api`) | Only for integrations that use live lookups |
+| Alert texts: counts, integration names, error summaries | The e-mail addresses and webhooks in alert rules | When an alert fires |
+| Sign-in requests | The bank's identity provider | With single sign-on |
+| Secret names, to fetch their values | The bank's secret manager | With a secret manager configured |
+| Field names (and samples only if the administrator allows) | The model server named in Admin › Settings › Envoy | Only if Envoy is switched on with a model; the built-in engine sends nothing |
+| Document text and field descriptions | The model endpoint in an integration's `source.options.ai` | Only for document integrations configured with AI extraction |
+
+Each of these addresses is set by the bank. A test in Parley's build fails if an external address is ever
+hard-coded in the application.
+
+## Retention and deletion
+
+- **Retention:** per integration, or as defaults in Admin › Settings, Parley can:
+  - delete payloads after N days, keeping the message record, status and timeline
+  - delete whole messages after M days
+- **Defaults:** none, so data is kept until a rule is set. Set the rules to the bank's policy.
+- **Deleted data:** removed from the database. Backups follow the bank's backup retention.
+- **Evidence packs** for auditors include sample messages with protected and masked values still masked.
+
+## In transit
+
+- **Users and senders to Parley:** HTTPS, terminated at the bank's proxy or ingress.
+- **Parley to the database:** TLS when configured (`sslmode` for PostgreSQL; TLS or native encryption for Oracle).
+- **Parley to targets:** the protocol in each integration: HTTPS with OAuth2 client credentials, signed JWT, bearer
+  token, API key or basic authentication, or the queue's TLS settings. Client certificates (mutual TLS) are not
+  supported yet.
+
+## Related documents
+
+- `HARDENING_CHECKLIST.md`: the settings that keep this true in an installation
+- `BACKUP_AND_RESTORE.md`: keys and backups
+- `../database/README.md`: least-privilege database users
