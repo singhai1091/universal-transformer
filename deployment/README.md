@@ -22,7 +22,7 @@ Every route uses the same database steps (`database/`) and the same settings (`c
 |---|---|---|
 | `database/` | Upgrade scripts, ready-to-run SQL for PostgreSQL and Oracle, tools | ✅ ready |
 | `docker/` | Container image and single-server Docker Compose | ✅ ready |
-| `kubernetes/` | Helm chart for Kubernetes and OpenShift | planned (10.4) |
+| `kubernetes/` | Helm chart for Kubernetes and OpenShift, with examples | ✅ ready |
 | `vm/` | Install script and systemd services for plain servers | planned (10.5) |
 | `offline/` | Builds and checks the air-gapped bundle | planned (10.6) |
 | `config/` | Example settings, every value explained (`parley.env.example`) | ✅ ready |

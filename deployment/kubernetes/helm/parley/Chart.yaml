@@ -1,0 +1,9 @@
+apiVersion: v2
+name: parley
+description: Parley, the Enterprise Data Interoperability Platform, on Kubernetes and OpenShift
+type: application
+version: 1.1.0          # chart version
+appVersion: "1.1.0"     # Parley version; the default image tag
+kubeVersion: ">=1.25.0-0"
+home: https://github.com/singhai1091/universal-transformer
+keywords: [integration, iso20022, banking, middleware]

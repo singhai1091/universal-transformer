@@ -1,0 +1,21 @@
+Parley {{ .Chart.AppVersion }} is installed as "{{ .Release.Name }}" in namespace {{ .Release.Namespace }}.
+
+{{- if .Values.openshift.enabled }}
+Open it through the Route:   oc get route {{ include "parley.fullname" . }} -n {{ .Release.Namespace }}
+{{- else if .Values.ingress.enabled }}
+Open it at:   http{{ if .Values.ingress.tlsSecret }}s{{ end }}://{{ .Values.ingress.host }}/
+{{- else }}
+No Ingress is set up. To try it:
+  kubectl port-forward -n {{ .Release.Namespace }} svc/{{ include "parley.fullname" . }} 8000:{{ .Values.service.port }}
+  then open http://127.0.0.1:8000/
+{{- end }}
+
+Sign in as the first administrator with the password in UT_INITIAL_ADMIN_PASSWORD (Secret
+"{{ .Values.existingSecret }}"), then change it and set up two-factor authentication.
+
+Database version:
+  kubectl exec -n {{ .Release.Namespace }} deploy/{{ include "parley.fullname" . }}-web -- parley db-status
+{{- if not .Values.database.upgradeJob }}
+
+The upgrade Job is off: the web pods wait until the DBA has run the SQL in deployment/database/sql.
+{{- end }}

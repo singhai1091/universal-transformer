@@ -1,0 +1,54 @@
+{{- if .Values.database.upgradeJob }}
+# Upgrades the database before the new pods start (helm hook). Settings are written into the Job itself, not a
+# ConfigMap, because on a first install the chart's other objects don't exist yet when this runs.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "parley.fullname" . }}-db-upgrade
+  labels:
+    {{- include "parley.labels" . | nindent 4 }}
+    app.kubernetes.io/component: db-upgrade
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-weight: "0"
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 0                       # a failed upgrade is looked at, not retried blindly
+  activeDeadlineSeconds: {{ .Values.database.upgradeJobTimeoutSeconds }}
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        {{- include "parley.selector" . | nindent 8 }}
+        app.kubernetes.io/component: db-upgrade
+    spec:
+      restartPolicy: Never
+      {{- /* on a first install the chart's service account doesn't exist yet */}}
+      serviceAccountName: {{ if and .Release.IsInstall .Values.serviceAccount.create }}default{{ else }}{{ include "parley.serviceAccountName" . }}{{ end }}
+      automountServiceAccountToken: {{ .Values.serviceAccount.automountToken }}
+      {{- with .Values.image.pullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- include "parley.podSecurityContext" . | nindent 8 }}
+      containers:
+        - name: db-upgrade
+          image: {{ include "parley.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["db-upgrade"]
+          env:
+            {{- include "parley.env" . | nindent 12 }}
+          envFrom:
+            {{- include "parley.envFrom" . | nindent 12 }}
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {cpu: "1", memory: 1Gi}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: tmp
+          emptyDir: {}
+{{- end }}

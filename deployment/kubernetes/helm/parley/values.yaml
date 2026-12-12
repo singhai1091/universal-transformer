@@ -1,0 +1,103 @@
+# Parley Helm chart settings. Every value is explained; secrets are never written here.
+# Install:  see deployment/kubernetes/README.md
+
+image:
+  repository: registry.example.internal/parley      # your registry's copy of the Parley image
+  tag: ""                                          # default: the chart's appVersion
+  pullPolicy: IfNotPresent
+  pullSecrets: []                                  # e.g. [{name: registry-credentials}]
+
+# REQUIRED: a Secret you create before installing (kubectl create secret generic …, or from Vault / an external
+# secrets operator). Every key becomes an environment variable. It must hold at least:
+#   UT_DATABASE_URL, UT_SECRET_KEY, UT_DATA_KEY, UT_INITIAL_ADMIN_PASSWORD
+# and any secrets your integrations name (password_env: …).
+existingSecret: ""
+
+# Plain (non-secret) settings, as environment variables. See deployment/config/parley.env.example for all of them.
+settings:
+  PARLEY_ENV: production
+  UT_REQUIRE_2FA: "true"
+  UT_COOKIE_SECURE: "auto"
+  UT_JOBS: "on"
+  # UT_DB_SCHEMA: parley_owner        # least-privilege application user (deployment/database/README.md)
+  # UT_OIDC_ISSUER: https://login.example.com/realms/bank
+  # UT_SECRETS_PROVIDERS: vault
+  # VAULT_ADDR: https://vault.example.internal:8200
+
+database:
+  # Upgrade the database before each install or upgrade with a Job (helm hook), using the image's db-upgrade.
+  # Turn off if your DBA runs the SQL from deployment/database/sql instead; the pods then wait for it.
+  upgradeJob: true
+  upgradeJobTimeoutSeconds: 600
+
+web:
+  replicas: 1                # more than 1 needs persistence.accessMode ReadWriteMany (see README, high availability)
+  concurrency: 2             # web processes per pod (WEB_CONCURRENCY)
+  resources:
+    requests: {cpu: 500m, memory: 768Mi}
+    limits: {cpu: "2", memory: 2Gi}
+  podDisruptionBudget:
+    minAvailable: 1          # used when replicas > 1
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  podAnnotations: {}
+
+worker:
+  enabled: false             # Kafka / RabbitMQ consumers; only if integrations read from queues
+  replicas: 1
+  resources:
+    requests: {cpu: 250m, memory: 512Mi}
+    limits: {cpu: "1", memory: 1Gi}
+
+persistence:
+  # Integration configurations and file-exchange folders (/data). Integrations changed through approvals are
+  # written here; Parley also restores them from the database on start.
+  enabled: true
+  existingClaim: ""
+  storageClass: ""
+  accessMode: ReadWriteOnce  # ReadWriteMany for more than one web pod
+  size: 5Gi
+
+service:
+  type: ClusterIP
+  port: 8000
+
+ingress:
+  enabled: false
+  className: ""
+  host: parley.example.internal
+  annotations: {}
+  tlsSecret: ""              # Secret with the TLS certificate; empty = TLS handled elsewhere
+
+# OpenShift: a Route instead of an Ingress, and no fixed user id (OpenShift assigns one).
+openshift:
+  enabled: false
+  route:
+    enabled: true
+    host: ""                 # empty = OpenShift chooses
+    termination: edge        # edge | reencrypt
+
+networkPolicy:
+  enabled: true
+  # Who may reach the web pods on port 8000; empty = any pod in this namespace and the ingress namespaces below
+  ingressNamespaces: []      # e.g. [ingress-nginx, openshift-ingress]
+  # Outbound traffic: Parley must reach the database, partner APIs, queues, SMTP, the secret manager.
+  # Leave allowAllEgress true unless you list every destination in egressCIDRs.
+  allowAllEgress: true
+  egressCIDRs: []            # e.g. [10.20.0.0/16]
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}            # e.g. for cloud workload identity
+  automountToken: false      # true for HashiCorp Vault Kubernetes sign-in (VAULT_K8S_ROLE)
+
+podSecurityContext:
+  runAsNonRoot: true
+  seccompProfile: {type: RuntimeDefault}
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities: {drop: [ALL]}

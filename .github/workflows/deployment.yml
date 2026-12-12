@@ -44,3 +44,35 @@ jobs:
           cp deployment/config/parley.env.example deployment/config/parley.env
           docker compose -f deployment/docker/docker-compose.yml config -q
           docker compose -f deployment/docker/docker-compose.yml --profile bundled-db --profile queues config -q
+
+  helm:
+    name: Helm chart (lint, render, Kubernetes schemas)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+        with: {version: v3.16.4}
+      - name: Install kubeconform
+        run: |
+          curl -fsSL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz | tar xz
+          sudo mv kubeconform /usr/local/bin/
+      - name: Lint
+        run: helm lint deployment/kubernetes/helm/parley --strict --set existingSecret=parley-secrets
+      - name: Render every example and validate against Kubernetes 1.29 schemas
+        run: |
+          set -e
+          C=deployment/kubernetes/helm/parley
+          for f in "" deployment/kubernetes/examples/*.yaml; do
+            args="--set existingSecret=parley-secrets"; [ -n "$f" ] && args="-f $f"
+            echo "== ${f:-defaults}"
+            helm template parley $C $args --namespace parley > /tmp/out.yaml
+            kubeconform -strict -summary -kubernetes-version 1.29.0 -skip Route /tmp/out.yaml
+          done
+          helm template parley $C --set existingSecret=s --set worker.enabled=true > /dev/null
+      - name: Refuses unsafe settings
+        run: |
+          C=deployment/kubernetes/helm/parley
+          ! helm template parley $C 2>/dev/null                                                       # no Secret named
+          ! helm template parley $C --set existingSecret=s --set web.replicas=2 2>/dev/null           # 2 pods, RWO volume
+          ! helm template parley $C --set existingSecret=s --set settings.UT_DATA_KEY=x 2>/dev/null   # key in values
+          echo "all refused as expected"

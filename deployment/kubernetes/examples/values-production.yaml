@@ -1,0 +1,19 @@
+# Kubernetes production example: one web pod, TLS through an NGINX ingress, DBA-run upgrades, least privilege.
+image:
+  repository: registry.bank.example/parley/parley
+  pullSecrets: [{name: registry-credentials}]
+existingSecret: parley-secrets
+settings:
+  PARLEY_ENV: production
+  UT_REQUIRE_2FA: "true"
+  UT_DB_SCHEMA: parley_owner
+  FORWARDED_ALLOW_IPS: "10.0.0.0/8"
+database:
+  upgradeJob: false            # the DBA runs deployment/database/sql; pods wait for it
+ingress:
+  enabled: true
+  className: nginx
+  host: parley.bank.example
+  tlsSecret: parley-tls
+networkPolicy:
+  ingressNamespaces: [ingress-nginx]

@@ -1,0 +1,104 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "parley.fullname" . }}-web
+  labels:
+    {{- include "parley.labels" . | nindent 4 }}
+    app.kubernetes.io/component: web
+spec:
+  replicas: {{ .Values.web.replicas }}
+  {{- if and (gt (int .Values.web.replicas) 1) (eq .Values.persistence.accessMode "ReadWriteOnce") .Values.persistence.enabled }}
+  {{- fail "web.replicas > 1 needs persistence.accessMode ReadWriteMany (every web pod reads the same integrations folder)" }}
+  {{- end }}
+  strategy:
+    {{- if and .Values.persistence.enabled (eq .Values.persistence.accessMode "ReadWriteOnce") }}
+    type: Recreate          # a ReadWriteOnce volume can't be attached to the old and the new pod at once
+    {{- else }}
+    type: RollingUpdate
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+    {{- end }}
+  selector:
+    matchLabels:
+      {{- include "parley.selector" . | nindent 6 }}
+      app.kubernetes.io/component: web
+  template:
+    metadata:
+      labels:
+        {{- include "parley.labels" . | nindent 8 }}
+        app.kubernetes.io/component: web
+      annotations:
+        checksum/settings: {{ toJson .Values.settings | sha256sum }}
+        {{- with .Values.web.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      serviceAccountName: {{ include "parley.serviceAccountName" . }}
+      automountServiceAccountToken: {{ .Values.serviceAccount.automountToken }}
+      {{- with .Values.image.pullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- include "parley.podSecurityContext" . | nindent 8 }}
+      {{- if not .Values.database.upgradeJob }}
+      initContainers:
+        - name: wait-for-database
+          image: {{ include "parley.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["sh", "-c", "until parley db-status >/dev/null; do echo 'waiting for the database to be upgraded (deployment/database/README.md)'; sleep 15; done"]
+          env:
+            {{- include "parley.env" . | nindent 12 }}
+          envFrom:
+            {{- include "parley.envFrom" . | nindent 12 }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+      {{- end }}
+      containers:
+        - name: web
+          image: {{ include "parley.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["web"]
+          ports:
+            - {name: http, containerPort: 8000, protocol: TCP}
+          env:
+            {{- include "parley.env" . | nindent 12 }}
+            - name: WEB_CONCURRENCY
+              value: {{ .Values.web.concurrency | quote }}
+          envFrom:
+            {{- include "parley.envFrom" . | nindent 12 }}
+          startupProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
+          resources:
+            {{- toYaml .Values.web.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        {{- include "parley.volumes" . | nindent 8 }}
+      {{- with .Values.web.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.web.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.web.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

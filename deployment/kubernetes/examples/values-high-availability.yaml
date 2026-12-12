@@ -1,0 +1,31 @@
+# Several web pods across nodes: needs ReadWriteMany storage (NFS, CephFS, Azure Files, EFS...).
+image:
+  repository: registry.bank.example/parley/parley
+existingSecret: parley-secrets
+web:
+  replicas: 3
+  concurrency: 4
+  affinity:
+    podAntiAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 100
+          podAffinityTerm:
+            topologyKey: kubernetes.io/hostname
+            labelSelector:
+              matchLabels: {app.kubernetes.io/name: parley, app.kubernetes.io/component: web}
+worker:
+  enabled: true
+  replicas: 2
+persistence:
+  accessMode: ReadWriteMany
+  storageClass: nfs-client
+  size: 20Gi
+ingress:
+  enabled: true
+  className: nginx
+  host: parley.bank.example
+  tlsSecret: parley-tls
+networkPolicy:
+  ingressNamespaces: [ingress-nginx]
+  allowAllEgress: false
+  egressCIDRs: ["10.20.0.0/16", "10.30.5.10/32"]   # database, partner gateway

@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "title": "Parley Helm chart values",
+  "type": "object",
+  "required": ["image", "existingSecret", "web", "persistence"],
+  "properties": {
+    "image": {
+      "type": "object",
+      "required": ["repository"],
+      "properties": {
+        "repository": {"type": "string", "minLength": 1},
+        "tag": {"type": "string"},
+        "pullPolicy": {"enum": ["Always", "IfNotPresent", "Never"]},
+        "pullSecrets": {"type": "array"}
+      }
+    },
+    "existingSecret": {"type": "string", "description": "Secret with UT_DATABASE_URL, UT_SECRET_KEY, UT_DATA_KEY, UT_INITIAL_ADMIN_PASSWORD"},
+    "settings": {
+      "type": "object",
+      "additionalProperties": {"type": ["string", "number", "boolean"]},
+      "not": {"anyOf": [
+        {"required": ["UT_DATABASE_URL"]}, {"required": ["UT_SECRET_KEY"]}, {"required": ["UT_DATA_KEY"]},
+        {"required": ["UT_INITIAL_ADMIN_PASSWORD"]}, {"required": ["UT_OIDC_CLIENT_SECRET"]}, {"required": ["UT_ADMIN_TOKEN"]}
+      ]},
+      "description": "Plain settings only. Passwords and keys belong in existingSecret."
+    },
+    "database": {
+      "type": "object",
+      "properties": {
+        "upgradeJob": {"type": "boolean"},
+        "upgradeJobTimeoutSeconds": {"type": "integer", "minimum": 60}
+      }
+    },
+    "web": {
+      "type": "object",
+      "properties": {
+        "replicas": {"type": "integer", "minimum": 1},
+        "concurrency": {"type": "integer", "minimum": 1, "maximum": 32}
+      }
+    },
+    "worker": {
+      "type": "object",
+      "properties": {"enabled": {"type": "boolean"}, "replicas": {"type": "integer", "minimum": 1}}
+    },
+    "persistence": {
+      "type": "object",
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "accessMode": {"enum": ["ReadWriteOnce", "ReadWriteMany", "ReadWriteOncePod"]},
+        "size": {"type": "string", "pattern": "^[0-9]+(Mi|Gi|Ti)$"}
+      }
+    },
+    "openshift": {
+      "type": "object",
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "route": {"type": "object", "properties": {"termination": {"enum": ["edge", "reencrypt"]}}}
+      }
+    },
+    "networkPolicy": {
+      "type": "object",
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "allowAllEgress": {"type": "boolean"},
+        "egressCIDRs": {"type": "array", "items": {"type": "string"}},
+        "ingressNamespaces": {"type": "array", "items": {"type": "string"}}
+      }
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{{- if gt (int .Values.web.replicas) 1 }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "parley.fullname" . }}-web
+  labels:
+    {{- include "parley.labels" . | nindent 4 }}
+spec:
+  minAvailable: {{ .Values.web.podDisruptionBudget.minAvailable }}
+  selector:
+    matchLabels:
+      {{- include "parley.selector" . | nindent 6 }}
+      app.kubernetes.io/component: web
+{{- end }}
