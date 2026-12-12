@@ -266,6 +266,8 @@ class Integration(BaseModel):
     reference_tables: dict[str, Any] = {}   # small inline tables for lookup_table / ref(); big ones live in Parley
     extends: Optional[str] = None           # partner template this integration is based on (roadmap item 21)
     template: bool = False                  # a template only: never receives messages itself
+    directory: dict = {}                    # format-directory family per side, e.g. {target: "iso-20022-pain-001"}
+                                            # (with an optional "@version"); used for format version impact (item 39)
     params: dict[str, Any] = {}             # per-partner values, used in mappings as $params.name
     routing: Optional[Routing] = None       # one-to-many / content-based routing (roadmap item 18)
     document_review: DocumentReview = DocumentReview()   # PDF sources: person checks the extracted fields

@@ -515,7 +515,7 @@
   </section>
 
   <section id="tab-quality" class="hidden">
-    <div class="toolbar"><span class="seg" id="q-views"><button data-v="regression" class="on">Regression tests <span class="count hidden" id="cnt-reg"></span></button><button data-v="cases">Test cases <span class="count hidden" id="cnt-cases"></span></button><button data-v="repairs">Message repairs <span class="count hidden" id="cnt-repairs"></span></button><button data-v="compliance" data-perm="audit.view">Compliance <span class="count hidden" id="cnt-cc"></span></button></span>
+    <div class="toolbar"><span class="seg" id="q-views"><button data-v="regression" class="on">Regression tests <span class="count hidden" id="cnt-reg"></span></button><button data-v="cases">Test cases <span class="count hidden" id="cnt-cases"></span></button><button data-v="repairs">Message repairs <span class="count hidden" id="cnt-repairs"></span></button><button data-v="compliance" data-perm="audit.view">Compliance <span class="count hidden" id="cnt-cc"></span></button><button data-v="drift">Schema drift <span class="count hidden" id="cnt-dr"></span></button></span>
       <button class="btn envoy-btn envoy-only hidden" data-envoy-open title="Ask Envoy, e.g. is change 12 safe?"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="3.6" cy="16" r="2.4"/><circle cx="20.4" cy="16" r="2.4"/><path d="M5.6 14C8.4 5 15.6 5 18.4 14"/></g><circle cx="12" cy="7.3" r="2.3" fill="currentColor"/></svg> Ask Envoy</button></div>
     <div class="toolbar subbar">
       <select id="rg-filter"><option value="">All test runs</option><option value="running">Running or queued</option><option value="breaking">Breaking</option><option value="check">Values differ</option><option value="safe">No differences</option><option value="failed">Could not run</option></select>
@@ -523,6 +523,8 @@
       <select id="tc-int" class="hidden"><option value="">All integrations</option></select>
       <select id="r-filter" class="hidden"><option value="pending" selected>Waiting for approval</option><option value="">All</option>
         <option value="approved">Approved</option><option value="rejected">Rejected</option><option value="withdrawn">Withdrawn</option></select>
+      <button class="btn primary hidden" id="dr-scan">Scan now</button>
+      <select id="dr-filter" class="hidden"><option value="open">Open</option><option value="dismissed">Dismissed</option><option value="resolved">Resolved</option><option value="all">All</option></select>
       <button class="btn primary hidden" id="cc-run">Run check now</button>
       <button class="btn hidden" id="cc-base" data-perm="integrations.edit" title="Propose running configurations as their approved versions">Adopt as baseline…</button>
       <span class="muted hidden" id="cc-sched" style="font-size:12.5px"></span>
@@ -1275,6 +1277,43 @@ $("#cc-base").onclick=async()=>{
       toast(`${r.created.length} change request(s) waiting for approval${r.skipped.length?` · ${r.skipped.length} skipped`:""}`,"Open Approvals",()=>{ showTab("approvals"); });
     }catch(e){ $("#bl-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
 };
+/* Schema drift (roadmap item 39) */
+const pct=x=>Math.round((x||0)*100)+"%";
+async function loadDrift(selectId){
+  try{ const r=await api("/api/v1/drift?status="+$("#dr-filter").value); const c=$("#cnt-dr"); if(c){ c.textContent=r.open; c.classList.toggle("hidden",!r.open); }
+    $("#q-list").innerHTML=r.items.length?r.items.map(f=>`<div class="item" data-dr="${f.id}"><b class="mono" style="font-size:13px">${esc(f.path)}</b>
+      <span class="badge ${f.kind==="missing"?"s-failed":"s-retrying"}">${f.kind==="missing"?"stopped arriving":"new field"}</span>${f.status!=="open"?` <span class="badge">${esc(f.status)}</span>`:""}
+      <div class="muted" style="font-size:12px">${esc(f.integration)} · ${f.kind==="missing"?`was in ${pct(f.baseline_rate)}, now ${pct(f.recent_rate)}`:`in ${pct(f.recent_rate)} of recent messages`} · since ${fmtTime(f.first_seen)}</div></div>`).join("")
+      :`<p class="muted" style="padding:12px">${$("#dr-filter").value==="open"?"No open findings. Messages are arriving in the shape the mappings expect.":"Nothing here."}</p>`;
+    $("#q-list").querySelectorAll("[data-dr]").forEach(el=>el.onclick=()=>openDrift(r.items.find(x=>x.id===+el.dataset.dr)));
+    const pick=r.items.find(x=>x.id===selectId)||r.items[0]; if(pick) openDrift(pick); else $("#q-detail").innerHTML='<p class="muted">Select a finding.</p>';
+  }catch(e){ $("#q-list").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
+}
+function openDrift(f){
+  document.querySelectorAll("#q-list [data-dr]").forEach(el=>el.classList.toggle("on",+el.dataset.dr===f.id));
+  const d=f.detail||{}, s=d.suggestion, edit=can("integrations.edit");
+  $("#q-detail").innerHTML=`<div class="toolbar" style="margin:0 0 8px"><b style="font-size:15px">${f.kind==="missing"?"A field stopped arriving":"A new field is arriving"}</b><span class="muted">${esc(f.integration)}</span></div>
+    <div class="meta"><div><span>Field</span><span class="mono">${esc(f.path)}</span></div>
+      <div><span>Before</span>${pct(f.baseline_rate)} of ${d.baseline_messages||"?"} messages</div><div><span>Recently</span>${pct(f.recent_rate)} of ${d.recent_messages||"?"} messages</div>
+      <div><span>First seen</span>${fmtTime(f.first_seen)}</div><div><span>Status</span>${esc(f.status)}${f.decided_by?` by ${esc(f.decided_by)}`:""}</div></div>
+    ${f.note?`<p><b>Note:</b> ${esc(f.note)}</p>`:""}
+    ${f.kind==="missing"?`<p>The mapping reads <span class="mono">${esc(f.path)}</span>, but recent messages don't contain it. ${s?`<b>${esc(s.path)}</b> started arriving at the same time; it may be the same field under a new name (${Math.round(s.score*100)}% match: ${esc(s.reason||"")}).`:"No new field looks like a replacement."}</p>
+      ${(d.affected||[]).length?`<p>Other integrations that read this field from the same sender: ${d.affected.map(a=>`<span class="mono">${esc(a)}</span>`).join(", ")}.</p>`:""}`
+      :`<p>${d.read_by_mapping?"A field with this name is already read by the mapping.":"The mapping doesn't read it yet. If it should be used, add it to the mapping; otherwise dismiss this finding."}</p>`}
+    <div id="dr-err"></div>
+    ${edit&&f.status!=="resolved"?`<div class="toolbar" style="margin-top:10px">
+      ${f.kind==="missing"&&f.status==="open"?`<label style="margin:0;font-weight:400">Read instead</label><input id="dr-new" value="${esc(s?s.path:"")}" placeholder="new field path" style="width:240px"><button class="btn primary" id="dr-fix">Propose fix</button>`:""}
+      ${f.status==="open"?'<button class="btn" id="dr-dis">Dismiss as expected…</button>':'<button class="btn" id="dr-re">Reopen</button>'}</div>`:""}`;
+  const fx=$("#dr-fix"); if(fx) fx.onclick=async()=>{ try{ const r=await api(`/api/v1/drift/${f.id}/propose-fix`,{method:"POST",body:JSON.stringify({path:$("#dr-new").value.trim()||null})});
+      toast(`Change #${r.change_id} sent for approval: read ${r.to} instead of ${r.from}`,"Open Approvals",()=>showTab("approvals")); }catch(e){ $("#dr-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
+  const ds=$("#dr-dis"); if(ds) ds.onclick=async()=>{ const note=prompt("Why is this expected? (recorded in the audit log)"); if(note===null) return;
+      try{ await api(`/api/v1/drift/${f.id}`,{method:"POST",body:JSON.stringify({status:"dismissed",note})}); toast("Dismissed"); loadDrift(); }catch(e){ $("#dr-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
+  const re=$("#dr-re"); if(re) re.onclick=async()=>{ try{ await api(`/api/v1/drift/${f.id}`,{method:"POST",body:JSON.stringify({status:"open"})}); toast("Reopened"); loadDrift(f.id); }catch(e){ toast(e.message); } };
+}
+$("#dr-filter").onchange=()=>loadDrift();
+$("#dr-scan").onclick=async()=>{ const b=$("#dr-scan"); b.disabled=true; b.textContent="Scanning…";
+  try{ const r=await api("/api/v1/drift/scan",{method:"POST"}); toast(`Compared ${r.compared} of ${r.integrations} integrations: ${r.new} new, ${r.resolved} resolved, ${r.open} open`); loadDrift(); }
+  catch(e){ toast(e.message); } b.disabled=false; b.textContent="Scan now"; };
 function ccSettings(st){
   const m=modal(`<h3>Nightly compliance check</h3><div id="cs-err"></div>
     <div class="switch"><input type="checkbox" id="cs-on" ${st.enabled?"checked":""}><label for="cs-on">Run every night</label></div>
@@ -1293,12 +1332,14 @@ function setQView(v){
   $("#tc-int").classList.toggle("hidden",v!=="cases"); $("#r-filter").classList.toggle("hidden",v!=="repairs");
   $("#cc-run").classList.toggle("hidden",v!=="compliance"); $("#cc-sched").classList.toggle("hidden",v!=="compliance");
   $("#cc-base").classList.toggle("hidden",v!=="compliance"||!can("integrations.edit"));
+  $("#dr-scan").classList.toggle("hidden",v!=="drift"); $("#dr-filter").classList.toggle("hidden",v!=="drift");
   $("#q-help").textContent={regression:"Each change to an integration is rerun on its recent real messages, without delivering, and compared with what the live configuration produces. Open a run to see every difference.",
     cases:"Saved test messages: every change to their integration must keep producing the same output. Save one from a message with Save as test case.",
     repairs:"An operator's edited message is resent only after a different person approves the change.",
-    compliance:"Every night each running integration is checked against the version that was approved and the specification that was signed off."}[v];
-  $("#q-detail").innerHTML=`<p class="muted">Select ${{regression:"a test run to see its results",cases:"a test case",repairs:"a repair to review it",compliance:"a check to see its results"}[v]}.</p>`;
-  ({regression:loadRegRuns,cases:loadCases,repairs:loadRepairs,compliance:loadCompliance})[v]();
+    compliance:"Every night each running integration is checked against the version that was approved and the specification that was signed off.",
+    drift:"Every night the fields in each integration's recent messages (7 days) are compared with the 30 days before: fields the mapping reads that stopped arriving, and new fields."}[v];
+  $("#q-detail").innerHTML=`<p class="muted">Select ${{regression:"a test run to see its results",cases:"a test case",repairs:"a repair to review it",compliance:"a check to see its results",drift:"a finding"}[v]}.</p>`;
+  ({regression:loadRegRuns,cases:loadCases,repairs:loadRepairs,compliance:loadCompliance,drift:loadDrift})[v]();
 }
 document.querySelectorAll("#q-views button").forEach(b=>b.onclick=()=>{ if(b.dataset.v==="regression"){ RG.batch=RG.change=RG.sel=null; } setQView(b.dataset.v); });
 $("#tc-int").onchange=()=>loadCases();
@@ -1413,11 +1454,13 @@ async function openFormat(id, keepCompare){
         ${x.retired_at?`<div><span>Retired</span>${fmtTime(x.retired_at)}</div>`:""}</div>
       <div id="fd-cmpbox"></div>
       ${x.versions.length>1?`<h4 class="muted" style="margin:16px 0 6px">VERSIONS</h4><div>${x.versions.map(v=>`<a href="#" data-ver="${v.id}" class="chip" style="${v.id===id?"background:var(--petrol);color:#fff":""}">v ${esc(v.version)} · ${esc(v.status)}</a>`).join(" ")}</div>`:""}
+      ${x.versions.length>1?'<div id="fd-vi" style="margin-top:12px"></div>':""}
       <h4 class="muted" style="margin:16px 0 6px">FIELDS (${x.field_count}, ${x.mandatory_count} mandatory)</h4>
       <input id="fd-ff" placeholder="Filter fields…" style="width:260px;margin-bottom:8px">
       <div class="panel" style="max-height:460px;overflow:auto"><table><thead><tr><th>Path</th><th>Type</th><th>Mandatory</th><th>Max</th><th>Codes / pattern</th><th>Description</th></tr></thead>
         <tbody id="fd-fields">${x.fields.map(fieldRow).join("")}</tbody></table></div>
       ${x.history.length?`<h4 class="muted" style="margin:16px 0 6px">HISTORY</h4><table>${x.history.map(h=>`<tr style="cursor:default"><td>${fmtTime(h.requested_at)}</td><td>${esc(h.action)}</td><td>${esc(h.requested_by)}</td><td><span class="badge s-${esc(h.status)}">${esc(h.status)}</span></td><td>${esc(h.decided_by||"")}</td><td class="muted">${esc(h.decision_comment||h.comment||"")}</td></tr>`).join("")}</table>`:""}`;
+    if(x.versions.length>1) versionImpact(id,"#fd-vi");
     $("#fd-ff").oninput=e=>{ const q=e.target.value.toLowerCase(); $("#fd-fields").innerHTML=x.fields.filter(f=>(f.path+" "+(f.description||"")).toLowerCase().includes(q)).map(fieldRow).join(""); };
     box.querySelectorAll("[data-ver]").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); openFormat(+a.dataset.ver); });
     const prop=async(body,msg)=>{ try{ await api(`/api/v1/formats/${id}/changes`,{method:"POST",body:JSON.stringify(body)}); toast(msg); refreshPending(); loadFormats(); openFormat(id); }catch(e){ toast(e.message); } };
@@ -1571,6 +1614,7 @@ async function openFormatChange(c){
       <div><span>Requested by</span>${esc(c.requested_by)} · ${fmtTime(c.requested_at)}</div></div>
     ${c.comment?`<p><b>Comment:</b> ${esc(c.comment)}</p>`:""}
     ${c.action==="edit"?`<h4 class="muted">NEW DETAILS</h4><div class="meta">${Object.entries(c.payload||{}).map(([k,v])=>`<div><span>${esc(k)}</span>${esc(v)}</div>`).join("")}</div>`:""}
+    ${c.action==="add"?'<div id="fx-vi" style="margin-top:12px"></div>':""}
     ${c.action==="add"?`<h4 class="muted" style="margin:14px 0 6px">FIELDS READ FROM THE FILE</h4><div class="panel" style="max-height:360px;overflow:auto"><table><thead><tr><th>Path</th><th>Type</th><th>Mandatory</th><th>Max</th><th>Codes / pattern</th><th>Description</th></tr></thead><tbody>${fields}</tbody></table></div>
       <p><a href="/api/v1/formats/${e.id}/source" download>Download the original file</a></p>`:""}
     <div id="fx-err"></div>
@@ -1580,6 +1624,20 @@ async function openFormatChange(c){
   const act=async(path)=>{ try{ await api(`/api/v1/formats/changes/${c.id}/${path}`,{method:"POST",body:JSON.stringify({comment:$("#fx-c").value||null})}); toast(path==="approve"?"Approved":"Rejected"); loadFormatChanges(); $("#a-detail").innerHTML='<p class="muted">Done.</p>'; }
     catch(x){ $("#fx-err").innerHTML=`<div class="alert">${esc(x.message)}</div>`; } };
   if(canDecide){ $("#fx-ok").onclick=()=>act("approve"); $("#fx-rej").onclick=()=>act("reject"); }
+  if(c.action==="add") versionImpact(e.id,"#fx-vi");
+}
+/* What changed from the previous version of a format, and which integrations it puts at risk (item 39) */
+async function versionImpact(id, sel){
+  const box=$(sel); if(!box) return;
+  try{ const r=await api(`/api/v1/formats/${id}/version-impact`);
+    if(!r.previous){ box.innerHTML=`<p class="muted" style="font-size:12.5px">${esc(r.headline)}</p>`; return; }
+    const RK={high:["s-failed","high risk"],check:["s-retrying","check"],low:["s-approved","low risk"]};
+    const CH={added:"added",removed:"removed",changed:"changed"};
+    box.innerHTML=`<div class="panel" style="padding:10px 14px"><b style="font-size:13px">Changes from version ${esc(r.previous.version)}</b> <span class="muted" style="font-size:12.5px">· ${esc(r.headline)}</span>
+      ${r.integrations.length?`<table style="font-size:13px;margin-top:6px"><thead><tr><th>Integration</th><th>Uses it as</th><th>Risk</th><th>Why</th></tr></thead><tbody>${r.integrations.map(i=>`<tr><td class="mono">${esc(i.integration)}</td><td>${esc(i.side)}</td><td><span class="badge ${RK[i.risk][0]}">${RK[i.risk][1]}</span></td><td style="font-size:12.5px">${i.reasons.length?i.reasons.map(esc).join("<br>"):'<span class="muted">no field it uses changed</span>'}</td></tr>`).join("")}</tbody></table>`
+        :'<p class="muted" style="font-size:12.5px;margin:6px 0 0">No integration is linked to this format. Integrations are linked when made from a comparison or an accelerator, or with <span class="mono">directory: {target: family}</span> in their configuration.</p>'}
+      ${r.changes.length?`<details style="margin-top:6px"><summary class="muted" style="font-size:12.5px;cursor:pointer">${r.changes.length} field change(s)</summary><table style="font-size:12.5px;margin-top:4px">${r.changes.map(c=>`<tr><td class="mono">${esc(c.path)}</td><td>${CH[c.change]}</td><td>${esc(c.detail)}</td></tr>`).join("")}</table></details>`:""}</div>`;
+  }catch(e){ box.innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
 }
 
 async function loadSpecInbox(){
@@ -3193,12 +3251,12 @@ async function goPending(l){
 }
 
 /* ---------- alerts ---------- */
-const ALERT_KINDS={failures:"Failed messages ≥ threshold",failure_rate:"Failure rate ≥ threshold %",dead_letters:"Messages in dead-letter queue",no_traffic:"No traffic",sla:"SLA at risk or breached (threshold 2 = breaches only)",compliance:"Compliance drift (threshold 2 = new drift only)"};
+const ALERT_KINDS={failures:"Failed messages ≥ threshold",failure_rate:"Failure rate ≥ threshold %",dead_letters:"Messages in dead-letter queue",no_traffic:"No traffic",sla:"SLA at risk or breached (threshold 2 = breaches only)",compliance:"Compliance drift (threshold 2 = new drift only)",schema_drift:"Schema drift (a field stopped arriving or a new one appeared)"};
 async function loadAlerts(){
   try{ const rules=await api("/api/v1/alerts");
     $("#al-table").innerHTML=`<thead><tr><th>Name</th><th>Scope</th><th>Condition</th><th>Channels</th><th>Last fired</th><th></th></tr></thead><tbody>`+
       (rules.map(r=>`<tr data-al="${r.id}" style="cursor:default"><td><b>${esc(r.name)}</b>${r.enabled?"":' <span class="chip">off</span>'}</td><td>${esc(r.integration_id||"all integrations")}</td>
-        <td>${r.kind==="compliance"?(r.threshold>=2?"New compliance drift":"Compliance drift"):r.kind==="sla"?(r.threshold>=2?"SLA breached":"SLA at risk or breached"):`${esc(ALERT_KINDS[r.kind])}${r.kind==="dead_letters"||r.kind==="no_traffic"?"":` ${r.threshold}${r.kind==="failure_rate"?"%":""}`} in ${r.window_minutes} min`}</td>
+        <td>${r.kind==="schema_drift"?"Schema drift found":r.kind==="compliance"?(r.threshold>=2?"New compliance drift":"Compliance drift"):r.kind==="sla"?(r.threshold>=2?"SLA breached":"SLA at risk or breached"):`${esc(ALERT_KINDS[r.kind])}${r.kind==="dead_letters"||r.kind==="no_traffic"?"":` ${r.threshold}${r.kind==="failure_rate"?"%":""}`} in ${r.window_minutes} min`}</td>
         <td>${r.channels.map(c=>c.type==="email"?"e-mail":c.format||"webhook").join(", ")}</td>
         <td>${r.last_fired_at?`${fmtTime(r.last_fired_at)}<div class="muted" style="font-size:12px;white-space:normal">${esc(r.last_message||"")}</div>`:'<span class="muted">never</span>'}</td>
         <td style="text-align:right"><button class="btn" data-a="test">Send test</button> <button class="btn" data-a="edit">Edit</button> <button class="btn danger" data-a="del">Delete</button></td></tr>`).join("")

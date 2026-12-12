@@ -437,9 +437,11 @@ dependency map (23); replay (34), canonical models (29), Git (26) and promotion 
 - [x] A failed message keeps the steps up to the one that failed: the fields already mapped, and for the failing field its source, each step (prepare, lookups, reference table, live lookup, transform) and the error
 - [x] "Where it stopped" on the message: each stage (received, input checks, read, mapping, write, output checks, routing, delivery) done, failed or not reached, like a debugger; also in `GET /api/v1/messages/{id}/lineage` (`step_trace`)
 
-### 39. Schema drift detection ⬜
-- [ ] Notice when incoming messages change shape (a field the mapping reads stops arriving, new fields appear), with the integrations affected and a suggested mapping ("customerName removed, map fullName?")
-- [ ] When a new version of a format is uploaded to the directory: which integrations use it and their risk (builds on 9 and 25)
+### 39. Schema drift detection ✅
+- [x] Every night (with the compliance check) and on demand, each integration's recent messages (7 days) are compared with the 30 days before, field names only: a field the mapping reads that stopped arriving (was in ≥ 80%, now ≤ 10%), and new fields (in ≥ 50% of recent messages, never before); needs 10 messages in each period
+- [x] A missing field gets a suggested replacement among the new fields (built-in matcher: "customerName stopped arriving; fullName is new, 75% match"), and the other integrations reading the same field from the same sender or template are listed
+- [x] Quality › Schema drift: open, dismissed and resolved findings; **Propose fix** turns the suggestion into a normal change request (maker-checker); **Dismiss as expected** with a reason; findings resolve themselves when the shape returns; alert rules of kind `schema_drift`; all audited (`/api/v1/drift`)
+- [x] A new version of a format in the directory shows what changed from the version before (added, removed, now mandatory, shorter, other type, codes no longer allowed) and the integrations that use it with a risk (high / check / low) and why, on the format and in its approval (`GET /api/v1/formats/{id}/version-impact`); integrations are linked by `directory: {source|target: family}`, set by accelerators, or by a comparison
 
 ### 40. Continuous compliance check ✅
 - [x] Every night (time and time zone in Quality › Compliance, default 02:00 Asia/Singapore) and on demand, each running integration is compared with its last approved version and its signed-off specification: compliant, no signed spec, or not as approved (changed after approval, never approved, can't be read, approved but not running)

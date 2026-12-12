@@ -226,6 +226,11 @@ def due(now: datetime | None = None) -> bool:
 def nightly() -> None:
     if due():
         run("nightly")
+        try:                                     # schema drift (item 39) runs with the nightly check
+            from . import drift
+            drift.scan()
+        except Exception:  # noqa: BLE001
+            log.exception("schema drift scan failed")
 
 
 # ------------------------------------------------------------------ adopting what runs as the approved baseline

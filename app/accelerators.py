@@ -176,6 +176,7 @@ def build_config(a: Accelerator, integration_id: str, name: str, entry_id: int |
             e = db.get(FormatEntry, entry_id)
             if e is None:
                 raise HTTPException(404, "Format not found")
+            cfg["directory"] = {a.standard.side: f"{e.family}@{e.version}"}
             if a.standard.side == "target":
                 if (e.options or {}).get("namespace"):
                     target["options"] = {**(target.get("options") or {}), "namespace": e.options["namespace"]}

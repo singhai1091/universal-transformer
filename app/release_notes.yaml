@@ -51,6 +51,12 @@ releases:
             text: >-
               Every night each running integration is compared with its approved version and signed-off
               specification, with evidence; drift is alerted, audited and included in the evidence pack.
+          - title: Schema drift
+            area: Data maintenance › Quality › Schema drift · Format directory
+            text: >-
+              Fields the mapping reads that stopped arriving, and new fields, found every night with a suggested
+              replacement and a one-click change request; a new format version shows what changed and which
+              integrations it puts at risk.
           - title: Adopt running configurations as the approved baseline
             area: Data maintenance › Quality › Compliance › Adopt as baseline
             text: >-

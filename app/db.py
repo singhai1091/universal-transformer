@@ -499,6 +499,33 @@ class FormatComparison(Base):
     spec_id: Mapped[int | None] = mapped_column(Integer)
 
 
+class DriftFinding(Base):
+    """A change in the shape of the messages an integration receives (roadmap item 39)."""
+    __tablename__ = "drift_findings"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    integration_id: Mapped[str] = mapped_column(String(64), index=True)
+    kind: Mapped[str] = mapped_column(String(16))                 # missing | new
+    path: Mapped[str] = mapped_column(String(400))
+    baseline_rate: Mapped[float] = mapped_column(Float, default=0.0)
+    recent_rate: Mapped[float] = mapped_column(Float, default=0.0)
+    detail: Mapped[dict | None] = mapped_column(JSON)            # counts, suggestion, affected integrations
+    status: Mapped[str] = mapped_column(String(16), default="open", index=True)   # open | dismissed | resolved
+    first_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    last_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    decided_by: Mapped[str | None] = mapped_column(String(128))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    note: Mapped[str | None] = mapped_column(Text)
+
+    def public(self) -> dict:
+        return {"id": self.id, "integration": self.integration_id, "kind": self.kind, "path": self.path,
+                "baseline_rate": self.baseline_rate, "recent_rate": self.recent_rate, "detail": self.detail or {},
+                "status": self.status, "first_seen": self.first_seen.isoformat() if self.first_seen else None,
+                "last_seen": self.last_seen.isoformat() if self.last_seen else None,
+                "decided_by": self.decided_by, "note": self.note,
+                "decided_at": self.decided_at.isoformat() if self.decided_at else None}
+
+
 class ComplianceRun(Base):
     """One continuous-compliance check: every running integration against what was approved and signed."""
     __tablename__ = "compliance_runs"

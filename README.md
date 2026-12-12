@@ -176,6 +176,12 @@ Integrations that were running before they went through maker-checker (for examp
 with **Adopt as baseline…**: each becomes a change request that proposes its running configuration, unchanged,
 as the approved version, with a reason. A different person approves each one in Approvals.
 
+**Schema drift** (Quality › Schema drift) runs with the nightly check: it compares the fields in each
+integration's recent messages with the weeks before and reports fields the mapping reads that stopped arriving,
+and new fields, with a suggested replacement ("customerName stopped arriving; fullName is new") that **Propose fix**
+turns into a change request. A new version of a format in the directory shows what changed and which
+integrations it puts at risk (link an integration with `directory: {target: <family>}`).
+
 A failed message shows **Where it stopped**: each stage done, failed or not reached, and for a mapping failure
 the field, how its value was built step by step, and the error.
 
@@ -514,6 +520,9 @@ person checks them against the original PDF, corrects and approves (processing c
 | POST | `/api/v1/compliance/run` — check now | audit.view |
 | PUT | `/api/v1/compliance/settings` `{enabled, time, timezone}` | roles.manage |
 | POST | `/api/v1/compliance/baseline` `{integrations?, comment}` — propose running configs as approved | integrations.edit |
+| GET | `/api/v1/drift?status=open` · POST `/api/v1/drift/scan` · GET `/api/v1/drift/analyse/{id}` | integrations.view |
+| POST | `/api/v1/drift/{id}` `{status: dismissed\|open, note}` · POST `/api/v1/drift/{id}/propose-fix` `{path?}` | integrations.edit |
+| GET | `/api/v1/formats/{id}/version-impact` — changes from the previous version and integrations at risk | integrations.view |
 | GET | `/api/v1/admin/secrets` — where each secret name is found (names only) | roles.manage |
 | POST | `/api/v1/evidence/pack` `{integrations?, date_from, date_to, purpose, samples}` — evidence ZIP | audit.view |
 | POST | `/api/v1/evidence/verify` (ZIP as body) — was the pack changed? | audit.view |

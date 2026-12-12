@@ -40,6 +40,7 @@ from .routes_regression import router as regression_router
 from .routes_evidence import router as evidence_router
 from .routes_protect import router as protect_router
 from .routes_compliance import router as compliance_router
+from .routes_drift import router as drift_router
 from .routes_matching import router as matching_router
 from .routes_ops import router as ops_router
 from .routes_security import router as security_router
@@ -110,6 +111,7 @@ app.include_router(matching_router)
 app.include_router(evidence_router)
 app.include_router(protect_router)
 app.include_router(compliance_router)
+app.include_router(drift_router)
 
 can_view_messages = require("messages.view")
 can_resend = require("messages.resend")

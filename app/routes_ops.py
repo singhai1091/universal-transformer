@@ -178,8 +178,10 @@ class AlertBody(BaseModel):
 
 
 def _clean_alert(body: AlertBody) -> dict:
-    if body.kind not in ("failures", "failure_rate", "dead_letters", "no_traffic", "sla", "compliance"):
-        raise HTTPException(422, "kind must be failures, failure_rate, dead_letters, no_traffic, sla or compliance")
+    if body.kind not in ("failures", "failure_rate", "dead_letters", "no_traffic", "sla", "compliance",
+                         "schema_drift"):
+        raise HTTPException(422, "kind must be failures, failure_rate, dead_letters, no_traffic, sla, compliance "
+                                 "or schema_drift")
     if not body.channels:
         raise HTTPException(422, "Add at least one channel (email or webhook)")
     for ch in body.channels:
