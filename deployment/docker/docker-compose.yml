@@ -1,4 +1,4 @@
-# Parley on one server (small bank, UAT, pilot). Run from this folder:
+# Parley on one server (pilot, UAT, departmental or branch installation). Run from this folder:
 #
 #   cp ../config/parley.env.example ../config/parley.env      # then fill it in
 #   docker compose up -d                                       # your own PostgreSQL or Oracle (UT_DATABASE_URL)

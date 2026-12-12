@@ -2,12 +2,13 @@
 
 **Where every system meets.**
 Parley turns your mapping sheets and sample files into governed, signed-off integrations
-in days, not months, at a price mid-size banks can afford.
+in days, not months, for organisations of any size, in any industry: from a first pilot
+to a global bank's integration estate.
 
 Big platforms (MuleSoft, Boomi, Informatica, SAP, Microsoft, IBM) and banking specialists
 (Volante, Trace Financial, Bottomline, IBM Sterling ITX) all transform formats. We don't
 win on "any format to any format". We win on **governance, speed from real project
-artefacts, operations, regional focus and price**.
+artefacts, operations, regional focus and a price that scales with the customer**.
 
 We work through this list **one item at a time**. Each item says why it makes us stand
 out and when it counts as done.
@@ -189,6 +190,35 @@ servers (systemd) and single-server Docker Compose; Alembic for database upgrade
 ### 46. Microsoft SQL Server support ⬜ (agreed 12 Dec 2026: after Oracle)
 - [ ] SQL Server 2019+ as Parley's database: driver, upgrade scripts and generated SQL, tests (some banks in India and Southeast Asia run Microsoft)
 
+### 48. Large-enterprise scale ⬜ (agreed 12 Dec 2026: Parley is for organisations of any size, in any industry)
+**Why it matters:** a global bank or retailer runs thousands of integrations and partners and millions of messages
+a day, across data centres, with its own monitoring, identity and vendor due diligence. Parley already scales out
+(several web instances, PostgreSQL or Oracle, Kubernetes), but these gaps stand between it and the largest estates.
+Items already on the roadmap that large customers need: very large files (20), multi-tenancy for business units
+(13), SAML (3), Git and promotion (26, 27), IBM MQ (12), SQL Server (46), mutual TLS (47), SFTP (15).
+- [ ] **Proven scale:** load and soak tests at enterprise volumes (e.g. 10 million messages a day, 5,000
+      integrations, 10,000 partners), published throughput and 95th-percentile latency per instance (with item 11's benchmark)
+- [ ] **Stateless instances:** integration configurations served from the database (already stored there) with
+      change notification between instances, so any number of instances run without shared ReadWriteMany storage
+- [ ] **Absorb peaks:** an internal queue between receiving and processing (accept, then process), back-pressure,
+      rate limits per partner, priority lanes (e.g. payments before reports), and ordering per key (e.g. per account)
+- [ ] **Background jobs once, not per process:** one scheduler elected across instances instead of a job thread in
+      every web process
+- [ ] **Database at scale:** messages and events partitioned by date, archiving of old messages to cheaper storage,
+      read replicas for dashboards and reports, connection pooling guidance (PgBouncer, Oracle DRCP)
+- [ ] **Disaster recovery and high availability:** active-passive across data centres or regions with documented
+      recovery point and time objectives, a DR drill guide, zero-downtime upgrades
+- [ ] **Observability:** Prometheus metrics, OpenTelemetry traces across receive, transform and deliver, JSON logs,
+      the audit log streamed to the bank's SIEM (syslog, Splunk)
+- [ ] **Enterprise identity and access:** user provisioning from the directory (SCIM), permissions per business
+      unit or integration group, delegated administration
+- [ ] **B2B protocols large partners require:** AS2 for EDI (retail, manufacturing), alongside SFTP (15) and IBM MQ (12)
+- [ ] **Vendor due diligence:** a software bill of materials, signed images, vulnerability scanning in CI, an
+      independent penetration test, a security whitepaper, long-term-support releases with a published support policy
+
+**Done when:** a load test at 10 million messages a day passes with published figures, instances run without
+shared storage, and a bank's vendor-risk questionnaire can be answered from published documents.
+
 ### 11. Packaging and licensing ⬜
 - [ ] Editions (e.g. Starter, Business, Enterprise) with a flat price per environment
 - [ ] Licence key and usage reporting
@@ -216,8 +246,8 @@ servers (systemd) and single-server Docker Compose; Alembic for database upgrade
 - [x] Category: **Enterprise Data Interoperability Platform**; positioning line and vision agreed (see `docs/BRAND.md`)
 - [x] Use the category line on the login page, README and spec documents (generated documents carry it in their footer)
 - [x] Logo and favicon: "the meeting point" (decided 11 Dec 2026), applied to the app, login page, favicon and every generated PDF, Word and HTML document (`app/brand/`, `docs/BRAND.md`)
-- [ ] One-page website and a 2-minute demo video
-- [ ] Pitch deck for mid-size banks, NBFCs and payment companies
+- [ ] One-page website and a 2-minute demo video (website draft 12 Dec 2026: `website/` on branch `website/parley-one-page`, internal, never shipped to clients; before publishing: contact e-mail, founder bio and photo, domain)
+- [ ] Pitch deck for banks, NBFCs, payment companies and enterprises in other industries, from a first pilot to a large estate
 - [ ] Check trademark and domain availability for "Parley" in Singapore and India
 - [ ] First pilot customer
 

@@ -11,6 +11,9 @@ Size from your own volumes, then adjust using Parley's own measurements (below).
 | Production, up to ~500,000 messages a day | 2-3 instances, 2-4 vCPU, 4-8 GB each, `WEB_CONCURRENCY=4` | 4 vCPU, 16 GB | data volume 20 GB, ReadWriteMany for several instances |
 | Larger | Scale web instances out; queue workers for Kafka or RabbitMQ | Size with your DBA from the database growth below | — |
 
+For the largest estates (millions of messages a day, thousands of integrations), see roadmap item 48: published
+load tests, instances without shared storage, a queue to absorb peaks, and a partitioned message store.
+
 What drives the load:
 - **Message size and mapping work:** large XML or PDF documents, OCR, many lookups.
 - **Partner response time:** a slow partner holds a web process while Parley waits.

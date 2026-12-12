@@ -4,7 +4,7 @@
 |---|---|
 | `Dockerfile` | The Parley image. One image for every role: web, worker and database upgrade. |
 | `entrypoint.sh` | The commands the image understands (installed as `parley` in the image). |
-| `docker-compose.yml` | Parley on one server: small bank, UAT or pilot. |
+| `docker-compose.yml` | Parley on one server: pilot, UAT, or a departmental or branch installation. |
 | `docker-compose.dev.yml` | For developers: Parley with PostgreSQL, Kafka and RabbitMQ, built from the checkout. |
 
 Settings come from `../config/parley.env` (copy `../config/parley.env.example`).
@@ -45,7 +45,7 @@ cp ../config/parley.env.example ../config/parley.env     # fill it in: database,
 docker compose up -d                                      # database of your own (UT_DATABASE_URL)
 ```
 
-Or with a PostgreSQL container on the same server (UAT, small installs). Set `POSTGRES_PASSWORD`, and set
+Or with a PostgreSQL container on the same server (pilots and UAT). Set `POSTGRES_PASSWORD`, and set
 `UT_DATABASE_URL=postgresql://parley:<same password>@postgres:5432/parley` in `parley.env`:
 
 ```

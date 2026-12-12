@@ -35,10 +35,15 @@ Short version (one sentence for a profile or an email signature):
 The vision may name what is still on the roadmap (databases, ERP, AI, orchestration). The positioning
 line and product claims may not.
 
-## Who we sell to first
+## Who Parley is for
 
-Mid-size banks, NBFCs and payment companies in Singapore, India and Southeast Asia, then any regulated
-enterprise. Industry-neutral product, banking-first go-to-market.
+Organisations of **any size, in any industry**: from one team's first integration to a global bank's estate
+of thousands of integrations and partners. Banks, NBFCs and payment companies, and enterprises in retail,
+manufacturing, logistics, healthcare, government and technology.
+
+Where we start: financial services in Singapore, India and Southeast Asia, where our accelerators and
+regulatory evidence (MAS TRM, RBI) are strongest. That is a starting market, not a limit on size or industry.
+Never describe Parley as a product for small or mid-size customers only.
 
 ## Why Parley (the three things we lead with)
 
@@ -48,8 +53,9 @@ enterprise. Industry-neutral product, banking-first go-to-market.
 2. **Start from what teams already have.** Mapping spreadsheets, sample files, XSDs, the bank's own
    format directory and ready-made accelerators (pain.001, camt.053, MT103 ↔ pacs.008…) become
    tested integrations in hours.
-3. **Built for operations and regulators, at a mid-size bank's price.** Dashboard, calendar, alerts,
-   retries and dead letters, validation and duplicate checks; runs on-premise and offline.
+3. **Built for operations and regulators, at any scale.** Dashboard, calendar, alerts, retries and dead
+   letters, validation and duplicate checks; runs on-premise and offline, from one server to a Kubernetes
+   estate, with a price per environment that grows with the customer.
 
 ## Proof points
 
@@ -82,6 +88,7 @@ roadmap item ships.
 | EDI (X12, EDIFACT, TRADACOMS) and HL7 v2 | ✅ | "Reads and writes EDI and HL7 v2, with envelopes and control counts; message definitions are yours" |
 | PDF as messages | ✅ | "Reads PDF and scanned documents (OCR) into fields and line tables; anything uncertain is checked by a person against the original." Optional AI extraction with a model the customer approves. Still don't say "AI-powered": the AI is an option, not the engine |
 | Very large files (GB scale) | ❌ | "On the roadmap" (item 20) |
+| Any size of organisation | 🟡 | "From a single server to Kubernetes and OpenShift with several web instances, on PostgreSQL or Oracle." Don't quote message volumes or say "proven at the largest banks" until the load tests and benchmark of item 48 are published |
 | Onboarding thousands of partners | ✅ | "Partner templates and bulk onboarding from a spreadsheet, each partner approved" (partner self-service portal on the roadmap, item 21) |
 | Fuzzy matching / golden records | ✅ | "Matches records across systems with a review queue, golden records and a cross-reference" |
 

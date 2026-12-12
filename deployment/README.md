@@ -11,7 +11,7 @@ The application code is in `app/`. This folder is only about getting it running.
 |---|---|---|
 | Kubernetes or OpenShift | Helm chart | `kubernetes/` |
 | Servers without Kubernetes (RHEL, Ubuntu) | systemd services | `vm/` |
-| One server, small bank or UAT | Docker Compose | `docker/` |
+| One server: pilot, UAT, or a departmental or branch installation | Docker Compose | `docker/` |
 | No internet access | the offline bundle, then any of the above | `offline/` |
 
 Every route uses the same database steps (`database/`) and the same settings (`config/`).
