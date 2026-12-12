@@ -450,8 +450,10 @@ dependency map (23); replay (34), canonical models (29), Git (26) and promotion 
 - [x] History in Quality › Compliance; the evidence pack (37) includes the checks of the period, the last result and its drift as exceptions (`/api/v1/compliance`)
 - [x] Adopt as baseline: integrations that were running before maker-checker (or changed outside it) are proposed, unchanged, as their approved version; one change request each (action `baseline`, reason required), approved by a different person in Approvals, who sees the whole configuration (`POST /api/v1/compliance/baseline`)
 
-### 41. Failure clusters and likely cause ⬜
-- [ ] Group failures by cause ("700 failures: partner changed the currency code format"), with counts, first seen, the integrations and partners involved, and a suggested fix a person confirms; built in, with Envoy (35) to explain
+### 41. Failure clusters and likely cause ✅
+- [x] Failed messages grouped by cause: the stage and the error with its values (codes, numbers, ids) taken out; each group with its count, first and last seen, the integrations and senders, the values that varied ("999 ×412, 777 ×3") and whether it is new (not seen in the 30 days before)
+- [x] A likely cause and a suggested fix from built-in rules: codes missing from a reference table, a table that doesn't exist, input that can't be read or breaks the checks, duplicates, the target down, refusing credentials, moved (404) or rejecting the content; an open schema-drift finding (39) for the same integration is named as the probable cause
+- [x] Dashboard › "Why messages are failing" with actions: open the messages, reference tables, schema drift, secrets, and resend a group that failed at delivery; Envoy answers "why are messages failing?" (`GET /api/v1/failures/clusters`)
 
 ### 42. Integration health report ⬜
 - [ ] Monthly report: integrations and connectors with no traffic, reference tables nobody uses, old format versions, near-duplicate mappings, configs without a signed spec

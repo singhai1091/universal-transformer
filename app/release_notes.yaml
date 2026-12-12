@@ -57,6 +57,11 @@ releases:
               Fields the mapping reads that stopped arriving, and new fields, found every night with a suggested
               replacement and a one-click change request; a new format version shows what changed and which
               integrations it puts at risk.
+          - title: Why messages are failing
+            area: Dashboard · Envoy
+            text: >-
+              Failed messages grouped by cause, with the values involved, a likely cause, a suggested fix and
+              actions such as resending a group that failed at delivery.
           - title: Adopt running configurations as the approved baseline
             area: Data maintenance › Quality › Compliance › Adopt as baseline
             text: >-

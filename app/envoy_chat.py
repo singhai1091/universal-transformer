@@ -162,6 +162,25 @@ def t_sla_status(p: Principal, integration: str | None = None, **_) -> dict:
     return _out(reply, items[:10], [{"label": "Open the dashboard", "do": {"type": "tab", "tab": "dashboard"}}])
 
 
+def t_failure_causes(p: Principal, integration: str | None = None, hours: float = 168, **_) -> dict:
+    """Why are messages failing? Failed messages grouped by cause (roadmap item 41)."""
+    from . import failures
+    d = failures.clusters(hours, integration, limit=8)
+    if not d["failed"]:
+        return _out(f"No failed messages in the last {_span(hours)}" + (f" for {integration}." if integration else "."))
+    items = [{"title": f"{c['count']} × {c['pattern'][:90]}", "status": "breached" if c["new"] else "at_risk",
+              "detail": f"{c['cause']} {c['fix']}" + (" New in this period." if c["new"] else ""),
+              "do": {"type": "messages", "integration": ",".join(i["id"] for i in c["integrations"]),
+                     "status": "failed_all"}} for c in d["clusters"]]
+    reply = (f"{d['failed']} failed message(s) in the last {_span(hours)}, in {d['groups']} group(s). "
+             f"The largest: {d['clusters'][0]['count']} — {d['clusters'][0]['cause']}")
+    return _out(reply, items, [{"label": "Open the dashboard", "do": {"type": "tab", "tab": "dashboard"}}])
+
+
+def _span(hours: float) -> str:
+    return f"{round(hours / 24)} days" if hours >= 48 else f"{round(hours)} hours"
+
+
 def t_business(p: Principal, hours: float = 24, **_) -> dict:
     from . import business
     d = business.summary(hours)
@@ -404,6 +423,9 @@ TOOLS: dict[str, Tool] = {t.name: t for t in [
          "message (id)", t_explain_message),
     Tool("sla_status", "read", "messages.view", "Service levels: which SLAs are met, at risk or breached",
          "integration?", t_sla_status),
+    Tool("failure_causes", "read", "messages.view",
+         "Why messages are failing: failures grouped by cause, with the likely cause and a fix",
+         "integration?, hours?", t_failure_causes),
     Tool("business_summary", "read", "business.view", "Business value: payments, invoices, orders and their value",
          "hours?", t_business),
     Tool("where_used", "read", "integrations.view", "Where a field is used: across integrations, schemas, specs",
@@ -459,6 +481,9 @@ def builtin_intent(text: str, ctx: dict) -> tuple[str, dict] | None:
         return "resend_message", {"message": msg}
     if re.search(r"\b(run|poll|check)\b.*\b(now|new (files|data|rows|mail))\b", low):
         return "run_poller", {"integration": integ or ctx_integ}
+    if not msg and re.search(r"\b(why|what)\b.*\b(are|is|so many|keep)\b.*\b(fail|failing|failures|errors?)\b|"
+                             r"\b(failure|error) (causes|clusters|patterns|groups)\b|\bcauses? of (the )?failures\b", low):
+        return "failure_causes", {"integration": integ or ctx_integ, "hours": _hours(low) if _hours(low) != 24 else 168}
     if re.search(r"\b(why|explain|what went wrong|reason|cause)\b", low) and (msg or re.search(r"\b(fail|failed|error|wrong|rejected)\b", low)):
         return "explain_message", {"message": msg, "integration": integ or ctx_integ}
     if m := re.search(r"(?:if|when)\s+(.+?)\s+(?:goes|is|went)\s+(?:down|offline|unavailable)", text, re.I) or \

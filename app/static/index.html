@@ -291,6 +291,7 @@
       <div class="chart"><b>Why messages failed</b><div class="pie" id="pie-reasons" style="margin-top:10px"></div></div>
       <div class="chart"><b>By integration</b><div class="pie" id="pie-int" style="margin-top:10px"></div></div>
     </div>
+    <div class="chart hidden" id="db-causes"></div>
     <div class="halves">
     <div class="chart" style="margin-bottom:0">
       <div class="toolbar" style="margin-bottom:8px;gap:6px"><b>Calendar</b>
@@ -3115,7 +3116,7 @@ $("#au-verify").onclick=async()=>{ try{ const r=await api("/api/v1/audit/verify"
 
 /* ---------- dashboard ---------- */
 async function loadDashboard(){
-  loadBusiness(); loadSla();
+  loadBusiness(); loadSla(); loadCauses();
   try{
     const d=await api("/api/v1/dashboard?hours="+$("#db-hours").value), o=d.overall;
     const tile=(n,l,c)=>`<div class="panel stat"><div class="n" ${c?`style="color:${c}"`:""}>${n??"–"}</div><div class="l">${l}</div></div>`;
@@ -3156,6 +3157,34 @@ function pie(el, slices, onPick){
   el.innerHTML=`<svg width="144" height="144" viewBox="0 0 144 144">${paths}<text x="72" y="70" text-anchor="middle" font-size="20" font-weight="600" fill="#1d2b2c">${total}</text><text x="72" y="88" text-anchor="middle" font-size="11" fill="#5e6b6c">messages</text></svg>
     <div class="legend">${slices.map((s,i)=>s.value?`<a href="#" data-i="${i}" title="Show these messages"><i style="background:${s.color}"></i>${esc(s.label)} <b style="margin-left:auto;padding-left:8px">${s.value}</b><span class="muted">&nbsp;${Math.round(100*s.value/total)}%</span></a>`:"").join("")}</div>`;
   el.querySelectorAll("[data-i]").forEach(x=>x.onclick=ev=>{ ev.preventDefault(); onPick(slices[+x.dataset.i]); });
+}
+/* Failure clusters: failures grouped by cause, with the likely cause and a fix (roadmap item 41) */
+async function loadCauses(){
+  const box=$("#db-causes"); if(!box||!can("messages.view")) return;
+  const hours=Math.max(+$("#db-hours").value,24);
+  try{ const r=await api("/api/v1/failures/clusters?hours="+hours);
+    if(!r.failed){ box.classList.add("hidden"); return; }
+    box.classList.remove("hidden");
+    const CONF={high:"likely",medium:"possible",low:"unclear"};
+    box.innerHTML=`<div class="toolbar" style="margin-bottom:8px"><b>Why messages are failing</b><span class="muted" style="font-size:12.5px">${r.failed} failed in ${r.groups} group(s) · last ${hours>=48?Math.round(hours/24)+" days":hours+" hours"}</span></div>
+      <table style="font-size:13px"><tbody>${r.clusters.slice(0,6).map(c=>`<tr style="cursor:default"><td style="width:64px;vertical-align:top"><b style="font-size:18px;color:#a3261c">${c.count}</b>${c.new?'<div><span class="badge s-failed">new</span></div>':""}</td>
+        <td style="vertical-align:top"><div><span class="chip">${esc(c.stage)}</span> <span class="mono" style="font-size:12px">${esc(c.pattern.slice(0,140))}</span></div>
+          <div style="margin-top:4px"><b>${CONF[c.confidence]} cause:</b> ${esc(c.cause)}</div>
+          <div class="muted" style="margin-top:2px">${esc(c.fix)}</div>
+          ${c.values.length?`<div style="margin-top:4px">${c.values.slice(0,6).map(v=>`<span class="chip mono">${esc(v.value)} ×${v.count}</span>`).join(" ")}</div>`:""}
+          <div class="muted" style="font-size:12px;margin-top:4px">${c.integrations.map(i=>esc(i.id)+(c.integrations.length>1?` (${i.count})`:"")).join(", ")} · from ${fmtTime(c.first_seen)} to ${fmtTime(c.last_seen)}${c.last_24h&&hours>24?` · ${c.last_24h} in the last 24 hours`:""}</div></td>
+        <td style="vertical-align:top;text-align:right;white-space:nowrap">
+          <button class="btn sm" data-fc-open="${c.key}">Messages</button>
+          ${c.actions.some(a=>a.type==="reftables")&&can("integrations.view")?'<button class="btn sm" data-fc-tab="reftables">Reference tables</button>':""}
+          ${c.actions.some(a=>a.type==="drift")?'<button class="btn sm" data-fc-tab="drift">Schema drift</button>':""}
+          ${c.actions.some(a=>a.type==="secrets")&&can("roles.manage")?'<button class="btn sm" data-fc-tab="settings">Secrets</button>':""}
+          ${c.resendable&&can("messages.resend")?`<button class="btn sm primary" data-fc-resend="${c.key}" data-n="${c.count}">Resend ${c.count}</button>`:""}</td></tr>`).join("")}</tbody></table>`;
+    box.querySelectorAll("[data-fc-open]").forEach(b=>b.onclick=()=>{ const c=r.clusters.find(x=>x.key===b.dataset.fcOpen);
+      openMessagesFiltered({statusGroup:"failed_all",stage:c.stage,integration:c.integrations.length===1?c.integrations[0].id:"",hours:String(hours)}); });
+    box.querySelectorAll("[data-fc-tab]").forEach(b=>b.onclick=()=>{ const t=b.dataset.fcTab; t==="drift"?goQuality("drift"):showTab(t); });
+    box.querySelectorAll("[data-fc-resend]").forEach(b=>b.onclick=async()=>{ if(!confirm(`Resend the ${b.dataset.n} message(s) of this group unchanged?`)) return;
+      try{ const x=await api(`/api/v1/failures/clusters/${b.dataset.fcResend}/resend?hours=${hours}`,{method:"POST"}); toast(`Resent ${x.results?x.results.length:""} message(s)`); loadDashboard(); }catch(e){ toast(e.message); } });
+  }catch(e){ box.classList.add("hidden"); }
 }
 function openMessagesFiltered(f){
   // f: {statusGroup?, status?, stage?, integration?, day?, hours?}

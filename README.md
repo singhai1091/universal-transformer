@@ -182,6 +182,10 @@ and new fields, with a suggested replacement ("customerName stopped arriving; fu
 turns into a change request. A new version of a format in the directory shows what changed and which
 integrations it puts at risk (link an integration with `directory: {target: <family>}`).
 
+**Why messages are failing** (dashboard) groups failed messages by cause, such as "Codes that st-branches doesn't
+have yet: 999, 777" or "the target is down (503)", with a suggested fix and actions (open the messages, resend a
+group that failed at delivery). Envoy answers "why are messages failing?" from the same groups.
+
 A failed message shows **Where it stopped**: each stage done, failed or not reached, and for a mapping failure
 the field, how its value was built step by step, and the error.
 
@@ -523,6 +527,8 @@ person checks them against the original PDF, corrects and approves (processing c
 | GET | `/api/v1/drift?status=open` · POST `/api/v1/drift/scan` · GET `/api/v1/drift/analyse/{id}` | integrations.view |
 | POST | `/api/v1/drift/{id}` `{status: dismissed\|open, note}` · POST `/api/v1/drift/{id}/propose-fix` `{path?}` | integrations.edit |
 | GET | `/api/v1/formats/{id}/version-impact` — changes from the previous version and integrations at risk | integrations.view |
+| GET | `/api/v1/failures/clusters?hours=168` · `/api/v1/failures/clusters/{key}/messages` | messages.view |
+| POST | `/api/v1/failures/clusters/{key}/resend` — resend a group that failed at delivery | messages.resend |
 | GET | `/api/v1/admin/secrets` — where each secret name is found (names only) | roles.manage |
 | POST | `/api/v1/evidence/pack` `{integrations?, date_from, date_to, purpose, samples}` — evidence ZIP | audit.view |
 | POST | `/api/v1/evidence/verify` (ZIP as body) — was the pack changed? | audit.view |

@@ -542,3 +542,35 @@ def message_lineage(message_id: str, _: Principal = Depends(require("messages.vi
         return lineage.message_lineage(message_id)
     except KeyError:
         raise HTTPException(404, "Message not found")
+
+
+# ------------------------------------------------------------------ failure clusters (roadmap item 41)
+@router.get("/api/v1/failures/clusters")
+def failure_clusters(hours: float = 168, integration: Optional[str] = None, _: Principal = Depends(can_view_messages)):
+    """Failed messages grouped by cause, with a likely cause and a suggested fix."""
+    from . import failures
+    return failures.clusters(max(1.0, min(hours, 24 * 90)), integration)
+
+
+@router.get("/api/v1/failures/clusters/{key}/messages")
+def failure_cluster_messages(key: str, hours: float = 168, integration: Optional[str] = None,
+                             _: Principal = Depends(can_view_messages)):
+    from . import failures
+    return {"ids": failures.message_ids(key, max(1.0, min(hours, 24 * 90)), integration)}
+
+
+@router.post("/api/v1/failures/clusters/{key}/resend")
+def failure_cluster_resend(key: str, hours: float = 168, integration: Optional[str] = None,
+                           p: Principal = Depends(can_resend)):
+    """Resend every message of a group that failed at delivery (original payloads, as bulk resend)."""
+    from . import failures
+    c = next((x for x in failures.clusters(max(1.0, min(hours, 24 * 90)), integration, limit=500)["clusters"]
+              if x["key"] == key), None)
+    if not c:
+        raise HTTPException(404, "No such group of failures in this period")
+    if c["stage"] != "delivery":
+        raise HTTPException(409, "Only messages that failed at delivery can be resent unchanged; fix the cause first")
+    ids = failures.message_ids(key, hours, integration)[:200]
+    out = bulk_resend(BulkResendBody(ids=ids), p)
+    audit.record(p.username, "failures.group_resent", None, {"group": key, "messages": len(ids)}, p.ip)
+    return out
