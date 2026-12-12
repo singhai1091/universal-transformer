@@ -122,7 +122,7 @@ def approve(change_id: int, checker: str, comment: str | None) -> ChangeRequest:
         cr.status, cr.checker, cr.decided_at = "approved", checker, _now()
         cr.checker_comment = (comment or "").strip() or None
         db.add(IntegrationVersion(integration_id=cr.integration_id,
-                                  content=cr.content if cr.action != "delete" else (cr.base_content or ""),
+                                  content=cr.content if cr.action != "delete" else (cr.base_content or "# (no configuration)"),
                                   action="delete" if cr.action == "delete" else "save",
                                   changed_by=cr.maker, approved_by=checker, change_id=cr.id))
         db.commit()

@@ -13,6 +13,13 @@ DATABASE_URL = _secret("UT_DATABASE_URL") or os.getenv("DATABASE_URL") or f"sqli
 for _prefix in ("postgres://", "postgresql://"):
     if DATABASE_URL.startswith(_prefix):
         DATABASE_URL = "postgresql+psycopg://" + DATABASE_URL[len(_prefix):]
+# Oracle 19c+ (item 10.2): oracle://user:password@host:1521/?service_name=PARLEY uses python-oracledb (thin mode,
+# no Oracle client to install).
+if DATABASE_URL.startswith("oracle://"):
+    DATABASE_URL = "oracle+oracledb://" + DATABASE_URL[len("oracle://"):]
+# Schema that holds Parley's tables when the application signs in as a different (least-privilege) user, e.g.
+# PARLEY_OWNER on Oracle or parley on PostgreSQL (item 10.2). Empty: the signed-in user's own schema.
+DB_SCHEMA = os.getenv("UT_DB_SCHEMA", "").strip() or None
 INTEGRATIONS_DIR = Path(os.getenv("UT_INTEGRATIONS_DIR", BASE_DIR / "integrations")).resolve()
 
 # Optional machine token for automation (header X-Admin-Token, acts as admin).

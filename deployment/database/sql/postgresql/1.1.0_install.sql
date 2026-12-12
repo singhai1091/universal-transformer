@@ -568,5 +568,144 @@ CREATE INDEX ix_user_sessions_user_id ON user_sessions (user_id);
 
 INSERT INTO alembic_version (version_num) VALUES ('0001') RETURNING alembic_version.version_num;
 
+-- Running upgrade 0001 -> 0002
+
+CREATE TABLE app_locks (
+    name VARCHAR(64) NOT NULL, 
+    PRIMARY KEY (name)
+);
+
+INSERT INTO app_locks (name) VALUES ('audit-chain');
+
+INSERT INTO app_locks (name) VALUES ('key-0');
+
+INSERT INTO app_locks (name) VALUES ('key-1');
+
+INSERT INTO app_locks (name) VALUES ('key-2');
+
+INSERT INTO app_locks (name) VALUES ('key-3');
+
+INSERT INTO app_locks (name) VALUES ('key-4');
+
+INSERT INTO app_locks (name) VALUES ('key-5');
+
+INSERT INTO app_locks (name) VALUES ('key-6');
+
+INSERT INTO app_locks (name) VALUES ('key-7');
+
+INSERT INTO app_locks (name) VALUES ('key-8');
+
+INSERT INTO app_locks (name) VALUES ('key-9');
+
+INSERT INTO app_locks (name) VALUES ('key-10');
+
+INSERT INTO app_locks (name) VALUES ('key-11');
+
+INSERT INTO app_locks (name) VALUES ('key-12');
+
+INSERT INTO app_locks (name) VALUES ('key-13');
+
+INSERT INTO app_locks (name) VALUES ('key-14');
+
+INSERT INTO app_locks (name) VALUES ('key-15');
+
+INSERT INTO app_locks (name) VALUES ('key-16');
+
+INSERT INTO app_locks (name) VALUES ('key-17');
+
+INSERT INTO app_locks (name) VALUES ('key-18');
+
+INSERT INTO app_locks (name) VALUES ('key-19');
+
+INSERT INTO app_locks (name) VALUES ('key-20');
+
+INSERT INTO app_locks (name) VALUES ('key-21');
+
+INSERT INTO app_locks (name) VALUES ('key-22');
+
+INSERT INTO app_locks (name) VALUES ('key-23');
+
+INSERT INTO app_locks (name) VALUES ('key-24');
+
+INSERT INTO app_locks (name) VALUES ('key-25');
+
+INSERT INTO app_locks (name) VALUES ('key-26');
+
+INSERT INTO app_locks (name) VALUES ('key-27');
+
+INSERT INTO app_locks (name) VALUES ('key-28');
+
+INSERT INTO app_locks (name) VALUES ('key-29');
+
+INSERT INTO app_locks (name) VALUES ('key-30');
+
+INSERT INTO app_locks (name) VALUES ('key-31');
+
+INSERT INTO app_locks (name) VALUES ('key-32');
+
+INSERT INTO app_locks (name) VALUES ('key-33');
+
+INSERT INTO app_locks (name) VALUES ('key-34');
+
+INSERT INTO app_locks (name) VALUES ('key-35');
+
+INSERT INTO app_locks (name) VALUES ('key-36');
+
+INSERT INTO app_locks (name) VALUES ('key-37');
+
+INSERT INTO app_locks (name) VALUES ('key-38');
+
+INSERT INTO app_locks (name) VALUES ('key-39');
+
+INSERT INTO app_locks (name) VALUES ('key-40');
+
+INSERT INTO app_locks (name) VALUES ('key-41');
+
+INSERT INTO app_locks (name) VALUES ('key-42');
+
+INSERT INTO app_locks (name) VALUES ('key-43');
+
+INSERT INTO app_locks (name) VALUES ('key-44');
+
+INSERT INTO app_locks (name) VALUES ('key-45');
+
+INSERT INTO app_locks (name) VALUES ('key-46');
+
+INSERT INTO app_locks (name) VALUES ('key-47');
+
+INSERT INTO app_locks (name) VALUES ('key-48');
+
+INSERT INTO app_locks (name) VALUES ('key-49');
+
+INSERT INTO app_locks (name) VALUES ('key-50');
+
+INSERT INTO app_locks (name) VALUES ('key-51');
+
+INSERT INTO app_locks (name) VALUES ('key-52');
+
+INSERT INTO app_locks (name) VALUES ('key-53');
+
+INSERT INTO app_locks (name) VALUES ('key-54');
+
+INSERT INTO app_locks (name) VALUES ('key-55');
+
+INSERT INTO app_locks (name) VALUES ('key-56');
+
+INSERT INTO app_locks (name) VALUES ('key-57');
+
+INSERT INTO app_locks (name) VALUES ('key-58');
+
+INSERT INTO app_locks (name) VALUES ('key-59');
+
+INSERT INTO app_locks (name) VALUES ('key-60');
+
+INSERT INTO app_locks (name) VALUES ('key-61');
+
+INSERT INTO app_locks (name) VALUES ('key-62');
+
+INSERT INTO app_locks (name) VALUES ('key-63');
+
+UPDATE alembic_version SET version_num='0002' WHERE alembic_version.version_num = '0001';
+
 COMMIT;
 

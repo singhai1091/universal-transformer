@@ -59,7 +59,7 @@ def _run(connection) -> None:
     if connection.dialect.name == "oracle":
         connection.dialect.supports_native_boolean = False      # same column types on 19c and 23ai
     context.configure(connection=connection, target_metadata=target_metadata, version_table=VERSION_TABLE,
-                      render_as_batch=connection.dialect.name == "sqlite", render_item=_render_item,
+                      version_table_schema=settings.DB_SCHEMA, render_as_batch=connection.dialect.name == "sqlite", render_item=_render_item,
                       compare_type=True)
     with context.begin_transaction():
         context.run_migrations()

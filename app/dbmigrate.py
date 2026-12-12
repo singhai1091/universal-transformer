@@ -56,13 +56,18 @@ def head() -> str:
     return ScriptDirectory.from_config(config()).get_current_head()
 
 
+def _schema() -> str | None:
+    from . import settings
+    return settings.DB_SCHEMA
+
+
 def current(engine) -> str | None:
     with engine.connect() as conn:
-        return MigrationContext.configure(conn).get_current_revision()
+        return MigrationContext.configure(conn, opts={"version_table_schema": _schema()}).get_current_revision()
 
 
 def status(engine) -> dict:
-    tables = set(inspect(engine).get_table_names())
+    tables = {t.lower() for t in inspect(engine).get_table_names(schema=_schema())}
     cur = current(engine) if "alembic_version" in tables else None
     h = head()
     if cur is None:
@@ -95,11 +100,50 @@ def stamp(engine, revision: str) -> None:
         command.stamp(config(conn), revision)
 
 
-def adopt_existing(engine) -> None:
-    """A database made before upgrades existed: add what 1.1.0 has and it lacks, then mark it as the baseline."""
+_BASELINE_SHAPE: dict[str, set[str]] | None = None
+
+
+def baseline_shape() -> dict[str, set[str]]:
+    """Tables and columns of the baseline (0001), read by running that script on an in-memory database."""
+    global _BASELINE_SHAPE
+    if _BASELINE_SHAPE is None:
+        from sqlalchemy import create_engine
+        mem = create_engine("sqlite://")
+        with mem.begin() as conn:
+            command.upgrade(config(conn), BASELINE)
+        insp = inspect(mem)
+        _BASELINE_SHAPE = {t: {c["name"] for c in insp.get_columns(t)}
+                           for t in insp.get_table_names() if t != "alembic_version"}
+        mem.dispose()
+    return _BASELINE_SHAPE
+
+
+def baseline_metadata():
+    """The models cut down to the baseline: what a database must have before it can be marked as 0001.
+    Tables and columns added by later upgrade scripts are left to those scripts."""
+    from sqlalchemy import Index, MetaData, Table
+
     from . import db
-    db.Base.metadata.create_all(engine)       # tables added in later 1.x releases
-    db._auto_migrate(engine)                  # columns added in later 1.x releases (adds nullable columns only)
+    shape, md = baseline_shape(), MetaData()
+    for t in db.Base.metadata.sorted_tables:
+        if t.name not in shape:
+            continue
+        cols = shape[t.name]
+        nt = Table(t.name, md, *[c._copy() for c in t.columns if c.name in cols])
+        have = {i.name for i in nt.indexes}             # single-column indexes come with the columns
+        for ix in t.indexes:
+            if ix.name not in have and all(c.name in cols for c in ix.columns):
+                Index(ix.name, *[nt.c[c.name] for c in ix.columns], unique=ix.unique)
+    return md
+
+
+def adopt_existing(engine) -> None:
+    """A database made before upgrades existed: add what the baseline has and it lacks, then mark it as 0001.
+    Later upgrade scripts then run as usual."""
+    from . import db
+    md = baseline_metadata()
+    md.create_all(engine)                     # baseline tables it lacks
+    db._auto_migrate(engine, md)              # baseline columns it lacks (adds nullable columns only)
     stamp(engine, BASELINE)
     log.info("existing database marked as baseline %s", BASELINE)
 

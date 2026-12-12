@@ -238,9 +238,8 @@ def process(integ: Integration, raw: str | bytes, *, headers: dict | None = None
             if integ.duplicates.fields and tree is not None:
                 key = validation.dedup_key(integ, tree)
                 if key:
-                    if db.bind.dialect.name == "postgresql":   # serialise concurrent identical messages
-                        from sqlalchemy import text as sql
-                        db.execute(sql("SELECT pg_advisory_xact_lock(hashtext(:k))"), {"k": key})
+                    from .dblock import lock         # serialise concurrent identical messages (item 10.2)
+                    lock(db, key, bucketed=True)
                     dup = validation.find_duplicate(db, integ, key, exclude_id=msg.id)
                     msg.dedup_key = key
                     if dup is not None:

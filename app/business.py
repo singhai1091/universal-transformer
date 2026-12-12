@@ -23,6 +23,7 @@ from typing import Any
 from sqlalchemy import func, select
 
 from .db import BusinessMetric, Message, SessionLocal
+from .dbtypes import day as dbday
 from .transform.mapping import get, resolve, tokenize
 
 log = logging.getLogger("parley.business")
@@ -118,11 +119,11 @@ def summary(hours: float = 24) -> dict:
     with SessionLocal() as db:
         rows = db.execute(
             select(BusinessMetric.kind, BusinessMetric.currency, BusinessMetric.integration_id,
-                   func.date(BusinessMetric.at), func.sum(BusinessMetric.count), func.sum(BusinessMetric.amount))
+                   dbday(BusinessMetric.at), func.sum(BusinessMetric.count), func.sum(BusinessMetric.amount))
             .join(Message, Message.id == BusinessMetric.message_id)
             .where(BusinessMetric.at >= since, Message.status.in_(PASSED))
             .group_by(BusinessMetric.kind, BusinessMetric.currency, BusinessMetric.integration_id,
-                      func.date(BusinessMetric.at))).all()
+                      dbday(BusinessMetric.at))).all()
     kinds: dict[str, dict] = {}
     days: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
     total, unconverted = Decimal(0), set()
@@ -131,7 +132,7 @@ def summary(hours: float = 24) -> dict:
                                     "integrations": set(), "has_amount": False})
         k["count"] += int(n or 0)
         k["integrations"].add(iid)
-        days[str(day)][kind] += int(n or 0)
+        days[str(day)[:10]][kind] += int(n or 0)
         if amt is not None:
             amt = Decimal(str(amt))
             k["has_amount"] = True

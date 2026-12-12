@@ -58,3 +58,25 @@ class UTCDateTime(TypeDecorator):
         if dialect.name == "oracle" and isinstance(value, datetime) and value.tzinfo is None:
             return value.replace(tzinfo=timezone.utc)
         return value
+
+
+# ------------------------------------------------------------------ portable SQL functions
+from sqlalchemy.ext.compiler import compiles  # noqa: E402
+from sqlalchemy.sql.functions import FunctionElement  # noqa: E402
+
+
+class day(FunctionElement):
+    """The calendar day of a timestamp: DATE(x) on PostgreSQL and SQLite, TRUNC(x) on Oracle.
+    Compare results with str(value)[:10] (Oracle returns a datetime at midnight)."""
+    inherit_cache = True
+    name = "day"
+
+
+@compiles(day)
+def _day_default(element, compiler, **kw):
+    return f"DATE({compiler.process(element.clauses, **kw)})"
+
+
+@compiles(day, "oracle")
+def _day_oracle(element, compiler, **kw):
+    return f"TRUNC({compiler.process(element.clauses, **kw)})"

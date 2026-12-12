@@ -38,7 +38,7 @@ def test_existing_database_is_adopted_not_recreated(tmp_path):
         c.execute(text("INSERT INTO messages (id, integration_id, status) VALUES ('m1', 'pay', 'delivered')"))
     assert dbmigrate.status(eng)["state"] == "before_upgrades"
     st = dbmigrate.ensure(eng)
-    assert st["state"] == "up_to_date" and st["current"] == dbmigrate.BASELINE
+    assert st["state"] == "up_to_date" and st["current"] == dbmigrate.head()     # adopted, then upgraded
     cols = {c["name"] for c in inspect(eng).get_columns("messages")}
     assert {"stage_ms", "lineage", "completed_at"} <= cols                  # newer columns added
     with eng.connect() as c:
@@ -96,3 +96,9 @@ def test_sql_files_are_current():
 def test_about_shows_database_version(client):
     r = client.get("/api/v1/about", headers={"X-Admin-Token": "admin-secret"}).json()
     assert r["build"]["database_version"] == dbmigrate.head()
+
+
+def test_adopting_leaves_later_tables_to_their_scripts():
+    shape = dbmigrate.baseline_shape()
+    assert "messages" in shape and "app_locks" not in shape                       # 0002 adds app_locks
+    assert "app_locks" not in dbmigrate.baseline_metadata().tables

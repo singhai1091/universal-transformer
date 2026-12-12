@@ -600,6 +600,13 @@ class GlossaryTerm(Base):
                 "updated_at": self.updated_at.isoformat() if self.updated_at else None}
 
 
+class AppLock(Base):
+    """Named locks for Oracle (see dblock.py): a row locked with SELECT ... FOR UPDATE. Unused elsewhere."""
+    __tablename__ = "app_locks"
+
+    name: Mapped[str] = mapped_column(String(64), primary_key=True)
+
+
 class AuditEvent(Base):
     """Tamper-evident audit log: each row's hash covers the previous row's hash."""
     __tablename__ = "audit_events"
@@ -667,6 +674,9 @@ class UserSession(Base):
 _kwargs = {"pool_pre_ping": True}
 if settings.DATABASE_URL.startswith("sqlite"):
     _kwargs["connect_args"] = {"check_same_thread": False}
+elif settings.DB_SCHEMA and settings.DATABASE_URL.startswith("postgresql"):
+    # a connection option, not SET search_path: SET is transactional and the pool's rollback would undo it
+    _kwargs["connect_args"] = {"options": f"-csearch_path={settings.DB_SCHEMA}"}
 engine = create_engine(settings.DATABASE_URL, **_kwargs)
 
 if settings.DATABASE_URL.startswith("sqlite"):
@@ -677,10 +687,28 @@ if settings.DATABASE_URL.startswith("sqlite"):
         cur.execute("PRAGMA foreign_keys=ON")
         cur.close()
 
+if settings.DB_SCHEMA:
+    import re as _re
+    if not _re.fullmatch(r"[A-Za-z_][A-Za-z0-9_$]{0,127}", settings.DB_SCHEMA):
+        raise RuntimeError("UT_DB_SCHEMA must be a plain schema name (letters, digits, _ and $)")
+
+    @event.listens_for(engine, "connect")
+    def _schema(conn, _):  # pragma: no cover - needs PostgreSQL or Oracle
+        cur = conn.cursor()
+        if engine.dialect.name == "oracle":         # not transactional: lasts for the session
+            cur.execute(f"ALTER SESSION SET CURRENT_SCHEMA = {settings.DB_SCHEMA}")
+        cur.close()
+
+if engine.dialect.name == "oracle":
+    @event.listens_for(engine, "connect")
+    def _oracle_booleans(conn, _):  # pragma: no cover
+        # The tables are made for 19c (true/false as SMALLINT 0/1); keep reading them that way on 23ai too.
+        engine.dialect.supports_native_boolean = False
+
 SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
 
 
-def _auto_migrate(eng=None) -> None:
+def _auto_migrate(eng=None, metadata=None) -> None:
     """Add columns that newer versions introduced to tables that already exist.
     Only ever ADDs nullable columns, so it is safe to run on every start.
     Used once, to bring a database made before upgrades existed (item 10) up to the 1.1.0 baseline."""
@@ -689,7 +717,7 @@ def _auto_migrate(eng=None) -> None:
     insp = inspect(eng)
     existing_tables = set(insp.get_table_names())
     with eng.begin() as conn:
-        for table in Base.metadata.sorted_tables:
+        for table in (metadata or Base.metadata).sorted_tables:
             if table.name not in existing_tables:
                 continue
             have = {c["name"] for c in insp.get_columns(table.name)}

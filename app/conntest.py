@@ -97,7 +97,7 @@ def _database(ep: Endpoint, outbound: bool) -> str:
     from .connectors.database import engine
     eng = engine(ep)
     with eng.connect() as conn:
-        conn.execute(text("SELECT 1"))
+        conn.execute(text("SELECT 1 FROM DUAL" if eng.dialect.name == "oracle" else "SELECT 1"))
     detail = f"connected ({eng.dialect.name})"
     if outbound and ep.table:
         schema, _, name = ep.table.rpartition(".")

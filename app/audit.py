@@ -39,8 +39,8 @@ def record(actor: str | None, action: str, target: str | None = None, detail: di
     """Append one event. Never raises: auditing must not break the business flow (failures are logged)."""
     try:
         with _lock, SessionLocal() as db:
-            if engine.dialect.name == "postgresql":     # serialise writers across processes
-                db.execute(__import__("sqlalchemy").text("SELECT pg_advisory_xact_lock(424242)"))
+            from .dblock import lock                     # serialise writers across processes (item 10.2)
+            lock(db, "audit-chain")
             last = db.scalar(select(AuditEvent).order_by(AuditEvent.id.desc()).limit(1))
             prev = last.hash if last else GENESIS
             at = datetime.now(timezone.utc)

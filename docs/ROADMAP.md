@@ -149,7 +149,12 @@ servers (systemd) and single-server Docker Compose; Alembic for database upgrade
       refused; the baseline can't be downgraded (restore the backup); database version in Admin › About.
       Portable column types (JSON as CLOB, UTC timestamps, identity columns, SMALLINT true/false on Oracle 19c).
       Tested on PostgreSQL 16 (both routes and the full test suite) and SQLite
-- [ ] 10.2 Oracle Database 19c+ support (driver, Oracle-specific queries and locking, tests against a live Oracle)
+- [x] 10.2 Oracle Database 19c+ support: python-oracledb in thin mode (`oracle://…?service_name=`), Oracle locking
+      through `app_locks` rows (upgrade 0002) instead of PostgreSQL advisory locks, portable day function, Oracle
+      SQL files with explicit COMMIT; least privilege on both databases (`setup/` create-user scripts, generated
+      `grants_app_user.sql`, `UT_DB_SCHEMA`); live checks for any real database (`tests/test_live_databases.py`).
+      Proven on PostgreSQL 16 (live checks, least-privilege route, full suite); ready to run on a live Oracle,
+      not yet run there
 - [ ] 10.3 Container image and single-server Docker Compose (`deployment/docker`, `deployment/config`)
 - [ ] 10.4 Helm chart for Kubernetes and OpenShift (`deployment/kubernetes`)
 - [ ] 10.5 Plain servers without Kubernetes: install script and systemd services (`deployment/vm`)
