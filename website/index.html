@@ -182,14 +182,14 @@
 
   /* founder */
   .founder-sec{background:#fff;border-top:1px solid var(--line)}
-  .founder{display:grid;grid-template-columns:240px 1fr;gap:48px;align-items:center;margin-top:40px}
-  @media (max-width:760px){.founder{grid-template-columns:1fr}}
-  .avatar{width:220px;height:220px;border-radius:50%;background:radial-gradient(circle at 30% 25%,var(--petrol-2),var(--petrol));display:grid;place-items:center;color:var(--brass);font:600 64px var(--serif);position:relative}
-  .avatar::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:2px solid var(--brass);opacity:.45}
-  .founder h3{font-size:32px}
-  .founder .role{font:600 13px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--teal);margin:8px 0 18px}
-  .founder p{color:var(--muted);margin:0 0 14px;max-width:680px}
-
+  .founders{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:44px}
+  @media (max-width:860px){.founders{grid-template-columns:1fr}}
+  .founder{display:grid;grid-template-columns:150px 1fr;gap:28px;align-items:start}
+  @media (max-width:480px){.founder{grid-template-columns:1fr}}
+  .founder img{width:150px;height:150px;border-radius:50%;object-fit:cover;border:3px solid #fff;box-shadow:0 0 0 2px var(--brass)}
+  .founder h3{font-size:28px;margin-top:6px}
+  .founder .role{font:600 12.5px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--teal);margin:8px 0 14px}
+  .founder p{color:var(--muted);margin:0 0 12px}
   /* cta */
   .cta{background:var(--petrol);color:#fff;text-align:center;padding:88px 0}
   .cta h2{font-size:clamp(30px,4vw,46px)}
@@ -520,16 +520,26 @@
   <div class="wrap">
     <div class="eyebrow">Leadership</div>
     <h2>Built by people who have lived the integration project.</h2>
-    <div class="founder">
-      <div class="avatar" aria-hidden="true">AS</div>
-      <div>
-        <h3>Ankit Singhai</h3>
-        <div class="role">Founder &amp; Chief Executive Officer</div>
-        <p>Ankit founded Parley to make integration something a mid-size bank can govern, prove and afford. He leads the company's product, strategy and partnerships from Singapore, with a focus on banks, NBFCs and payment companies across Singapore, India and Southeast Asia.</p>
-        <p>His conviction is simple: the specification your auditor signs should be the configuration that runs, and the mapping sheet your team already wrote should be the first step, not wasted effort.</p>
-        <!-- TODO before publishing: add Ankit's background, a photo (website/assets/), and a LinkedIn link. -->
+    <div class="founders">
+      <div class="founder">
+        <img src="assets/ankit-singhai.jpg" alt="Ankit Singhai" width="150" height="150">
+        <div>
+          <h3>Ankit Singhai</h3>
+          <div class="role">Founder &amp; Chief Executive Officer</div>
+          <p>Ankit founded Parley to make integration something a mid-size bank can govern, prove and afford. He leads the company's product, strategy and partnerships from Singapore, with a focus on banks, NBFCs and payment companies across Singapore, India and Southeast Asia.</p>
+          <p>His conviction is simple: the specification your auditor signs should be the configuration that runs, and the mapping sheet your team already wrote should be the first step, not wasted effort.</p>
+        </div>
+      </div>
+      <div class="founder">
+        <img src="assets/maryada-gohil.jpg" alt="Maryada Gohil" width="150" height="150">
+        <div>
+          <h3>Maryada Gohil</h3>
+          <div class="role">Co-founder</div>
+          <p>Maryada co-founded Parley and works alongside Ankit to build the company from Singapore, bringing Parley to regulated businesses across Singapore, India and Southeast Asia.</p>
+        </div>
       </div>
     </div>
+    <!-- TODO before publishing: add each founder's background and LinkedIn link. -->
   </div>
 </section>
 
@@ -547,7 +557,7 @@
 <footer>
   <div class="wrap row">
     <div class="lock"><b>Parley</b> · Enterprise Data Interoperability Platform · Where every system meets.</div>
-    <div>© 2026 Parley. Founder &amp; CEO: Ankit Singhai. Standards names belong to their owners; Parley ships no standards content.</div>
+    <div>© 2026 Parley. Founded by Ankit Singhai (CEO) and Maryada Gohil. Standards names belong to their owners; Parley ships no standards content.</div>
   </div>
 </footer>
 

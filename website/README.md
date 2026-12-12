@@ -39,6 +39,6 @@ Words we avoid: "universal", "fabric", "any-to-any", "AI-powered", "seamless", "
 ## Before going public
 
 - [ ] Contact address: set `CONTACT_EMAIL` in the script at the bottom of `index.html` (the "Request a pilot" button appears)
-- [ ] Founder section: Ankit's background, a photo in `website/assets/`, LinkedIn link
+- [ ] Founders section: background and LinkedIn link for Ankit Singhai and Maryada Gohil (photos are in `website/assets/`)
 - [ ] Trademark and domain check for "Parley" in Singapore and India (roadmap item 14)
 - [ ] Point "live demo" at a demo instance with fictional data only
