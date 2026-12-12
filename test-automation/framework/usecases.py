@@ -116,6 +116,28 @@ def run_case(uc: dict) -> Result:
             return Result(uc, "fail" if missing else "pass",
                           ("not matched as expected: " + ", ".join(f"{k} (got {got.get(k)})" for k in missing)) if missing
                           else f"{len(test['expect'])} expected pairs found", out)
+        if kind == "drift":            # schema drift (roadmap item 39): version-1 messages, then version-2 ones
+            from app import drift
+            from app.registry import Registry
+            integ = Registry.parse_text((d / test["integration"]).read_text(encoding="utf-8"))
+            before = [(d / f).read_text(encoding="utf-8") for f in test["before"]]
+            after = [(d / f).read_text(encoding="utf-8") for f in test["after"]]
+            n_old, old = drift.shapes_of(integ, before)
+            n_new, new = drift.shapes_of(integ, after)
+            r = drift.compare(integ, n_old, old, n_new, new, min_messages=1)
+            got_missing = {f["path"]: ((f["detail"].get("suggestion") or {}).get("path"))
+                           for f in r["findings"] if f["kind"] == "missing"}
+            got_new = {f["path"] for f in r["findings"] if f["kind"] == "new"}
+            exp = test["expect"]
+            wrong = [f"{k} (got {got_missing.get(k, 'not flagged')})" for k, v in (exp.get("missing") or {}).items()
+                     if got_missing.get(k, "not flagged") != v]
+            wrong += [f"new {p} not flagged" for p in exp.get("new") or [] if p not in got_new]
+            report = {"stopped_arriving": [{"field": k, "suggested_replacement": v} for k, v in got_missing.items()],
+                      "new_fields": sorted(got_new)}
+            return Result(uc, "fail" if wrong else "pass",
+                          ("not as expected: " + ", ".join(wrong)) if wrong else
+                          f"{len(got_missing)} stopped arriving, {len(got_new)} new, replacements suggested",
+                          json.dumps(report, indent=2))
         return Result(uc, "skip", STATUS_LABEL.get(uc["status"], uc["status"]))
     except Exception as e:  # noqa: BLE001 - report, don't crash the run
         return Result(uc, "fail", f"{type(e).__name__}: {e}")

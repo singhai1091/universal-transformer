@@ -1,0 +1,12 @@
+id: uc-ai-07
+name: Partner payments (format version 1)
+inbound: {type: http, system: Partner payment API}
+source: {format: json}
+target: {format: json}
+mapping:
+  fields:
+    - {from: payment.ref, to: pay.reference}
+    - {from: payment.amount, to: pay.amount}
+    - {from: payment.currency, to: pay.currency}
+    - {from: payment.payee.name, to: pay.beneficiary.name}
+    - {from: payment.payee.account, to: pay.beneficiary.account}

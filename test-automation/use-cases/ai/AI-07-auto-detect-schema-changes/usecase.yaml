@@ -2,7 +2,7 @@ id: AI-07
 title: Auto-detect schema changes
 industry: AI-assisted (cross-industry)
 group: Semantic mapping
-status: roadmap
+status: ready
 summary: Notice when a partner starts sending a changed format (new, renamed or missing fields) and propose the mapping update.
 source:
   system: Partner payment (JSON), version 1 and version 2
@@ -10,7 +10,18 @@ source:
 target:
   system: Change report (JSON)
   format: json
-gaps:
-- Comparing live traffic against the approved format and proposing changes — roadmap item 17
+shows:
+- a field the mapping reads that stopped arriving, with the likely replacement (payment.ref → payment.reference)
+- a field moved into a group (payment.currency → payment.amount.currency)
+- new fields the partner started sending (payment.payee.bic)
+- 'In Parley, Quality › Schema drift › Propose fix makes the change request for a second person to approve (roadmap item 39)'
 test:
-  kind: none
+  kind: drift
+  integration: integration.yaml
+  before: [input.json]
+  after: [input-v2.json]
+  expect:
+    missing:
+      payment.ref: payment.reference
+      payment.currency: payment.amount.currency
+    new: [payment.payee.bic]

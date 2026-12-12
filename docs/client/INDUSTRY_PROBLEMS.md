@@ -1,6 +1,6 @@
 # Industry problems and how Parley solves them (internal review)
 
-Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate with `python docs/client/build.py`. The client version (PDF / Word) leaves out roadmap item numbers.
+Assessed 2026-12-12. Source: `docs/client/industry-problems.yaml`; regenerate with `python docs/client/build.py`. The client version (PDF / Word) leaves out roadmap item numbers.
 
 **27 problems:** ✅ 25 solved today · 🟡 0 partly solved · ⬜ 1 planned · ➖ 1 out of scope
 
@@ -9,7 +9,7 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 | P01 | Different data formats | ✅ Solved today | — | RET-01, RET-06, RET-10, BNK-02, BNK-17, MFG-09, AI-01 |
 | P02 | Legacy systems cannot talk to modern systems | ✅ Solved today | — | BNK-16, GOV-09, BNK-01, SAS-01, SAS-07 |
 | P03 | EDI integration | ✅ Solved today | — | RET-17, MFG-05, LOG-09, LOG-19 |
-| P04 | API incompatibility | ✅ Solved today | 17, 35 | SAS-02, SAS-03, RET-19, AI-06 |
+| P04 | API incompatibility | ✅ Solved today | — | SAS-02, SAS-03, RET-19, AI-06, AI-07 |
 | P05 | Data trapped in PDFs | ✅ Solved today | — | AI-01, AI-02, RET-18, BNK-09, GOV-02, HLT-07, AI-05 |
 | P06 | ERP integration challenges | ✅ Solved today | — | RET-15, LOG-05, LOG-06, MFG-01, MFG-11, BNK-13 |
 | P07 | Multi-country standards | ✅ Solved today | — | RET-12, RET-13, BNK-11, RET-08, MFG-07, BNK-04 |
@@ -64,11 +64,9 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **The problem:** Every system names and shapes fields differently ("customerName" vs "full_name"), so each connection needs costly mapping work and breaks when an API changes.
 
-**Parley today:** No-code field mapping with renames, value transforms, lookups and defaults; smart mapping suggestions with the reason for each match; Envoy, an optional assistant switched on by your administrator, drafts whole mappings with a confidence per rule and writes rules from plain words, on its built-in engine or on a model your bank runs inside its own network; schema validation of input and output; every configuration versioned with maker-checker approval and a signed specification, so API changes are controlled and traceable.
+**Parley today:** No-code field mapping with renames, value transforms, lookups and defaults; smart mapping suggestions with the reason for each match; Envoy, an optional assistant switched on by your administrator, drafts whole mappings with a confidence per rule and writes rules from plain words, on its built-in engine or on a model your bank runs inside its own network; schema validation of input and output; every configuration versioned with maker-checker approval and a signed specification, so API changes are controlled and traceable. Parley notices when a sender's messages change shape (a field stops arriving, a new one appears), suggests the likely replacement field and turns it into a mapping change for a second person to approve. A new version of a format shows what changed and which integrations it puts at risk.
 
-**Still missing:** Automatically noticing when a partner changes its API and proposing the mapping update. → roadmap item 17, 35
-
-**Shown in use cases:** SAS-02, SAS-03, RET-19, AI-06
+**Shown in use cases:** SAS-02, SAS-03, RET-19, AI-06, AI-07
 
 ### P05 · Data trapped in PDFs — ✅ Solved today
 
@@ -223,7 +221,7 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **The problem:** "name" in one system is "firstName" in another; required fields are missing.
 
-**Parley today:** Field mapping with defaults, required-field checks, smart suggestions and schema validation.
+**Parley today:** Field mapping with defaults, required-field checks, smart suggestions and schema validation. A business glossary gives fields one business term ("Dbtr.Nm", "CustomerName" and "ClientName" are all "Customer legal name"), shown in specifications, lineage and where-used, and Parley flags a field the sender has stopped sending before it causes failures.
 
 **Shown in use cases:** AI-06, HLT-15
 
@@ -239,7 +237,7 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **The problem:** Impossible dates and bad values travel through to downstream systems.
 
-**Parley today:** Business rules reject invalid dates, amounts, currencies, IBANs, BICs and IFSC codes, with schema validation on input and output; the sender gets a clear error and the message is kept for repair.
+**Parley today:** Business rules reject invalid dates, amounts, currencies, IBANs, BICs and IFSC codes, with schema validation on input and output; the sender gets a clear error and the message is kept for repair. Before go-live, Parley generates valid test messages and messages that each break one rule from the format definition, and shows which bad ones an integration would still let through.
 
 **Shown in use cases:** BNK-03, HLT-15
 
@@ -279,14 +277,13 @@ Assessed 2026-12-10. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **The problem:** Most integrations fail silently because there is no retry, no visibility and no audit trail.
 
-**Parley today:** Automatic retries with back-off, a dead-letter queue, bulk resend, four-eyes repair of failed messages, a dashboard and calendar of every message, e-mail / Teams / Slack alerts, and a tamper-evident audit log.
+**Parley today:** Automatic retries with back-off, a dead-letter queue, bulk resend, four-eyes repair of failed messages, a dashboard and calendar of every message, e-mail / Teams / Slack alerts, and a tamper-evident audit log. Failures are grouped by cause with a likely reason and a suggested fix ("6 failed: codes the branch table doesn't have yet: 999, 777"), and a group that failed at delivery is resent in one step. Each integration shows where its time goes, stage by stage (mapping, lookups, partner response, retries), and what got slower; a monthly health report lists idle integrations, unused tables, old format versions, near-duplicate mappings and configurations without a signed specification.
 
 ## Roadmap items that close the gaps
 
 | Roadmap item | Problems it helps |
 |---|---|
 | 8 | B01 |
-| 17 | P04, D01 |
+| 17 | D01 |
 | 19 | T04 |
 | 20 | T05 |
-| 35 | P04 |

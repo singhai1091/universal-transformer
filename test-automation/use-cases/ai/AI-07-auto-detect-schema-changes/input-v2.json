@@ -1,0 +1,1 @@
+{"payment": {"reference": "P-2", "amount": {"value": 10.5, "currency": "SGD"}, "payee": {"name": "Lim Supplies", "account": "900800700", "bic": "TESTSGSGXXX"}}}

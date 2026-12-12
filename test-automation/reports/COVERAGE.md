@@ -1,8 +1,8 @@
 # Parley use-case coverage
 
-Generated 2026-12-10 by `python test-automation/run.py report`. Do not edit by hand.
+Generated 2026-12-12 by `python test-automation/run.py report`. Do not edit by hand.
 
-**130 use cases** across 8 industries: ✅ 114 ready · 🟡 12 ready with gaps · ⬜ 4 on the roadmap. Automated checks: **125 passed**, 0 failed.
+**130 use cases** across 8 industries: ✅ 115 ready · 🟡 12 ready with gaps · ⬜ 3 on the roadmap. Automated checks: **126 passed**, 0 failed.
 
 | Industry | Ready | Ready with gaps | Roadmap | Total |
 |---|---:|---:|---:|---:|
@@ -13,7 +13,7 @@ Generated 2026-12-10 by `python test-automation/run.py report`. Do not edit by h
 | Manufacturing | 15 | 5 | 0 | 20 |
 | Government & public sector | 10 | 0 | 0 | 10 |
 | SaaS & technology | 9 | 1 | 0 | 10 |
-| AI-assisted (cross-industry) | 3 | 4 | 3 | 10 |
+| AI-assisted (cross-industry) | 4 | 4 | 2 | 10 |
 
 Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (the transformation runs today; something around it is on the roadmap) · ⬜ roadmap (sample data and target prepared; needs a capability that isn't built yet).
 
@@ -182,7 +182,7 @@ Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (t
 | [AI-04](../use-cases/ai/AI-04-resume-pdf-to-hr-system/usecase.yaml) | Resume PDF → HR system | 🟡 Ready with gaps | Candidate CV (PDF) → HR candidate profile (JSON) | ✔ passed | Today: extraction rules read CVs in a known layout (e.g. from your careers portal). Free-form CVs need the optional AI extraction with a model endpoint you provide; AI values are checked by a person before they continue. |
 | [AI-05](../use-cases/ai/AI-05-insurance-claim-pdf-to-claims-platform/usecase.yaml) | Insurance claim PDF → claims platform | ✅ Ready | Insurance claim form (PDF) → Claims platform FNOL (JSON) | ✔ passed | — |
 | [AI-06](../use-cases/ai/AI-06-auto-map-source-fields-to-target-fields/usecase.yaml) | Auto-map source fields to target fields | 🟡 Ready with gaps | Legacy payment file (JSON) → Payment message (XML) | ✔ passed | Today: built-in meaning-based matcher (banking glossary, learns from approved mappings). AI model for the remaining hard cases — roadmap item 17 |
-| [AI-07](../use-cases/ai/AI-07-auto-detect-schema-changes/usecase.yaml) | Auto-detect schema changes | ⬜ Roadmap | Partner payment (JSON), version 1 and version 2 → Change report (JSON) | — | Comparing live traffic against the approved format and proposing changes — roadmap item 17 |
+| [AI-07](../use-cases/ai/AI-07-auto-detect-schema-changes/usecase.yaml) | Auto-detect schema changes | ✅ Ready | Partner payment (JSON), version 1 and version 2 → Change report (JSON) | ✔ passed | — |
 | [AI-08](../use-cases/ai/AI-08-auto-generate-transformation-rules/usecase.yaml) | Auto-generate transformation rules | ⬜ Roadmap | Sample source and target → Proposed mapping rules (YAML) | — | Rule suggestions beyond today's upper-case and date hints — roadmap item 17 |
 | [AI-09](../use-cases/ai/AI-09-auto-fix-broken-integrations/usecase.yaml) | Auto-fix broken integrations | ⬜ Roadmap | Failed messages and their errors → Proposed config change (maker-checker) | — | Diagnosing failures and drafting a fix for approval — roadmap items 17 and 18 |
 | [AI-10](../use-cases/ai/AI-10-auto-suggest-data-quality-corrections/usecase.yaml) | Auto-suggest data quality corrections | 🟡 Ready with gaps | Your format (sample, XSD or mapping sheet) → Gap report with suggested fixes | — | Today: Format directory → Compare flags type, length, code and pattern problems and suggests fixes such as upper-casing; AI suggestions — roadmap item 17 |
@@ -193,5 +193,5 @@ Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (t
 |---|---|
 | Roadmap 15 · Database, ERP, marketplace and IoT connectors | 7: HLT-20, LOG-13, MFG-16, MFG-17, MFG-18, MFG-19, MFG-20 |
 | Roadmap 16 · Enrichment (reference tables, live lookups) | 1: MFG-06 |
-| Roadmap 17 · AI-assisted mapping and document understanding | 5: AI-06, AI-07, AI-08, AI-09, AI-10 |
+| Roadmap 17 · AI-assisted mapping and document understanding | 4: AI-06, AI-08, AI-09, AI-10 |
 | Roadmap 18 · Orchestration (filtering, routing, merging, batching) | 3: LOG-20, SAS-10, AI-09 |

@@ -1,17 +1,22 @@
 {
-  "renamed": [
+  "stopped_arriving": [
     {
-      "from": "payment.ref",
-      "to": "payment.reference"
+      "field": "payment.amount",
+      "suggested_replacement": "payment.amount.value"
+    },
+    {
+      "field": "payment.currency",
+      "suggested_replacement": "payment.amount.currency"
+    },
+    {
+      "field": "payment.ref",
+      "suggested_replacement": "payment.reference"
     }
   ],
-  "moved": [
-    {
-      "from": "payment.currency",
-      "to": "payment.amount.currency"
-    }
-  ],
-  "added": [
-    "payment.payee.bic"
+  "new_fields": [
+    "payment.amount.currency",
+    "payment.amount.value",
+    "payment.payee.bic",
+    "payment.reference"
   ]
 }

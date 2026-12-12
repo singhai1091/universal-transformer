@@ -8,7 +8,7 @@
 # proof:  use cases in test-automation/use-cases that demonstrate it
 
 title: Industry problems and how Parley solves them
-assessed: "2026-12-10"
+assessed: "2026-12-12"
 
 sections:
   - name: Major industry problems
@@ -61,9 +61,11 @@ sections:
           on a model your bank runs inside its own network; schema validation of input and output; every
           configuration versioned with maker-checker approval and a signed specification, so API changes are
           controlled and traceable.
-        gap: Automatically noticing when a partner changes its API and proposing the mapping update.
-        roadmap: [17, 35]
-        proof: [SAS-02, SAS-03, RET-19, AI-06]
+          Parley notices when a sender's messages change shape (a field stops arriving, a new one appears),
+          suggests the likely replacement field and turns it into a mapping change for a second person to
+          approve. A new version of a format shows what changed and which integrations it puts at risk.
+        roadmap: []
+        proof: [SAS-02, SAS-03, RET-19, AI-06, AI-07]
       - id: P05
         problem: Data trapped in PDFs
         pain: Invoices, purchase orders, contracts and shipping documents arrive as PDFs and are keyed in by hand.
@@ -284,7 +286,11 @@ sections:
         problem: Schema mismatch (missing or renamed fields)
         pain: '"name" in one system is "firstName" in another; required fields are missing.'
         status: solved
-        today: Field mapping with defaults, required-field checks, smart suggestions and schema validation.
+        today: >-
+          Field mapping with defaults, required-field checks, smart suggestions and schema validation.
+          A business glossary gives fields one business term ("Dbtr.Nm", "CustomerName" and "ClientName" are
+          all "Customer legal name"), shown in specifications, lineage and where-used, and Parley flags a
+          field the sender has stopped sending before it causes failures.
         roadmap: []
         proof: [AI-06, HLT-15]
       - id: T02
@@ -301,6 +307,8 @@ sections:
         today: >-
           Business rules reject invalid dates, amounts, currencies, IBANs, BICs and IFSC codes, with schema
           validation on input and output; the sender gets a clear error and the message is kept for repair.
+          Before go-live, Parley generates valid test messages and messages that each break one rule from the
+          format definition, and shows which bad ones an integration would still let through.
         roadmap: []
         proof: [BNK-03, HLT-15]
       - id: T04
@@ -350,5 +358,10 @@ sections:
         today: >-
           Automatic retries with back-off, a dead-letter queue, bulk resend, four-eyes repair of failed messages,
           a dashboard and calendar of every message, e-mail / Teams / Slack alerts, and a tamper-evident audit log.
+          Failures are grouped by cause with a likely reason and a suggested fix ("6 failed: codes the branch
+          table doesn't have yet: 999, 777"), and a group that failed at delivery is resent in one step. Each
+          integration shows where its time goes, stage by stage (mapping, lookups, partner response, retries),
+          and what got slower; a monthly health report lists idle integrations, unused tables, old format
+          versions, near-duplicate mappings and configurations without a signed specification.
         roadmap: []
         proof: []

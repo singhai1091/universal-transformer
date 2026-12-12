@@ -73,23 +73,12 @@ def paths_read(integ) -> set[str]:
 
 def _shapes(integ, start: datetime, end: datetime) -> tuple[int, dict[str, int]]:
     """How many messages in the period, and in how many of them each field path appears."""
-    from .transform import formats
-    from .regression import flatten
     with SessionLocal() as db:
         rows = db.scalars(select(Message.request_payload).where(
             Message.integration_id == integ.id, Message.channel.not_in(["test", "resend"]),
             Message.created_at >= start, Message.created_at < end, Message.request_payload.is_not(None),
             Message.parent_id.is_(None)).order_by(Message.created_at.desc()).limit(SAMPLE)).all()
-    n, seen = 0, {}
-    for text in rows:
-        try:
-            tree = formats.parse(text, integ.source.format, integ.source.options)
-        except Exception:  # noqa: BLE001 — a message that can't be read says nothing about the shape
-            continue
-        n += 1
-        for p in {general(k) for k in flatten(tree)}:
-            seen[p] = seen.get(p, 0) + 1
-    return n, seen
+    return shapes_of(integ, list(rows))
 
 
 def _suggest(missing: str, candidates: list[str]) -> dict | None:
@@ -124,8 +113,30 @@ def analyse(integ, now: datetime | None = None, recent_days: int = RECENT_DAYS,
     split = now - timedelta(days=recent_days)
     n_old, old = _shapes(integ, split - timedelta(days=baseline_days), split)
     n_new, new = _shapes(integ, split, now + timedelta(seconds=1))
+    return compare(integ, n_old, old, n_new, new)
+
+
+def shapes_of(integ, texts: list[str]) -> tuple[int, dict[str, int]]:
+    """Like _shapes, for payloads given directly (use-case tests, previews)."""
+    from .regression import flatten
+    from .transform import formats
+    n, seen = 0, {}
+    for text in texts:
+        try:
+            tree = formats.parse(text, integ.source.format, integ.source.options)
+        except Exception:  # noqa: BLE001 — a message that can't be read says nothing about the shape
+            continue
+        n += 1
+        for p in {general(k) for k in flatten(tree)}:
+            seen[p] = seen.get(p, 0) + 1
+    return n, seen
+
+
+def compare(integ, n_old: int, old: dict[str, int], n_new: int, new: dict[str, int],
+            min_messages: int = MIN_MESSAGES) -> dict:
+    """Fields the mapping reads that stopped arriving (with a suggested replacement), and new fields."""
     out = {"integration": integ.id, "baseline_messages": n_old, "recent_messages": n_new, "findings": []}
-    if n_old < MIN_MESSAGES or n_new < MIN_MESSAGES:
+    if n_old < min_messages or n_new < min_messages:
         out["note"] = f"Not enough messages to compare (need {MIN_MESSAGES} in each period)"
         return out
     rate_old = {p: c / n_old for p, c in old.items()}
