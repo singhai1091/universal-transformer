@@ -3,7 +3,7 @@
 **Where every system meets.**
 
 > Parley turns your mapping sheets and sample files into governed, signed-off
-> integrations in days, not months, at a price mid-size banks can afford.
+> integrations in days, not months, for organisations of any size, in any industry.
 
 Parley is an industry-neutral, configurable B2B middleware for any landscape where applications
 need to exchange data: banking, insurance, retail, logistics, healthcare, telecom or

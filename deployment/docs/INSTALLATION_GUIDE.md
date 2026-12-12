@@ -9,7 +9,7 @@ and what to check before go-live. Each route's step-by-step instructions are in 
 |---|---|---|
 | Kubernetes or OpenShift | Helm chart | `../kubernetes/README.md` |
 | Linux servers without Kubernetes | systemd services | `../vm/README.md` |
-| One server (small bank, UAT, pilot) | Docker Compose | `../docker/README.md` |
+| One server: pilot, UAT, or a departmental or branch installation | Docker Compose | `../docker/README.md` |
 | No internet in the target network | Offline bundle first, then one of the above | `../offline/README.md` |
 
 ## 2. Prepare
