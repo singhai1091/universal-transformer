@@ -206,6 +206,16 @@ def describe_rule(rule: dict) -> str:
     return s[0].upper() + s[1:]
 
 
+def _business_terms(rules: list[dict]) -> list[dict | None]:
+    """The glossary term of each rule's target field (or else its source field), roadmap item 44."""
+    try:
+        from .glossary import term_for
+        return [term_for(r.get("to")) or (term_for(r["from"]) if isinstance(r.get("from"), str) else None)
+                for r in rules]
+    except Exception:  # noqa: BLE001
+        return [None] * len(rules)
+
+
 def _mapping_blocks(mapping: dict | None, empty_text: str) -> list[dict]:
     if not mapping:
         return [{"type": "p", "text": empty_text}]
@@ -214,8 +224,24 @@ def _mapping_blocks(mapping: dict | None, empty_text: str) -> list[dict]:
     if fields:
         rows = [[str(i + 1), _source_text(r) if not isinstance(r.get("from"), list) else "(several)", r["to"], describe_rule(r), "Yes" if r.get("required") else "",
                  r.get("description", "")] for i, r in enumerate(fields)]
-        blocks.append({"type": "table", "header": ["#", "Source field", "Target field", "Rule", "Required", "Notes"],
-                       "rows": rows, "widths": [5, 23, 26, 25, 11, 10]})
+        terms = _business_terms(fields)
+        if any(terms):
+            for row, t in zip(rows, terms):
+                row.insert(3, t["term"] if t else "")
+            blocks.append({"type": "table", "header": ["#", "Source field", "Target field", "Business term", "Rule",
+                                                       "Required", "Notes"],
+                           "rows": rows, "widths": [5, 19, 21, 16, 21, 9, 9]})
+            used: dict[str, dict] = {}
+            for r, t in zip(fields, terms):
+                if t:
+                    used.setdefault(t["term"], {"definition": t["definition"], "fields": []})["fields"].append(r["to"])
+            blocks.append({"type": "h3", "text": "Business terms (from the glossary)"})
+            blocks.append({"type": "table", "header": ["Term", "Definition", "Target fields"],
+                           "rows": [[k, v["definition"] or "", ", ".join(v["fields"])] for k, v in used.items()],
+                           "widths": [24, 46, 30]})
+        else:
+            blocks.append({"type": "table", "header": ["#", "Source field", "Target field", "Rule", "Required", "Notes"],
+                           "rows": rows, "widths": [5, 23, 26, 25, 11, 10]})
     if (mapping.get("mode") or ("explicit" if fields else "passthrough")) == "passthrough":
         blocks.insert(0, {"type": "p", "text": "All source fields are copied to the target, then the rules below apply."})
     if mapping.get("rename"):

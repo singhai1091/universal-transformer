@@ -42,6 +42,7 @@ from .routes_protect import router as protect_router
 from .routes_compliance import router as compliance_router
 from .routes_drift import router as drift_router
 from .routes_testdata import router as testdata_router  # noqa: E402
+from .routes_glossary import router as glossary_router  # noqa: E402
 from .routes_matching import router as matching_router
 from .routes_ops import router as ops_router
 from .routes_security import router as security_router
@@ -114,6 +115,7 @@ app.include_router(protect_router)
 app.include_router(compliance_router)
 app.include_router(drift_router)
 app.include_router(testdata_router)
+app.include_router(glossary_router)
 
 can_view_messages = require("messages.view")
 can_resend = require("messages.resend")

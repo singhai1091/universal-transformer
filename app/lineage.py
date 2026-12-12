@@ -73,8 +73,8 @@ def _tables(rule: dict) -> list[str]:
 def field_lineage(integ) -> list[dict]:
     rules = ((integ.mapping or {}).get("fields") or [])
     mode = (integ.mapping or {}).get("mode", "explicit" if rules else "passthrough")
-    out = [{"target": r.get("to"), "sources": _sources(r), "steps": _describe(r), "tables": _tables(r)}
-           for r in rules if r.get("to")]
+    out = [{"target": r.get("to"), "sources": _sources(r), "steps": _describe(r), "tables": _tables(r),
+            "term": _term(r)} for r in rules if r.get("to")]
     if mode == "passthrough":
         out.append({"target": "(all other fields)", "sources": ["(same path in the input)"],
                     "steps": ["copied unchanged (passthrough)"], "tables": []})
@@ -95,9 +95,16 @@ def _parents(integs: dict, iid: str) -> list:
     return [i for i in integs.values() if i.routing and any(r.to == iid for r in i.routing.routes)]
 
 
+def _term(rule: dict) -> str | None:
+    """Business term from the glossary (item 44) for the rule's target field, or else its source field."""
+    from .glossary import term_for
+    t = term_for(rule.get("to")) or next((term_for(s) for s in _sources(rule) if term_for(s)), None)
+    return t["term"] if t else None
+
+
 def _hop(integ, rule) -> dict:
     return {"integration": integ.id, "name": integ.name, "field": rule.get("to"), "from": _sources(rule),
-            "steps": _describe(rule), "tables": _tables(rule)}
+            "steps": _describe(rule), "tables": _tables(rule), "term": _term(rule)}
 
 
 def _routed_hop(integ, fields: list[str]) -> dict:

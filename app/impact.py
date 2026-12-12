@@ -133,9 +133,39 @@ def _uses_in(integ, term: str) -> dict[str, list[dict]]:
 
 # ------------------------------------------------------------------ where used
 def where_used(term: str, exclude: str | None = None) -> dict:
+    """Where a field is used. A business term from the glossary (item 44) searches all of its field names."""
     term = (term or "").strip()
     if not term:
         raise ValueError("Give a field name or path")
+    from . import glossary
+    g = glossary.lookup(term)
+    if g and g["fields"]:
+        return _merge([_where_used(f, exclude) for f in g["fields"]], term,
+                      {"term": g["term"], "definition": g["definition"], "fields": g["fields"], "searched": "term"})
+    out = _where_used(term, exclude)
+    hit = glossary.term_for(term)
+    if hit:
+        t = glossary.lookup(hit["term"]) or {}
+        out["glossary"] = {"term": hit["term"], "definition": hit["definition"], "fields": t.get("fields", []),
+                           "searched": "field"}
+    return out
+
+
+def _merge(parts: list[dict], term: str, gloss: dict) -> dict:
+    details: dict[str, list] = {k: [] for k, _ in CATEGORIES}
+    integrations: set[str] = set()
+    for p in parts:
+        integrations |= set(p["integrations"])
+        for k, v in p["details"].items():
+            for item in v:
+                if item not in details[k]:
+                    details[k].append(item)
+    counts = {k: len(v) for k, v in details.items()}
+    return {"term": term, "integrations": sorted(integrations), "counts": counts, "labels": dict(CATEGORIES),
+            "details": details, "summary": _summary(counts), "glossary": gloss}
+
+
+def _where_used(term: str, exclude: str | None = None) -> dict:
     result: dict[str, list[dict]] = {k: [] for k, _ in CATEGORIES}
     touched: set[str] = set()
     templates_hit: set[str] = set()

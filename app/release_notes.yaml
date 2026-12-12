@@ -57,6 +57,11 @@ releases:
               Fields the mapping reads that stopped arriving, and new fields, found every night with a suggested
               replacement and a one-click change request; a new format version shows what changed and which
               integrations it puts at risk.
+          - title: Business glossary
+            area: Data maintenance
+            text: >-
+              Business terms for fields, with definitions and owners, shown in specifications, lineage and
+              where-used; mapped fields without a term are listed.
           - title: Test data generator
             area: Format directory
             text: >-

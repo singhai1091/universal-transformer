@@ -464,8 +464,10 @@ dependency map (23); replay (34), canonical models (29), Git (26) and promotion 
 - [x] Up to 1,000 valid and 1,000 invalid messages from a format-directory entry, an integration's source format (`directory.source`) or an uploaded XSD / JSON Schema. Valid ones obey every rule (mandatory fields, lengths, types, code lists, patterns); each invalid one breaks exactly one rule and is labelled with it. Fictional values, made on the server; the same seed gives the same messages
 - [x] Format directory › Test data… (and Test data from a schema…): download a ZIP (`valid/`, `invalid/` named by the rule broken, `manifest.csv`), or try them on an integration without storing or sending anything: valid messages it failed and invalid ones it accepted (`POST /api/v1/testdata/generate`, `/api/v1/testdata/download`)
 
-### 44. Business glossary ⬜
-- [ ] A business term per field (Dbtr.Nm, CustomerName, ClientName → "Customer legal name"), shown in specs, lineage and where-used; fits with canonical models (29)
+### 44. Business glossary ✅
+- [x] Data maintenance › Business glossary: a term with its definition, owner and the field names it covers (Dbtr.Nm, CustomerName, ClientName → "Customer legal name"); a field matches when its path ends with a name, the most specific name wins, and a name belongs to one term only
+- [x] Shown in specifications (a Business term column and a glossary section; signed specs stay as signed), field lineage and where-used, where searching a term searches all of its names
+- [x] "Fields without a term": mapped fields no term covers, most used first, with Add to term; CSV import and export (`/api/v1/glossary`, `/coverage`, `/export.csv`, `/import`). Fits with canonical models (29) later
 
 ### 45. Stage timings per integration ⬜
 - [ ] Trends per integration for parse, mapping, lookups, delivery and partner response time, and retries (messages already record their own timings)

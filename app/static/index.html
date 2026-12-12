@@ -229,6 +229,7 @@
   #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#0b2f35;color:#fff;padding:10px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
   #toast.show{opacity:1}
   @media (max-width:900px){.grid2,.grid3,.split{grid-template-columns:1fr}}
+.gl-chip{background:#eef4ff;color:#23407a;border:1px solid #d3e0fb;font-size:11.5px}
 </style>
 </head>
 <body>
@@ -248,6 +249,7 @@
         <button data-tab="matching" data-perm="integrations.view" role="menuitem">Matching</button>
         <button data-tab="quality" data-perm="integrations.view|messages.view" role="menuitem">Quality<span class="count hidden" id="quality-count"></span></button>
         <button data-tab="protection" data-perm="data.protect" role="menuitem">Protected fields</button>
+        <button data-tab="glossary" data-perm="integrations.view" role="menuitem">Business glossary</button>
       </div>
     </div>
     <div class="navdrop" id="admin-menu">
@@ -506,6 +508,20 @@
   <section id="tab-about" class="hidden"><div id="ab-body" style="max-width:1000px"><p class="muted">Loading…</p></div></section>
 
   <!-- QUALITY: regression tests, saved test cases, message repairs -->
+  <section id="tab-glossary" class="hidden">
+    <div class="toolbar"><b style="font-size:15px">Business glossary</b>
+      <input id="gl-q" placeholder="Search terms, definitions, field names…" style="width:280px">
+      <span style="margin-left:auto"></span>
+      <a class="btn" href="/api/v1/glossary/export.csv" download>Export CSV</a>
+      <button class="btn" id="gl-import" data-perm="formats.manage">Import CSV</button><input type="file" id="gl-file" accept=".csv" class="hidden">
+      <button class="btn primary" id="gl-new" data-perm="formats.manage">+ Add term</button></div>
+    <div class="split">
+      <div class="panel ilist"><div id="gl-list"></div></div>
+      <div class="panel" style="padding:16px" id="gl-detail"></div>
+    </div>
+    <p class="muted" style="font-size:12.5px">A term covers every field whose path ends with one of its names, case ignored: <span class="mono">Dbtr.Nm</span> covers <span class="mono">CdtTrfTxInf[*].Dbtr.Nm</span>; <span class="mono">CustomerName</span> covers any field called CustomerName. The term is shown in specifications, field lineage and where-used (search a term to find all its fields).</p>
+  </section>
+
   <section id="tab-protection" class="hidden">
     <div class="toolbar"><b style="font-size:15px">Protected fields</b>
       <span class="muted">Values of these fields are encrypted in everything Parley stores and shown masked (XXXX-XXXX-9012). Resend, retries and repairs still use the real values.</span>
@@ -721,9 +737,9 @@ function badge(s){ return `<span class="badge s-${esc(s)}">${esc(s)}</span>`; }
 function fmtTime(iso){ if(!iso) return ""; const d=new Date(iso); return d.toLocaleString(undefined,{month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"}); }
 
 /* ---------- tabs ---------- */
-const TABS=["dashboard","messages","integrations","depmap","formats","reftables","matching","playground","quality","protection","approvals","about","audit","users","roles","settings"];
+const TABS=["dashboard","messages","integrations","depmap","formats","reftables","matching","playground","quality","protection","glossary","approvals","about","audit","users","roles","settings"];
 const ADMIN_TABS=["users","roles","settings","audit","approvals","about"];
-const DATA_TABS=["depmap","formats","reftables","matching","quality","protection"];
+const DATA_TABS=["depmap","formats","reftables","matching","quality","protection","glossary"];
 const MENUS=[["data-btn","data-items"],["admin-btn","admin-items"]];
 function navMenus(openId){ MENUS.forEach(([b,m])=>{ const open=b===openId; $("#"+m).classList.toggle("hidden",!open); $("#"+b).setAttribute("aria-expanded",open?"true":"false"); }); }
 function adminMenu(open){ navMenus(open?"admin-btn":null); }
@@ -753,6 +769,7 @@ document.querySelectorAll("nav button[data-tab]").forEach(b=>b.onclick=()=>{
   if(tab==="formats") loadFormats();
   if(tab==="reftables") loadRefTables();
   if(tab==="protection") loadProtection();
+  if(tab==="glossary") loadGlossary();
   if(tab==="matching") loadMatchJobs();
   if(tab==="depmap") loadDepMap();
 });
@@ -933,6 +950,65 @@ async function evidenceDialog(){
 $("#au-evidence").onclick=evidenceDialog;
 /* Protected fields (Data maintenance › Protected fields) */
 const PF_SCOPE={all:"All integrations",integrations:"Chosen integrations",message:"One message"};
+/* Business glossary (roadmap item 44) */
+let GL={items:[],sel:null};
+async function loadGlossary(sel){
+  try{ const [r,c]=await Promise.all([api("/api/v1/glossary?q="+encodeURIComponent($("#gl-q").value.trim())),api("/api/v1/glossary/coverage")]);
+    GL.items=r.items; GL.cov=c;
+    $("#gl-list").innerHTML=`<div class="item${GL.sel==="__cov"?" sel":""}" data-gl="__cov"><b>Fields without a term</b> <span class="badge ${c.without_total?"s-retrying":"s-delivered"}">${c.without_total}</span>
+        <div class="muted" style="font-size:12px">${c.covered} of ${c.fields} mapped fields have a term</div></div>`+
+      (r.items.length?r.items.map(t=>`<div class="item" data-gl="${t.id}"><b>${esc(t.term)}</b><div class="muted" style="font-size:12px">${t.fields.length} field name${t.fields.length===1?"":"s"}${t.owner?" · "+esc(t.owner):""}</div></div>`).join("")
+       :`<p class="muted" style="padding:12px">${$("#gl-q").value?"No terms match.":"No terms yet."}</p>`);
+    $("#gl-list").querySelectorAll("[data-gl]").forEach(el=>el.onclick=()=>openGlossary(el.dataset.gl==="__cov"?"__cov":+el.dataset.gl));
+    openGlossary(sel||GL.sel||(r.items[0]?r.items[0].id:"__cov"));
+  }catch(e){ $("#gl-list").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
+}
+async function openGlossary(id){
+  GL.sel=id; document.querySelectorAll("#gl-list [data-gl]").forEach(x=>x.classList.toggle("sel",x.dataset.gl===String(id)));
+  const box=$("#gl-detail"), mg=can("formats.manage");
+  if(id==="__cov"){ const c=GL.cov;
+    box.innerHTML=`<h3 style="margin-top:0">Fields without a term</h3><p class="muted">Fields the integrations' mappings read or write that no term covers, most used first${c.without_total>c.without.length?` (first ${c.without.length} of ${c.without_total})`:""}.</p>
+      ${c.without.length?`<table style="font-size:13px"><thead><tr><th>Field</th><th>Used by</th><th></th></tr></thead><tbody>${c.without.map((x,i)=>`<tr style="cursor:default"><td class="mono">${esc(x.path)}</td><td class="muted">${esc(x.integrations.join(", "))} <span style="font-size:11.5px">(${esc(x.sides.join(", "))})</span></td>
+        <td style="text-align:right;white-space:nowrap">${mg?`<select data-gl-add="${i}" style="width:auto"><option value="">Add to term…</option>${GL.items.map(t=>`<option value="${t.id}">${esc(t.term)}</option>`).join("")}<option value="new">New term…</option></select>`:""}</td></tr>`).join("")}</tbody></table>`:'<p class="muted">Every mapped field has a business term.</p>'}`;
+    box.querySelectorAll("[data-gl-add]").forEach(s=>s.onchange=async()=>{ const x=c.without[+s.dataset.glAdd], leaf=x.path.split(".").slice(-2).join(".").replace(/\[\*?\d*\]/g,"");
+      if(s.value==="new") return glossaryDialog({fields:[leaf]});
+      try{ await api(`/api/v1/glossary/${s.value}/fields`,{method:"POST",body:JSON.stringify({field:leaf})}); toast(`${leaf} added`); loadGlossary("__cov"); }catch(e){ toast(e.message); s.value=""; } });
+    return; }
+  const t=GL.items.find(x=>x.id===id); if(!t){ box.innerHTML='<p class="muted">Select a term.</p>'; return; }
+  box.innerHTML=`<div class="toolbar"><b style="font-size:15px">${esc(t.term)}</b><span style="margin-left:auto"></span>
+      <button class="btn" id="gl-wu">Where used</button>${mg?'<button class="btn" id="gl-edit">Edit</button><button class="btn danger" id="gl-del">Delete</button>':""}</div>
+    ${t.definition?`<p>${esc(t.definition)}</p>`:'<p class="muted">No definition yet.</p>'}
+    <div class="meta"><div><span>Owner</span>${esc(t.owner||"–")}</div><div><span>Added</span>${esc(t.created_by||"")} · ${fmtTime(t.created_at)}</div>${t.updated_at?`<div><span>Changed</span>${esc(t.updated_by||"")} · ${fmtTime(t.updated_at)}</div>`:""}</div>
+    <h4 class="muted" style="margin:14px 0 6px">FIELD NAMES</h4><div>${t.fields.map(f=>`<span class="chip mono">${esc(f)}</span>`).join(" ")||'<span class="muted">None yet</span>'}</div>
+    <h4 class="muted" style="margin:14px 0 6px">MAPPED FIELDS IT COVERS</h4><div id="gl-use"><p class="muted">Loading…</p></div>`;
+  $("#gl-wu").onclick=()=>{ showTab("depmap"); setTimeout(()=>showWhereUsed(t.term),300); };
+  const b=(s,f)=>{ const el=$(s); if(el) el.onclick=f; };
+  b("#gl-edit",()=>glossaryDialog(t));
+  b("#gl-del",async()=>{ if(!confirm(`Delete “${t.term}” from the glossary? Integrations are not changed.`)) return;
+    try{ await api("/api/v1/glossary/"+t.id,{method:"DELETE"}); toast("Deleted"); GL.sel=null; loadGlossary(); }catch(e){ toast(e.message); } });
+  try{ const u=await api(`/api/v1/glossary/${t.id}/usage`);
+    $("#gl-use").innerHTML=u.fields.length?`<table style="font-size:13px"><tbody>${u.fields.map(f=>`<tr style="cursor:default"><td class="mono">${esc(f.path)}</td><td class="muted">${esc(f.integrations.join(", "))}</td></tr>`).join("")}</tbody></table>`:'<p class="muted">No mapping uses these field names yet.</p>';
+  }catch(e){ $("#gl-use").innerHTML=""; }
+}
+function glossaryDialog(t){
+  const m=modal(`<h3>${t.id?"Edit term":"Add a business term"}</h3><div id="gd-err"></div>
+    <label>Term</label><input id="gd-t" value="${esc(t.term||"")}" placeholder="Customer legal name">
+    <label>Definition</label><textarea id="gd-d" rows="3" placeholder="What it means for the business">${esc(t.definition||"")}</textarea>
+    <label>Owner <span class="muted">(team or person)</span></label><input id="gd-o" value="${esc(t.owner||"")}">
+    <label>Field names <span class="muted">(one per line: a path such as Dbtr.Nm or a name such as CustomerName)</span></label>
+    <textarea id="gd-f" rows="5" class="mono">${esc((t.fields||[]).join("\n"))}</textarea>
+    <div class="actions"><button class="btn" id="gd-x">Cancel</button><button class="btn primary" id="gd-ok">Save</button></div>`);
+  m.querySelector("#gd-x").onclick=closeModal;
+  m.querySelector("#gd-ok").onclick=async()=>{ const body={term:$("#gd-t").value,definition:$("#gd-d").value,owner:$("#gd-o").value,fields:$("#gd-f").value.split(/\n/).map(x=>x.trim()).filter(Boolean)};
+    try{ const r=await api(t.id?"/api/v1/glossary/"+t.id:"/api/v1/glossary",{method:t.id?"PUT":"POST",body:JSON.stringify(body)}); closeModal(); toast("Saved"); loadGlossary(r.id); }
+    catch(e){ $("#gd-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
+}
+$("#gl-q").oninput=()=>{ clearTimeout(GL.t); GL.t=setTimeout(()=>loadGlossary(),250); };
+$("#gl-new").onclick=()=>glossaryDialog({});
+$("#gl-import").onclick=()=>$("#gl-file").click();
+$("#gl-file").onchange=async e=>{ const f=e.target.files[0]; if(!f) return; e.target.value="";
+  try{ const r=await api("/api/v1/glossary/import",{method:"POST",body:JSON.stringify({text:await f.text()})});
+    toast(`${r.added} added, ${r.updated} updated${r.errors.length?` · ${r.errors.length} row(s) skipped: ${r.errors[0]}`:""}`); loadGlossary(); }catch(err){ toast(err.message); } };
 async function loadProtection(){
   try{ const [r,ints]=await Promise.all([api("/api/v1/protection/rules"+($("#pf-removed").checked?"?removed=true":"")),api("/api/v1/integrations")]);
     const cfg=(ints.items||ints||[]).filter(i=>(i.protect_fields||[]).length);
@@ -2085,7 +2161,7 @@ async function showFieldLineage(iid){
   try{
     const r=await api(`/api/v1/lineage/${encodeURIComponent(iid)}`);
     $("#fl-body").innerHTML=`<p class="muted" style="margin:0 0 8px">Where each output field comes from in the running configuration. Click a field to follow it back to the system it came from and on to where it goes.</p>
-      <table style="font-size:12.5px"><thead><tr><th>Output field</th><th>From</th><th>Steps</th></tr></thead><tbody>${r.fields.map(f=>`<tr data-fl="${esc(f.target)}" style="cursor:${f.target.startsWith("(")?"default":"pointer"}"><td class="mono">${esc(f.target)}</td><td class="mono">${esc(f.sources.join(", "))||'<span class="muted">–</span>'}</td><td>${esc(f.steps.join(" → "))||'<span class="muted">copied as is</span>'}</td></tr>`).join("")}</tbody></table>
+      <table style="font-size:12.5px"><thead><tr><th>Output field</th><th>From</th><th>Steps</th></tr></thead><tbody>${r.fields.map(f=>`<tr data-fl="${esc(f.target)}" style="cursor:${f.target.startsWith("(")?"default":"pointer"}"><td><span class="mono">${esc(f.target)}</span>${f.term?`<div><span class="chip gl-chip" title="Business term (glossary)">${esc(f.term)}</span></div>`:""}</td><td class="mono">${esc(f.sources.join(", "))||'<span class="muted">–</span>'}</td><td>${esc(f.steps.join(" → "))||'<span class="muted">copied as is</span>'}</td></tr>`).join("")}</tbody></table>
       <div id="fl-trace" style="margin-top:12px"></div>`;
     $("#fl-body").querySelectorAll("tr[data-fl]").forEach(tr=>{ if(!tr.dataset.fl.startsWith("(")) tr.onclick=()=>traceField(iid,tr.dataset.fl); });
   }catch(e){ $("#fl-body").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
@@ -2093,7 +2169,7 @@ async function showFieldLineage(iid){
 async function traceField(iid,field){
   const box=$("#fl-trace"); box.innerHTML='<p class="muted">Tracing…</p>';
   const hop=h=>h.system!==undefined?`<div class="chip" style="display:inline-block;background:#e0f2f1;padding:6px 10px;border-radius:16px"><b>${esc(h.system)}</b><div class="mono muted" style="font-size:11px">${esc((h.fields||[]).join(", "))}</div></div>`
-    :`<div style="display:inline-block;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#fff;max-width:300px;vertical-align:top"><b>${esc(h.name||h.integration)}</b>${h.field?` <span class="mono">${esc(h.field)}</span>`:""}<div class="muted" style="font-size:11.5px">${esc((h.steps||[]).join(" → "))}</div></div>`;
+    :`<div style="display:inline-block;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#fff;max-width:300px;vertical-align:top"><b>${esc(h.name||h.integration)}</b>${h.field?` <span class="mono">${esc(h.field)}</span>`:""}${h.term?` <span class="chip gl-chip">${esc(h.term)}</span>`:""}<div class="muted" style="font-size:11.5px">${esc((h.steps||[]).join(" → "))}</div></div>`;
   const chain=c=>`<div style="margin:6px 0;line-height:2.4">${c.map(hop).join(' <span class="muted" style="font-size:16px">→</span> ')}</div>`;
   try{
     const t=await api(`/api/v1/lineage/${encodeURIComponent(iid)}/trace?field=${encodeURIComponent(field)}`);
@@ -2563,7 +2639,10 @@ async function showWhereUsed(field){
     const w=await api("/api/v1/impact/where-used?field="+encodeURIComponent(field)), d=w.details;
     const it=(x)=>x.integration?`<a href="#" data-dmgo="int:${esc(x.integration)}">${esc(x.integration)}</a>`:"";
     const sec=(k,fmt)=>d[k].length?`<h4 class="muted" style="margin:10px 0 2px">${esc((w.labels[k]||k).toUpperCase())} (${d[k].length})</h4><ul style="margin:2px 0;padding-left:18px">${d[k].slice(0,40).map(x=>`<li>${fmt(x)}</li>`).join("")}</ul>`:"";
+    const g=w.glossary;
     box.innerHTML=`<h3 style="margin:0 0 4px">Where <code>${esc(w.term)}</code> is used</h3>
+      ${g?`<div class="panel" style="padding:8px 12px;margin:6px 0 10px;background:#f6faf9"><span class="chip gl-chip">${esc(g.term)}</span> ${g.definition?esc(g.definition):""}
+        <div class="muted" style="font-size:12.5px;margin-top:3px">${g.searched==="term"?"Searched all its field names":"Business term; its field names are"}: <span class="mono">${esc(g.fields.join(", "))}</span>${g.searched==="field"?` · <a href="#" id="wu-term">search the whole term</a>`:""}</div></div>`:""}
       <p class="muted" style="margin:0 0 10px">${w.integrations.length} integration${w.integrations.length===1?"":"s"}${w.summary.length?": "+esc(w.summary.join(", ")):""}</p>
       ${renderWhereUsedCounts(w)}
       ${sec("mappings",x=>`${it(x)} ${x.side==="write"?"writes":"reads"} <code>${esc(x.path)}</code>${x.how!=="source"&&x.how!=="target"?" ("+esc(x.how)+")":""}${x.where==="response mapping"?" in the response":""}`)}
@@ -2576,6 +2655,7 @@ async function showWhereUsed(field){
       ${sec("format_directory",x=>`${esc(x.title)} (${esc(x.message_type)} ${esc(x.version)}): ${x.paths.map(p=>"<code>"+esc(p)+"</code>").join(", ")}${x.count>x.paths.length?" …":""}`)}
       ${sec("signed_specs",x=>`${esc(x.integration)} spec v${x.version}`)}`;
     box.querySelectorAll("[data-dmgo]").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); dmSelect(a.dataset.dmgo); });
+    const wt=$("#wu-term"); if(wt) wt.onclick=ev=>{ ev.preventDefault(); showWhereUsed(g.term); };
   }catch(e){ box.innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
 }
 /* ---------- dependency map (roadmap item 23) ---------- */

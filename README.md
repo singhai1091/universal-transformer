@@ -182,6 +182,9 @@ and new fields, with a suggested replacement ("customerName stopped arriving; fu
 turns into a change request. A new version of a format in the directory shows what changed and which
 integrations it puts at risk (link an integration with `directory: {target: <family>}`).
 
+**Business glossary** (Data maintenance) gives fields a business term ("Customer legal name" for Dbtr.Nm,
+CustomerName, ClientName), shown in specifications, field lineage and where-used. Import and export as CSV.
+
 **Test data** (Format directory) generates valid messages and invalid ones that each break one rule, from a
 directory entry or an XSD / JSON Schema, downloads them as a ZIP, or tries them on an integration without storing
 or sending anything.
@@ -539,6 +542,8 @@ person checks them against the original PDF, corrects and approves (processing c
 | POST | `/api/v1/failures/clusters/{key}/resend` — resend a group that failed at delivery | messages.resend |
 | GET | `/api/v1/health-report?days=30` · `/api/v1/health-report.csv` — integration health report | integrations.view |
 | POST | `/api/v1/testdata/generate` · `/api/v1/testdata/download` — test messages from a format or schema | integrations.view |
+| GET | `/api/v1/glossary` · `/api/v1/glossary/coverage` · `/api/v1/glossary/export.csv` — business glossary | integrations.view |
+| POST/PUT/DELETE | `/api/v1/glossary` · `/api/v1/glossary/{id}` · `/api/v1/glossary/import` | formats.manage |
 | GET | `/api/v1/admin/secrets` — where each secret name is found (names only) | roles.manage |
 | POST | `/api/v1/evidence/pack` `{integrations?, date_from, date_to, purpose, samples}` — evidence ZIP | audit.view |
 | POST | `/api/v1/evidence/verify` (ZIP as body) — was the pack changed? | audit.view |

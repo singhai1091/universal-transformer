@@ -574,6 +574,29 @@ class ProtectionRule(Base):
                 "removed_at": self.removed_at.isoformat() if self.removed_at else None}
 
 
+class GlossaryTerm(Base):
+    """A business term and the field names it covers (roadmap item 44), e.g. "Customer legal name" ←
+    Dbtr.Nm, CustomerName, ClientName."""
+    __tablename__ = "glossary_terms"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    term: Mapped[str] = mapped_column(String(160), unique=True, index=True)
+    definition: Mapped[str | None] = mapped_column(Text)
+    owner: Mapped[str | None] = mapped_column(String(160))
+    fields: Mapped[list] = mapped_column(JSON, default=list)
+    created_by: Mapped[str | None] = mapped_column(String(128))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    updated_by: Mapped[str | None] = mapped_column(String(128))
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    def public(self) -> dict:
+        return {"id": self.id, "term": self.term, "definition": self.definition, "owner": self.owner,
+                "fields": self.fields or [], "created_by": self.created_by,
+                "created_at": self.created_at.isoformat() if self.created_at else None,
+                "updated_by": self.updated_by,
+                "updated_at": self.updated_at.isoformat() if self.updated_at else None}
+
+
 class AuditEvent(Base):
     """Tamper-evident audit log: each row's hash covers the previous row's hash."""
     __tablename__ = "audit_events"
