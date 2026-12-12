@@ -7,3 +7,6 @@ __pycache__/
 .venv/
 venv/
 *.tmp
+
+# filled-in deployment settings (secrets)
+deployment/config/parley.env

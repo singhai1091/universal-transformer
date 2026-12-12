@@ -1,0 +1,71 @@
+# Parley on one server (small bank, UAT, pilot). Run from this folder:
+#
+#   cp ../config/parley.env.example ../config/parley.env      # then fill it in
+#   docker compose up -d                                       # your own PostgreSQL or Oracle (UT_DATABASE_URL)
+#   docker compose --profile bundled-db up -d                  # or with a PostgreSQL container on this server
+#   docker compose --profile queues up -d                      # add the Kafka / RabbitMQ worker
+#
+# Order on every start: db-upgrade upgrades the database once and exits, then web starts.
+# Images: set PARLEY_IMAGE to your registry's copy (default parley:1.1.0, built or loaded locally).
+
+x-parley: &parley
+  image: ${PARLEY_IMAGE:-parley:1.1.0}
+  env_file:
+    - path: ../config/parley.env
+      required: true
+  environment:
+    UT_DB_AUTO_UPGRADE: "off"            # db-upgrade does it, once, before web starts
+  read_only: true                        # writes only to /data and /tmp
+  tmpfs: ["/tmp:size=512m"]
+  volumes: ["parley-data:/data"]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  depends_on:
+    postgres: {condition: service_healthy, required: false}
+  logging:
+    driver: json-file
+    options: {max-size: "50m", max-file: "5"}
+
+services:
+  db-upgrade:
+    <<: *parley
+    command: ["db-upgrade"]
+    restart: "no"
+
+  web:
+    <<: *parley
+    command: ["web"]
+    ports: ["${PARLEY_BIND:-127.0.0.1}:${PARLEY_PORT:-8000}:8000"]    # put a TLS proxy in front, or set PARLEY_BIND
+    restart: unless-stopped
+    depends_on:
+      db-upgrade: {condition: service_completed_successfully}
+    deploy:
+      resources:
+        limits: {cpus: "2", memory: 2g}
+
+  worker:
+    <<: *parley
+    command: ["worker"]
+    profiles: [queues]
+    restart: unless-stopped
+    depends_on:
+      db-upgrade: {condition: service_completed_successfully}
+
+  postgres:
+    image: ${POSTGRES_IMAGE:-postgres:16}
+    profiles: [bundled-db]
+    environment:
+      POSTGRES_DB: parley
+      POSTGRES_USER: parley
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}       # required with --profile bundled-db (the image refuses to start without it)
+    volumes: ["postgres-data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U parley -d parley"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  parley-data:
+  postgres-data:

@@ -1,0 +1,17 @@
+# Keep the build context small and free of secrets and local data
+.git
+.github
+**/__pycache__
+**/*.pyc
+.env
+.env.*
+!.env.example
+*.db
+*.db-*
+data/
+tests/
+test-automation/
+docs/
+TestData/
+deployment/offline/dist/
+deployment/config/parley.env

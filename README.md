@@ -347,10 +347,11 @@ commit comes from `PARLEY_COMMIT`, `RENDER_GIT_COMMIT` (set by Render) or the lo
 
 ```bash
 cp .env.example .env   # set UT_INITIAL_ADMIN_PASSWORD and the secrets
-docker compose up --build
+docker compose -f deployment/docker/docker-compose.dev.yml up --build
 ```
 
 This starts the API and UI on :8000, MQ workers (2 replicas), PostgreSQL, Kafka and RabbitMQ.
+The image is built from `deployment/docker/Dockerfile`.
 
 **Installing at a customer** (Kubernetes, plain servers, Docker Compose, air-gapped): everything is in
 [`deployment/`](deployment/README.md).

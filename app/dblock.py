@@ -5,6 +5,7 @@ such as DBMS_LOCK needed). SQLite: one writer at a time already, nothing to do.
 """
 from __future__ import annotations
 
+import contextlib
 import zlib
 
 from sqlalchemy import text
@@ -34,3 +35,41 @@ def lock(db, key: str, bucketed: bool = False) -> None:
             except IntegrityError:
                 pass
             db.execute(text("SELECT name FROM app_locks WHERE name = :n FOR UPDATE"), {"n": name})
+
+
+@contextlib.contextmanager
+def startup_lock(engine):
+    """Several web processes start together on a new database: only one at a time runs the start-up steps
+    (database check, default roles and settings, first admin). The others wait, then find them done."""
+    dialect = engine.dialect.name
+    if dialect == "postgresql":
+        with engine.connect() as conn:
+            conn.execute(text("SELECT pg_advisory_lock(hashtext('parley-startup'))"))
+            conn.commit()
+            try:
+                yield
+            finally:
+                conn.execute(text("SELECT pg_advisory_unlock(hashtext('parley-startup'))"))
+                conn.commit()
+    elif dialect == "oracle":
+        with engine.connect() as conn:
+            try:
+                conn.execute(text("SELECT name FROM app_locks WHERE name = 'audit-chain' FOR UPDATE"))
+            except Exception:  # noqa: BLE001 - a new database has no app_locks yet: run the upgrade step first
+                conn.rollback()
+            try:
+                yield
+            finally:
+                conn.rollback()
+    else:                                        # SQLite: all processes are on this machine
+        import fcntl
+        import hashlib
+        import tempfile
+        from pathlib import Path
+        path = Path(tempfile.gettempdir()) / f"parley-startup-{hashlib.sha1(str(engine.url).encode()).hexdigest()[:12]}.lock"
+        with open(path, "w") as fh:
+            fcntl.flock(fh, fcntl.LOCK_EX)
+            try:
+                yield
+            finally:
+                fcntl.flock(fh, fcntl.LOCK_UN)

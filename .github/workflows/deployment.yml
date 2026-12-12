@@ -1,0 +1,46 @@
+# Builds the Parley container image and checks the deployment files (roadmap item 10).
+# Runs on every push to main that touches the application or deployment/, and on demand.
+name: deployment
+
+on:
+  push:
+    branches: [main]
+    paths: ["app/**", "deployment/**", "requirements.txt", ".github/workflows/deployment.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    name: Build and smoke-test the image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: docker build -f deployment/docker/Dockerfile -t parley:ci --build-arg PARLEY_VERSION=ci --build-arg PARLEY_COMMIT=${GITHUB_SHA::12} .
+      - name: Start (read-only, non-root, 4 web processes, new database)
+        run: |
+          docker run -d --name parley --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
+            -e UT_DATABASE_URL=sqlite:////data/parley.db -e UT_DB_AUTO_UPGRADE=on \
+            -e UT_INITIAL_ADMIN_PASSWORD='Ci#Passw0rd-2026' -e PARLEY_SEED_SAMPLES=true \
+            -v parley-data:/data -p 8000:8000 parley:ci
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8000/health && break; sleep 2; done
+          curl -fsS http://127.0.0.1:8000/health
+          docker exec parley parley db-status
+          docker exec parley id -u | grep -qx 10001
+          test "$(docker inspect -f '{{.State.Health.Status}}' parley)" != "unhealthy"
+      - name: Logs
+        if: always()
+        run: docker logs parley 2>&1 | tail -100
+
+  files:
+    name: Check deployment files
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Docker Compose files
+        run: |
+          cp deployment/config/parley.env.example deployment/config/parley.env
+          docker compose -f deployment/docker/docker-compose.yml config -q
+          docker compose -f deployment/docker/docker-compose.yml --profile bundled-db --profile queues config -q

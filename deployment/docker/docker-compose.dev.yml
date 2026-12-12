@@ -1,16 +1,21 @@
+# For developers: Parley with PostgreSQL, Kafka and RabbitMQ, built from this checkout. From this folder:
+#   docker compose -f docker-compose.dev.yml up --build
+# For installing at a customer use docker-compose.yml instead.
 services:
   api:
-    build: .
-    env_file: .env
+    build: {context: ../.., dockerfile: deployment/docker/Dockerfile}
+    environment: {PARLEY_SEED_SAMPLES: "true", UT_INTEGRATIONS_DIR: /app/integrations}
+    env_file: ../../.env
     ports: ["8000:8000"]
-    volumes: ["./integrations:/app/integrations"]   # edit configs without rebuilding
+    volumes: ["../../integrations:/app/integrations"]   # edit configs without rebuilding
     depends_on: [postgres]
 
   worker:
-    build: .
-    command: ["python", "-m", "app.worker"]
-    env_file: .env
-    volumes: ["./integrations:/app/integrations"]
+    build: {context: ../.., dockerfile: deployment/docker/Dockerfile}
+    command: ["worker"]
+    env_file: ../../.env
+    environment: {UT_INTEGRATIONS_DIR: /app/integrations}
+    volumes: ["../../integrations:/app/integrations"]
     depends_on: [postgres, kafka, rabbitmq]
     deploy: {replicas: 2}       # scale MQ consumers horizontally
 

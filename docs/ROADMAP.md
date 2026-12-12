@@ -155,7 +155,12 @@ servers (systemd) and single-server Docker Compose; Alembic for database upgrade
       `grants_app_user.sql`, `UT_DB_SCHEMA`); live checks for any real database (`tests/test_live_databases.py`).
       Proven on PostgreSQL 16 (live checks, least-privilege route, full suite); ready to run on a live Oracle,
       not yet run there
-- [ ] 10.3 Container image and single-server Docker Compose (`deployment/docker`, `deployment/config`)
+- [x] 10.3 Container image and single-server Docker Compose (`deployment/docker`, `deployment/config`): one image for
+      web, worker and database upgrade (non-root uid 10001 / group 0 for OpenShift, read-only root filesystem,
+      health check, OCI labels); commands web, worker, db-upgrade, db-status, db-sql; Compose for one server
+      (upgrade step before web, read-only, no capabilities, optional bundled PostgreSQL and queue worker);
+      `parley.env.example` with every setting; `.dockerignore`. Fixed: several web processes starting together on
+      a new database crashed (start-up steps now run under a lock). Image built and smoke-tested by GitHub Actions
 - [ ] 10.4 Helm chart for Kubernetes and OpenShift (`deployment/kubernetes`)
 - [ ] 10.5 Plain servers without Kubernetes: install script and systemd services (`deployment/vm`)
 - [ ] 10.6 Air-gapped install: offline bundle with checksums and licence list (`deployment/offline`)

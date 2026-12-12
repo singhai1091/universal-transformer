@@ -21,11 +21,11 @@ Every route uses the same database steps (`database/`) and the same settings (`c
 | Folder | What is in it | Status |
 |---|---|---|
 | `database/` | Upgrade scripts, ready-to-run SQL for PostgreSQL and Oracle, tools | ✅ ready |
-| `docker/` | Container image and single-server Docker Compose | planned (10.3) |
+| `docker/` | Container image and single-server Docker Compose | ✅ ready |
 | `kubernetes/` | Helm chart for Kubernetes and OpenShift | planned (10.4) |
 | `vm/` | Install script and systemd services for plain servers | planned (10.5) |
 | `offline/` | Builds and checks the air-gapped bundle | planned (10.6) |
-| `config/` | Example settings, every value explained | planned (10.3) |
+| `config/` | Example settings, every value explained (`parley.env.example`) | ✅ ready |
 | `docs/` | Installation, upgrade, backup and restore, sizing, hardening, data residency | planned (10.7) |
 
 ## Rules for this folder

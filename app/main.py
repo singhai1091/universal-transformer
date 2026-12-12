@@ -56,10 +56,13 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 
 @asynccontextmanager
 async def lifespan(_app):
-    init_db()
-    ensure_builtin_roles()
-    ensure_initial_admin()
-    _restore_configs_from_db()
+    from .db import engine
+    from .dblock import startup_lock
+    with startup_lock(engine):           # one process at a time on a new database (item 10.3)
+        init_db()
+        ensure_builtin_roles()
+        ensure_initial_admin()
+        _restore_configs_from_db()
     from . import jobs, retention
     from . import ops
     jobs.register("retention", 3600, retention.run)
