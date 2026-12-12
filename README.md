@@ -352,6 +352,15 @@ docker compose up --build
 
 This starts the API and UI on :8000, MQ workers (2 replicas), PostgreSQL, Kafka and RabbitMQ.
 
+**Installing at a customer** (Kubernetes, plain servers, Docker Compose, air-gapped): everything is in
+[`deployment/`](deployment/README.md).
+
+**Database:** PostgreSQL 13+ or Oracle 19c+. Parley upgrades its database at start-up
+(`UT_DB_AUTO_UPGRADE=on`, the default). Set it to `off` to run upgrades as a separate step
+(`python -m app.dbmigrate upgrade`), or have the DBA run the generated SQL in `deployment/database/sql/`.
+`python -m app.dbmigrate status` shows the database's version. See
+[`deployment/database/README.md`](deployment/database/README.md).
+
 ## Example integrations (`integrations/`)
 
 The samples use banking flows. Nothing in the engine is banking-specific: a

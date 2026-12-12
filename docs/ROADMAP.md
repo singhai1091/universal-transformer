@@ -139,11 +139,25 @@ machine never connecting to the internet.
 
 ## E. Run anywhere, simple price
 
-### 10. Deployment options ⬜
-- [ ] Helm chart for Kubernetes and an on-premise installation guide
-- [ ] Air-gapped install (no internet needed)
-- [ ] Oracle Database support (alongside PostgreSQL)
-- [ ] Data-residency note for regulated customers
+### 10. Deployment options 🟡
+Decided 12 Dec 2026: everything lives in `deployment/`; Oracle 19c and later; Kubernetes with OpenShift, plain
+servers (systemd) and single-server Docker Compose; Alembic for database upgrades; SQL Server later (item 46).
+- [x] 10.1 Database upgrades (`deployment/database`): numbered Alembic upgrade scripts with a 1.1.0 baseline;
+      databases set up earlier are recognised and marked, nothing recreated; `UT_DB_AUTO_UPGRADE` (on: upgrade at
+      start-up; off: refuse to start until upgraded); ready-to-run SQL for PostgreSQL and Oracle generated for
+      DBAs; `python -m app.dbmigrate status | upgrade | sql | history`; a newer database than the release is
+      refused; the baseline can't be downgraded (restore the backup); database version in Admin › About.
+      Portable column types (JSON as CLOB, UTC timestamps, identity columns, SMALLINT true/false on Oracle 19c).
+      Tested on PostgreSQL 16 (both routes and the full test suite) and SQLite
+- [ ] 10.2 Oracle Database 19c+ support (driver, Oracle-specific queries and locking, tests against a live Oracle)
+- [ ] 10.3 Container image and single-server Docker Compose (`deployment/docker`, `deployment/config`)
+- [ ] 10.4 Helm chart for Kubernetes and OpenShift (`deployment/kubernetes`)
+- [ ] 10.5 Plain servers without Kubernetes: install script and systemd services (`deployment/vm`)
+- [ ] 10.6 Air-gapped install: offline bundle with checksums and licence list (`deployment/offline`)
+- [ ] 10.7 Guides: installation, upgrade, backup and restore, sizing, hardening, data-residency note (`deployment/docs`)
+
+### 46. Microsoft SQL Server support ⬜ (agreed 12 Dec 2026: after Oracle)
+- [ ] SQL Server 2019+ as Parley's database: driver, upgrade scripts and generated SQL, tests (some banks in India and Southeast Asia run Microsoft)
 
 ### 11. Packaging and licensing ⬜
 - [ ] Editions (e.g. Starter, Business, Enterprise) with a flat price per environment

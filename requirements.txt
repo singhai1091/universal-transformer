@@ -1,6 +1,7 @@
 fastapi>=0.115
 uvicorn[standard]>=0.30
 sqlalchemy>=2.0
+alembic>=1.13             # database upgrades (deployment/database)
 pydantic>=2.7
 lxml>=5.0
 PyYAML>=6.0

@@ -1,0 +1,188 @@
+"""Database upgrades (roadmap item 10). The upgrade scripts live in deployment/database/migrations.
+
+At start-up (init_db) Parley checks the database:
+  empty                      upgraded to the newest version (or refused, if automatic upgrades are off)
+  set up before upgrades     tables of that time completed, then marked as the 1.1.0 baseline; nothing recreated
+  older than this release    upgraded (or refused with what to run, if automatic upgrades are off)
+  newer than this release    refused: the application is older than its database
+
+UT_DB_AUTO_UPGRADE=on (default) upgrades at start-up. Banks usually set it to off and run the upgrade as a
+separate step, or have the DBA run the generated SQL (deployment/database/sql).
+
+Command line (from the installation folder):
+  python -m app.dbmigrate status                 the database's version and the newest one
+  python -m app.dbmigrate upgrade                upgrade to the newest version
+  python -m app.dbmigrate sql --dialect oracle [--from 0001]   write the SQL instead of running it
+  python -m app.dbmigrate history                every upgrade script with its description
+"""
+from __future__ import annotations
+
+import argparse
+import io
+import logging
+import os
+import sys
+from contextlib import redirect_stdout
+from pathlib import Path
+
+from alembic import command
+from alembic.config import Config
+from alembic.runtime.migration import MigrationContext
+from alembic.script import ScriptDirectory
+from sqlalchemy import inspect, text
+
+log = logging.getLogger("ut.db")
+BASELINE = "0001"
+MIGRATIONS_DIR = Path(__file__).resolve().parent.parent / "deployment" / "database"
+
+
+class DatabaseVersionError(RuntimeError):
+    pass
+
+
+def auto_upgrade() -> bool:
+    return os.getenv("UT_DB_AUTO_UPGRADE", "on").lower() not in ("off", "0", "false", "no")
+
+
+def config(connection=None) -> Config:
+    cfg = Config(str(MIGRATIONS_DIR / "alembic.ini"))
+    cfg.set_main_option("script_location", str(MIGRATIONS_DIR / "migrations"))
+    if connection is not None:
+        cfg.attributes["connection"] = connection
+    return cfg
+
+
+def head() -> str:
+    return ScriptDirectory.from_config(config()).get_current_head()
+
+
+def current(engine) -> str | None:
+    with engine.connect() as conn:
+        return MigrationContext.configure(conn).get_current_revision()
+
+
+def status(engine) -> dict:
+    tables = set(inspect(engine).get_table_names())
+    cur = current(engine) if "alembic_version" in tables else None
+    h = head()
+    if cur is None:
+        state = "empty" if not (tables - {"alembic_version"}) else "before_upgrades"
+    elif cur == h:
+        state = "up_to_date"
+    elif cur in {s.revision for s in ScriptDirectory.from_config(config()).walk_revisions()}:
+        state = "behind"
+    else:
+        state = "newer"
+    return {"database": engine.dialect.name, "current": cur, "head": h, "state": state,
+            "auto_upgrade": auto_upgrade()}
+
+
+def _lock(conn) -> None:
+    """Only one process upgrades at a time (several web workers start together)."""
+    if conn.dialect.name == "postgresql":
+        conn.execute(text("SELECT pg_advisory_xact_lock(hashtext('parley-db-upgrade'))"))
+
+
+def upgrade(engine, target: str = "heads") -> None:
+    with engine.begin() as conn:
+        _lock(conn)
+        command.upgrade(config(conn), target)
+
+
+def stamp(engine, revision: str) -> None:
+    with engine.begin() as conn:
+        _lock(conn)
+        command.stamp(config(conn), revision)
+
+
+def adopt_existing(engine) -> None:
+    """A database made before upgrades existed: add what 1.1.0 has and it lacks, then mark it as the baseline."""
+    from . import db
+    db.Base.metadata.create_all(engine)       # tables added in later 1.x releases
+    db._auto_migrate(engine)                  # columns added in later 1.x releases (adds nullable columns only)
+    stamp(engine, BASELINE)
+    log.info("existing database marked as baseline %s", BASELINE)
+
+
+def ensure(engine) -> dict:
+    """Bring the database to this release's version, or refuse to start with what to do."""
+    st = status(engine)
+    if st["state"] == "up_to_date":
+        return st
+    if st["state"] == "newer":
+        raise DatabaseVersionError(
+            f"The database is at version {st['current']}, newer than this release ({st['head']}). "
+            "Install the matching Parley release, or restore the database backup taken before the upgrade.")
+    if st["state"] == "before_upgrades":
+        adopt_existing(engine)
+        st = status(engine)
+        if st["state"] == "up_to_date":
+            return st
+    if not auto_upgrade():
+        raise DatabaseVersionError(
+            f"The database is at version {st['current'] or 'none (empty)'}; this release needs {st['head']}. "
+            "Run 'python -m app.dbmigrate upgrade', or have the DBA run the SQL in deployment/database/sql, "
+            "then start Parley again (UT_DB_AUTO_UPGRADE is off).")
+    log.info("upgrading the database from %s to %s", st["current"] or "empty", st["head"])
+    upgrade(engine)
+    return status(engine)
+
+
+def sql(dialect: str, start: str | None = None, end: str = "heads") -> str:
+    """The SQL an upgrade runs, for a DBA to review and run (offline: no database needed)."""
+    cfg = config()
+    cfg.set_main_option("dialect_name", dialect)
+    buf = io.StringIO()
+    cfg.output_buffer = buf
+    with redirect_stdout(io.StringIO()):
+        command.upgrade(cfg, f"{start}:{end}" if start else end, sql=True)
+    return buf.getvalue()
+
+
+def history() -> list[dict]:
+    out = []
+    for s in ScriptDirectory.from_config(config()).walk_revisions():
+        out.append({"revision": s.revision, "follows": s.down_revision,
+                    "description": (s.doc or "").strip().splitlines()[0] if s.doc else ""})
+    return list(reversed(out))
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(prog="python -m app.dbmigrate", description="Parley database upgrades")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("status", help="the database's version and the newest one")
+    sub.add_parser("upgrade", help="upgrade the database to the newest version")
+    sub.add_parser("history", help="every upgrade script")
+    s = sub.add_parser("sql", help="write the upgrade SQL instead of running it")
+    s.add_argument("--dialect", choices=["postgresql", "oracle"], required=True)
+    s.add_argument("--from", dest="start", help="the database's current version (default: an empty database)")
+    s.add_argument("--to", dest="end", default="heads")
+    a = p.parse_args(argv)
+    if a.cmd == "sql":
+        sys.stdout.write(sql(a.dialect, a.start, a.end))
+        return 0
+    if a.cmd == "history":
+        for h in history():
+            print(f"{h['revision']}  {h['description']}")
+        return 0
+    from .db import engine
+    if a.cmd == "status":
+        st = status(engine)
+        print(f"database: {st['database']}\nversion:  {st['current'] or 'none'}\nnewest:   {st['head']}\n"
+              f"state:    {st['state'].replace('_', ' ')}")
+        return 0 if st["state"] == "up_to_date" else 1
+    if a.cmd == "upgrade":
+        st = status(engine)
+        if st["state"] == "newer":
+            print(f"The database ({st['current']}) is newer than this release ({st['head']}).", file=sys.stderr)
+            return 2
+        if st["state"] == "before_upgrades":
+            adopt_existing(engine)
+        upgrade(engine)
+        print(f"database upgraded to {status(engine)['current']}")
+        return 0
+    return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

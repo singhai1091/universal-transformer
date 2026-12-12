@@ -55,6 +55,14 @@ def _protection() -> dict | None:
         return None
 
 
+def _db_version(engine) -> str | None:
+    try:
+        from . import dbmigrate
+        return dbmigrate.current(engine)
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def info() -> dict:
     from .db import engine
     n = notes()
@@ -63,6 +71,7 @@ def info() -> dict:
             "released": str(cur.get("date")) if cur else None, "release_name": cur.get("name") if cur else None,
             "build": {"commit": commit(), "server_started": STARTED.isoformat(),
                       "python": platform.python_version(), "database": engine.dialect.name,
+                      "database_version": _db_version(engine),
                       "environment": os.getenv("PARLEY_ENV") or None},
             "data_protection": _protection(),
             "releases": [{**r, "version": str(r.get("version")), "date": str(r.get("date"))} for r in n["releases"]]}

@@ -1,0 +1,5 @@
+# Which database version (upgrade script revision) each Parley release needs.
+# Add a line when a release ships a new upgrade script, then run:
+#   python deployment/database/scripts/generate_sql.py
+releases:
+  "1.1.0": "0001"

@@ -10,6 +10,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app ./app
+COPY deployment/database ./deployment/database
 COPY integrations ./integrations
 COPY accelerators ./accelerators
 COPY samples/formats ./samples/formats

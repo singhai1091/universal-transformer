@@ -2563,12 +2563,12 @@ function relHtml(r,open){
 async function loadAbout(){
   try{ const a=await api("/api/v1/about"); const cur=a.releases.find(r=>r.version===a.version), older=a.releases.filter(r=>r.version!==a.version);
     const b=a.build||{};
-    const support=`${a.name} ${a.version}${b.commit?` (build ${b.commit})`:""} · ${b.database||""} · Python ${b.python||""}${b.environment?` · ${b.environment}`:""}`;
+    const support=`${a.name} ${a.version}${b.commit?` (build ${b.commit})`:""} · ${b.database||""}${b.database_version?" "+b.database_version:""} · Python ${b.python||""}${b.environment?` · ${b.environment}`:""}`;
     $("#ab-body").innerHTML=`<div class="ab-head"><img src="/brand/mark-dark.svg" alt=""><div><h2>${esc(a.name)}</h2><div class="ab-tag">${esc(a.tagline)} · ${esc(a.category)}</div></div>
         <div class="ab-ver"><b>Version ${esc(a.version)}</b><span>${a.release_name?esc(a.release_name)+" · ":""}released ${esc(a.released||"–")}</span></div></div>
       <div class="meta" style="margin-top:14px"><div><span>Version</span>${esc(a.version)}</div><div><span>Released</span>${esc(a.released||"–")}</div>
         <div><span>Build</span><span class="mono">${esc(b.commit||"–")}</span></div><div><span>Server started</span>${b.server_started?fmtTime(b.server_started):"–"}</div>
-        <div><span>Database</span>${esc(b.database||"–")}</div><div><span>Python</span>${esc(b.python||"–")}</div>${b.environment?`<div><span>Environment</span>${esc(b.environment)}</div>`:""}</div>
+        <div><span>Database</span>${esc(b.database||"–")}${b.database_version?` · version ${esc(b.database_version)}`:""}</div><div><span>Python</span>${esc(b.python||"–")}</div>${b.environment?`<div><span>Environment</span>${esc(b.environment)}</div>`:""}</div>
       ${a.data_protection?`<div class="meta" style="margin-top:10px"><div><span>Protected fields key</span>${esc(a.data_protection.key_id)} <span class="muted">(${esc(a.data_protection.source)})</span></div></div>
         ${a.data_protection.warning?`<div class="banner" style="margin-top:8px">${esc(a.data_protection.warning)}</div>`:""}`:""}
       <div class="toolbar" style="margin:10px 0 0"><button class="btn" id="ab-copy">Copy version details</button><span class="muted" style="font-size:12.5px">Paste them into a support request.</span></div>

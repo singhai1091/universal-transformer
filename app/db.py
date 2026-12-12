@@ -7,11 +7,13 @@ from datetime import datetime, timezone
 
 import logging
 
-from sqlalchemy import (JSON, Boolean, DateTime, Float, ForeignKey, Integer, Numeric, String, Text,
+from sqlalchemy import (Boolean, DateTime, Identity, Float, ForeignKey, Integer, Numeric, String, Text,
                         create_engine, event, inspect, text)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
 
 from . import settings
+from .dbtypes import PortableJSON as JSON   # JSON, or a CLOB on Oracle 19c (item 10)
+from .dbtypes import UTCDateTime
 
 
 def _now() -> datetime:
@@ -51,19 +53,19 @@ class Message(Base):
 
     attempts: Mapped[int] = mapped_column(Integer, default=0)
     duration_ms: Mapped[float | None] = mapped_column(Float)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now, index=True)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now, onupdate=_now)
     created_by: Mapped[str | None] = mapped_column(String(128))
-    payload_purged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    payload_purged_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
     # scheduled delivery retries / dead letter
     retry_count: Mapped[int | None] = mapped_column(Integer, default=0)
-    next_retry_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+    next_retry_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), index=True)
     retry_payload: Mapped[str | None] = mapped_column(Text)          # encrypted transformed payload
     retry_content_type: Mapped[str | None] = mapped_column(String(128))
     dedup_key: Mapped[str | None] = mapped_column(String(256), index=True)
     dedup_text: Mapped[str | None] = mapped_column(Text)            # normalised text for fuzzy duplicate checks
     extracted_payload: Mapped[str | None] = mapped_column(Text)     # PDF: fields read from the document (JSON)
-    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)  # reached a final status
+    completed_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), index=True)  # reached a final status
     lineage: Mapped[str | None] = mapped_column(Text)           # how each target value was produced (JSON)
     stage_ms: Mapped[dict | None] = mapped_column(JSON)         # time per stage: parse, mapping, delivery… (item 45)
 
@@ -123,9 +125,9 @@ def _message_status_set(target, value, oldvalue, initiator):
 class MessageEvent(Base):
     __tablename__ = "message_events"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
     message_id: Mapped[str] = mapped_column(ForeignKey("messages.id", ondelete="CASCADE"), index=True)
-    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
     event: Mapped[str] = mapped_column(String(32))
     detail: Mapped[str | None] = mapped_column(Text)
     message: Mapped[Message] = relationship(back_populates="events")
@@ -135,12 +137,12 @@ class IntegrationVersion(Base):
     """Audit trail of every config change made through the API/UI."""
     __tablename__ = "integration_versions"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
     integration_id: Mapped[str] = mapped_column(String(64), index=True)
     content: Mapped[str] = mapped_column(Text)
     action: Mapped[str] = mapped_column(String(16), default="save")
     changed_by: Mapped[str | None] = mapped_column(String(128))       # maker
-    changed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    changed_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
     approved_by: Mapped[str | None] = mapped_column(String(128))      # checker
     change_id: Mapped[int | None] = mapped_column(Integer)
 
@@ -149,7 +151,7 @@ class ChangeRequest(Base):
     """Maker-checker: a proposed integration change that a second person must approve."""
     __tablename__ = "change_requests"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
     integration_id: Mapped[str] = mapped_column(String(64), index=True)
     action: Mapped[str] = mapped_column(String(16))                    # create | update | delete
     content: Mapped[str | None] = mapped_column(Text)                  # proposed YAML (None for delete)
@@ -159,10 +161,10 @@ class ChangeRequest(Base):
     # pending | approved | rejected | withdrawn | conflict
     maker: Mapped[str] = mapped_column(String(128))
     maker_comment: Mapped[str | None] = mapped_column(Text)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now, index=True)
     checker: Mapped[str | None] = mapped_column(String(128))
     checker_comment: Mapped[str | None] = mapped_column(Text)
-    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    decided_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
 
     def public(self, with_content: bool = False) -> dict:
         d = {"id": self.id, "integration_id": self.integration_id, "action": self.action, "status": self.status,
@@ -179,7 +181,7 @@ class Spec(Base):
     """Integration specification document, versioned, with sign-off."""
     __tablename__ = "specs"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
     integration_id: Mapped[str] = mapped_column(String(64), index=True)
     version: Mapped[int] = mapped_column(Integer, default=1)
     status: Mapped[str] = mapped_column(String(20), index=True, default="draft")
@@ -191,23 +193,23 @@ class Spec(Base):
     document: Mapped[list | None] = mapped_column(JSON)          # frozen document when sent for sign-off
     author: Mapped[str] = mapped_column(String(128))
     round: Mapped[int] = mapped_column(Integer, default=0)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
-    submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    signed_off_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now, onupdate=_now)
+    submitted_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    signed_off_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
     gap_analysis: Mapped[dict | None] = mapped_column(JSON)     # snapshot of a format-directory comparison
 
 
 class SpecSignoff(Base):
     __tablename__ = "spec_signoffs"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
     spec_id: Mapped[int] = mapped_column(ForeignKey("specs.id", ondelete="CASCADE"), index=True)
     round: Mapped[int] = mapped_column(Integer, default=1)
     reviewer: Mapped[str] = mapped_column(String(128), index=True)
     decision: Mapped[str] = mapped_column(String(16), default="pending")   # pending | approved | rejected
     comment: Mapped[str | None] = mapped_column(Text)
-    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    decided_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
 
 
 class Role(Base):
@@ -224,7 +226,7 @@ class RepairRequest(Base):
     """Four-eyes message repair: an edited payload waiting for a second person before it is resent."""
     __tablename__ = "repair_requests"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
     message_id: Mapped[str] = mapped_column(ForeignKey("messages.id"), index=True)
     integration_id: Mapped[str] = mapped_column(String(64), index=True)
     original_payload: Mapped[str | None] = mapped_column(Text)
@@ -233,10 +235,10 @@ class RepairRequest(Base):
     # pending | approved | rejected | withdrawn
     maker: Mapped[str] = mapped_column(String(128))
     maker_comment: Mapped[str | None] = mapped_column(Text)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now, index=True)
     checker: Mapped[str | None] = mapped_column(String(128))
     checker_comment: Mapped[str | None] = mapped_column(Text)
-    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    decided_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
     result_message_id: Mapped[str | None] = mapped_column(String(36))
     result_ok: Mapped[bool | None] = mapped_column(Boolean)
 
@@ -256,20 +258,20 @@ class MappingMemory(Base):
     """Field pairs from approved integrations, used to improve mapping suggestions."""
     __tablename__ = "mapping_memory"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
     src_key: Mapped[str] = mapped_column(String(256), index=True)
     tgt_key: Mapped[str] = mapped_column(String(256), index=True)
     src_path: Mapped[str] = mapped_column(String(512))
     tgt_path: Mapped[str] = mapped_column(String(512))
     integration_id: Mapped[str] = mapped_column(String(64))
     uses: Mapped[int] = mapped_column(Integer, default=1)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
 
 
 class AlertRule(Base):
     __tablename__ = "alert_rules"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
     name: Mapped[str] = mapped_column(String(128))
     integration_id: Mapped[str | None] = mapped_column(String(64))      # None = all integrations
     kind: Mapped[str] = mapped_column(String(32))     # failures | failure_rate | dead_letters | no_traffic | sla
@@ -280,7 +282,7 @@ class AlertRule(Base):
     channels: Mapped[list] = mapped_column(JSON, default=list)
     enabled: Mapped[bool] = mapped_column(Boolean, default=True)
     created_by: Mapped[str | None] = mapped_column(String(128))
-    last_fired_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_fired_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
     last_message: Mapped[str | None] = mapped_column(Text)
 
     def public(self) -> dict:
@@ -295,13 +297,13 @@ class SlaEvent(Base):
     """An SLA turning amber or breached (roadmap item 30); one per integration, SLA, period and level."""
     __tablename__ = "sla_events"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
     integration_id: Mapped[str] = mapped_column(String(64), index=True)
     sla_key: Mapped[str] = mapped_column(String(120))          # delivery | arrival:<name>
     period: Mapped[str] = mapped_column(String(20), index=True)  # day (arrival) or hour (delivery)
     level: Mapped[str] = mapped_column(String(10))             # amber | breached
     text: Mapped[str] = mapped_column(Text)
-    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
+    at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now, index=True)
     alerted: Mapped[str | None] = mapped_column(Text)          # channel results
 
 
@@ -309,16 +311,16 @@ class RegressionRun(Base):
     """Roadmap item 28: stored real messages rerun through the live and the proposed configuration."""
     __tablename__ = "regression_runs"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
     integration_id: Mapped[str] = mapped_column(String(64), index=True)
     change_id: Mapped[int | None] = mapped_column(Integer, index=True)
     batch_id: Mapped[str | None] = mapped_column(String(36), index=True)    # runs started together
     status: Mapped[str] = mapped_column(String(12), default="running")    # queued | running | done | failed
-    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    started_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
     progress: Mapped[dict | None] = mapped_column(JSON)       # {"done": n, "total": n} while running
     created_by: Mapped[str | None] = mapped_column(String(128))
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
-    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now, index=True)
+    finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
     summary: Mapped[dict | None] = mapped_column(JSON)
     results: Mapped[list | None] = mapped_column(JSON)        # messages that differ (capped)
     error: Mapped[str | None] = mapped_column(Text)
@@ -348,14 +350,14 @@ class RegressionCase(Base):
     """A saved test message for an integration: its input and the output it must keep producing."""
     __tablename__ = "regression_cases"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
     integration_id: Mapped[str] = mapped_column(String(64), index=True)
     name: Mapped[str] = mapped_column(String(200))
     payload: Mapped[str] = mapped_column(Text)
     expected: Mapped[dict | None] = mapped_column(JSON)       # {"ok", "stage", "error", "values" | "routes"}
     source_message_id: Mapped[str | None] = mapped_column(String(36))
     created_by: Mapped[str | None] = mapped_column(String(128))
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
 
     def public(self) -> dict:
         return {"id": self.id, "integration_id": self.integration_id, "name": self.name,
@@ -368,7 +370,7 @@ class BusinessMetric(Base):
     """Business measures taken from a processed message (roadmap item 31): one row per kind and currency."""
     __tablename__ = "business_metrics"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
     message_id: Mapped[str] = mapped_column(String(36), index=True)
     integration_id: Mapped[str] = mapped_column(String(64), index=True)
     tenant: Mapped[str | None] = mapped_column(String(64))
@@ -376,14 +378,14 @@ class BusinessMetric(Base):
     currency: Mapped[str | None] = mapped_column(String(3))
     count: Mapped[int] = mapped_column(Integer, default=0)
     amount: Mapped[float | None] = mapped_column(Numeric(24, 6))
-    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
+    at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now, index=True)
 
 
 class FormatEntry(Base):
     """One version of a message format in the customer's own format directory."""
     __tablename__ = "format_entries"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
     key: Mapped[str] = mapped_column(String(200), index=True)        # family + version
     family: Mapped[str] = mapped_column(String(160), index=True)     # standard + message type
     standard: Mapped[str] = mapped_column(String(120))               # e.g. ISO 20022 (CBPR+)
@@ -404,27 +406,27 @@ class FormatEntry(Base):
     field_count: Mapped[int] = mapped_column(Integer, default=0)
     is_demo: Mapped[bool] = mapped_column(Boolean, default=False)
     uploaded_by: Mapped[str] = mapped_column(String(128))
-    uploaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    uploaded_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
     approved_by: Mapped[str | None] = mapped_column(String(128))
-    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    approved_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
     retired_by: Mapped[str | None] = mapped_column(String(128))
-    retired_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    retired_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
 
 
 class FormatChange(Base):
     """Maker-checker request on the format directory: add, edit (details) or retire an entry."""
     __tablename__ = "format_changes"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
     entry_id: Mapped[int] = mapped_column(Integer, index=True)
     action: Mapped[str] = mapped_column(String(10))                  # add|edit|retire|restore
     payload: Mapped[dict | None] = mapped_column(JSON)
     status: Mapped[str] = mapped_column(String(12), index=True, default="pending")  # pending|approved|rejected|withdrawn
     requested_by: Mapped[str] = mapped_column(String(128))
-    requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    requested_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
     comment: Mapped[str | None] = mapped_column(Text)
     decided_by: Mapped[str | None] = mapped_column(String(128))
-    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    decided_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
     decision_comment: Mapped[str | None] = mapped_column(Text)
 
 
@@ -433,7 +435,7 @@ class ReferenceTableVersion(Base):
     Uploads and retirements are maker-checker requests: status pending until a second person decides."""
     __tablename__ = "reference_tables"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
     name: Mapped[str] = mapped_column(String(64), index=True)
     version: Mapped[int] = mapped_column(Integer, default=1)
     action: Mapped[str] = mapped_column(String(10), default="upload")     # upload | retire
@@ -441,14 +443,14 @@ class ReferenceTableVersion(Base):
     description: Mapped[str | None] = mapped_column(Text)
     key_columns: Mapped[list] = mapped_column(JSON, default=list)
     columns: Mapped[list] = mapped_column(JSON, default=list)
-    rows: Mapped[list] = mapped_column(JSON, default=list)
+    rows: Mapped[list] = mapped_column("rows", JSON, default=list, quote=True)   # ROWS is reserved in Oracle
     row_count: Mapped[int] = mapped_column(Integer, default=0)
     source_name: Mapped[str | None] = mapped_column(String(255))
     requested_by: Mapped[str] = mapped_column(String(128))
-    requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    requested_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
     comment: Mapped[str | None] = mapped_column(Text)
     decided_by: Mapped[str | None] = mapped_column(String(128))
-    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    decided_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
     decision_comment: Mapped[str | None] = mapped_column(Text)
 
 
@@ -456,7 +458,7 @@ class MatchJob(Base):
     """Two record lists compared (roadmap item 22): pairs with scores, review decisions, golden records."""
     __tablename__ = "match_jobs"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
     name: Mapped[str] = mapped_column(String(200))
     config: Mapped[dict] = mapped_column(JSON)              # fields, thresholds, keys, survivorship
     left_name: Mapped[str] = mapped_column(String(255))
@@ -465,7 +467,7 @@ class MatchJob(Base):
     right_rows: Mapped[list] = mapped_column(JSON)
     result: Mapped[dict] = mapped_column(JSON)              # pairs (with status and decisions), unmatched
     created_by: Mapped[str] = mapped_column(String(128))
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
 
 
 class PollerState(Base):
@@ -474,11 +476,11 @@ class PollerState(Base):
 
     integration_id: Mapped[str] = mapped_column(String(64), primary_key=True)
     watermark: Mapped[str | None] = mapped_column(Text)
-    last_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    last_ok_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_run_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    last_ok_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
     last_count: Mapped[int] = mapped_column(Integer, default=0)
     last_error: Mapped[str | None] = mapped_column(Text)
-    lease_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    lease_until: Mapped[datetime | None] = mapped_column(UTCDateTime())
     lease_owner: Mapped[str | None] = mapped_column(String(64))
 
 
@@ -486,7 +488,7 @@ class FormatComparison(Base):
     """A gap analysis of a user's own format against a directory entry."""
     __tablename__ = "format_comparisons"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
     entry_id: Mapped[int] = mapped_column(Integer, index=True)
     direction: Mapped[str] = mapped_column(String(24))               # to_directory | from_directory
     user_source_name: Mapped[str] = mapped_column(String(255))
@@ -495,7 +497,7 @@ class FormatComparison(Base):
     user_sample: Mapped[str | None] = mapped_column(Text)
     report: Mapped[dict] = mapped_column(JSON)
     created_by: Mapped[str] = mapped_column(String(128))
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
     integration_id: Mapped[str | None] = mapped_column(String(64))   # draft integration made from it
     spec_id: Mapped[int | None] = mapped_column(Integer)
 
@@ -504,7 +506,7 @@ class DriftFinding(Base):
     """A change in the shape of the messages an integration receives (roadmap item 39)."""
     __tablename__ = "drift_findings"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
     integration_id: Mapped[str] = mapped_column(String(64), index=True)
     kind: Mapped[str] = mapped_column(String(16))                 # missing | new
     path: Mapped[str] = mapped_column(String(400))
@@ -512,10 +514,10 @@ class DriftFinding(Base):
     recent_rate: Mapped[float] = mapped_column(Float, default=0.0)
     detail: Mapped[dict | None] = mapped_column(JSON)            # counts, suggestion, affected integrations
     status: Mapped[str] = mapped_column(String(16), default="open", index=True)   # open | dismissed | resolved
-    first_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
-    last_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    first_seen: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
+    last_seen: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
     decided_by: Mapped[str | None] = mapped_column(String(128))
-    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    decided_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
     note: Mapped[str | None] = mapped_column(Text)
 
     def public(self) -> dict:
@@ -531,10 +533,10 @@ class ComplianceRun(Base):
     """One continuous-compliance check: every running integration against what was approved and signed."""
     __tablename__ = "compliance_runs"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
     trigger: Mapped[str] = mapped_column(String(16), default="nightly")       # nightly | manual
     started_by: Mapped[str | None] = mapped_column(String(128))
-    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
+    at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now, index=True)
     summary: Mapped[dict | None] = mapped_column(JSON)                        # counts by status
     results: Mapped[list | None] = mapped_column(JSON)                        # one entry per integration
     alerted: Mapped[list | None] = mapped_column(JSON)                        # channels the alert went to
@@ -552,7 +554,7 @@ class ProtectionRule(Base):
     """A field to protect (encrypt in stored copies, show masked), chosen on the Protected fields screen."""
     __tablename__ = "protection_rules"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
     field: Mapped[str] = mapped_column(String(128), index=True)
     scope: Mapped[str] = mapped_column(String(16), default="all")          # all | integrations | message
     integrations: Mapped[list | None] = mapped_column(JSON)
@@ -562,9 +564,9 @@ class ProtectionRule(Base):
     backfill: Mapped[dict | None] = mapped_column(JSON)                    # status, done, total, changed
     active: Mapped[bool] = mapped_column(Boolean, default=True, index=True)
     created_by: Mapped[str | None] = mapped_column(String(128))
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
     removed_by: Mapped[str | None] = mapped_column(String(128))
-    removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    removed_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
 
     def public(self) -> dict:
         return {"id": self.id, "field": self.field, "scope": self.scope, "integrations": self.integrations or [],
@@ -580,15 +582,15 @@ class GlossaryTerm(Base):
     Dbtr.Nm, CustomerName, ClientName."""
     __tablename__ = "glossary_terms"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
     term: Mapped[str] = mapped_column(String(160), unique=True, index=True)
     definition: Mapped[str | None] = mapped_column(Text)
     owner: Mapped[str | None] = mapped_column(String(160))
     fields: Mapped[list] = mapped_column(JSON, default=list)
     created_by: Mapped[str | None] = mapped_column(String(128))
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
     updated_by: Mapped[str | None] = mapped_column(String(128))
-    updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
 
     def public(self) -> dict:
         return {"id": self.id, "term": self.term, "definition": self.definition, "owner": self.owner,
@@ -602,8 +604,8 @@ class AuditEvent(Base):
     """Tamper-evident audit log: each row's hash covers the previous row's hash."""
     __tablename__ = "audit_events"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
+    id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
+    at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now, index=True)
     actor: Mapped[str] = mapped_column(String(128), index=True)
     action: Mapped[str] = mapped_column(String(64), index=True)
     target: Mapped[str | None] = mapped_column(String(256), index=True)
@@ -623,7 +625,7 @@ class AppSetting(Base):
 class User(Base):
     __tablename__ = "users"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
     username: Mapped[str] = mapped_column(String(64), unique=True, index=True)
     full_name: Mapped[str | None] = mapped_column(String(128))
     email: Mapped[str | None] = mapped_column(String(256))
@@ -632,8 +634,8 @@ class User(Base):
     tenant: Mapped[str | None] = mapped_column(String(64))             # reserved for per-tenant access
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     must_change_password: Mapped[bool] = mapped_column(Boolean, default=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
-    last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
+    last_login_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
     # two-factor authentication (TOTP); secrets are encrypted at rest
     totp_enabled: Mapped[bool | None] = mapped_column(Boolean, default=False)
     totp_secret: Mapped[str | None] = mapped_column(Text)
@@ -653,11 +655,11 @@ class User(Base):
 class UserSession(Base):
     __tablename__ = "user_sessions"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
     token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
-    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
+    expires_at: Mapped[datetime] = mapped_column(UTCDateTime())
     ip: Mapped[str | None] = mapped_column(String(64))
     user_agent: Mapped[str | None] = mapped_column(String(256))
 
@@ -678,14 +680,15 @@ if settings.DATABASE_URL.startswith("sqlite"):
 SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
 
 
-def _auto_migrate() -> None:
+def _auto_migrate(eng=None) -> None:
     """Add columns that newer versions introduced to tables that already exist.
     Only ever ADDs nullable columns, so it is safe to run on every start.
-    (A proper migration tool such as Alembic/Flyway is planned for later.)"""
+    Used once, to bring a database made before upgrades existed (item 10) up to the 1.1.0 baseline."""
     log = logging.getLogger("ut.db")
-    insp = inspect(engine)
+    eng = eng or engine
+    insp = inspect(eng)
     existing_tables = set(insp.get_table_names())
-    with engine.begin() as conn:
+    with eng.begin() as conn:
         for table in Base.metadata.sorted_tables:
             if table.name not in existing_tables:
                 continue
@@ -693,11 +696,12 @@ def _auto_migrate() -> None:
             for col in table.columns:
                 if col.name in have:
                     continue
-                ddl_type = col.type.compile(dialect=engine.dialect)
+                ddl_type = col.type.compile(dialect=eng.dialect)
                 conn.execute(text(f'ALTER TABLE {table.name} ADD COLUMN {col.name} {ddl_type}'))
                 log.info("added column %s.%s", table.name, col.name)
 
 
 def init_db() -> None:
-    Base.metadata.create_all(engine)
-    _auto_migrate()
+    """Bring the database to this release's version (deployment/database/migrations, item 10)."""
+    from . import dbmigrate
+    dbmigrate.ensure(engine)

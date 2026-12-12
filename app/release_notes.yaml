@@ -110,6 +110,11 @@ releases:
             text: >-
               Protected fields are encrypted with the key in UT_DATA_KEY (32 bytes, base64), kept outside the
               database. Without it Parley uses a fallback key and Admin › About shows a warning.
+          - title: Database upgrades are now versioned
+            text: >-
+              On the first start, an existing database is checked, completed and marked as version 0001; nothing
+              is recreated. Set UT_DB_AUTO_UPGRADE=off to upgrade as a separate step (python -m app.dbmigrate
+              upgrade) or to have the DBA run the SQL in deployment/database/sql. Take a backup first.
   - version: "1.0.0"
     date: "2026-12-11"
     name: "December 2026"
