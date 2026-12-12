@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parley · Enterprise Data Interoperability Platform</title>
+<meta name="description" content="Parley turns your mapping sheets and sample files into governed, signed-off integrations in days, not months. Where every system meets.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 54'%3E%3Cg fill='none' stroke-linecap='round' stroke-width='5'%3E%3Cpath d='M4 10C20 10 26 26 30 27' stroke='%23C9962E'/%3E%3Cpath d='M4 44C20 44 26 28 30 27' stroke='%23C9962E'/%3E%3Cpath d='M56 10C40 10 34 26 30 27' stroke='%230E7C7B'/%3E%3Cpath d='M56 44C40 44 34 28 30 27' stroke='%230E7C7B'/%3E%3C/g%3E%3Ccircle cx='30' cy='27' r='6' fill='%230B2F35'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5/400-italic.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5/400.css">
+<style>
+  /* "Petrol and brass" — same palette as the product (docs/STYLE_GUIDE.md) */
+  :root{
+    --petrol:#0B2F35; --petrol-2:#16454C; --petrol-3:#0D2A2F;
+    --teal:#0E7C7B; --teal-d:#0A5F5E; --teal-soft:#E0F2F1; --teal-on-dark:#2BB3A6;
+    --brass:#D4A84B; --brass-w:#C9962E;
+    --paper:#F6F4EF; --card:#FFFFFF; --ink:#1B2A2C; --muted:#5E6B6C; --line:#E2DDD2;
+    --ok:#1E6B34; --ok-bg:#E3F1E6; --warn:#8A5A00; --warn-bg:#FBF0DC;
+    --serif:"Source Serif 4", Georgia, "Times New Roman", serif;
+    --sans:"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono:"IBM Plex Mono", ui-monospace, Consolas, monospace;
+    --max:1160px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+  a{color:var(--teal)}
+  .wrap{max-width:var(--max);margin:0 auto;padding:0 24px}
+  h1,h2,h3{font-family:var(--serif);font-weight:600;line-height:1.15;margin:0}
+  h2{font-size:clamp(28px,3.4vw,40px);letter-spacing:-.01em}
+  h3{font-size:21px}
+  .eyebrow{font:600 12px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--brass-w);margin-bottom:14px}
+  .lede{font-size:18px;color:var(--muted);max-width:720px;margin:16px 0 0}
+  section{padding:96px 0}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:13px 22px;border-radius:6px;font:600 15px var(--sans);text-decoration:none;border:1.5px solid transparent;cursor:pointer}
+  .btn-primary{background:var(--teal);color:#fff}
+  .btn-primary:hover{background:var(--teal-d)}
+  .btn-ghost{border-color:rgba(255,255,255,.35);color:#fff}
+  .btn-ghost:hover{border-color:var(--brass)}
+
+  /* header */
+  header.top{position:sticky;top:0;z-index:20;background:rgba(11,47,53,.96);backdrop-filter:blur(6px);border-bottom:1px solid rgba(255,255,255,.06)}
+  .nav{display:flex;align-items:center;justify-content:space-between;height:66px}
+  .brand{display:flex;align-items:center;gap:11px;color:#fff;text-decoration:none}
+  .brand b{font:600 22px var(--serif);letter-spacing:.01em}
+  .brand small{display:block;font:400 11px var(--sans);color:#9FB7B9;letter-spacing:.04em;margin-top:-2px}
+  .nav ul{display:flex;gap:26px;list-style:none;margin:0;padding:0}
+  .nav ul a{color:#CFDCDD;text-decoration:none;font-size:14px}
+  .nav ul a:hover{color:var(--brass)}
+  .nav .btn{padding:9px 16px;font-size:14px}
+  @media (max-width:960px){.nav ul{display:none}}
+  @media (max-width:560px){.brand small{display:none}.nav .btn{padding:8px 12px;font-size:13px;white-space:nowrap}}
+
+  /* hero */
+  .hero{background:radial-gradient(1200px 500px at 75% 10%,#14505A 0%,var(--petrol) 60%);color:#fff;padding:88px 0 72px;overflow:hidden}
+  .hero-grid{display:grid;grid-template-columns:1.05fr 1fr;gap:48px;align-items:center}
+  @media (max-width:960px){.hero-grid{grid-template-columns:1fr}}
+  .hero .cat{font:600 13px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--brass)}
+  .hero h1{font-size:clamp(42px,5.6vw,68px);margin:16px 0 20px;letter-spacing:-.015em}
+  .hero h1 em{font-style:italic;font-weight:400;color:var(--brass)}
+  .hero p{font-size:19px;color:#CFDCDD;max-width:560px;margin:0 0 32px}
+  .hero .ctas{display:flex;gap:12px;flex-wrap:wrap}
+  .hero-fig{width:100%;height:auto}
+  .chip{font:500 12.5px var(--mono)}
+  .flow{stroke-dasharray:5 7;animation:dash 2.4s linear infinite}
+  @keyframes dash{to{stroke-dashoffset:-48}}
+  @media (prefers-reduced-motion:reduce){.flow{animation:none}}
+
+  /* stats strip */
+  .stats{background:var(--petrol-3);color:#fff;padding:0}
+  .stats .row{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid rgba(255,255,255,.08)}
+  .stat{padding:28px 22px;border-right:1px solid rgba(255,255,255,.08)}
+  .stat:last-child{border-right:0}
+  .stat .n{font:600 34px var(--serif);color:var(--brass)}
+  .stat .l{font-size:13.5px;color:#AFC4C5;margin-top:4px}
+  @media (max-width:860px){.stats .row{grid-template-columns:repeat(2,1fr)}.stat{border-bottom:1px solid rgba(255,255,255,.08)}}
+
+  /* objective */
+  .obj-grid{display:grid;grid-template-columns:1fr 1fr;gap:56px;margin-top:48px}
+  @media (max-width:860px){.obj-grid{grid-template-columns:1fr}}
+  .quote{font:400 italic clamp(22px,2.4vw,28px)/1.4 var(--serif);border-left:3px solid var(--brass);padding:4px 0 4px 24px;margin:0;color:var(--petrol)}
+  .problems{list-style:none;padding:0;margin:0;display:grid;gap:14px}
+  .problems li{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start}
+  .problems .x{width:22px;height:22px;border-radius:50%;background:#F9E3E1;color:#A3261C;display:grid;place-items:center;font:600 13px var(--sans);margin-top:2px}
+  .goals{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:48px}
+  @media (max-width:860px){.goals{grid-template-columns:1fr}}
+  .goal{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:24px}
+  .goal .k{font:600 12px var(--mono);color:var(--teal)}
+  .goal h3{margin:8px 0 8px;font-size:19px}
+  .goal p{margin:0;color:var(--muted);font-size:15px}
+
+  /* pillars */
+  .pillars-sec{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .pillars{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:52px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  @media (max-width:960px){.pillars{grid-template-columns:1fr}}
+  .pillar{padding:34px 30px;border-right:1px solid var(--line);background:var(--paper)}
+  .pillar:last-child{border-right:0}
+  .pillar .num{font:600 44px var(--serif);color:var(--brass-w);line-height:1}
+  .pillar h3{font-size:24px;margin:14px 0 12px}
+  .pillar p{color:var(--muted);margin:0 0 16px;font-size:15.5px}
+  .pillar ul{margin:0;padding-left:18px;font-size:14.5px}
+  .pillar li{margin:5px 0}
+
+  .diff{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:40px}
+  @media (max-width:960px){.diff{grid-template-columns:repeat(2,1fr)}}
+  @media (max-width:640px){.diff{grid-template-columns:1fr}}
+  .d{border:1px solid var(--line);border-radius:10px;padding:22px;background:#fff}
+  .d .ic{width:36px;height:36px;border-radius:8px;background:var(--teal-soft);display:grid;place-items:center;margin-bottom:12px}
+  .d h4{font:600 16.5px var(--sans);margin:0 0 6px}
+  .d p{margin:0;color:var(--muted);font-size:14.5px}
+
+  /* compare */
+  table.cmp{width:100%;border-collapse:collapse;margin-top:40px;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:15px}
+  .cmp th,.cmp td{padding:15px 18px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+  .cmp thead th{background:var(--petrol);color:#fff;font-weight:600}
+  .cmp thead th:last-child{background:var(--teal)}
+  .cmp td:first-child{font-weight:600;width:22%}
+  .cmp td:nth-child(2){color:var(--muted)}
+  .cmp tr:last-child td{border-bottom:0}
+  @media (max-width:700px){.cmp td:first-child{width:auto}}
+
+  /* steps */
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:52px;position:relative}
+  @media (max-width:960px){.steps{grid-template-columns:repeat(2,1fr);gap:28px}}
+  @media (max-width:560px){.steps{grid-template-columns:1fr}}
+  .step{padding:0 22px 0 0}
+  .step .dot{width:44px;height:44px;border-radius:50%;background:var(--petrol);color:var(--brass);display:grid;place-items:center;font:600 18px var(--serif);margin-bottom:18px;position:relative;z-index:1}
+  .steps::before{content:"";position:absolute;top:22px;left:22px;right:22px;height:2px;background:linear-gradient(90deg,var(--brass),var(--teal))}
+  @media (max-width:960px){.steps::before{display:none}}
+  .step h3{font-size:19px;margin-bottom:8px}
+  .step p{margin:0;color:var(--muted);font-size:14.5px}
+
+  /* formats */
+  .formats-sec{background:var(--petrol);color:#fff}
+  .formats-sec .lede{color:#AFC4C5}
+  .fgrid{display:flex;flex-wrap:wrap;gap:10px;margin-top:36px}
+  .f{font:500 13.5px var(--mono);padding:9px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.18);color:#E3EFEE;background:rgba(255,255,255,.03)}
+  .f.b{border-color:rgba(212,168,75,.55);color:#F1DDB0}
+  .conn{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:40px}
+  @media (max-width:860px){.conn{grid-template-columns:repeat(2,1fr)}}
+  .conn div{border-top:2px solid var(--teal-on-dark);padding-top:12px;font-size:14.5px;color:#CFDCDD}
+  .conn b{display:block;color:#fff;font-weight:600;margin-bottom:2px}
+  .code{margin-top:44px;background:var(--petrol-3);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:22px 24px;font:13.5px/1.7 var(--mono);color:#E3EFEE;overflow:auto}
+  .code .c{color:#7E9A9C}.code .k{color:var(--teal-on-dark)}.code .s{color:#F1DDB0}
+
+  /* industries */
+  .ind{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:40px}
+  @media (max-width:960px){.ind{grid-template-columns:repeat(2,1fr)}}
+  .i{background:#fff;border:1px solid var(--line);border-radius:10px;padding:20px}
+  .i h4{margin:0 0 4px;font:600 16px var(--sans)}
+  .i .meta{font-size:13px;color:var(--muted)}
+  .bar{display:flex;height:6px;border-radius:3px;overflow:hidden;margin:12px 0 10px;background:var(--line)}
+  .bar span:nth-child(1){background:var(--ok)}.bar span:nth-child(2){background:var(--brass)}.bar span:nth-child(3){background:#BFC7C7}
+  .i p{margin:0;font-size:13.5px;color:var(--muted)}
+  .legend{display:flex;gap:18px;margin-top:18px;font-size:13px;color:var(--muted)}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+  .spot{margin-top:28px;display:grid;grid-template-columns:1fr 1.3fr;gap:32px;background:#fff;border:1px solid var(--line);border-left:4px solid var(--brass);border-radius:10px;padding:28px 30px}
+  @media (max-width:860px){.spot{grid-template-columns:1fr}}
+  .spot ul{margin:0;padding:0;list-style:none;display:grid;gap:8px;font:14px var(--mono)}
+  .spot li span{color:var(--teal)}
+
+  /* deploy */
+  .dep{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:40px}
+  @media (max-width:860px){.dep{grid-template-columns:1fr}}
+  .dep .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:26px}
+  .dep h3{font-size:19px;margin-bottom:12px}
+  .dep ul{margin:0;padding-left:18px;color:var(--ink);font-size:14.5px}
+  .dep li{margin:6px 0}
+
+  /* roadmap */
+  .rm{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:40px}
+  @media (max-width:860px){.rm{grid-template-columns:1fr}}
+  .rm .col{background:#fff;border:1px solid var(--line);border-radius:10px;padding:26px}
+  .rm h3{font-size:19px;display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .tag{font:600 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;padding:4px 9px;border-radius:4px}
+  .tag.ok{background:var(--ok-bg);color:var(--ok)}.tag.nx{background:var(--warn-bg);color:var(--warn)}
+  .rm ul{margin:0;padding-left:18px;font-size:14.5px}.rm li{margin:6px 0}
+  .honest{margin-top:22px;font-size:14px;color:var(--muted)}
+
+  /* founder */
+  .founder-sec{background:#fff;border-top:1px solid var(--line)}
+  .founder{display:grid;grid-template-columns:240px 1fr;gap:48px;align-items:center;margin-top:40px}
+  @media (max-width:760px){.founder{grid-template-columns:1fr}}
+  .avatar{width:220px;height:220px;border-radius:50%;background:radial-gradient(circle at 30% 25%,var(--petrol-2),var(--petrol));display:grid;place-items:center;color:var(--brass);font:600 64px var(--serif);position:relative}
+  .avatar::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:2px solid var(--brass);opacity:.45}
+  .founder h3{font-size:32px}
+  .founder .role{font:600 13px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--teal);margin:8px 0 18px}
+  .founder p{color:var(--muted);margin:0 0 14px;max-width:680px}
+
+  /* cta */
+  .cta{background:var(--petrol);color:#fff;text-align:center;padding:88px 0}
+  .cta h2{font-size:clamp(30px,4vw,46px)}
+  .cta p{color:#AFC4C5;max-width:640px;margin:16px auto 30px;font-size:17px}
+  .cta .ctas{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+
+  footer{background:var(--petrol-3);color:#8FA6A8;font-size:13.5px;padding:36px 0}
+  footer .row{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;align-items:center}
+  footer .lock{color:#CFDCDD}
+  footer .lock b{color:#fff;font-family:var(--serif);font-size:17px}
+</style>
+</head>
+<body>
+
+<!-- ======================================================================
+  Parley marketing website — INTERNAL. Lives in website/ and is never part of
+  the client deliverables (offline bundle, Docker image, docs/client).
+  Claims follow docs/BRAND.md "Claims check": update both together.
+  Before going public: see website/README.md checklist.
+======================================================================= -->
+
+<header class="top">
+  <div class="wrap nav">
+    <a class="brand" href="#top" aria-label="Parley home">
+      <svg width="38" height="34" viewBox="0 0 60 54" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-width="5"><path d="M4 10C20 10 26 26 30 27" stroke="#D4A84B"/><path d="M4 44C20 44 26 28 30 27" stroke="#D4A84B"/><path d="M56 10C40 10 34 26 30 27" stroke="#2BB3A6"/><path d="M56 44C40 44 34 28 30 27" stroke="#2BB3A6"/></g><circle cx="30" cy="27" r="6" fill="#fff"/></svg>
+      <span><b>Parley</b><small>Enterprise Data Interoperability Platform</small></span>
+    </a>
+    <ul>
+      <li><a href="#objective">Objective</a></li>
+      <li><a href="#unique">Why Parley</a></li>
+      <li><a href="#how">How it works</a></li>
+      <li><a href="#formats">Formats</a></li>
+      <li><a href="#industries">Industries</a></li>
+      <li><a href="#deploy">Security</a></li>
+      <li><a href="#founder">Founder</a></li>
+    </ul>
+    <a class="btn btn-primary" href="#contact">Request a pilot</a>
+  </div>
+</header>
+
+<!-- HERO -->
+<section class="hero" id="top">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="cat">Enterprise Data Interoperability Platform</div>
+      <h1>Where every system <em>meets.</em></h1>
+      <p>Parley turns your mapping sheets and sample files into governed, signed-off integrations in days, not months. Connect applications, partners and legacy systems through no-code transformation, with sign-off, validation and monitoring built in.</p>
+      <div class="ctas">
+        <a class="btn btn-primary" href="#contact">Request a pilot</a>
+        <a class="btn btn-ghost" id="heroDemo" href="https://universal-transformer.onrender.com" target="_blank" rel="noopener">See the live demo →</a>
+      </div>
+    </div>
+    <svg class="hero-fig" viewBox="0 0 560 450" role="img" aria-label="Formats from many systems meeting at Parley">
+      <defs>
+        <linearGradient id="gL" x1="0" x2="1"><stop offset="0" stop-color="#D4A84B" stop-opacity=".25"/><stop offset="1" stop-color="#D4A84B"/></linearGradient>
+        <linearGradient id="gR" x1="1" x2="0"><stop offset="0" stop-color="#2BB3A6" stop-opacity=".25"/><stop offset="1" stop-color="#2BB3A6"/></linearGradient>
+      </defs>
+      <!-- left: what arrives -->
+      <g fill="none" stroke="url(#gL)" stroke-width="2.2">
+        <path class="flow" d="M120 50 C210 50 240 210 280 210"/>
+        <path class="flow" d="M120 130 C210 130 240 210 280 210"/>
+        <path class="flow" d="M120 210 L280 210"/>
+        <path class="flow" d="M120 290 C210 290 240 210 280 210"/>
+        <path class="flow" d="M120 370 C210 370 240 210 280 210"/>
+      </g>
+      <g fill="none" stroke="url(#gR)" stroke-width="2.2">
+        <path class="flow" d="M440 50 C350 50 320 210 280 210"/>
+        <path class="flow" d="M440 130 C350 130 320 210 280 210"/>
+        <path class="flow" d="M440 210 L280 210"/>
+        <path class="flow" d="M440 290 C350 290 320 210 280 210"/>
+        <path class="flow" d="M440 370 C350 370 320 210 280 210"/>
+      </g>
+      <g class="chip">
+        <g transform="translate(10,34)"><rect width="110" height="32" rx="16" fill="#16454C" stroke="#D4A84B" stroke-opacity=".6"/><text x="55" y="21" text-anchor="middle" fill="#F1DDB0">SWIFT MT103</text></g>
+        <g transform="translate(10,114)"><rect width="110" height="32" rx="16" fill="#16454C" stroke="#D4A84B" stroke-opacity=".6"/><text x="55" y="21" text-anchor="middle" fill="#F1DDB0">EDI X12 850</text></g>
+        <g transform="translate(10,194)"><rect width="110" height="32" rx="16" fill="#16454C" stroke="#D4A84B" stroke-opacity=".6"/><text x="55" y="21" text-anchor="middle" fill="#F1DDB0">COBOL · EBCDIC</text></g>
+        <g transform="translate(10,274)"><rect width="110" height="32" rx="16" fill="#16454C" stroke="#D4A84B" stroke-opacity=".6"/><text x="55" y="21" text-anchor="middle" fill="#F1DDB0">PDF invoice</text></g>
+        <g transform="translate(10,354)"><rect width="110" height="32" rx="16" fill="#16454C" stroke="#D4A84B" stroke-opacity=".6"/><text x="55" y="21" text-anchor="middle" fill="#F1DDB0">Excel sheet</text></g>
+        <g transform="translate(440,34)"><rect width="110" height="32" rx="16" fill="#16454C" stroke="#2BB3A6" stroke-opacity=".6"/><text x="55" y="21" text-anchor="middle" fill="#CDEDEA">pacs.008</text></g>
+        <g transform="translate(440,114)"><rect width="110" height="32" rx="16" fill="#16454C" stroke="#2BB3A6" stroke-opacity=".6"/><text x="55" y="21" text-anchor="middle" fill="#CDEDEA">ERP order</text></g>
+        <g transform="translate(440,194)"><rect width="110" height="32" rx="16" fill="#16454C" stroke="#2BB3A6" stroke-opacity=".6"/><text x="55" y="21" text-anchor="middle" fill="#CDEDEA">REST · JSON</text></g>
+        <g transform="translate(440,274)"><rect width="110" height="32" rx="16" fill="#16454C" stroke="#2BB3A6" stroke-opacity=".6"/><text x="55" y="21" text-anchor="middle" fill="#CDEDEA">FHIR R4</text></g>
+        <g transform="translate(440,354)"><rect width="110" height="32" rx="16" fill="#16454C" stroke="#2BB3A6" stroke-opacity=".6"/><text x="55" y="21" text-anchor="middle" fill="#CDEDEA">Regulator XML</text></g>
+      </g>
+      <circle cx="280" cy="210" r="46" fill="#0B2F35" stroke="#D4A84B" stroke-opacity=".35"/>
+      <circle cx="280" cy="210" r="30" fill="#0D2A2F" stroke="#2BB3A6" stroke-opacity=".5"/>
+      <circle cx="280" cy="210" r="9" fill="#fff"/>
+      <text x="280" y="440" text-anchor="middle" fill="#AFC4C5" font-family="IBM Plex Sans, sans-serif" font-size="12" letter-spacing="2">SIGNED · VALIDATED · AUDITED</text>
+    </svg>
+  </div>
+</section>
+
+<!-- STATS -->
+<section class="stats" aria-label="Proof points">
+  <div class="wrap row">
+    <div class="stat"><div class="n">130</div><div class="l">use cases across 8 industries, re-tested on every release</div></div>
+    <div class="stat"><div class="n">115</div><div class="l">run end to end today; 12 more run with a named gap</div></div>
+    <div class="stat"><div class="n">14</div><div class="l">formats read and written, with 30 worked examples</div></div>
+    <div class="stat"><div class="n">25 / 27</div><div class="l">common industry integration problems solved today</div></div>
+    <div class="stat"><div class="n">0</div><div class="l">outbound calls of its own: runs on-premise and air-gapped</div></div>
+  </div>
+</section>
+
+<!-- OBJECTIVE -->
+<section id="objective">
+  <div class="wrap">
+    <div class="eyebrow">Our objective</div>
+    <h2>Every enterprise system should be able to talk to every other, safely.</h2>
+    <p class="lede">Parley is building the interoperability layer for regulated businesses: any application, API, file, message, database or partner, connected through transformation, validation and governance that auditors trust.</p>
+
+    <div class="obj-grid">
+      <div>
+        <h3 style="margin-bottom:18px">Why integration is still slow and risky</h3>
+        <ul class="problems">
+          <li><span class="x">✕</span><span><b>Specs drift from reality.</b> Mapping specifications live in Word files and email threads, so nobody can prove the running configuration is the one that was approved.</span></li>
+          <li><span class="x">✕</span><span><b>Projects start from zero.</b> Teams already hold mapping spreadsheets, sample files and XSDs, then re-key them into a tool by hand.</span></li>
+          <li><span class="x">✕</span><span><b>Failures are silent.</b> No retries, no dead-letter queue, no visibility, and editing a failed payment is done by one person with no second check.</span></li>
+          <li><span class="x">✕</span><span><b>The big platforms are priced for the biggest banks.</b> Mid-size banks, NBFCs and payment companies pay for far more than they use.</span></li>
+        </ul>
+      </div>
+      <div>
+        <blockquote class="quote">"Parley turns your mapping sheets and sample files into governed, signed-off integrations in days, not months."</blockquote>
+        <p style="color:var(--muted);margin-top:22px">We don't try to win on "converting format A to format B". Every serious integration tool does that. Parley wins on <b>governance, speed from real project artefacts, day-to-day operations, regional focus and price</b>.</p>
+      </div>
+    </div>
+
+    <div class="goals">
+      <div class="goal"><div class="k">GOAL 01</div><h3>Prove what runs</h3><p>Any auditor can open a live integration and see who specified, signed, approved and deployed exactly what is running.</p></div>
+      <div class="goal"><div class="k">GOAL 02</div><h3>Days, not months</h3><p>A typical bank mapping workbook becomes a tested, specified integration in under an hour.</p></div>
+      <div class="goal"><div class="k">GOAL 03</div><h3>Affordable and in your network</h3><p>A flat price per environment, installed on-premise, working with no internet at all.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- WHAT MAKES PARLEY UNIQUE -->
+<section class="pillars-sec" id="unique">
+  <div class="wrap">
+    <div class="eyebrow">What makes Parley unique</div>
+    <h2>Three things we lead with.</h2>
+    <p class="lede">Built for the people who answer for integrations: operations teams at 2 a.m., and auditors at quarter end.</p>
+
+    <div class="pillars">
+      <div class="pillar">
+        <div class="num">01</div>
+        <h3>What's signed is what runs.</h3>
+        <p>Every integration has a specification signed off for exactly the configuration that is live, tied by its fingerprint.</p>
+        <ul>
+          <li>Maker-checker on every change</li>
+          <li>Four-eyes approval before an edited message is resent</li>
+          <li>Tamper-evident, hash-chained audit log</li>
+          <li>One-click audit pack per integration</li>
+        </ul>
+      </div>
+      <div class="pillar">
+        <div class="num">02</div>
+        <h3>Start from what teams already have.</h3>
+        <p>Mapping spreadsheets, sample files, XSDs and your own format directory become tested integrations in hours.</p>
+        <ul>
+          <li>Import multi-sheet mapping workbooks and XSD / JSON Schema</li>
+          <li>Smart mapping that learns from your approved mappings</li>
+          <li>Ready-made accelerators: pain.001, camt.053, MT103 ↔ pacs.008</li>
+          <li>Specs generated to PDF and Word, in your brand</li>
+        </ul>
+      </div>
+      <div class="pillar">
+        <div class="num">03</div>
+        <h3>Built for operations and regulators, at a mid-size bank's price.</h3>
+        <p>The console your operations team lives in, and the evidence your regulator asks for.</p>
+        <ul>
+          <li>Dashboard, calendar, alerts to e-mail, Teams and Slack</li>
+          <li>Retries, dead letters, validation and duplicate checks</li>
+          <li>Evidence packs for MAS TRM, RBI and ISO/IEC 27001:2022</li>
+          <li>Runs on-premise and fully offline</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3 style="margin-top:72px;font-size:26px">And underneath, details others leave to you</h3>
+    <div class="diff">
+      <div class="d"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E7C7B" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="M4 9h16M9 9v11"/></svg></div><h4>Customer-owned format directory</h4><p>Upload the standards you already licence. Compare your own format against them and get a gap report and a signed spec. Nothing leaves your network.</p></div>
+      <div class="d"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E7C7B" stroke-width="2"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></div><h4>Regression testing on real traffic</h4><p>Each change is rerun on its last 500 real messages before approval: "498 same, 2 different", field by field.</p></div>
+      <div class="d"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E7C7B" stroke-width="2"><circle cx="5" cy="12" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="19" cy="19" r="2"/><path d="M7 12h5l5-6M12 12l5 6"/></svg></div><h4>Impact, lineage and dependency map</h4><p>"What breaks if the core system goes down?" in one click. Trace any output field back to its source and every step in between.</p></div>
+      <div class="d"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E7C7B" stroke-width="2"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div><h4>Field-level encryption</h4><p>Account numbers and IDs encrypted (AES-256-GCM) in every stored copy and masked on screen; unmasking needs a reason and is logged.</p></div>
+      <div class="d"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E7C7B" stroke-width="2"><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="4"/></svg></div><h4>Schema drift and failure clusters</h4><p>Parley notices when a sender stops sending a field, suggests the replacement, and groups failures by likely cause with a suggested fix.</p></div>
+      <div class="d"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E7C7B" stroke-width="2"><path d="M4 5h16v11H8l-4 4z"/></svg></div><h4>Envoy, an optional assistant</h4><p>Off by default and switched on by an administrator. Drafts mappings and finds failed messages from plain words, on a built-in offline engine or a model inside your own network. Nothing is applied without a person.</p></div>
+      <div class="d"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E7C7B" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h4>Business SLAs, not message counts</h4><p>"Morning payment file by 10:00", "delivered within 10 minutes": green, amber and red on the dashboard, with alerts before the breach.</p></div>
+      <div class="d"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E7C7B" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div><h4>Business value dashboard</h4><p>Executives see "SGD 120M across 22,000 payments", converted with your own approved FX table.</p></div>
+      <div class="d"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E7C7B" stroke-width="2"><circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M3 20c0-3 2-5 5-5s5 2 5 5M11 20c0-3 2-5 5-5s5 2 5 5"/></svg></div><h4>Record matching and golden records</h4><p>Match customers and suppliers across systems despite typos, with a review queue and a cross-reference table every mapping can use.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- COMPARE -->
+<section>
+  <div class="wrap">
+    <div class="eyebrow">The difference in practice</div>
+    <h2>A typical integration project, and the same project on Parley.</h2>
+    <table class="cmp">
+      <thead><tr><th></th><th>Typical project</th><th>With Parley</th></tr></thead>
+      <tbody>
+        <tr><td>Specification</td><td>A Word document, emailed for approval, out of date within weeks</td><td>Generated from the configuration, signed by named reviewers, tied to what is running</td></tr>
+        <tr><td>Getting started</td><td>Mapping sheet re-keyed into a tool by a developer</td><td>Mapping sheet, sample file or XSD imported as it is; smart suggestions for the rest</td></tr>
+        <tr><td>Changing a mapping</td><td>Deployed, then tested in production</td><td>Rerun on recent real messages, impact shown to the approver, then maker-checker</td></tr>
+        <tr><td>A failed payment</td><td>Edited and resent by one operator</td><td>Repair with a before/after diff, approved by a second person, kept in the timeline</td></tr>
+        <tr><td>Audit</td><td>Weeks of screenshots and spreadsheets</td><td>One evidence pack for the period, with exceptions found automatically and a signed manifest</td></tr>
+        <tr><td>Where it runs</td><td>A vendor cloud, or a large on-premise footprint</td><td>Your data centre, your database, with no internet if you wish</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how" style="padding-top:0">
+  <div class="wrap">
+    <div class="eyebrow">How it works</div>
+    <h2>From mapping sheet to audited production flow.</h2>
+    <div class="steps">
+      <div class="step"><div class="dot">1</div><h3>Start from what you have</h3><p>Import a mapping workbook, sample files, an XSD, or pick an accelerator. Compare against the formats in your directory.</p></div>
+      <div class="step"><div class="dot">2</div><h3>Map without code</h3><p>A wizard with smart suggestions, lookups, calculations with exact decimals and each market's rounding, routing and validation rules.</p></div>
+      <div class="step"><div class="dot">3</div><h3>Sign off and approve</h3><p>The spec is generated, signed by reviewers and tied to the config. Regression tests run on real messages; a second person approves.</p></div>
+      <div class="step"><div class="dot">4</div><h3>Run and prove</h3><p>Operations console, SLAs, alerts, repairs with four eyes. At quarter end, one click for the evidence pack.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- FORMATS -->
+<section class="formats-sec" id="formats">
+  <div class="wrap">
+    <div class="eyebrow">Formats and connections</div>
+    <h2>Your files, messages and APIs, in the shapes they already have.</h2>
+    <p class="lede">Fourteen formats read and written today, each with worked examples re-tested on every release. Parley ships no standards content: it works with the definitions you already hold.</p>
+    <div class="fgrid">
+      <span class="f">JSON</span><span class="f">XML · XSD · XSLT</span><span class="f">CSV, any delimiter</span><span class="f">YAML</span><span class="f">Excel (.xlsx) in</span><span class="f">Fixed-width</span><span class="f">Key=value text</span>
+      <span class="f b">SWIFT MT</span><span class="f b">ISO 20022 (XML)</span><span class="f b">XBRL</span>
+      <span class="f">EDI ANSI X12</span><span class="f">UN/EDIFACT</span><span class="f">TRADACOMS</span><span class="f">HL7 v2 · FHIR</span>
+      <span class="f">Mainframe EBCDIC · COBOL copybook</span><span class="f">PDF &amp; scanned documents (OCR) in</span>
+    </div>
+    <div class="conn">
+      <div><b>APIs</b>HTTPS with OAuth2 / JWT, both ways; paging through partner and ERP APIs</div>
+      <div><b>Messaging</b>Kafka and RabbitMQ queues and topics</div>
+      <div><b>Databases</b>PostgreSQL, Oracle, SQL Server, MySQL: read by watermark, write in one transaction</div>
+      <div><b>Files &amp; e-mail</b>Exchange folders for ERP and partner files; attachments from approved senders over IMAP</div>
+    </div>
+<pre class="code"><span class="c"># An integration is a readable, versioned configuration. Every change goes through maker-checker.</span>
+<span class="k">source</span>:  { <span class="k">format</span>: txt, <span class="k">mode</span>: swift_mt }        <span class="c"># MT103 from the legacy system</span>
+<span class="k">target</span>:  { <span class="k">format</span>: xml, <span class="k">namespace</span>: <span class="s">"urn:iso:std:iso:20022:tech:xsd:pacs.008.001.08"</span> }
+<span class="k">directory</span>: { <span class="k">target</span>: <span class="s">pacs.008</span> }               <span class="c"># checked against YOUR usage guideline</span>
+<span class="k">protect_fields</span>: [ debtor_account, creditor_account ]
+<span class="k">sla</span>:     { <span class="k">deliver_within_minutes</span>: 10 }</pre>
+  </div>
+</section>
+
+<!-- INDUSTRIES -->
+<section id="industries">
+  <div class="wrap">
+    <div class="eyebrow">Industries</div>
+    <h2>Industry-neutral product. Banking-first focus.</h2>
+    <p class="lede">A library of 130 real-world use cases tests every release. We sell first to mid-size banks, NBFCs and payment companies in Singapore, India and Southeast Asia, then to any regulated enterprise.</p>
+    <div class="ind" id="indGrid"></div>
+    <div class="legend"><span><i style="background:var(--ok)"></i>Ready today</span><span><i style="background:var(--brass)"></i>Ready, with a named gap</span><span><i style="background:#BFC7C7"></i>On the roadmap</span></div>
+
+    <div class="spot">
+      <div>
+        <div class="eyebrow" style="margin-bottom:10px">Banking spotlight</div>
+        <h3 style="font-size:24px;margin-bottom:12px">Ready-made accelerators for the ISO 20022 move.</h3>
+        <p style="color:var(--muted);margin:0">Our own mapping templates, sample files and pre-written specs. Each is checked against your directory entry, with its sample output validated against your XSD, before a draft integration and spec are created.</p>
+      </div>
+      <ul>
+        <li><span>→</span> MT103 → pacs.008 &nbsp;and&nbsp; pacs.008 → MT103</li>
+        <li><span>→</span> MT940 → camt.053</li>
+        <li><span>→</span> Legacy JSON / CSV → pain.001 payment initiation</li>
+        <li><span>→</span> pain.002 status → JSON</li>
+        <li><span>→</span> camt.053 statement → JSON ledger</li>
+        <li><span>→</span> Business rules for amounts, currencies, IBAN, BIC and IFSC</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- DEPLOY & SECURITY -->
+<section id="deploy" style="background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+  <div class="wrap">
+    <div class="eyebrow">Deployment and security</div>
+    <h2>Runs where your data lives.</h2>
+    <p class="lede">Parley makes no outbound call of its own. It installs inside your network, from a signed offline bundle if you have no internet at all.</p>
+    <div class="dep">
+      <div class="card"><h3>Install your way</h3><ul><li>Kubernetes and OpenShift (Helm chart)</li><li>Plain Linux servers: RHEL 8–9, Ubuntu 22.04–24.04</li><li>Single-server Docker Compose</li><li>Air-gapped bundle with SHA-256 checksums and optional GPG signature</li></ul></div>
+      <div class="card"><h3>Your database</h3><ul><li>PostgreSQL and Oracle Database 19c and later</li><li>Versioned, reviewable database upgrades; ready-made SQL for your DBAs</li><li>Least-privilege database users</li><li>Retention rules per integration</li></ul></div>
+      <div class="card"><h3>Security controls</h3><ul><li>Single sign-on with OpenID Connect (Entra ID, AD FS, Okta, Keycloak, Ping)</li><li>Secrets from HashiCorp Vault, AWS Secrets Manager or Azure Key Vault</li><li>Field-level encryption and masking</li><li>Non-root, read-only container image</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- ROADMAP -->
+<section id="roadmap">
+  <div class="wrap">
+    <div class="eyebrow">Roadmap</div>
+    <h2>What's live, and what's next.</h2>
+    <p class="lede">Bank buyers run due diligence, so we say plainly what is on the roadmap.</p>
+    <div class="rm">
+      <div class="col"><h3><span class="tag ok">Live</span> Shipped and tested</h3>
+        <ul>
+          <li>Signed specs, maker-checker, four-eyes repair, audit and evidence packs</li>
+          <li>Format directory with gap analysis, fully offline</li>
+          <li>Database, API, queue, folder and e-mail connectors</li>
+          <li>Reference tables and live lookups for enrichment</li>
+          <li>Routing, splitting and filtering; partner templates and bulk onboarding</li>
+          <li>Lineage, impact analysis, regression testing, schema drift</li>
+          <li>SLA monitoring, business metrics, Envoy assistant</li>
+        </ul>
+      </div>
+      <div class="col"><h3><span class="tag nx">Next</span> On the roadmap</h3>
+        <ul>
+          <li>Multi-step orchestration flows with a visual flow view</li>
+          <li>Very large files (5–100 GB), streamed record by record</li>
+          <li>AI-assisted mapping with a model you approve, measured against the built-in matcher</li>
+          <li>Native SAP RFC / IDoc, SFTP, and IoT protocols (MQTT, OPC UA)</li>
+          <li>Partner self-service portal and canonical data models</li>
+          <li>Microsoft SQL Server, mutual TLS, Git-based change and environment promotion</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOUNDER -->
+<section class="founder-sec" id="founder">
+  <div class="wrap">
+    <div class="eyebrow">Leadership</div>
+    <h2>Built by people who have lived the integration project.</h2>
+    <div class="founder">
+      <div class="avatar" aria-hidden="true">AS</div>
+      <div>
+        <h3>Ankit Singhai</h3>
+        <div class="role">Founder &amp; Chief Executive Officer</div>
+        <p>Ankit founded Parley to make integration something a mid-size bank can govern, prove and afford. He leads the company's product, strategy and partnerships from Singapore, with a focus on banks, NBFCs and payment companies across Singapore, India and Southeast Asia.</p>
+        <p>His conviction is simple: the specification your auditor signs should be the configuration that runs, and the mapping sheet your team already wrote should be the first step, not wasted effort.</p>
+        <!-- TODO before publishing: add Ankit's background, a photo (website/assets/), and a LinkedIn link. -->
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta" id="contact">
+  <div class="wrap">
+    <h2>Bring one integration. Leave with it signed off.</h2>
+    <p>We're opening pilots with mid-size banks, NBFCs and payment companies. Send us a mapping sheet and a sample file; we'll show you the tested, specified integration.</p>
+    <div class="ctas" id="ctaButtons">
+      <a class="btn btn-ghost" href="https://universal-transformer.onrender.com" target="_blank" rel="noopener">Open the live demo →</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap row">
+    <div class="lock"><b>Parley</b> · Enterprise Data Interoperability Platform · Where every system meets.</div>
+    <div>© 2026 Parley. Founder &amp; CEO: Ankit Singhai. Standards names belong to their owners; Parley ships no standards content.</div>
+  </div>
+</footer>
+
+<script>
+  // Set this before publishing; the "Request a pilot" button appears when it is filled in.
+  const CONTACT_EMAIL = "";
+
+  // Use-case library, from test-automation/reports/COVERAGE.md (regenerate there, then update here).
+  const INDUSTRIES = [
+    ["Banking & financial services", 20, 0, 0, "MT ↔ MX, regulatory XML and XBRL, KYC, AML, fraud"],
+    ["Retail", 20, 0, 0, "Marketplace catalogues, stock, prices, EDI orders"],
+    ["Healthcare", 19, 1, 0, "HL7 v2 ↔ FHIR, claims, ICD and SNOMED codes"],
+    ["Logistics & supply chain", 18, 1, 1, "Carrier bookings, ASNs, customs, tracking"],
+    ["Manufacturing", 15, 5, 0, "MES, ERP, PLM, supplier EDI, machine data"],
+    ["Government & public sector", 10, 0, 0, "Citizen forms, registries, mainframe to API"],
+    ["SaaS & technology", 9, 1, 0, "CRM ↔ ERP, ticketing, REST to GraphQL"],
+    ["Document & assisted", 4, 4, 2, "Invoice and order PDFs, schema change detection"],
+  ];
+  const grid = document.getElementById("indGrid");
+  for (const [name, ready, gap, road, desc] of INDUSTRIES) {
+    const total = ready + gap + road;
+    const el = document.createElement("div");
+    el.className = "i";
+    el.innerHTML = `<h4>${name}</h4><div class="meta">${ready} of ${total} ready today</div>
+      <div class="bar"><span style="width:${ready/total*100}%"></span><span style="width:${gap/total*100}%"></span><span style="width:${road/total*100}%"></span></div>
+      <p>${desc}</p>`;
+    grid.appendChild(el);
+  }
+
+  if (CONTACT_EMAIL) {
+    const subject = encodeURIComponent("Parley pilot");
+    const a = document.createElement("a");
+    a.className = "btn btn-primary"; a.href = `mailto:${CONTACT_EMAIL}?subject=${subject}`; a.textContent = "Request a pilot";
+    document.getElementById("ctaButtons").prepend(a);
+  } else {
+    // No contact address yet: point the header and hero buttons at the demo instead of an empty section.
+    const DEMO = "https://universal-transformer.onrender.com";
+    document.querySelectorAll('a[href="#contact"]').forEach(a => {
+      a.textContent = "See the live demo"; a.href = DEMO; a.target = "_blank"; a.rel = "noopener";
+    });
+    document.getElementById("heroDemo").remove();
+  }
+</script>
+</body>
+</html>
