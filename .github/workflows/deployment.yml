@@ -79,3 +79,31 @@ jobs:
           refused helm template parley $C                                                    # no Secret named
           refused helm template parley $C --set existingSecret=s --set web.replicas=2        # 2 pods, RWO volume
           refused helm template parley $C --set existingSecret=s --set settings.UT_DATA_KEY=x  # key in values
+
+  bundle:
+    name: Offline bundle (build with image and chart, verify, install offline)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+        with: {version: v3.16.4}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - name: Build
+        run: ./deployment/offline/build-bundle.sh
+      - name: Verify, and catch a changed file
+        run: |
+          mkdir /tmp/airgap && tar -xzf deployment/offline/dist/parley-*-offline.tar.gz -C /tmp/airgap
+          cd /tmp/airgap/parley-*-offline
+          ./verify-bundle.sh
+          test -f image/parley-*.tar && test -f helm/parley-*.tgz
+          echo x >> source/app/main.py
+          if ./verify-bundle.sh; then echo "tampering NOT detected"; exit 1; fi
+      - name: Load the image from the bundle and run it with no network
+        run: |
+          docker rmi -f $(docker images -q parley) || true
+          docker load -i /tmp/airgap/parley-*-offline/image/parley-*.tar
+          docker run -d --name air --network none -e UT_DATABASE_URL=sqlite:////data/p.db -e UT_DB_AUTO_UPGRADE=on \
+            -e UT_INITIAL_ADMIN_PASSWORD='Ci#Passw0rd-2026' parley:$(sed -n 's/^current: "\(.*\)"/\1/p' app/release_notes.yaml)
+          for i in $(seq 1 30); do docker exec air python -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/health')" && break; sleep 2; done
+          docker exec air parley db-status

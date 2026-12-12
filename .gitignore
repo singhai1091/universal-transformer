@@ -10,3 +10,4 @@ venv/
 
 # filled-in deployment settings (secrets)
 deployment/config/parley.env
+deployment/offline/dist/

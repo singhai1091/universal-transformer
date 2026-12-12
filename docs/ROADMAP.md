@@ -171,7 +171,12 @@ servers (systemd) and single-server Docker Compose; Alembic for database upgrade
       --wheels), rollback.sh, uninstall.sh, hardened systemd services (exposure 1.5). Tested: install, upgrade,
       rollback and removal on Linux with PostgreSQL 16; unit files verified. Fixed on the way: settings with & or
       spaces need quotes; Parley refuses SQLite when PARLEY_ENV is production
-- [ ] 10.6 Air-gapped install: offline bundle with checksums and licence list (`deployment/offline`)
+- [x] 10.6 Air-gapped install (`deployment/offline`): build-bundle.sh makes one archive with the source and deployment
+      files, wheels for Python 3.11-3.13, the image and the packaged chart, a licence list, a manifest and SHA-256
+      checksums (optional GPG signature); verify-bundle.sh refuses changed, missing or added files. Parley makes no
+      outbound call of its own (a test keeps hard-coded addresses out). Tested: bundle built and verified, tampering
+      caught, plain-server install from the bundle with no package index; CI builds the full bundle and runs the
+      loaded image with no network
 - [ ] 10.7 Guides: installation, upgrade, backup and restore, sizing, hardening, data-residency note (`deployment/docs`)
 
 ### 46. Microsoft SQL Server support ⬜ (agreed 12 Dec 2026: after Oracle)

@@ -24,7 +24,7 @@ Every route uses the same database steps (`database/`) and the same settings (`c
 | `docker/` | Container image and single-server Docker Compose | ✅ ready |
 | `kubernetes/` | Helm chart for Kubernetes and OpenShift, with examples | ✅ ready |
 | `vm/` | Install, upgrade, rollback and systemd services for plain servers | ✅ ready |
-| `offline/` | Builds and checks the air-gapped bundle | planned (10.6) |
+| `offline/` | Builds and checks the air-gapped bundle | ✅ ready |
 | `config/` | Example settings, every value explained (`parley.env.example`) | ✅ ready |
 | `docs/` | Installation, upgrade, backup and restore, sizing, hardening, data residency | planned (10.7) |
 
