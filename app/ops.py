@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 import logging
 import smtplib
+import time
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 
@@ -81,8 +82,10 @@ def run_retries(limit: int = 50) -> dict:
                 done["dead"] += 1
                 continue
             try:
+                td = time.perf_counter()
                 res = deliver(integ.outbound, decrypt(m.retry_payload), m.retry_content_type or "text/plain",
                               {"X-Correlation-Id": m.correlation_id or ""})
+                m.stage_ms = {**(m.stage_ms or {}), "delivery": round((time.perf_counter() - td) * 1000, 3)}
                 m.status, m.error, m.error_stage, m.next_retry_at = "delivered", None, None, None
                 m.target_status = res.status
                 m.target_response = stored(integ, res.body) if integ.store_payloads else None

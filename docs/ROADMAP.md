@@ -469,8 +469,9 @@ dependency map (23); replay (34), canonical models (29), Git (26) and promotion 
 - [x] Shown in specifications (a Business term column and a glossary section; signed specs stay as signed), field lineage and where-used, where searching a term searches all of its names
 - [x] "Fields without a term": mapped fields no term covers, most used first, with Add to term; CSV import and export (`/api/v1/glossary`, `/coverage`, `/export.csv`, `/import`). Fits with canonical models (29) later
 
-### 45. Stage timings per integration ⬜
-- [ ] Trends per integration for parse, mapping, lookups, delivery and partner response time, and retries (messages already record their own timings)
+### 45. Stage timings per integration ✅
+- [x] Every message records where its time went: validation, reading the input, mapping, live lookups, writing the output, XSLT, partner response (delivery), retries (failed attempts and pauses), response mapping, and storing and routing
+- [x] Integration › Timings: average time per message by day (by hour for the last 24 hours) stacked by stage; average and 95% per stage against the period before, with what changed ("Slower by 95% than the period before, mostly partner response") and how many messages needed more than one delivery attempt (`GET /api/v1/timings/{integration}?days=7`)
 
 ---
 

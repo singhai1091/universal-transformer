@@ -182,6 +182,9 @@ and new fields, with a suggested replacement ("customerName stopped arriving; fu
 turns into a change request. A new version of a format in the directory shows what changed and which
 integrations it puts at risk (link an integration with `directory: {target: <family>}`).
 
+**Timings** (integration page) shows where each integration's time goes, stage by stage (mapping, live lookups,
+partner response, retries…), per day, and what changed against the period before.
+
 **Business glossary** (Data maintenance) gives fields a business term ("Customer legal name" for Dbtr.Nm,
 CustomerName, ClientName), shown in specifications, field lineage and where-used. Import and export as CSV.
 
@@ -543,6 +546,7 @@ person checks them against the original PDF, corrects and approves (processing c
 | GET | `/api/v1/health-report?days=30` · `/api/v1/health-report.csv` — integration health report | integrations.view |
 | POST | `/api/v1/testdata/generate` · `/api/v1/testdata/download` — test messages from a format or schema | integrations.view |
 | GET | `/api/v1/glossary` · `/api/v1/glossary/coverage` · `/api/v1/glossary/export.csv` — business glossary | integrations.view |
+| GET | `/api/v1/timings/{integration}?days=7` — time per stage per day, against the period before | messages.view |
 | POST/PUT/DELETE | `/api/v1/glossary` · `/api/v1/glossary/{id}` · `/api/v1/glossary/import` | formats.manage |
 | GET | `/api/v1/admin/secrets` — where each secret name is found (names only) | roles.manage |
 | POST | `/api/v1/evidence/pack` `{integrations?, date_from, date_to, purpose, samples}` — evidence ZIP | audit.view |

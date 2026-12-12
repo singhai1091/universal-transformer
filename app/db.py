@@ -65,6 +65,7 @@ class Message(Base):
     extracted_payload: Mapped[str | None] = mapped_column(Text)     # PDF: fields read from the document (JSON)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)  # reached a final status
     lineage: Mapped[str | None] = mapped_column(Text)           # how each target value was produced (JSON)
+    stage_ms: Mapped[dict | None] = mapped_column(JSON)         # time per stage: parse, mapping, delivery… (item 45)
 
     events: Mapped[list["MessageEvent"]] = relationship(
         back_populates="message", cascade="all, delete-orphan", order_by="MessageEvent.id")

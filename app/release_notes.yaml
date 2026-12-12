@@ -57,6 +57,11 @@ releases:
               Fields the mapping reads that stopped arriving, and new fields, found every night with a suggested
               replacement and a one-click change request; a new format version shows what changed and which
               integrations it puts at risk.
+          - title: Stage timings per integration
+            area: Integrations
+            text: >-
+              Each message records the time spent per stage; the Timings view shows the trend per day and what
+              got slower or faster, such as the partner's response time.
           - title: Business glossary
             area: Data maintenance
             text: >-

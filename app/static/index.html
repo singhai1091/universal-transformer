@@ -359,7 +359,7 @@
       <div class="panel" style="padding:16px">
         <div class="toolbar">
           <b id="i-title" style="font-size:15px">Select an integration</b>
-          <span class="seg" id="i-views"><button data-v="config" class="on">Configuration</button><button data-v="validation">Validation</button><button data-v="spec">Specification</button></span>
+          <span class="seg" id="i-views"><button data-v="config" class="on">Configuration</button><button data-v="validation">Validation</button><button data-v="spec">Specification</button><button data-v="timings" data-perm="messages.view">Timings</button></span>
           <span style="margin-left:auto"></span>
           <button class="btn" id="i-tests" title="Saved test messages and regression tests">Tests</button>
           <button class="btn" id="i-conn" title="Check the connectors without sending anything">Test connection</button>
@@ -375,6 +375,7 @@
         <div id="i-msg"></div>
         <div id="i-spec" class="hidden"></div>
         <div id="i-valid" class="hidden"></div>
+        <div id="i-timings" class="hidden"></div>
         <div id="i-config">
         <p class="muted" style="margin-top:0" id="i-help">Edit the YAML to change source/target formats, field mapping, tag renames, auth or queues.
           Changes go live only after a second person approves them (maker–checker). Every approved version is kept in the history.</p>
@@ -1892,10 +1893,41 @@ async function loadSpecPanel(specId){
 let iview="config";
 function setIView(v){
   iview=v; document.querySelectorAll("#i-views button").forEach(x=>x.classList.toggle("on",x.dataset.v===v));
-  $("#i-config").classList.toggle("hidden",v!=="config"); $("#i-spec").classList.toggle("hidden",v!=="spec"); $("#i-valid").classList.toggle("hidden",v!=="validation");
+  $("#i-config").classList.toggle("hidden",v!=="config"); $("#i-spec").classList.toggle("hidden",v!=="spec"); $("#i-valid").classList.toggle("hidden",v!=="validation"); $("#i-timings").classList.toggle("hidden",v!=="timings");
   ["#i-history","#i-test","#i-delete","#i-save","#i-pack","#i-sheet"].forEach(id=>$(id).style.display = v==="config"?"":"none");
   if(v==="spec") loadSpecPanel();
   if(v==="validation") loadValidationPanel();
+  if(v==="timings") loadTimings();
+}
+
+/* ---------- stage timings (roadmap item 45) ---------- */
+const TM_COLORS={validation:"#8aa1b1",parse:"#5b8def",mapping:"#2f6f7e",lookups:"#9b6ad6",serialize:"#6cbfae",xslt:"#c9a227",delivery:"#e08a3c",retry_wait:"#c0392b",response:"#b5798f",other:"#c8cdd2"};
+async function loadTimings(days){
+  const box=$("#i-timings"); const d=days||(box.dataset.days||"7"); box.dataset.days=d;
+  box.innerHTML='<p class="muted">Loading…</p>';
+  try{ const t=await api(`/api/v1/timings/${encodeURIComponent(selectedInt)}?days=${d}`);
+    const used=t.stages.filter(s=>t.now.stages[s].avg!=null||t.before.stages[s].avg!=null);
+    const max=Math.max(1,...t.series.map(s=>used.reduce((a,k)=>a+(s.stages[k]||0),0)));
+    const W=Math.max(t.series.length,1), bw=Math.min(36,Math.floor(640/W)-3);
+    const bars=t.series.map((s,i)=>{ let y=150; const parts=used.map(k=>{ const h=(s.stages[k]||0)/max*140; y-=h; return h>0?`<rect x="${i*(bw+3)}" y="${y.toFixed(1)}" width="${bw}" height="${h.toFixed(1)}" fill="${TM_COLORS[k]}"><title>${esc(t.labels[k])}: ${(s.stages[k]||0).toFixed(1)} ms</title></rect>`:""; }).join("");
+      const lab=t.bucket==="day"?s.at.slice(5):s.at.slice(11,16);
+      return parts+(i%Math.ceil(W/12)===0?`<text x="${i*(bw+3)+bw/2}" y="166" font-size="10" text-anchor="middle" fill="#7a8a91">${lab}</text>`:"")+(s.messages?"":`<rect x="${i*(bw+3)}" y="148" width="${bw}" height="2" fill="#e3e7ea"/>`); }).join("");
+    const fmt=v=>v==null?"–":v<10?v.toFixed(1):Math.round(v);
+    box.innerHTML=`<div class="toolbar" style="margin:4px 0 8px"><b>Where the time goes</b>
+        <select id="tm-days" style="width:auto">${[1,7,30,90].map(n=>`<option value="${n}" ${+d===n?"selected":""}>${n===1?"Last 24 hours":`Last ${n} days`}</option>`).join("")}</select></div>
+      <p style="margin:0 0 10px">${esc(t.headline)}</p>
+      ${t.now.timed?`<svg viewBox="0 0 ${W*(bw+3)} 170" style="width:100%;max-width:${W*(bw+3)*1.4}px;height:190px">${bars}</svg>
+      <div style="margin:4px 0 12px">${used.map(k=>`<span style="display:inline-flex;align-items:center;gap:4px;margin-right:12px;font-size:12px"><span style="width:10px;height:10px;border-radius:2px;background:${TM_COLORS[k]}"></span>${esc(t.labels[k])}</span>`).join("")}</div>
+      <p class="muted" style="font-size:12px;margin:-6px 0 10px">Average time per message by ${t.bucket}, stacked by stage.</p>
+      <table style="font-size:13px"><thead><tr><th>Stage</th><th style="text-align:right">Average</th><th style="text-align:right">95% within</th><th style="text-align:right">Period before</th><th></th></tr></thead><tbody>
+        ${used.map(k=>{ const n=t.now.stages[k], b=t.before.stages[k], c=t.changes.find(x=>x.stage===k);
+          return `<tr style="cursor:default"><td><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${TM_COLORS[k]};margin-right:6px"></span>${esc(t.labels[k])}</td><td style="text-align:right">${fmt(n.avg)} ms</td><td style="text-align:right">${fmt(n.p95)} ms</td><td style="text-align:right" class="muted">${b.avg!=null?fmt(b.avg)+" ms":"–"}</td>
+            <td>${c&&c.change!=null?`<span class="badge ${c.change>0?"s-failed":"s-delivered"}">${c.change>0?"+":""}${Math.round(c.change*100)}%</span>`:""}</td></tr>`; }).join("")}
+        <tr style="cursor:default;font-weight:600"><td>Total</td><td style="text-align:right">${fmt(t.now.avg_ms)} ms</td><td style="text-align:right">${fmt(t.now.p95_ms)} ms</td><td style="text-align:right" class="muted">${t.before.avg_ms!=null?fmt(t.before.avg_ms)+" ms":"–"}</td><td></td></tr></tbody></table>
+      <p class="muted" style="font-size:12.5px;margin-top:8px">${t.now.messages} message(s) · ${t.now.retried} needed more than one delivery attempt${t.now.avg_attempts?` · ${t.now.avg_attempts} attempts on average`:""}. Averages count only messages that went through a stage; the chart spreads each stage over all messages.</p>`
+      :'<p class="muted">No messages with timings in this period. Timings are recorded for messages received from this release on.</p>'}`;
+    $("#tm-days").onchange=e=>loadTimings(e.target.value);
+  }catch(e){ box.innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
 }
 
 /* ---------- validation & safety (item 7) ---------- */

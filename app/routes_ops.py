@@ -592,3 +592,11 @@ def health_report_csv(days: int = 30, p: Principal = Depends(require("integratio
     audit.record(p.username, "health.report_downloaded", None, {"days": r["days"], "findings": r["total"]}, p.ip)
     return Response(health.csv_text(r), media_type="text/csv",
                     headers={"Content-Disposition": f'attachment; filename="parley-health-{r["generated_at"][:10]}.csv"'})
+
+
+# ------------------------------------------------------------------ stage timings (roadmap item 45)
+@router.get("/api/v1/timings/{integration_id}")
+def stage_timings(integration_id: str, days: int = 7, _: Principal = Depends(can_view_messages)):
+    """Where an integration's time goes, per stage, per day (or hour), against the period before."""
+    from . import timings
+    return timings.trend(integration_id, days)

@@ -144,6 +144,29 @@ def _event(db, msg: Message, event: str, detail: str | None = None) -> None:
     msg.events.append(MessageEvent(event=event, detail=detail))
 
 
+STAGES = ("validation", "parse", "mapping", "lookups", "serialize", "xslt", "delivery", "retry_wait", "response")
+
+
+def _transform_stages(stages: dict, timings: dict, enriched: dict) -> None:
+    """Engine laps → stages; live-lookup time is taken out of mapping and shown as lookups."""
+    lookups = round(sum((s or {}).get("ms") or 0 for s in (enriched or {}).values()), 3)
+    for k, v in (timings or {}).items():
+        key = "xslt" if k.startswith("xslt") else k
+        stages[key] = round(stages.get(key, 0) + v, 3)
+    if lookups:
+        stages["lookups"] = lookups
+        stages["mapping"] = round(max(0.0, stages.get("mapping", 0) - lookups), 3)
+
+
+def _stage_totals(stages: dict, total: float | None) -> dict | None:
+    if not stages:
+        return None
+    out = {k: stages[k] for k in STAGES if k in stages}
+    if total is not None:
+        out["other"] = round(max(0.0, total - sum(out.values())), 3)    # storing, routing, events
+    return out
+
+
 def process(integ: Integration, raw: str | bytes, *, headers: dict | None = None, channel: str = "http",
             parent_id: str | None = None, user: str | None = None, correlation_id: str | None = None,
             _depth: int = 0, _reviewed: bool = False) -> Outcome:
@@ -171,6 +194,7 @@ def process(integ: Integration, raw: str | bytes, *, headers: dict | None = None
     correlation_id = (correlation_id or headers.get("x-correlation-id") or headers.get("correlation_id")
                       or str(uuid.uuid4()))
     started = time.perf_counter()
+    stages: dict[str, float] = {}       # where the time went (roadmap item 45)
     store = integ.store_payloads
 
     with SessionLocal() as db:
@@ -189,6 +213,7 @@ def process(integ: Integration, raw: str | bytes, *, headers: dict | None = None
         def fail(stage: str, err: str, http_status: int) -> Outcome:
             msg.status, msg.error_stage, msg.error = "failed", stage, err
             msg.duration_ms = round((time.perf_counter() - started) * 1000, 2)
+            msg.stage_ms = _stage_totals(stages, msg.duration_ms)
             _event(db, msg, "failed", f"{stage}: {err}")
             db.commit()
             log.warning("message %s failed at %s: %s", msg.id, stage, err)
@@ -196,11 +221,14 @@ def process(integ: Integration, raw: str | bytes, *, headers: dict | None = None
 
         # 0. validation and duplicate check on the incoming message
         if validation.active(integ) or integ.duplicates.fields or integ.duplicates.fuzzy:
+            tv = time.perf_counter()
             tree = validation.parse_input(integ, raw)
             try:
                 s_err, r_err = validation.check_input(integ, raw, tree)
             except ValueError as e:     # schema itself unusable
                 return fail("validation", str(e), 500)
+            finally:
+                stages["validation"] = round((time.perf_counter() - tv) * 1000, 3)
             for stage, errs in (("validation", s_err), ("rules", r_err)):
                 if errs:
                     text = "; ".join(errs[:validation.MAX_ERRORS])
@@ -266,6 +294,7 @@ def process(integ: Integration, raw: str | bytes, *, headers: dict | None = None
             if prefix_body is None:
                 msg.response_payload = _clip(body)
             msg.duration_ms = round((time.perf_counter() - started) * 1000, 2)
+            msg.stage_ms = _stage_totals(stages, msg.duration_ms)
             db.commit()
             return Outcome(msg.id, True, 200, prefix_body if prefix_body is not None else body, "application/json"
                            if prefix_body is None else "text/plain")
@@ -291,6 +320,7 @@ def process(integ: Integration, raw: str | bytes, *, headers: dict | None = None
         try:
             with tracing() as steps, enrichment() as enriched:
                 result = transform(raw, integ.request_spec(), settings.INTEGRATIONS_DIR)
+            _transform_stages(stages, result.timings_ms, enriched)
             _enrich_events(db, msg, enriched)
             if store:
                 from .protect_rules import fields_for
@@ -337,17 +367,22 @@ def process(integ: Integration, raw: str | bytes, *, headers: dict | None = None
         if integ.outbound.type != "none":
             for attempt in range(1, settings.DELIVERY_RETRIES + 2):
                 msg.attempts = attempt
+                td = time.perf_counter()
                 try:
                     delivery = deliver(integ.outbound, result.output, result.content_type, out_headers)
+                    stages["delivery"] = round((time.perf_counter() - td) * 1000, 3)
                     last_err = None
                     break
                 except DeliveryError as e:
+                    stages["retry_wait"] = round(stages.get("retry_wait", 0) + (time.perf_counter() - td) * 1000, 3)
                     last_err = e
                     _event(db, msg, "delivery_error", f"attempt {attempt}: {e}")
                     db.commit()
                     if not e.retryable:
                         break
-                    time.sleep(min(0.5 * 2 ** (attempt - 1), 5))
+                    pause = min(0.5 * 2 ** (attempt - 1), 5)
+                    time.sleep(pause)
+                    stages["retry_wait"] = round(stages.get("retry_wait", 0) + pause * 1000, 3)
             if last_err is not None:
                 if last_err.result:
                     msg.target_status = last_err.result.status
@@ -356,6 +391,7 @@ def process(integ: Integration, raw: str | bytes, *, headers: dict | None = None
                     from .ops import schedule_retry
                     schedule_retry(db, msg, integ, result.output, result.content_type, str(last_err))
                     msg.duration_ms = round((time.perf_counter() - started) * 1000, 2)
+                    msg.stage_ms = _stage_totals(stages, msg.duration_ms)
                     db.commit()
                     return Outcome(msg.id, False, 202, f"Delivery failed ({last_err}); scheduled for automatic "
                                                        f"retry at {msg.next_retry_at:%H:%M:%S} UTC", "text/plain")
@@ -371,7 +407,9 @@ def process(integ: Integration, raw: str | bytes, *, headers: dict | None = None
             rspec = integ.response_spec()
             if rspec and body:
                 try:
+                    tr = time.perf_counter()
                     r = transform(body, rspec, settings.INTEGRATIONS_DIR)
+                    stages["response"] = round((time.perf_counter() - tr) * 1000, 3)
                     body, ctype = r.output, r.content_type
                     _event(db, msg, "response_transformed")
                 except TransformError as e:
@@ -380,6 +418,7 @@ def process(integ: Integration, raw: str | bytes, *, headers: dict | None = None
         msg.status = "delivered" if delivery is not None else "transformed"
         msg.response_payload = stored(integ, body) if store else None
         msg.duration_ms = round((time.perf_counter() - started) * 1000, 2)
+        msg.stage_ms = _stage_totals(stages, msg.duration_ms)
         db.commit()
         if routes:                       # delivered here, and also handed on
             r = do_routing(body)
