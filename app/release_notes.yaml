@@ -57,6 +57,11 @@ releases:
               Fields the mapping reads that stopped arriving, and new fields, found every night with a suggested
               replacement and a one-click change request; a new format version shows what changed and which
               integrations it puts at risk.
+          - title: Integration health report
+            area: Quality
+            text: >-
+              A housekeeping report of idle integrations and connectors, unused reference tables, old format
+              versions, near-duplicate mappings and configurations without a signed spec; sent monthly.
           - title: Why messages are failing
             area: Dashboard · Envoy
             text: >-

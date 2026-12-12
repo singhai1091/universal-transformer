@@ -313,7 +313,7 @@ def run_alerts() -> int:
     with SessionLocal() as db:
         rules = db.scalars(select(AlertRule).where(AlertRule.enabled)).all()
     for rule in rules:
-        if rule.kind in ("sla", "compliance", "schema_drift"):   # sent by the SLA job and the nightly compliance check
+        if rule.kind in ("sla", "compliance", "schema_drift", "health_report"):   # sent by the SLA job and the nightly compliance check
             continue
         last = _aware(rule.last_fired_at)
         if last and _now() - last < timedelta(minutes=rule.cooldown_minutes):

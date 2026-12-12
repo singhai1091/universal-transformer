@@ -455,8 +455,10 @@ dependency map (23); replay (34), canonical models (29), Git (26) and promotion 
 - [x] A likely cause and a suggested fix from built-in rules: codes missing from a reference table, a table that doesn't exist, input that can't be read or breaks the checks, duplicates, the target down, refusing credentials, moved (404) or rejecting the content; an open schema-drift finding (39) for the same integration is named as the probable cause
 - [x] Dashboard › "Why messages are failing" with actions: open the messages, reference tables, schema drift, secrets, and resend a group that failed at delivery; Envoy answers "why are messages failing?" (`GET /api/v1/failures/clusters`)
 
-### 42. Integration health report ⬜
-- [ ] Monthly report: integrations and connectors with no traffic, reference tables nobody uses, old format versions, near-duplicate mappings, configs without a signed spec
+### 42. Integration health report ✅
+- [x] Quality › Health report for the last 30, 60 or 90 days: integrations with no traffic (and switched-off ones still configured), connectors that brought in or delivered nothing, active reference tables no integration uses, integrations pinned to an older format version and old versions nothing uses, near-duplicate mappings (80%+ of field rules the same, partner templates excluded), and running configurations no signed-off specification matches
+- [x] Each finding says what to do, with a link to the right screen; nothing is changed by the report. Download as CSV (`GET /api/v1/health-report`, `/api/v1/health-report.csv`)
+- [x] Sent on the 1st of each month with the nightly check to alert rules of kind "Health report"
 
 ### 43. Test data generator ⬜
 - [ ] Generate valid and deliberately invalid messages (e.g. 1,000 of each) from a format-directory entry or schema, for testing and regression cases

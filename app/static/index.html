@@ -516,7 +516,7 @@
   </section>
 
   <section id="tab-quality" class="hidden">
-    <div class="toolbar"><span class="seg" id="q-views"><button data-v="regression" class="on">Regression tests <span class="count hidden" id="cnt-reg"></span></button><button data-v="cases">Test cases <span class="count hidden" id="cnt-cases"></span></button><button data-v="repairs">Message repairs <span class="count hidden" id="cnt-repairs"></span></button><button data-v="compliance" data-perm="audit.view">Compliance <span class="count hidden" id="cnt-cc"></span></button><button data-v="drift">Schema drift <span class="count hidden" id="cnt-dr"></span></button></span>
+    <div class="toolbar"><span class="seg" id="q-views"><button data-v="regression" class="on">Regression tests <span class="count hidden" id="cnt-reg"></span></button><button data-v="cases">Test cases <span class="count hidden" id="cnt-cases"></span></button><button data-v="repairs">Message repairs <span class="count hidden" id="cnt-repairs"></span></button><button data-v="compliance" data-perm="audit.view">Compliance <span class="count hidden" id="cnt-cc"></span></button><button data-v="drift">Schema drift <span class="count hidden" id="cnt-dr"></span></button><button data-v="health">Health report</button></span>
       <button class="btn envoy-btn envoy-only hidden" data-envoy-open title="Ask Envoy, e.g. is change 12 safe?"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="3.6" cy="16" r="2.4"/><circle cx="20.4" cy="16" r="2.4"/><path d="M5.6 14C8.4 5 15.6 5 18.4 14"/></g><circle cx="12" cy="7.3" r="2.3" fill="currentColor"/></svg> Ask Envoy</button></div>
     <div class="toolbar subbar">
       <select id="rg-filter"><option value="">All test runs</option><option value="running">Running or queued</option><option value="breaking">Breaking</option><option value="check">Values differ</option><option value="safe">No differences</option><option value="failed">Could not run</option></select>
@@ -526,6 +526,8 @@
         <option value="approved">Approved</option><option value="rejected">Rejected</option><option value="withdrawn">Withdrawn</option></select>
       <button class="btn primary hidden" id="dr-scan">Scan now</button>
       <select id="dr-filter" class="hidden"><option value="open">Open</option><option value="dismissed">Dismissed</option><option value="resolved">Resolved</option><option value="all">All</option></select>
+      <select id="hr-days" class="hidden"><option value="30">Last 30 days</option><option value="60">Last 60 days</option><option value="90">Last 90 days</option></select>
+      <button class="btn hidden" id="hr-csv">Download CSV</button>
       <button class="btn primary hidden" id="cc-run">Run check now</button>
       <button class="btn hidden" id="cc-base" data-perm="integrations.edit" title="Propose running configurations as their approved versions">Adopt as baseline…</button>
       <span class="muted hidden" id="cc-sched" style="font-size:12.5px"></span>
@@ -1280,6 +1282,37 @@ $("#cc-base").onclick=async()=>{
 };
 /* Schema drift (roadmap item 39) */
 const pct=x=>Math.round((x||0)*100)+"%";
+/* Integration health report (roadmap item 42) */
+let HR=null;
+async function loadHealth(section){
+  $("#q-list").innerHTML='<p class="muted" style="padding:12px">Checking…</p>';
+  try{ HR=await api("/api/v1/health-report?days="+$("#hr-days").value);
+    const keys=Object.keys(HR.titles);
+    $("#q-list").innerHTML=`<div class="muted" style="padding:10px 12px;font-size:12.5px">${HR.integrations} integrations · last ${HR.days} days · ${HR.total?HR.total+" finding(s)":"nothing to tidy up"}</div>`+
+      keys.map(k=>`<div class="item" data-hr="${k}"><b>${esc(HR.titles[k])}</b> <span class="badge ${HR.counts[k]?"s-retrying":"s-delivered"}">${HR.counts[k]||"none"}</span></div>`).join("");
+    $("#q-list").querySelectorAll("[data-hr]").forEach(el=>el.onclick=()=>openHealth(el.dataset.hr));
+    openHealth(section||keys.find(k=>HR.counts[k])||keys[0]);
+  }catch(e){ $("#q-list").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
+}
+function openHealth(k){
+  document.querySelectorAll("#q-list [data-hr]").forEach(x=>x.classList.toggle("sel",x.dataset.hr===k));
+  const items=HR.sections[k];
+  const subj=x=>x.integration||x.table||(x.integrations||[]).join(" + ")||`${x.family} ${x.version}`;
+  const act=(k,x)=>k==="tables"?'<button class="btn sm" data-hr-go="reftables">Reference tables</button>'
+    :k==="versions"?'<button class="btn sm" data-hr-go="formats">Format directory</button>'
+    :k==="unsigned"?`<button class="btn sm" data-hr-spec="${esc(x.integration)}">Specification</button>`
+    :x.integration&&can("integrations.view")?`<button class="btn sm" data-hr-int="${esc(x.integration)}">Open integration</button>`:"";
+  $("#q-detail").innerHTML=`<h3 style="margin-top:0">${esc(HR.titles[k])}</h3>`+(items.length?`<table style="font-size:13px"><tbody>${items.map(x=>`<tr style="cursor:default">
+      <td style="vertical-align:top;width:28%"><b class="mono" style="font-size:12.5px">${esc(subj(x))}</b>${x.similarity!=null?`<div class="muted" style="font-size:12px">${Math.round(x.similarity*100)}% the same</div>`:""}${x.last_message!==undefined?`<div class="muted" style="font-size:12px">${x.last_message?"last "+fmtTime(x.last_message):"never received"}</div>`:""}</td>
+      <td style="vertical-align:top">${esc(x.what)}<div class="muted" style="margin-top:3px">${esc(x.suggestion)}</div></td>
+      <td style="vertical-align:top;text-align:right;white-space:nowrap">${act(k,x)}</td></tr>`).join("")}</tbody></table>`
+      :'<p class="muted">Nothing found.</p>');
+  $("#q-detail").querySelectorAll("[data-hr-go]").forEach(b=>b.onclick=()=>showTab(b.dataset.hrGo));
+  $("#q-detail").querySelectorAll("[data-hr-int]").forEach(b=>b.onclick=()=>{ showTab("integrations"); openIntegration(b.dataset.hrInt); });
+  $("#q-detail").querySelectorAll("[data-hr-spec]").forEach(b=>b.onclick=async()=>{ showTab("integrations"); await openIntegration(b.dataset.hrSpec); setIView("spec"); });
+}
+$("#hr-days").onchange=()=>loadHealth();
+$("#hr-csv").onclick=()=>{ window.location="/api/v1/health-report.csv?days="+$("#hr-days").value; };
 async function loadDrift(selectId){
   try{ const r=await api("/api/v1/drift?status="+$("#dr-filter").value); const c=$("#cnt-dr"); if(c){ c.textContent=r.open; c.classList.toggle("hidden",!r.open); }
     $("#q-list").innerHTML=r.items.length?r.items.map(f=>`<div class="item" data-dr="${f.id}"><b class="mono" style="font-size:13px">${esc(f.path)}</b>
@@ -1334,13 +1367,15 @@ function setQView(v){
   $("#cc-run").classList.toggle("hidden",v!=="compliance"); $("#cc-sched").classList.toggle("hidden",v!=="compliance");
   $("#cc-base").classList.toggle("hidden",v!=="compliance"||!can("integrations.edit"));
   $("#dr-scan").classList.toggle("hidden",v!=="drift"); $("#dr-filter").classList.toggle("hidden",v!=="drift");
+  $("#hr-days").classList.toggle("hidden",v!=="health"); $("#hr-csv").classList.toggle("hidden",v!=="health");
   $("#q-help").textContent={regression:"Each change to an integration is rerun on its recent real messages, without delivering, and compared with what the live configuration produces. Open a run to see every difference.",
     cases:"Saved test messages: every change to their integration must keep producing the same output. Save one from a message with Save as test case.",
     repairs:"An operator's edited message is resent only after a different person approves the change.",
     compliance:"Every night each running integration is checked against the version that was approved and the specification that was signed off.",
-    drift:"Every night the fields in each integration's recent messages (7 days) are compared with the 30 days before: fields the mapping reads that stopped arriving, and new fields."}[v];
-  $("#q-detail").innerHTML=`<p class="muted">Select ${{regression:"a test run to see its results",cases:"a test case",repairs:"a repair to review it",compliance:"a check to see its results",drift:"a finding"}[v]}.</p>`;
-  ({regression:loadRegRuns,cases:loadCases,repairs:loadRepairs,compliance:loadCompliance,drift:loadDrift})[v]();
+    drift:"Every night the fields in each integration's recent messages (7 days) are compared with the 30 days before: fields the mapping reads that stopped arriving, and new fields.",
+    health:"Housekeeping across all integrations. Nothing is changed here; each finding says what to do. On the 1st of each month it is sent to alert rules of kind \"Health report\"."}[v];
+  $("#q-detail").innerHTML=`<p class="muted">Select ${{regression:"a test run to see its results",cases:"a test case",repairs:"a repair to review it",compliance:"a check to see its results",drift:"a finding",health:"a section"}[v]}.</p>`;
+  ({regression:loadRegRuns,cases:loadCases,repairs:loadRepairs,compliance:loadCompliance,drift:loadDrift,health:loadHealth})[v]();
 }
 document.querySelectorAll("#q-views button").forEach(b=>b.onclick=()=>{ if(b.dataset.v==="regression"){ RG.batch=RG.change=RG.sel=null; } setQView(b.dataset.v); });
 $("#tc-int").onchange=()=>loadCases();
@@ -3280,12 +3315,12 @@ async function goPending(l){
 }
 
 /* ---------- alerts ---------- */
-const ALERT_KINDS={failures:"Failed messages ≥ threshold",failure_rate:"Failure rate ≥ threshold %",dead_letters:"Messages in dead-letter queue",no_traffic:"No traffic",sla:"SLA at risk or breached (threshold 2 = breaches only)",compliance:"Compliance drift (threshold 2 = new drift only)",schema_drift:"Schema drift (a field stopped arriving or a new one appeared)"};
+const ALERT_KINDS={failures:"Failed messages ≥ threshold",failure_rate:"Failure rate ≥ threshold %",dead_letters:"Messages in dead-letter queue",no_traffic:"No traffic",sla:"SLA at risk or breached (threshold 2 = breaches only)",compliance:"Compliance drift (threshold 2 = new drift only)",schema_drift:"Schema drift (a field stopped arriving or a new one appeared)",health_report:"Monthly health report (sent on the 1st)"};
 async function loadAlerts(){
   try{ const rules=await api("/api/v1/alerts");
     $("#al-table").innerHTML=`<thead><tr><th>Name</th><th>Scope</th><th>Condition</th><th>Channels</th><th>Last fired</th><th></th></tr></thead><tbody>`+
       (rules.map(r=>`<tr data-al="${r.id}" style="cursor:default"><td><b>${esc(r.name)}</b>${r.enabled?"":' <span class="chip">off</span>'}</td><td>${esc(r.integration_id||"all integrations")}</td>
-        <td>${r.kind==="schema_drift"?"Schema drift found":r.kind==="compliance"?(r.threshold>=2?"New compliance drift":"Compliance drift"):r.kind==="sla"?(r.threshold>=2?"SLA breached":"SLA at risk or breached"):`${esc(ALERT_KINDS[r.kind])}${r.kind==="dead_letters"||r.kind==="no_traffic"?"":` ${r.threshold}${r.kind==="failure_rate"?"%":""}`} in ${r.window_minutes} min`}</td>
+        <td>${r.kind==="health_report"?"Monthly health report":r.kind==="schema_drift"?"Schema drift found":r.kind==="compliance"?(r.threshold>=2?"New compliance drift":"Compliance drift"):r.kind==="sla"?(r.threshold>=2?"SLA breached":"SLA at risk or breached"):`${esc(ALERT_KINDS[r.kind])}${r.kind==="dead_letters"||r.kind==="no_traffic"?"":` ${r.threshold}${r.kind==="failure_rate"?"%":""}`} in ${r.window_minutes} min`}</td>
         <td>${r.channels.map(c=>c.type==="email"?"e-mail":c.format||"webhook").join(", ")}</td>
         <td>${r.last_fired_at?`${fmtTime(r.last_fired_at)}<div class="muted" style="font-size:12px;white-space:normal">${esc(r.last_message||"")}</div>`:'<span class="muted">never</span>'}</td>
         <td style="text-align:right"><button class="btn" data-a="test">Send test</button> <button class="btn" data-a="edit">Edit</button> <button class="btn danger" data-a="del">Delete</button></td></tr>`).join("")

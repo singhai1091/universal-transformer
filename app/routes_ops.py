@@ -179,9 +179,9 @@ class AlertBody(BaseModel):
 
 def _clean_alert(body: AlertBody) -> dict:
     if body.kind not in ("failures", "failure_rate", "dead_letters", "no_traffic", "sla", "compliance",
-                         "schema_drift"):
-        raise HTTPException(422, "kind must be failures, failure_rate, dead_letters, no_traffic, sla, compliance "
-                                 "or schema_drift")
+                         "schema_drift", "health_report"):
+        raise HTTPException(422, "kind must be failures, failure_rate, dead_letters, no_traffic, sla, compliance, "
+                                 "schema_drift or health_report")
     if not body.channels:
         raise HTTPException(422, "Add at least one channel (email or webhook)")
     for ch in body.channels:
@@ -574,3 +574,21 @@ def failure_cluster_resend(key: str, hours: float = 168, integration: Optional[s
     out = bulk_resend(BulkResendBody(ids=ids), p)
     audit.record(p.username, "failures.group_resent", None, {"group": key, "messages": len(ids)}, p.ip)
     return out
+
+
+# ------------------------------------------------------------------ integration health report (roadmap item 42)
+@router.get("/api/v1/health-report")
+def health_report(days: int = 30, p: Principal = Depends(require("integrations.view"))):
+    """Housekeeping findings: idle integrations and connectors, unused tables, old versions, near-duplicate
+    mappings, configurations without a signed spec."""
+    from . import health
+    return health.report(days)
+
+
+@router.get("/api/v1/health-report.csv")
+def health_report_csv(days: int = 30, p: Principal = Depends(require("integrations.view"))):
+    from . import health
+    r = health.report(days)
+    audit.record(p.username, "health.report_downloaded", None, {"days": r["days"], "findings": r["total"]}, p.ip)
+    return Response(health.csv_text(r), media_type="text/csv",
+                    headers={"Content-Disposition": f'attachment; filename="parley-health-{r["generated_at"][:10]}.csv"'})

@@ -231,6 +231,11 @@ def nightly() -> None:
             drift.scan()
         except Exception:  # noqa: BLE001
             log.exception("schema drift scan failed")
+        try:                                     # monthly health report (item 42), first day of the month
+            from . import health
+            health.monthly()
+        except Exception:  # noqa: BLE001
+            log.exception("health report failed")
 
 
 # ------------------------------------------------------------------ adopting what runs as the approved baseline
