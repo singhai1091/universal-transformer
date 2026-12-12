@@ -161,8 +161,16 @@ servers (systemd) and single-server Docker Compose; Alembic for database upgrade
       (upgrade step before web, read-only, no capabilities, optional bundled PostgreSQL and queue worker);
       `parley.env.example` with every setting; `.dockerignore`. Fixed: several web processes starting together on
       a new database crashed (start-up steps now run under a lock). Image built and smoke-tested by GitHub Actions
-- [ ] 10.4 Helm chart for Kubernetes and OpenShift (`deployment/kubernetes`)
-- [ ] 10.5 Plain servers without Kubernetes: install script and systemd services (`deployment/vm`)
+- [x] 10.4 Helm chart for Kubernetes and OpenShift (`deployment/kubernetes`): web and worker, database upgrade Job
+      before install and upgrade, Ingress or OpenShift Route, storage kept on uninstall, NetworkPolicy, disruption
+      budget; non-root, read-only, seccomp; secrets only from a Secret you create (the schema refuses keys in
+      settings); refuses several pods on ReadWriteOnce storage; examples for production, high availability and
+      OpenShift. Checked by GitHub Actions: helm lint, every example rendered and validated against Kubernetes 1.29
+- [x] 10.5 Plain servers without Kubernetes (`deployment/vm`): install.sh (RHEL 8-9, Ubuntu 22.04-24.04; releases side
+      by side under /opt/parley, settings in /etc/parley, data in /var/lib/parley, system user parley; offline with
+      --wheels), rollback.sh, uninstall.sh, hardened systemd services (exposure 1.5). Tested: install, upgrade,
+      rollback and removal on Linux with PostgreSQL 16; unit files verified. Fixed on the way: settings with & or
+      spaces need quotes; Parley refuses SQLite when PARLEY_ENV is production
 - [ ] 10.6 Air-gapped install: offline bundle with checksums and licence list (`deployment/offline`)
 - [ ] 10.7 Guides: installation, upgrade, backup and restore, sizing, hardening, data-residency note (`deployment/docs`)
 

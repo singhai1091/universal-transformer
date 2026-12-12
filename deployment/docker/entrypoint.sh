@@ -8,13 +8,17 @@
 #   <anything>   run that command instead (for support, e.g. "python -m app.dbmigrate history")
 set -eu
 
+# Where Parley is installed: /app in the container image, /opt/parley/current on a plain server (deployment/vm)
+PARLEY_HOME="${PARLEY_HOME:-/app}"
+cd "$PARLEY_HOME"
+
 cmd="${1:-web}"
 [ "$#" -gt 0 ] && shift
 
 seed_samples() {
   # Example integrations, only when asked for and only into an empty folder (never overwrites)
   if [ "${PARLEY_SEED_SAMPLES:-false}" = "true" ] && [ -z "$(ls -A "${UT_INTEGRATIONS_DIR}" 2>/dev/null)" ]; then
-    cp -R /app/samples/integrations/. "${UT_INTEGRATIONS_DIR}/"
+    cp -R "$PARLEY_HOME/samples/integrations/." "${UT_INTEGRATIONS_DIR}/"
     echo "parley: example integrations copied into ${UT_INTEGRATIONS_DIR}"
   fi
 }

@@ -1,0 +1,47 @@
+[Unit]
+Description=Parley worker (Kafka and RabbitMQ consumers)
+Documentation=file:///opt/parley/current/deployment/vm/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=exec
+User=parley
+Group=parley
+EnvironmentFile=/etc/parley/parley.env
+Environment=PARLEY_HOME=/opt/parley/current UT_DB_AUTO_UPGRADE=off
+ExecStart=/opt/parley/current/bin/parley worker
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+LimitNOFILE=16384
+
+# Hardening: Parley writes only to /var/lib/parley (integrations, files) and its private /tmp
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ReadWritePaths=/var/lib/parley
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectProc=invisible
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RemoveIPC=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+CapabilityBoundingSet=
+AmbientCapabilities=
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

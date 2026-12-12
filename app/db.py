@@ -731,5 +731,9 @@ def _auto_migrate(eng=None, metadata=None) -> None:
 
 def init_db() -> None:
     """Bring the database to this release's version (deployment/database/migrations, item 10)."""
+    import os
+    if engine.dialect.name == "sqlite" and os.getenv("PARLEY_ENV", "").lower() in ("production", "prod"):
+        raise RuntimeError("PARLEY_ENV is production but the database is SQLite: set UT_DATABASE_URL to the "
+                           "PostgreSQL or Oracle database (put the address in quotes if it contains &)")
     from . import dbmigrate
     dbmigrate.ensure(engine)

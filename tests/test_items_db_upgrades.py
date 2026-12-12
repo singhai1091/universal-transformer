@@ -102,3 +102,10 @@ def test_adopting_leaves_later_tables_to_their_scripts():
     shape = dbmigrate.baseline_shape()
     assert "messages" in shape and "app_locks" not in shape                       # 0002 adds app_locks
     assert "app_locks" not in dbmigrate.baseline_metadata().tables
+
+
+def test_production_refuses_sqlite(monkeypatch):
+    """A missing or broken UT_DATABASE_URL must not silently fall back to a local SQLite file in production."""
+    monkeypatch.setenv("PARLEY_ENV", "production")
+    with pytest.raises(RuntimeError, match="PARLEY_ENV is production but the database is SQLite"):
+        db.init_db()
