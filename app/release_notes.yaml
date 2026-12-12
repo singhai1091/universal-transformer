@@ -57,6 +57,11 @@ releases:
               Fields the mapping reads that stopped arriving, and new fields, found every night with a suggested
               replacement and a one-click change request; a new format version shows what changed and which
               integrations it puts at risk.
+          - title: Test data generator
+            area: Format directory
+            text: >-
+              Valid messages and invalid ones that each break one rule, from a format or schema; download them or
+              try them on an integration without storing or sending anything.
           - title: Integration health report
             area: Quality
             text: >-

@@ -392,6 +392,7 @@
       <a class="btn" href="/api/v1/formats/template" download title="Spreadsheet template for defining a format">Template</a>
       <a class="btn" href="/api/v1/formats/samples/demo.zip" download title="Small made-up formats for training">Fictional demo files</a>
       <a class="btn" id="fd-export" data-perm="formats.manage" href="/api/v1/formats/export" download>Export</a>
+      <button class="btn" id="fd-tds" title="Generate test messages from an XSD or JSON Schema file">Test data from a schema…</button>
       <button class="btn" id="fd-import" data-perm="formats.manage">Import</button>
       <button class="btn primary" id="fd-add" data-perm="formats.manage">+ Add format</button>
     </div>
@@ -1467,6 +1468,44 @@ function fieldRow(f){
     <td>${f.max_length??""}</td><td style="font-size:12px">${f.codes?esc(f.codes.slice(0,12).join(", "))+(f.codes.length>12?"…":""):""}${f.pattern?`<div class="mono muted">${esc(f.pattern)}</div>`:""}</td>
     <td class="muted" style="font-size:12px;white-space:normal">${esc(f.description||"")}</td></tr>`;
 }
+/* Test data generator (roadmap item 43) */
+function testDataDialog(src){
+  const ints=(state.integrations||[]).filter(i=>!i.error&&!i.proposed&&!i.template);
+  const m=modal(`<h3>Generate test data</h3><div id="td-err"></div>
+    ${src.entry_id?`<p class="muted" style="margin-top:0">From <b>${esc(src.title)}</b>.</p>`
+      :`<label>Schema file (XSD or JSON Schema)</label><input type="file" id="td-file" accept=".xsd,.json,.xml"><label>Root element <span class="muted">(XSD with several, optional)</span></label><input id="td-root">`}
+    <div style="display:flex;gap:10px"><div style="flex:1"><label>Valid messages</label><input type="number" id="td-v" value="20" min="0" max="1000"></div>
+      <div style="flex:1"><label>Invalid messages</label><input type="number" id="td-i" value="20" min="0" max="1000"></div>
+      <div style="flex:1"><label>Seed <span class="muted">(optional)</span></label><input type="number" id="td-s" placeholder="random"></div></div>
+    <label>Try them on an integration <span class="muted">(optional; first 200, nothing stored or sent)</span></label>
+    <select id="td-t"><option value="">Don't try</option>${ints.map(i=>`<option value="${esc(i.id)}">${esc(i.id)}</option>`).join("")}</select>
+    <p class="muted" style="font-size:12.5px">Valid messages obey every rule in the definition (mandatory fields, lengths, types, codes, patterns). Each invalid one breaks exactly one rule and is named after it. All values are fictional.</p>
+    <div id="td-res"></div>
+    <div class="actions"><button class="btn" id="td-x">Close</button><button class="btn" id="td-go">Generate and check</button><button class="btn primary" id="td-dl">Download ZIP</button></div>`);
+  m.querySelector("#td-x").onclick=closeModal;
+  const body=async()=>{ const b={valid:+$("#td-v").value||0,invalid:+$("#td-i").value||0};
+    if($("#td-s").value) b.seed=+$("#td-s").value;
+    if(src.entry_id) b.entry_id=src.entry_id;
+    else{ const f=$("#td-file").files[0]; if(!f) throw new Error("Choose a schema file"); b.schema={name:f.name,text:await f.text(),root:$("#td-root").value.trim()||null}; }
+    return b; };
+  m.querySelector("#td-go").onclick=async()=>{ $("#td-err").innerHTML=""; $("#td-res").innerHTML='<p class="muted">Generating…</p>';
+    try{ const b=await body(); if($("#td-t").value) b.try_on=$("#td-t").value;
+      const r=await api("/api/v1/testdata/generate",{method:"POST",body:JSON.stringify(b)}); $("#td-s").value=r.seed;
+      const t=r.try, d=Object.entries(r.defects);
+      $("#td-res").innerHTML=`<div class="panel" style="padding:10px 12px;margin-top:6px"><b>${r.valid} valid and ${r.invalid} invalid ${esc(r.format.toUpperCase())} messages</b> <span class="muted">· ${r.fields} fields · seed ${r.seed}</span>
+        ${d.length?`<div style="margin-top:4px">${d.map(([k,n])=>`<span class="chip">${esc(k.replace(/_/g," "))} ×${n}</span>`).join(" ")}</div>`:""}
+        ${t?`<div style="margin-top:8px"><b>${esc(t.integration)}</b>: ${t.valid_ok} of ${t.valid_ok+t.valid_failed.length} valid went through${t.valid_failed.length?` · <span style="color:#a3261c">${t.valid_failed.length} valid failed</span>`:""} · ${t.invalid_rejected} invalid rejected${t.invalid_accepted.length?` · <span style="color:#a3261c">${t.invalid_accepted.length} invalid accepted</span>`:""}
+          ${t.valid_failed.slice(0,3).map(x=>`<div class="muted" style="font-size:12.5px">#${x.n} (${esc(x.stage||"")}): ${esc(x.error)}</div>`).join("")}
+          ${t.invalid_accepted.length?`<div class="muted" style="font-size:12.5px;margin-top:4px">Accepted although broken: ${esc([...new Set(t.invalid_accepted.map(x=>x.text))].slice(0,4).join("; "))}${t.validation==="off"?". Validation is off for this integration.":"."}</div>`:""}</div>`:""}
+        <details style="margin-top:8px"><summary>Samples</summary>${[...r.samples.filter(s=>s.valid).slice(0,2),...r.samples.filter(s=>!s.valid).slice(0,3)].map(s=>`<div class="muted" style="font-size:12px;margin-top:6px">#${s.n} ${s.valid?"valid":"invalid: "+esc(s.defect.text)}</div><pre style="max-height:160px;overflow:auto">${esc(s.payload)}</pre>`).join("")}</details></div>`;
+    }catch(e){ $("#td-res").innerHTML=""; $("#td-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
+  m.querySelector("#td-dl").onclick=async()=>{ $("#td-err").innerHTML="";
+    try{ const b=await body(); const r=await fetch("/api/v1/testdata/download",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-UT-CSRF":"1"},body:JSON.stringify(b)});
+      if(!r.ok){ const x=await r.json().catch(()=>({detail:r.statusText})); throw new Error(typeof x.detail==="string"?x.detail:JSON.stringify(x.detail)); }
+      const blob=await r.blob(), a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+      a.download=(r.headers.get("Content-Disposition")||"").match(/filename="([^"]+)"/)?.[1]||"parley-testdata.zip"; document.body.appendChild(a); a.click(); a.remove(); toast("Test data downloaded");
+    }catch(e){ $("#td-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
+}
 async function openFormat(id, keepCompare){
   fdSel=id; document.querySelectorAll("#fd-list .item").forEach(el=>el.classList.toggle("sel",+el.dataset.fid===id));
   const box=$("#fd-detail");
@@ -1476,6 +1515,7 @@ async function openFormat(id, keepCompare){
         <span style="margin-left:auto"></span>
         ${x.status!=="rejected"?'<button class="btn primary" id="fd-cmp">Compare my format</button>':""}
         <a class="btn" href="/api/v1/formats/${id}/source" download>Original file</a>
+        ${x.status!=="rejected"&&x.field_count?'<button class="btn" id="fd-td">Test data…</button>':""}
         ${can("formats.manage")&&!pc&&x.status!=="pending"?`<button class="btn" id="fd-edit">Edit details</button>`:""}
         ${can("formats.manage")&&!pc&&x.status==="active"?`<button class="btn danger" id="fd-retire">Retire</button>`:""}
         ${can("formats.manage")&&!pc&&x.status==="retired"?`<button class="btn" id="fd-restore">Restore</button>`:""}</div>
@@ -1502,6 +1542,7 @@ async function openFormat(id, keepCompare){
     const prop=async(body,msg)=>{ try{ await api(`/api/v1/formats/${id}/changes`,{method:"POST",body:JSON.stringify(body)}); toast(msg); refreshPending(); loadFormats(); openFormat(id); }catch(e){ toast(e.message); } };
     const b=(sel,fn)=>{ const el=$(sel); if(el) el.onclick=fn; };
     b("#fd-cmp",()=>compareDialog(x));
+    b("#fd-td",()=>testDataDialog({entry_id:id,title:x.title.includes(x.version)?x.title:`${x.title} ${x.version}`}));
     b("#fd-retire",()=>commentDialog("Retire format",`"${x.title}" v${x.version} will be retired after approval. Integrations keep working; it just can't be picked for new work.`,"Request retirement",c=>prop({action:"retire",comment:c},"Retirement sent for approval")));
     b("#fd-restore",()=>prop({action:"restore"},"Restore sent for approval"));
     b("#fd-wd",async()=>{ try{ await api(`/api/v1/formats/changes/${pc.id}/withdraw`,{method:"POST"}); toast("Withdrawn"); refreshPending(); loadFormats(); openFormat(id); }catch(e){ toast(e.message); } });
@@ -1549,6 +1590,7 @@ $("#fd-add").onclick=()=>{
     catch(e){ $("#fa-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
   };
 };
+$("#fd-tds").onclick=()=>testDataDialog({});
 $("#fd-import").onclick=()=>{
   const m=modal(`<h3>Import a directory export</h3><div id="fi-err"></div>
     <p class="muted" style="margin-top:0">Use a file exported from another Parley environment of your organisation (for example test → production).

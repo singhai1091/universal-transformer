@@ -41,6 +41,7 @@ from .routes_evidence import router as evidence_router
 from .routes_protect import router as protect_router
 from .routes_compliance import router as compliance_router
 from .routes_drift import router as drift_router
+from .routes_testdata import router as testdata_router  # noqa: E402
 from .routes_matching import router as matching_router
 from .routes_ops import router as ops_router
 from .routes_security import router as security_router
@@ -112,6 +113,7 @@ app.include_router(evidence_router)
 app.include_router(protect_router)
 app.include_router(compliance_router)
 app.include_router(drift_router)
+app.include_router(testdata_router)
 
 can_view_messages = require("messages.view")
 can_resend = require("messages.resend")
@@ -480,9 +482,19 @@ def preview(body: PreviewBody, _: Principal = Depends(can_view_integrations)):
         raise HTTPException(422, str(e)) from e
     if not integ:
         raise HTTPException(404, "Integration not found")
-    spec = integ.request_spec() if body.which == "request" else integ.response_spec()
-    if spec is None:
+    if body.which != "request" and integ.response_spec() is None:
         raise HTTPException(400, "This integration has no response transformation")
+    out = dry_run(integ, body.payload, body.which)
+    if not out["ok"] and out.get("_status") == 200:
+        out.pop("_status")
+        return JSONResponse(out, status_code=200)
+    out.pop("_status", None)
+    return out
+
+
+def dry_run(integ, payload: str, which: str = "request") -> dict:
+    """Validate and transform one payload without storing or delivering anything (Playground, test data)."""
+    spec = integ.request_spec() if which == "request" else integ.response_spec()
     warnings: list[str] = []
     reject = integ.validation.mode == "reject"
 
@@ -494,18 +506,18 @@ def preview(body: PreviewBody, _: Principal = Depends(can_view_integrations)):
         return None
 
     try:
-        if body.which == "request" and validation.active(integ):
-            tree = validation.parse_input(integ, body.payload)
-            s_err, r_err = validation.check_input(integ, body.payload, tree)
+        if which == "request" and validation.active(integ):
+            tree = validation.parse_input(integ, payload)
+            s_err, r_err = validation.check_input(integ, payload, tree)
             if bad := checked((("validation", s_err), ("rules", r_err))):
                 return bad
-        r = transform(body.payload, spec, settings.INTEGRATIONS_DIR)
-        if body.which == "request" and validation.active(integ):
+        r = transform(payload, spec, settings.INTEGRATIONS_DIR)
+        if which == "request" and validation.active(integ):
             s_err, r_err = validation.check_output(integ, r.output, r.tree)
             if bad := checked((("output_validation", s_err), ("output_rules", r_err))):
                 return bad | {"output": r.output}
     except TransformError as e:
-        return JSONResponse({"ok": False, "stage": e.stage, "error": str(e)}, status_code=200)
+        return {"ok": False, "stage": e.stage, "error": str(e), "_status": 200}
     except ValueError as e:
         return {"ok": False, "stage": "validation", "error": str(e)}
     return {"ok": True, "output": r.output, "content_type": r.content_type, "timings_ms": r.timings_ms,

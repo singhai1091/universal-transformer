@@ -182,6 +182,10 @@ and new fields, with a suggested replacement ("customerName stopped arriving; fu
 turns into a change request. A new version of a format in the directory shows what changed and which
 integrations it puts at risk (link an integration with `directory: {target: <family>}`).
 
+**Test data** (Format directory) generates valid messages and invalid ones that each break one rule, from a
+directory entry or an XSD / JSON Schema, downloads them as a ZIP, or tries them on an integration without storing
+or sending anything.
+
 **Health report** (Quality) is a housekeeping list across all integrations: no traffic, idle connectors, unused
 reference tables, old format versions, near-duplicate mappings and configurations without a signed spec, each
 with what to do. It is sent on the 1st of each month to alert rules of kind `health_report`.
@@ -534,6 +538,7 @@ person checks them against the original PDF, corrects and approves (processing c
 | GET | `/api/v1/failures/clusters?hours=168` · `/api/v1/failures/clusters/{key}/messages` | messages.view |
 | POST | `/api/v1/failures/clusters/{key}/resend` — resend a group that failed at delivery | messages.resend |
 | GET | `/api/v1/health-report?days=30` · `/api/v1/health-report.csv` — integration health report | integrations.view |
+| POST | `/api/v1/testdata/generate` · `/api/v1/testdata/download` — test messages from a format or schema | integrations.view |
 | GET | `/api/v1/admin/secrets` — where each secret name is found (names only) | roles.manage |
 | POST | `/api/v1/evidence/pack` `{integrations?, date_from, date_to, purpose, samples}` — evidence ZIP | audit.view |
 | POST | `/api/v1/evidence/verify` (ZIP as body) — was the pack changed? | audit.view |

@@ -460,8 +460,9 @@ dependency map (23); replay (34), canonical models (29), Git (26) and promotion 
 - [x] Each finding says what to do, with a link to the right screen; nothing is changed by the report. Download as CSV (`GET /api/v1/health-report`, `/api/v1/health-report.csv`)
 - [x] Sent on the 1st of each month with the nightly check to alert rules of kind "Health report"
 
-### 43. Test data generator ⬜
-- [ ] Generate valid and deliberately invalid messages (e.g. 1,000 of each) from a format-directory entry or schema, for testing and regression cases
+### 43. Test data generator ✅
+- [x] Up to 1,000 valid and 1,000 invalid messages from a format-directory entry, an integration's source format (`directory.source`) or an uploaded XSD / JSON Schema. Valid ones obey every rule (mandatory fields, lengths, types, code lists, patterns); each invalid one breaks exactly one rule and is labelled with it. Fictional values, made on the server; the same seed gives the same messages
+- [x] Format directory › Test data… (and Test data from a schema…): download a ZIP (`valid/`, `invalid/` named by the rule broken, `manifest.csv`), or try them on an integration without storing or sending anything: valid messages it failed and invalid ones it accepted (`POST /api/v1/testdata/generate`, `/api/v1/testdata/download`)
 
 ### 44. Business glossary ⬜
 - [ ] A business term per field (Dbtr.Nm, CustomerName, ClientName → "Customer legal name"), shown in specs, lineage and where-used; fits with canonical models (29)
