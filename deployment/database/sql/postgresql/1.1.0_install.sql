@@ -707,5 +707,27 @@ INSERT INTO app_locks (name) VALUES ('key-63');
 
 UPDATE alembic_version SET version_num='0002' WHERE alembic_version.version_num = '0001';
 
+-- Running upgrade 0002 -> 0003
+
+CREATE TABLE config_files (
+    path VARCHAR(255) NOT NULL, 
+    kind VARCHAR(16) NOT NULL, 
+    integration_id VARCHAR(128), 
+    content TEXT NOT NULL, 
+    sha VARCHAR(64) NOT NULL, 
+    generation INTEGER NOT NULL, 
+    deleted BOOLEAN NOT NULL, 
+    source VARCHAR(32), 
+    updated_by VARCHAR(128), 
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+    PRIMARY KEY (path)
+);
+
+CREATE INDEX ix_config_files_generation ON config_files (generation);
+
+CREATE INDEX ix_config_files_integration_id ON config_files (integration_id);
+
+UPDATE alembic_version SET version_num='0003' WHERE alembic_version.version_num = '0002';
+
 COMMIT;
 

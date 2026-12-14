@@ -7,8 +7,14 @@ metadata:
     app.kubernetes.io/component: web
 spec:
   replicas: {{ .Values.web.replicas }}
-  {{- if and (gt (int .Values.web.replicas) 1) (eq .Values.persistence.accessMode "ReadWriteOnce") .Values.persistence.enabled }}
-  {{- fail "web.replicas > 1 needs persistence.accessMode ReadWriteMany (every web pod reads the same integrations folder)" }}
+  {{- $files := eq (lower (toString (index .Values.settings "UT_CONFIG_STORE" | default "database"))) "files" }}
+  {{- if gt (int .Values.web.replicas) 1 }}
+  {{- if and $files (not (and .Values.persistence.enabled (eq .Values.persistence.accessMode "ReadWriteMany"))) }}
+  {{- fail "web.replicas > 1 with UT_CONFIG_STORE=files needs persistence.accessMode ReadWriteMany (every web pod reads the same integrations folder). Leave UT_CONFIG_STORE unset (database) to need no shared storage." }}
+  {{- end }}
+  {{- if and .Values.persistence.enabled (eq .Values.persistence.accessMode "ReadWriteOnce") }}
+  {{- fail "web.replicas > 1 with a ReadWriteOnce volume: the volume holds the file-exchange folders. Use persistence.accessMode ReadWriteMany if your integrations read or write files, otherwise persistence.enabled: false." }}
+  {{- end }}
   {{- end }}
   strategy:
     {{- if and .Values.persistence.enabled (eq .Values.persistence.accessMode "ReadWriteOnce") }}

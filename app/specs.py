@@ -361,7 +361,7 @@ def build_document(spec: Spec, integ: Integration, signoffs: list[SpecSignoff] |
         doc.append({"type": "h3", "text": f"Input ({integ.source.format.upper()})"})
         doc.append({"type": "code", "text": sample[:6000]})
         try:
-            out = transform(sample, integ.request_spec(), settings.INTEGRATIONS_DIR).output
+            out = transform(sample, integ.request_spec(), registry.dir).output
             doc.append({"type": "h3", "text": f"Output ({integ.target.format.upper()})"})
             doc.append({"type": "code", "text": out[:6000]})
         except TransformError as e:

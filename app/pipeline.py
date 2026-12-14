@@ -15,6 +15,7 @@ from . import validation
 from .db import Message, MessageEvent, SessionLocal
 from .schemas import Integration
 from .transform import TransformError, transform
+from .registry import registry  # where the configurations and their XSLT files are (item 48.1)
 
 log = logging.getLogger("ut.pipeline")
 
@@ -318,7 +319,7 @@ def process(integ: Integration, raw: str | bytes, *, headers: dict | None = None
         enriched: dict = {}
         try:
             with tracing() as steps, enrichment() as enriched:
-                result = transform(raw, integ.request_spec(), settings.INTEGRATIONS_DIR)
+                result = transform(raw, integ.request_spec(), registry.dir)
             _transform_stages(stages, result.timings_ms, enriched)
             _enrich_events(db, msg, enriched)
             if store:
@@ -407,7 +408,7 @@ def process(integ: Integration, raw: str | bytes, *, headers: dict | None = None
             if rspec and body:
                 try:
                     tr = time.perf_counter()
-                    r = transform(body, rspec, settings.INTEGRATIONS_DIR)
+                    r = transform(body, rspec, registry.dir)
                     stages["response"] = round((time.perf_counter() - tr) * 1000, 3)
                     body, ctype = r.output, r.content_type
                     _event(db, msg, "response_transformed")

@@ -43,6 +43,7 @@ from .routes_compliance import router as compliance_router
 from .routes_drift import router as drift_router
 from .routes_testdata import router as testdata_router  # noqa: E402
 from .routes_glossary import router as glossary_router  # noqa: E402
+from .routes_config_store import router as config_store_router  # noqa: E402
 from .routes_matching import router as matching_router
 from .routes_ops import router as ops_router
 from .routes_security import router as security_router
@@ -62,6 +63,7 @@ async def lifespan(_app):
         init_db()
         ensure_builtin_roles()
         ensure_initial_admin()
+        registry.bootstrap()             # database config store: seed folder, then the local copy (item 48.1)
         _restore_configs_from_db()
     from . import jobs, retention
     from . import ops
@@ -91,10 +93,10 @@ def _restore_configs_from_db() -> None:
     for v in rows:
         try:
             if v.action == "delete":
-                if registry.delete(v.integration_id):
+                if registry.delete(v.integration_id, user="system", source="restore"):
                     log.info("restored deletion of %s", v.integration_id)
             elif registry.raw_text(v.integration_id) != v.content:
-                registry.save(v.content, expected_id=v.integration_id)
+                registry.save(v.content, expected_id=v.integration_id, user="system", source="restore")
                 log.info("restored %s from version %s", v.integration_id, v.id)
         except ConfigError as e:
             log.error("could not restore %s: %s", v.integration_id, e)
@@ -119,6 +121,7 @@ app.include_router(compliance_router)
 app.include_router(drift_router)
 app.include_router(testdata_router)
 app.include_router(glossary_router)
+app.include_router(config_store_router)
 
 can_view_messages = require("messages.view")
 can_resend = require("messages.resend")
@@ -516,7 +519,7 @@ def dry_run(integ, payload: str, which: str = "request") -> dict:
             s_err, r_err = validation.check_input(integ, payload, tree)
             if bad := checked((("validation", s_err), ("rules", r_err))):
                 return bad
-        r = transform(payload, spec, settings.INTEGRATIONS_DIR)
+        r = transform(payload, spec, registry.dir)
         if which == "request" and validation.active(integ):
             s_err, r_err = validation.check_output(integ, r.output, r.tree)
             if bad := checked((("output_validation", s_err), ("output_rules", r_err))):

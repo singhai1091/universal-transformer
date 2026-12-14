@@ -31,7 +31,7 @@ database:
   upgradeJobTimeoutSeconds: 600
 
 web:
-  replicas: 1                # more than 1 needs persistence.accessMode ReadWriteMany (see README, high availability)
+  replicas: 1                # more than 1: see README, high availability (no shared storage needed for configurations)
   concurrency: 2             # web processes per pod (WEB_CONCURRENCY)
   resources:
     requests: {cpu: 500m, memory: 768Mi}
@@ -51,12 +51,14 @@ worker:
     limits: {cpu: "1", memory: 1Gi}
 
 persistence:
-  # Integration configurations and file-exchange folders (/data). Integrations changed through approvals are
-  # written here; Parley also restores them from the database on start.
+  # The /data volume. With the default config store (database) it only matters for file-exchange folders
+  # (/data/files) and for seed files you place in /data/integrations; configurations and XSLT live in the database.
+  # Without file-exchange folders you can set enabled: false. On an existing install, turning it off deletes the
+  # volume's claim: copy any files you need first.
   enabled: true
   existingClaim: ""
   storageClass: ""
-  accessMode: ReadWriteOnce  # ReadWriteMany for more than one web pod
+  accessMode: ReadWriteOnce  # ReadWriteMany for more than one web pod when the volume is enabled
   size: 5Gi
 
 service:

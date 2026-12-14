@@ -107,5 +107,8 @@ def test_adopting_leaves_later_tables_to_their_scripts():
 def test_production_refuses_sqlite(monkeypatch):
     """A missing or broken UT_DATABASE_URL must not silently fall back to a local SQLite file in production."""
     monkeypatch.setenv("PARLEY_ENV", "production")
+    if db.engine.dialect.name != "sqlite":            # the suite is running on PostgreSQL/Oracle: allowed
+        db.init_db()
+        return
     with pytest.raises(RuntimeError, match="PARLEY_ENV is production but the database is SQLite"):
         db.init_db()

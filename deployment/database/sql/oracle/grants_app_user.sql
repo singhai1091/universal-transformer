@@ -12,6 +12,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..audit_events TO &app_user;
 GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..business_metrics TO &app_user;
 GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..change_requests TO &app_user;
 GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..compliance_runs TO &app_user;
+GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..config_files TO &app_user;
 GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..drift_findings TO &app_user;
 GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..format_changes TO &app_user;
 GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..format_comparisons TO &app_user;

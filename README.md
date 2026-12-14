@@ -362,6 +362,12 @@ The image is built from `deployment/docker/Dockerfile`.
 `python -m app.dbmigrate status` shows the database's version. See
 [`deployment/database/README.md`](deployment/database/README.md).
 
+**Several instances:** approved configurations and their XSLT files are kept in the database
+(`UT_CONFIG_STORE=database`, the default). Each instance keeps a private copy and picks up changes made on another
+instance within `UT_CONFIG_REFRESH_SECONDS` (default 2), so no shared folder is needed. The `integrations/` folder
+is a seed: files the database has never had are imported at start. Developers who prefer editing YAML on disk can
+set `UT_CONFIG_STORE=files`. XSLT files are managed in `/api/v1/config-store/side-files` (administrators).
+
 ## Example integrations (`integrations/`)
 
 The samples use banking flows. Nothing in the engine is banking-specific: a

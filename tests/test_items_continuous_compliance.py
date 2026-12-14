@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 
 from app import compliance, ops, settings
 from app.main import app
-from tests.conftest import apply_change, checker_client
+from tests.conftest import apply_change, checker_client, write_running
 
 TOK = {"X-Admin-Token": "admin-secret"}
 CSRF = {"X-UT-CSRF": "1"}
@@ -48,8 +48,8 @@ def test_unsigned_then_compliant_then_drift_with_evidence(client, monkeypatch):
     rule = client.post("/api/v1/alerts", json={"name": "Compliance drift", "kind": "compliance", "threshold": 2,
                                         "channels": [{"type": "webhook", "url": "https://hooks.bank.local/x"}]},
                 headers=TOK)
-    path = Path(settings.INTEGRATIONS_DIR) / "cc-pay.yaml"
-    path.write_text(path.read_text().replace("o.ref", "o.reference"))      # changed outside maker-checker
+    from app.registry import registry
+    write_running("cc-pay.yaml", registry.raw_text("cc-pay").replace("o.ref", "o.reference"))  # outside maker-checker
     run = client.post("/api/v1/compliance/run", headers=TOK).json()
     row = result(run, "cc-pay")
     assert row["status"] == "drift" and row["new"] and "Changed after approval" in row["reasons"][0]
@@ -57,7 +57,7 @@ def test_unsigned_then_compliant_then_drift_with_evidence(client, monkeypatch):
     assert sent and "cc-pay (new)" in sent[0] and run["alerted"]
     again = client.post("/api/v1/compliance/run", headers=TOK).json()
     assert not result(again, "cc-pay")["new"] and len(sent) == 1           # threshold 2: new drift only
-    path.write_text(CONF)                                                   # put back for other tests
+    write_running("cc-pay.yaml", CONF)                                      # put back for other tests
     client.delete(f"/api/v1/alerts/{rule.json()['id']}", headers=TOK)
 
 
@@ -78,18 +78,14 @@ def test_overview_history_settings_and_schedule(client):
 
 
 def test_never_approved_config_is_drift(client):
-    path = Path(settings.INTEGRATIONS_DIR) / "cc-dropped.yaml"
-    path.write_text(CONF.replace("cc-pay", "cc-dropped"))
-    from app.registry import registry
-    registry.reload() if hasattr(registry, "reload") else None
+    write_running("cc-dropped.yaml", CONF.replace("cc-pay", "cc-dropped"))
     row = result(client.post("/api/v1/compliance/run", headers=TOK).json(), "cc-dropped")
     assert row["status"] == "drift" and "Never approved" in row["reasons"][0]
-    path.unlink()
+    write_running("cc-dropped.yaml", None)
 
 
 def test_adopt_running_configs_as_baseline_through_maker_checker(client):
-    path = Path(settings.INTEGRATIONS_DIR) / "cc-legacy.yaml"
-    path.write_text(CONF.replace("cc-pay", "cc-legacy"))
+    write_running("cc-legacy.yaml", CONF.replace("cc-pay", "cc-legacy"))
     assert client.post("/api/v1/compliance/baseline", json={"integrations": ["cc-legacy"]},
                        headers=TOK).status_code == 422                       # a reason is required
     r = client.post("/api/v1/compliance/baseline",
@@ -106,4 +102,5 @@ def test_adopt_running_configs_as_baseline_through_maker_checker(client):
     assert checker.post(f"/api/v1/changes/{cid}/approve", json={"comment": "ok"}, headers=CSRF).status_code == 200
     row = result(client.post("/api/v1/compliance/run", headers=TOK).json(), "cc-legacy")
     assert row["status"] == "unsigned" and row["evidence"]["approved_version"]["change"] == cid
-    assert path.read_text() == CONF.replace("cc-pay", "cc-legacy")             # the config itself is unchanged
+    from app.registry import registry
+    assert registry.raw_text("cc-legacy") == CONF.replace("cc-pay", "cc-legacy")             # the config itself is unchanged

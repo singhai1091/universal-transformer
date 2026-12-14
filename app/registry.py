@@ -1,5 +1,9 @@
-"""Loads integration configs from the integrations directory (YAML or JSON)
-and saves edits made from the UI. Every save is also versioned in the DB."""
+"""Loads integration configs (YAML or JSON) and saves approved changes. Every approved change is also versioned
+in the DB (IntegrationVersion).
+
+Where the files live depends on UT_CONFIG_STORE (see configstore.py): in database mode (default) the database is
+the source of truth and this registry reads a private local copy that is refreshed when another instance changes
+something; in files mode it reads and writes the integrations folder directly."""
 from __future__ import annotations
 
 import json
@@ -9,7 +13,7 @@ from pathlib import Path
 import yaml
 from pydantic import ValidationError
 
-from . import settings, templates
+from . import configstore, settings, templates
 from .schemas import Integration
 
 
@@ -18,14 +22,39 @@ class ConfigError(ValueError):
 
 
 class Registry:
-    def __init__(self, directory: Path):
-        self.dir = directory
+    def __init__(self, directory: Path, use_store: bool = False, cache: Path | None = None):
+        """use_store: the app's own registry in database mode; a Registry built on a folder (tools, tests) reads
+        that folder. cache: where the local copy goes (default: a private folder for this process)."""
+        self.seed_dir = directory
+        if use_store:
+            self.store: configstore.Store | None = configstore.Store(cache or configstore.cache_dir())
+            self.dir = self.store.dir
+        else:
+            self.store = None
+            self.dir = directory
         self.dir.mkdir(parents=True, exist_ok=True)
         self._lock = threading.Lock()
         self._cache: dict[str, tuple[tuple, Integration, Path]] = {}
         self._raw_cache: dict[str, tuple[float, dict]] = {}
 
+    def bootstrap(self) -> list[str]:
+        """At start-up (database mode): import seed-folder files the database has never had, then load the copy."""
+        if not self.store:
+            return []
+        added = self.store.import_folder(self.seed_dir)
+        self.store.sync(force=True)
+        self._cache.clear()
+        self._raw_cache.clear()
+        return added
+
+    def refresh(self) -> None:
+        """Check now whether another instance changed a configuration (normally at most every few seconds)."""
+        if self.store:
+            self.store.sync(force=True)
+
     def _files(self) -> list[Path]:
+        if self.store:
+            self.store.sync()
         return sorted(p for ext in ("*.yaml", "*.yml", "*.json") for p in self.dir.glob(ext))
 
     @staticmethod
@@ -137,7 +166,8 @@ class Registry:
         p = self.path_for(integration_id)
         return p.read_text(encoding="utf-8") if p else None
 
-    def save(self, text: str, expected_id: str | None = None) -> Integration:
+    def save(self, text: str, expected_id: str | None = None, *, user: str | None = None,
+             source: str = "approval") -> Integration:
         integ = self.parse_text(text)
         if expected_id and integ.id != expected_id:
             raise ConfigError(f"id in body ('{integ.id}') does not match URL ('{expected_id}')")
@@ -145,19 +175,57 @@ class Registry:
             path = self.path_for(integ.id) or (self.dir / f"{integ.id}.yaml")
             if path.suffix == ".json":
                 text = json.dumps(yaml.safe_load(text), indent=2)
-            tmp = path.with_suffix(path.suffix + ".tmp")
-            tmp.write_text(text, encoding="utf-8")
-            tmp.replace(path)  # atomic
+            if self.store:
+                self.store.put(path.relative_to(self.dir).as_posix(), text, integration_id=integ.id,
+                               source=source, user=user)
+            else:
+                tmp = path.with_suffix(path.suffix + ".tmp")
+                tmp.write_text(text, encoding="utf-8")
+                tmp.replace(path)  # atomic
             self._cache.pop(str(path), None)
         return integ
 
-    def delete(self, integration_id: str) -> bool:
+    def delete(self, integration_id: str, *, user: str | None = None, source: str = "approval") -> bool:
         p = self.path_for(integration_id)
         if not p:
             return False
-        p.unlink()
+        if self.store:
+            self.store.remove(p.relative_to(self.dir).as_posix(), source=source, user=user)
+        else:
+            p.unlink()
         self._cache.pop(str(p), None)
         return True
 
+    def write_side_file(self, path: str, content: str, user: str | None = None) -> str:
+        """Add or replace a side file (XSLT) that configurations name by path."""
+        rel = configstore.check_path(path, side=True)
+        if self.store:
+            self.store.put(rel, content, kind="side", source="upload", user=user)
+        else:
+            target = self.dir / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(content, encoding="utf-8")
+        return rel
 
-registry = Registry(settings.INTEGRATIONS_DIR)
+    def delete_side_file(self, path: str, user: str | None = None) -> bool:
+        rel = configstore.check_path(path, side=True)
+        if not (self.dir / rel).exists():
+            return False
+        if self.store:
+            self.store.remove(rel, kind="side", source="upload", user=user)
+        else:
+            (self.dir / rel).unlink()
+        return True
+
+    def side_files(self) -> list[dict]:
+        if self.store:
+            return self.store.side_files()
+        out = []
+        for f in sorted(self.dir.rglob("*")):
+            if f.is_file() and f.suffix in configstore.SIDE_SUFFIXES:
+                out.append({"path": f.relative_to(self.dir).as_posix(), "size": f.stat().st_size,
+                            "source": "folder", "updated_by": None, "updated_at": None, "sha": None})
+        return out
+
+
+registry = Registry(settings.INTEGRATIONS_DIR, use_store=configstore.mode() == "database")

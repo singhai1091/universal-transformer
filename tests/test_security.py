@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 from app.security import throttle, totp_now
-from tests.conftest import CSRF, checker_client
+from tests.conftest import CSRF, checker_client, write_running
 
 TOKEN = {"X-Admin-Token": "admin-secret"}
 CFG = """id: mc-demo
@@ -89,11 +89,11 @@ def test_stale_change_is_marked_conflict(client, integrations_dir):
     text = admin.get("/api/v1/integrations/kyc-customers-csv").json()["content"]
     cid = admin.put("/api/v1/integrations/kyc-customers-csv", json={"content": text + "# edit\n"},
                     headers=CSRF).json()["change_id"]
-    (integrations_dir / "kyc-customers-csv.yaml").write_text(text + "# changed elsewhere\n")
+    write_running("kyc-customers-csv.yaml", text + "# changed elsewhere\n")
     r = checker.post(f"/api/v1/changes/{cid}/approve", json={}, headers=CSRF)
     assert r.status_code == 409
     assert admin.get(f"/api/v1/changes/{cid}").json()["status"] == "conflict"
-    (integrations_dir / "kyc-customers-csv.yaml").write_text(text)
+    write_running("kyc-customers-csv.yaml", text)
 
 
 # ------------------------------------------------------------------ roles & permissions

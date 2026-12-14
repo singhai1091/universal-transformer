@@ -64,6 +64,12 @@ releases:
               (Docker Compose), also with no internet (checked offline bundle). Oracle 19c+ alongside PostgreSQL,
               versioned database upgrades with SQL for DBAs, least-privilege database users, and guides including a
               data-residency note.
+          - title: Several instances without shared storage
+            area: Admin API › /api/v1/config-store
+            text: >-
+              Approved integrations and their XSLT files are kept in the database. Each instance keeps a private
+              copy and picks up changes made on another instance within about two seconds, so several instances
+              need no shared folder. Administrators can upload, list and delete XSLT files; each change is audited.
           - title: Stage timings per integration
             area: Integrations
             text: >-
@@ -122,6 +128,11 @@ releases:
               On the first start, an existing database is checked, completed and marked as version 0001; nothing
               is recreated. Set UT_DB_AUTO_UPGRADE=off to upgrade as a separate step (python -m app.dbmigrate
               upgrade) or to have the DBA run the SQL in deployment/database/sql. Take a backup first.
+          - title: Configurations move into the database
+            text: >-
+              Upgrade 0003 adds the config_files table. On the first start, the files in the integrations folder
+              (configurations and XSLT) are copied into it; after that the database is used, not the folder. To keep
+              using the folder, set UT_CONFIG_STORE=files.
   - version: "1.0.0"
     date: "2026-12-11"
     name: "December 2026"

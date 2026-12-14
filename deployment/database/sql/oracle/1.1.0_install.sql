@@ -1015,6 +1015,36 @@ UPDATE alembic_version SET version_num='0002' WHERE alembic_version.version_num 
 
 /
 
+-- Running upgrade 0002 -> 0003
+
+CREATE TABLE config_files (
+    path VARCHAR2(255 CHAR) NOT NULL, 
+    kind VARCHAR2(16 CHAR) NOT NULL, 
+    integration_id VARCHAR2(128 CHAR), 
+    content CLOB NOT NULL, 
+    sha VARCHAR2(64 CHAR) NOT NULL, 
+    generation INTEGER NOT NULL, 
+    deleted SMALLINT NOT NULL, 
+    source VARCHAR2(32 CHAR), 
+    updated_by VARCHAR2(128 CHAR), 
+    updated_at TIMESTAMP NOT NULL, 
+    PRIMARY KEY (path)
+)
+
+/
+
+CREATE INDEX ix_config_files_generation ON config_files (generation)
+
+/
+
+CREATE INDEX ix_config_files_integration_id ON config_files (integration_id)
+
+/
+
+UPDATE alembic_version SET version_num='0003' WHERE alembic_version.version_num = '0002'
+
+/
+
 COMMIT
 
 /

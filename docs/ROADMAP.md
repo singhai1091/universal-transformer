@@ -190,7 +190,7 @@ servers (systemd) and single-server Docker Compose; Alembic for database upgrade
 ### 46. Microsoft SQL Server support ⬜ (agreed 12 Dec 2026: after Oracle)
 - [ ] SQL Server 2019+ as Parley's database: driver, upgrade scripts and generated SQL, tests (some banks in India and Southeast Asia run Microsoft)
 
-### 48. Large-enterprise scale ⬜ (agreed 12 Dec 2026: Parley is for organisations of any size, in any industry)
+### 48. Large-enterprise scale 🟡 (agreed 12 Dec 2026: Parley is for organisations of any size, in any industry)
 **Why it matters:** a global bank or retailer runs thousands of integrations and partners and millions of messages
 a day, across data centres, with its own monitoring, identity and vendor due diligence. Parley already scales out
 (several web instances, PostgreSQL or Oracle, Kubernetes), but these gaps stand between it and the largest estates.
@@ -198,8 +198,14 @@ Items already on the roadmap that large customers need: very large files (20), m
 (13), SAML (3), Git and promotion (26, 27), IBM MQ (12), SQL Server (46), mutual TLS (47), SFTP (15).
 - [ ] **Proven scale:** load and soak tests at enterprise volumes (e.g. 10 million messages a day, 5,000
       integrations, 10,000 partners), published throughput and 95th-percentile latency per instance (with item 11's benchmark)
-- [ ] **Stateless instances:** integration configurations served from the database (already stored there) with
-      change notification between instances, so any number of instances run without shared ReadWriteMany storage
+- [x] **Stateless instances (48.1, 14 Dec 2026):** running configurations and their XSLT files are kept in the
+      database (`config_files`, upgrade 0003); each instance keeps a private copy and checks a change counter every
+      `UT_CONFIG_REFRESH_SECONDS` (default 2), fetching only what changed. Any number of instances run without shared
+      ReadWriteMany storage (proven with two servers on PostgreSQL, each with an empty folder). The integrations folder
+      becomes a seed folder (new files imported once, deleted files not brought back); `UT_CONFIG_STORE=files` keeps
+      the old behaviour. XSLT files: upload, list (with the integrations that use them) and delete in
+      `/api/v1/config-store`, administrators only and audited. Helm no longer needs a volume for configurations.
+      *To do later:* XSLT changes through maker-checker like configurations; a screen for them in Admin
 - [ ] **Absorb peaks:** an internal queue between receiving and processing (accept, then process), back-pressure,
       rate limits per partner, priority lanes (e.g. payments before reports), and ordering per key (e.g. per account)
 - [ ] **Background jobs once, not per process:** one scheduler elected across instances instead of a job thread in
