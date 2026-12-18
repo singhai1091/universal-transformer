@@ -62,8 +62,8 @@ Never describe Parley as a product for small or mid-size customers only.
 - **130 use cases across 8 industries** in the use-case library (`test-automation/use-cases/`): 115 run today end to end,
   12 run with a named gap, 3 are prepared for the roadmap. Every runnable one is re-tested on each
   release. Client document: `test-automation/reports/client/Parley use-case library.pdf` (regenerate before sending).
-- **27 common industry problems assessed** (`docs/client/INDUSTRY_PROBLEMS.md`): 25 solved today, 0 partly,
-  1 planned, 1 out of scope. Client document: `docs/client/Parley industry problems and solutions.pdf`
+- **27 common industry problems assessed** (`docs/client/INDUSTRY_PROBLEMS.md`): 25 solved today, 1 partly,
+  0 planned, 1 out of scope. Client document: `docs/client/Parley industry problems and solutions.pdf`
   (regenerate with `python docs/client/build.py`). The open items have their own client document,
   `docs/client/Parley open items and plan.pdf`: what works today, how customers handle the rest today, what is coming.
 - **14 formats, 30 worked examples** in the format catalogue (`test-automation/formats/`), all re-tested on each
