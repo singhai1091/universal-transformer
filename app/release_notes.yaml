@@ -86,6 +86,16 @@ releases:
             text: >-
               Every offline bundle lists its packages in a CycloneDX SBOM for your own scanner. The Python packages
               and the container image are scanned for known vulnerabilities on every change and every week.
+          - title: Re-encrypt after a key rotation
+            area: Admin API › /api/v1/protection/keys, /api/v1/protection/rekey
+            text: >-
+              After rotating UT_DATA_KEY, re-encrypt every stored protected value with the new key in one background
+              job, then see which old keys are no longer needed.
+          - title: Output in another character encoding
+            area: Integration config (target.options.encoding)
+            text: >-
+              CSV, text, EDI, HL7 and XML output can be sent in Windows-1252, ISO-8859-1, Shift-JIS or another
+              encoding for older receiving systems. Characters the encoding lacks are reported, or replaced by '?'.
           - title: Stage timings per integration
             area: Integrations
             text: >-

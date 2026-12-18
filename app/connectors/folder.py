@@ -88,11 +88,8 @@ def send(ep: Endpoint, payload: str, content_type: str, headers: dict) -> Delive
         raise DeliveryError(f"folder {d} does not exist")
     name = _name(ep.filename, content_type, headers)
     tmp = d / f".{name}.part"
-    if content_type.endswith(";base64"):          # binary output (e.g. a mainframe file)
-        import base64
-        tmp.write_bytes(base64.b64decode(payload))
-    else:
-        tmp.write_text(payload, encoding="utf-8")
+    from . import body_bytes
+    tmp.write_bytes(body_bytes(payload, content_type))   # binary output, or text in the target's charset
     final = d / name
     if final.exists():
         raise DeliveryError(f"file {name} already exists", retryable=False)

@@ -340,7 +340,10 @@ The use-case library (`test-automation/reports/COVERAGE.md`) shows which of the 
 - [x] PDF and scanned documents as input (`format: pdf`): text PDFs read exactly, scanned pages through OCR (Tesseract, in the Docker image); field rules (after a label, same or next line; regex; types text/number/amount/integer/date; required; default; page) and table rules (row pattern with named columns, start/stop/skip); table lines that don't match are reported, not dropped; optional AI extraction (item 17)
 - [x] Document review (`document_review.when: always | uncertain | never`): documents with a missing field, an unread table line, OCR pages or AI values wait in Admin › Approvals › Documents; the reviewer sees the original PDF beside the fields, corrects fields and lines, and approves (processing continues as a linked message, corrections recorded as `source: person`) or rejects with a reason; all audited; the original PDF is kept and can be opened from the message
 - [ ] Word (.docx) and image files (PNG, JPEG, TIFF) as input
-- [ ] Output in other character encodings for CSV and text targets (e.g. Windows-1252, ISO-8859-1, Shift-JIS) for older receiving systems
+- [x] Output in other character encodings (18 Dec 2026): `target.options.encoding` for csv, txt, x12, edifact, tradacoms,
+      hl7 and xml (whose declaration and bytes now agree, which they didn't before); bytes on the wire for HTTP, folder,
+      Kafka, RabbitMQ and the reply to the caller, `charset=` in the content type; text stored and shown as usual; a
+      character the encoding lacks stops the message with the character and line, or `encoding_errors: replace` writes `?`
 
 **Done when:** the use cases tagged "Roadmap 19" in `test-automation/reports/COVERAGE.md` are moved to ready and pass.
 
@@ -471,7 +474,12 @@ so that a merged pull request and a promotion can carry the regression result. I
 - [x] Keys outside the database: `UT_DATA_KEY` (+ `UT_DATA_KEY_ID`, `UT_DATA_KEYS_OLD` for rotation); without it a fallback key is used and Admin › About warns
 - [x] New permission `data.unmask` (admin only by default): "Show protected values" needs a reason and is recorded in the audit log as `data.unmasked`
 - [x] Data maintenance › Protected fields: pick a field (from fields seen in mappings and recent messages, or typed) and where it applies: all integrations, chosen integrations, or one message; optionally also protect messages already stored (background job with progress). Select a value in a message › "Protect this field". New permission `data.protect` (admin only by default); no approval step, every change in the audit log
-- [ ] Later: re-encrypt stored values after a key rotation; masking rules by role for other fields
+- [x] Re-encrypt stored values after a key rotation (18 Dec 2026): `POST /api/v1/protection/rekey` (administrators,
+      background job with progress, audited) finds every stored value still under an older key in messages, repairs,
+      test cases, regression runs and events, and re-encrypts it with the current `UT_DATA_KEY`; values whose key is
+      no longer configured are left and counted. `GET /api/v1/protection/keys` shows which keys stored values use and
+      which old keys can be removed from `UT_DATA_KEYS_OLD`. Tested on SQLite and PostgreSQL
+- [ ] Later: masking rules by role for other fields
 
 ### 33. Secrets manager support ✅
 - [x] One lookup for every password, key and token: environment variable first, then the managers in `UT_SECRETS_PROVIDERS` (in order)

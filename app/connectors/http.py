@@ -28,10 +28,10 @@ def send(ep: Endpoint, payload: str, content_type: str, extra_headers: dict) -> 
         auth = outbound_headers(ep.auth)
     except AuthError as e:
         raise DeliveryError(str(e), retryable=e.status >= 500 and e.status != 500) from e
-    body = payload.encode("utf-8")
-    if content_type.endswith(";base64"):           # binary output (e.g. a mainframe file): send the bytes
-        import base64
-        body, content_type = base64.b64decode(payload), content_type[:-7]
+    from . import body_bytes
+    body = body_bytes(payload, content_type)       # base64 binary output, or text in the target's charset
+    if content_type.endswith(";base64"):
+        content_type = content_type[:-7]
     headers = {"Content-Type": content_type, **ep.headers, **extra_headers, **auth}
     try:
         r = _client_for(ep).request(ep.method.upper(), ep.url, content=body, headers=headers)

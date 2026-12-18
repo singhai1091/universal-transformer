@@ -5,7 +5,7 @@ import logging
 from typing import Callable
 
 from ..schemas import Endpoint
-from . import DeliveryError, DeliveryResult
+from . import DeliveryError, body_bytes, DeliveryResult
 
 log = logging.getLogger("ut.kafka")
 _producers: dict[str, object] = {}
@@ -28,7 +28,7 @@ def send(ep: Endpoint, payload: str, content_type: str, headers: dict) -> Delive
         prod = ck.Producer({"bootstrap.servers": ep.bootstrap_servers, "enable.idempotence": True, "acks": "all"})
         _producers[ep.bootstrap_servers] = prod
     errors: list = []
-    prod.produce(ep.topic, payload.encode(), key=headers.get("correlation_id"),
+    prod.produce(ep.topic, body_bytes(payload, content_type), key=headers.get("correlation_id"),
                  headers={"content-type": content_type, **{k: str(v) for k, v in headers.items()}},
                  on_delivery=lambda err, _msg: errors.append(err) if err else None)
     prod.flush(10)

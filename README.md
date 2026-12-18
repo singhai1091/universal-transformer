@@ -132,7 +132,10 @@ stored (a background job). On a message, select a value and choose **Protect thi
 
 Set `UT_DATA_KEY` (32 random bytes, base64: `python -c "import os,base64;print(base64.b64encode(os.urandom(32)).decode())"`)
 outside the database. To rotate, move the old key into `UT_DATA_KEYS_OLD` (`id:key,…`) and give the new one a
-`UT_DATA_KEY_ID`. Without `UT_DATA_KEY` a fallback key is used and Admin › About shows a warning.
+`UT_DATA_KEY_ID`. New values use the new key at once. To move values stored earlier onto it, an administrator
+calls `POST /api/v1/protection/rekey` (a background job with progress, audited); `GET /api/v1/protection/keys`
+shows which keys stored values still use and which old keys can now be removed from `UT_DATA_KEYS_OLD`.
+Without `UT_DATA_KEY` a fallback key is used and Admin › About shows a warning.
 Seeing the full values needs the `data.unmask` permission (admin only by default) and a reason; every time is
 recorded in the audit log as `data.unmasked`.
 
@@ -506,6 +509,12 @@ component, HL7 `PID_5.1`). Declare loops so line items stay together:
 `transactions[0].PO1_loop[*].PO1.PO107`. When writing, map the header (ISA/GS, UNB, STX, MSH) and the
 business segments; Parley adds SE/GE/IEA, UNT/UNZ and MTR/END with the right counts. Message definitions
 (which segments and codes a partner uses) are yours to keep in the format directory.
+
+**Output in another character encoding:** older systems that read Windows-1252, ISO-8859-1 or Shift-JIS files:
+`target: {format: csv, options: {encoding: cp1252}}` (also `txt`, `x12`, `edifact`, `tradacoms`, `hl7`, and `xml`,
+whose declaration says so). Parley sends the bytes in that encoding with `charset=` in the content type, and
+stores and shows the text as usual. A character the encoding lacks (e.g. `Ł` in ISO-8859-1) stops the message
+at the write step with the character and line; `encoding_errors: replace` writes `?` instead.
 
 **Mainframe files:** `format: cobol` with `options: {encoding: cp037, copybook: |…}` reads and writes
 EBCDIC (or ASCII) records laid out by a COBOL copybook: PIC X/9 with S and V, COMP-3, COMP/BINARY,

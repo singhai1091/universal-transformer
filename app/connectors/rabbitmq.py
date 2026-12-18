@@ -5,7 +5,7 @@ import logging
 from typing import Callable
 
 from ..schemas import Endpoint
-from . import DeliveryError, DeliveryResult
+from . import DeliveryError, body_bytes, DeliveryResult
 from .. import secret_store
 
 log = logging.getLogger("ut.rabbitmq")
@@ -29,7 +29,7 @@ def send(ep: Endpoint, payload: str, content_type: str, headers: dict) -> Delive
             ch.queue_declare(queue=ep.queue, durable=True)
         ch.basic_publish(
             exchange=ep.exchange, routing_key=ep.routing_key or ep.queue or "",
-            body=payload.encode(),
+            body=body_bytes(payload, content_type),
             properties=pika.BasicProperties(content_type=content_type, delivery_mode=2,
                                             correlation_id=headers.get("correlation_id"),
                                             headers={k: str(v) for k, v in headers.items()}),

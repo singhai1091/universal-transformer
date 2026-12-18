@@ -191,7 +191,11 @@ async def ingest(integration_id: str, request: Request):
     from starlette.concurrency import run_in_threadpool
     out = await run_in_threadpool(process, integ, raw, headers=headers, channel="http",
                                   user=str(identity.get("sub", "")))
-    return Response(out.body, status_code=out.http_status, media_type=out.content_type,
+    body = out.body
+    if isinstance(body, str) and out.content_type and "charset=" in out.content_type:
+        from .connectors import body_bytes
+        body = body_bytes(body, out.content_type)        # text in the target's encoding (item 19)
+    return Response(body, status_code=out.http_status, media_type=out.content_type,
                     headers={"X-Message-Id": out.message_id})
 
 
