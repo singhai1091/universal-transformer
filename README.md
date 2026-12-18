@@ -153,6 +153,25 @@ Admin › Settings › Secrets shows where each needed name was found and which 
 Platform secrets read at start-up (`UT_DATABASE_URL`, `UT_SECRET_KEY`, `UT_ADMIN_TOKEN`, `UT_OIDC_CLIENT_SECRET`) need a restart after rotation;
 connector credentials and `UT_DATA_KEY` are picked up after "Check again" or within the cache time.
 
+**Client certificates (mutual TLS) and private CAs.** Partners and payment hubs that require a client certificate:
+add `tls:` to an outbound `http` endpoint, an `http_poll` source or a `lookup_api`. Each value names a secret
+holding PEM text, or the path of a mounted file (Kubernetes Secret, Vault agent):
+
+```yaml
+outbound:
+  type: http
+  url: https://payments-hub.example.com/api/pacs008
+  tls:
+    client_cert_env: HUB_CLIENT_CERT     # certificate (and chain)
+    client_key_env: HUB_CLIENT_KEY
+    key_password_env: HUB_KEY_PASSWORD   # only if the key is encrypted
+    ca_env: HUB_CA                       # the partner's private CA, if its certificate isn't public
+```
+
+Certificate checking can't be switched off. A rotated certificate is used once the secret cache refreshes. Test
+connection shows whose certificate is used and when it expires (with a warning in the last 30 days). Inbound
+client certificates are checked at the bank's ingress or proxy (e.g. nginx `ssl_verify_client`), in front of Parley.
+
 ## Evidence pack for auditors and regulators
 
 Admin › Audit › **Evidence pack** builds one ZIP for a period and a set of integrations, prepared for MAS TRM, RBI,

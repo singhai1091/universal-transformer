@@ -13,6 +13,9 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 Format = Literal["json", "xml", "csv", "txt", "yaml", "xlsx", "x12", "edifact", "tradacoms", "hl7", "cobol", "pdf"]
 
 
+from .tlsconf import TlsConfig  # noqa: E402
+
+
 class AuthConfig(BaseModel):
     """Used both for verifying inbound calls and for authenticating outbound calls.
 
@@ -93,6 +96,7 @@ class Endpoint(BaseModel):
     url: Optional[str] = None
     method: str = "POST"
     headers: dict[str, str] = {}
+    tls: Optional[TlsConfig] = None      # http / http_poll: client certificate (mTLS) and private CA (item 47)
     # kafka
     bootstrap_servers: Optional[str] = None
     topic: Optional[str] = None

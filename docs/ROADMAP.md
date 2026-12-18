@@ -183,9 +183,16 @@ servers (systemd) and single-server Docker Compose; Alembic for database upgrade
       yet, item 11), hardening checklist, and a data-residency note (what is stored where, what leaves the network
       and when, retention) for risk and compliance teams
 
-### 47. Client certificates (mutual TLS) ⬜ (found while writing the data-residency note, 12 Dec 2026)
-- [ ] Outbound calls with a client certificate from a secret (partners and payment hubs that require mTLS); optionally
-      verifying client certificates on inbound calls at the proxy, passed on to Parley
+### 47. Client certificates (mutual TLS) ✅ (found while writing the data-residency note, 12 Dec 2026)
+- [x] Outbound calls with a client certificate from a secret (18 Dec 2026): `tls:` on outbound `http`, `http_poll` and
+      `lookup_api` (`client_cert_env`, `client_key_env`, optional `key_password_env`, `ca_env` for a partner's private
+      CA); each a secret holding PEM text or the path of a mounted file; certificate checking can't be switched off;
+      clear errors (a cert and key that aren't a pair, a missing secret) that aren't retried; Test connection shows
+      the certificate's subject and expiry (warning within 30 days). Tested against a real HTTPS server that
+      requires a client certificate, with a private CA and an encrypted key
+- [x] Inbound client certificates: checked at the bank's ingress or proxy in front of Parley (documented)
+- [ ] Later: client certificates for OAuth2 token requests (`token_url`) and for Kafka / RabbitMQ (today their own
+      TLS settings)
 
 ### 46. Microsoft SQL Server support ⬜ (agreed 12 Dec 2026: after Oracle)
 - [ ] SQL Server 2019+ as Parley's database: driver, upgrade scripts and generated SQL, tests (some banks in India and Southeast Asia run Microsoft)

@@ -76,6 +76,11 @@ releases:
               Retention, retries, alerts, SLA checks, pollers and the nightly checks run in one process across all
               instances, elected through the database. If it stops, another takes over and carries on the schedule.
               /api/v1/jobs shows which process runs them and when each job last ran.
+          - title: Client certificates (mutual TLS)
+            area: Integration config (outbound tls:) · Test connection
+            text: >-
+              HTTPS targets, polled APIs and live lookups can present a client certificate and trust a partner's
+              private CA, both taken from the secret store. Test connection shows the certificate and its expiry.
           - title: Stage timings per integration
             area: Integrations
             text: >-
