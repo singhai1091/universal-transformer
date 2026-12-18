@@ -372,14 +372,20 @@ The use-case library (`test-automation/reports/COVERAGE.md`) shows which of the 
 
 **Done when:** the use cases tagged "Roadmap 19" in `test-automation/reports/COVERAGE.md` are moved to ready and pass.
 
-### 20. Large files and high volume ⬜
-**Why it matters:** retailers, logistics firms and banks move 5–100 GB files; today a message is loaded into memory whole.
-- [ ] Stream record by record for CSV, fixed-width, JSON lines and repeating XML, so memory stays flat whatever the file size
-- [ ] Chunking with restart: a failed 50 GB file resumes from the last good chunk, not from the start
-- [ ] Large payloads kept in object storage (S3-compatible or a shared disk), with only a reference in the database
-- [ ] SFTP transfer with checksums for large files (SFTP and `.sha256` files done in item 15; streaming files
-      larger than `UT_SFTP_MAX_BYTES` remains)
+### 20. Large files and high volume 🟡
+**Why it matters:** retailers, logistics firms and banks move 5–100 GB files; a normal message is loaded into memory whole.
+- [x] Stream record by record for CSV, fixed-width, JSON lines and repeating XML, so memory stays flat whatever the file size
+      (`large_file:` per integration; every default — 10,000 records a chunk, skip and report bad records, stop above
+      0.1%, deliver when complete, refuse duplicates — can be changed per integration)
+- [x] Chunking with restart: a stopped or failed file resumes from the last good chunk, not from the start; an API
+      target that stops part way leaves the file `partly delivered`, and Resume carries on from the first chunk not delivered
+- [x] Large payloads kept in object storage (S3-compatible or a shared disk), encrypted, with only a reference in the database
+- [x] Bad records set aside in an error report; record counts and control totals reconciled before anything is delivered
+- [x] SFTP and folder pickup of files of any size once their size stops changing (optional `.done` marker and
+      required `.sha256`); delivery as a `.part` file renamed when complete
+- [x] Quality › Large files: progress, time left, counts, control totals, latest chunks, Resume, Cancel, error report, download
 - [ ] Performance suite (`test-automation/suites/performance`) proves 5, 20 and 100 GB files with published throughput
+      (measured so far on the 2-core build machine: 50 MB and 1 GB CSVs at about 30,000 records a second, memory flat)
 
 **Done when:** a 20 GB CSV transforms on a standard instance without running out of memory, and the timing is in the benchmark.
 

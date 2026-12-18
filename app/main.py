@@ -45,6 +45,7 @@ from .routes_drift import router as drift_router
 from .routes_testdata import router as testdata_router  # noqa: E402
 from .routes_glossary import router as glossary_router  # noqa: E402
 from .routes_config_store import router as config_store_router  # noqa: E402
+from .routes_large_files import router as large_files_router  # noqa: E402
 from .routes_matching import router as matching_router
 from .routes_ops import router as ops_router
 from .routes_security import router as security_router
@@ -85,7 +86,11 @@ async def lifespan(_app):
     jobs.start()
     from . import queue as _mq
     _mq.workers.start()                  # queue workers in every process (item 48); UT_QUEUE_WORKERS=0 for none
+    from . import large_files as _lf
+    jobs.register("large_files_cleanup", 3600, _lf.cleanup)
+    _lf.workers.start()                  # very large files (item 20); UT_LARGE_FILE_WORKERS=0 for none
     yield
+    _lf.workers.stop()
     _mq.workers.stop()
     jobs.stop()
 
@@ -131,6 +136,7 @@ app.include_router(drift_router)
 app.include_router(testdata_router)
 app.include_router(glossary_router)
 app.include_router(config_store_router)
+app.include_router(large_files_router)
 
 can_view_messages = require("messages.view")
 can_resend = require("messages.resend")

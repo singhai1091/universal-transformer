@@ -164,6 +164,40 @@ class QueuePolicy(BaseModel):
     max_depth: Optional[int] = Field(default=None, ge=1)     # messages waiting for this integration before 429
 
 
+class ControlTotal(BaseModel):
+    """A sum that must be the same before and after the mapping, e.g. the amount of every accepted record."""
+    model_config = ConfigDict(extra="forbid")
+
+    name: str
+    input: str                 # path in the source, e.g. rows[*].amount (CSV), records[*].amt (JSON lines)
+    output: str                # path in the output, e.g. rows[*].Amount
+
+
+class LargeFilePolicy(BaseModel):
+    """Very large files (roadmap item 20): read record by record in chunks, with a checkpoint after each chunk so a
+    stopped or failed file resumes from the last good chunk. Every value below is the default and can be changed
+    per integration (through maker-checker, like any other change)."""
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool = False
+    chunk_records: int = Field(default=10000, ge=1, le=10_000_000)     # records per chunk
+    on_bad_record: Literal["skip_and_report", "reject_file"] = "skip_and_report"
+    max_bad_percent: float = Field(default=0.1, ge=0, le=100)          # stop above this share of bad records
+    max_bad_records: Optional[int] = Field(default=None, ge=0)         # and/or above this number (none: no limit)
+    max_record_bytes: int = Field(default=1_048_576, ge=64)            # a longer record is a bad record
+    deliver: Literal["when_complete", "as_processed"] = "when_complete"   # as_processed: chunk by chunk (API targets)
+    duplicate_files: Literal["refuse", "flag", "allow"] = "refuse"     # same content (SHA-256) as an earlier file
+    delivery_retries: int = Field(default=5, ge=0, le=50)              # per chunk, with back-off, then pause
+    control_totals: list[ControlTotal] = []
+    record_element: Optional[str] = None       # XML sources: the repeating element, e.g. Ntry
+    output_record_element: Optional[str] = None   # XML targets: the repeating element in the output
+    json_output: Literal["lines", "document"] = "lines"   # JSON targets: JSON lines, or one document (json_items)
+    json_items: str = "rows"                   # JSON targets, document: the list that collects every record
+    done_marker: Optional[str] = None          # folder / SFTP: only pick up <file><done_marker>, e.g. ".done"
+    require_checksum: bool = False             # folder / SFTP: only pick up a file that has <file>.sha256
+    keep_days: int = Field(default=7, ge=0, le=3650)   # how long the output and error report are kept
+
+
 class SchemaRef(BaseModel):
     """An XSD or JSON Schema held inline in the config, so the approved config fingerprint covers it."""
     type: Literal["xsd", "json_schema"]
@@ -287,6 +321,7 @@ class Integration(BaseModel):
     retention: Retention = Retention()      # overrides the global retention defaults
     retry: RetryPolicy = RetryPolicy()      # scheduled retries, then dead-letter queue
     queue: QueuePolicy = QueuePolicy()      # accept now, process from the queue (item 48)
+    large_file: LargeFilePolicy = LargeFilePolicy()   # very large files, chunk by chunk (item 20)
     validation: Validation = Validation()   # schemas and business rules
     duplicates: Duplicates = Duplicates()   # duplicate detection
     reference_tables: dict[str, Any] = {}   # small inline tables for lookup_table / ref(); big ones live in Parley

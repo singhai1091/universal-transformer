@@ -12,6 +12,9 @@ os.environ["UT_INITIAL_ADMIN_PASSWORD"] = "Admin#2026"
 os.environ["UT_DELIVERY_RETRIES"] = "1"
 os.environ["UT_JOBS"] = "off"
 os.environ["UT_QUEUE_WORKERS"] = "0"      # tests drive the queue themselves (tests/test_items_queue.py)
+os.environ["UT_LARGE_FILE_WORKERS"] = "0"   # and large files (tests/test_items_large_files.py)
+os.environ["UT_LARGE_FILE_STORE"] = f"file://{_tmp / 'large'}"
+os.environ["UT_LARGE_FILE_MIN_FREE_MB"] = "1"
 os.environ["CHANNEL_JWT_SECRET"] = "a-very-long-test-secret-for-hs256-signing"
 os.environ["STATEMENT_API_KEY"] = "stmt-key"
 

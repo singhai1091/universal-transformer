@@ -48,6 +48,11 @@ def poll(integ, state, emit: Callable[[bytes, dict], Any]) -> int:
     d = resolve_dir(ep.path)
     if not d.is_dir():
         raise FolderError(f"folder {d} does not exist")
+    if integ.large_file.enabled:          # very large files: registered and processed chunk by chunk (item 20)
+        from .. import large_files
+        listing = [(str(f), f.stat().st_size, f.stat().st_mtime) for f in sorted(d.iterdir())
+                   if f.is_file() and fnmatch.fnmatch(f.name, ep.pattern) and not f.name.startswith(".")]
+        return large_files.discover(integ, state, listing, lambda p: Path(p).exists(), "folder")
     now = time.time()
     files = sorted((f for f in d.iterdir() if f.is_file() and fnmatch.fnmatch(f.name, ep.pattern)
                     and not f.name.startswith(".") and now - f.stat().st_mtime >= ep.min_age_seconds),

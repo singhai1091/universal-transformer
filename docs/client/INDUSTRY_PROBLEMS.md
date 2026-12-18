@@ -2,7 +2,7 @@
 
 Assessed 2026-12-18. Source: `docs/client/industry-problems.yaml`; regenerate with `python docs/client/build.py`. The client version (PDF / Word) leaves out roadmap item numbers.
 
-**27 problems:** ✅ 25 solved today · 🟡 0 partly solved · ⬜ 1 planned · ➖ 1 out of scope
+**27 problems:** ✅ 25 solved today · 🟡 1 partly solved · ⬜ 0 planned · ➖ 1 out of scope
 
 | ID | Problem | Status | Roadmap | Proof (use cases) |
 |---|---|---|---|---|
@@ -30,7 +30,7 @@ Assessed 2026-12-18. Source: `docs/client/industry-problems.yaml`; regenerate wi
 | T02 | Data type mismatch | ✅ Solved today | — | RET-02, BNK-02 |
 | T03 | Invalid data (e.g. 31/02/2026) | ✅ Solved today | — | BNK-03, HLT-15 |
 | T04 | Character encoding issues | ✅ Solved today | — | — |
-| T05 | Very large files (5–100 GB) | ⬜ Planned | 20 | — |
+| T05 | Very large files (5–100 GB) | 🟡 Partly solved | 20 | — |
 | T06 | Duplicate records | ✅ Solved today | — | SAS-10 |
 | T07 | Error handling, retries and visibility | ✅ Solved today | — | — |
 
@@ -247,21 +247,16 @@ Assessed 2026-12-18. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **Parley today:** Any input character set (detected automatically for UTF-8 and UTF-16, or configured, e.g. Windows-1252, ISO-8859-1, Shift-JIS). Output in the character set the receiver needs, for CSV, text, EDI, HL7 and XML files: a character the receiver's character set doesn't have is reported with its line, or replaced by "?" if you choose, instead of arriving corrupted.
 
-### T05 · Very large files (5–100 GB) — ⬜ Planned
+### T05 · Very large files (5–100 GB) — 🟡 Partly solved
 
 **The problem:** Transformation engines run out of memory or time on very large files.
 
-**Parley today:** Parley handles everyday message and batch sizes, with retries, repair and audit for every message. Database sources read new rows by watermark, so large tables are moved in manageable runs.
+**Parley today:** Very large CSV, text, fixed-width, JSON-lines and XML files are read record by record in chunks, so memory stays flat whatever the size. After each chunk a checkpoint is saved: a file that stops resumes from its last good chunk, not from the start. Bad records are set aside in an error report, record counts and control totals are reconciled before anything is delivered, and files are kept encrypted on a shared disk or in S3-compatible storage. Every setting (chunk size, bad-record limit, delivery) can be changed per integration.
 
-**Still missing:** Files of several gigabytes are not yet processed record by record. → roadmap item 20
-
-**How customers handle it today:** Split very large files where they are produced or transferred (for example one file per day, region or branch), or move large tables through the database connector in runs. Each part is then a normal, fully tracked message.
+**Still missing:** Throughput is measured so far on files up to 1 GB. Published timings for 5, 20 and 100 GB files are still to come. → roadmap item 20
 
 **What is coming:**
-- Process CSV, fixed-width, JSON-lines and repeating-XML files record by record, so memory stays flat whatever the size.
-- Restart a failed large file from the last good chunk instead of from the start.
-- Keep large payloads in object storage, with only a reference in the database.
-- Publish measured throughput for 5, 20 and 100 GB files.
+- Publish measured throughput for 5, 20 and 100 GB files on a standard instance.
 
 ### T06 · Duplicate records — ✅ Solved today
 

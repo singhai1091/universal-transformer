@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 
 import logging
 
-from sqlalchemy import (Boolean, DateTime, Identity, Float, ForeignKey, Integer, Numeric, String, Text,
+from sqlalchemy import (BigInteger, Boolean, DateTime, Identity, Float, ForeignKey, Integer, Numeric, String, Text,
                         create_engine, event, inspect, text)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
 
@@ -645,6 +645,61 @@ class QueueRate(Base):
 
     integration_id: Mapped[str] = mapped_column(String(64), primary_key=True)
     next_slot: Mapped[datetime] = mapped_column(UTCDateTime())
+
+
+class LargeFile(Base):
+    """One very large file being processed chunk by chunk (roadmap item 20). The checkpoint is the last chunk
+    recorded in large_file_chunks; the configuration is pinned when the file is registered."""
+    __tablename__ = "large_files"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    integration_id: Mapped[str] = mapped_column(String(64), index=True)
+    message_id: Mapped[str | None] = mapped_column(String(36), index=True)
+    config_text: Mapped[str] = mapped_column(Text)              # the approved configuration at registration
+    source_kind: Mapped[str] = mapped_column(String(16))        # folder | sftp | upload
+    source_ref: Mapped[str] = mapped_column(Text)               # path, remote path or store key
+    name: Mapped[str] = mapped_column(String(255))
+    size: Mapped[int | None] = mapped_column(BigInteger)
+    sha256: Mapped[str | None] = mapped_column(String(64), index=True)
+    status: Mapped[str] = mapped_column(String(24), index=True, default="waiting")
+    # waiting | fetching | running | paused | reconciling | delivering | completed | partly_delivered | failed | cancelled
+    duplicate_of: Mapped[str | None] = mapped_column(String(36))
+    chunks_done: Mapped[int] = mapped_column(Integer, default=0)
+    chunks_delivered: Mapped[int] = mapped_column(Integer, default=0)
+    bytes_done: Mapped[int] = mapped_column(BigInteger, default=0)
+    records_in: Mapped[int] = mapped_column(BigInteger, default=0)
+    records_ok: Mapped[int] = mapped_column(BigInteger, default=0)
+    records_bad: Mapped[int] = mapped_column(BigInteger, default=0)
+    totals: Mapped[dict | None] = mapped_column(JSON)
+    error: Mapped[str | None] = mapped_column(Text)
+    output_ref: Mapped[str | None] = mapped_column(Text)
+    errors_ref: Mapped[str | None] = mapped_column(Text)
+    claimed_by: Mapped[str | None] = mapped_column(String(128))
+    claimed_until: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    retry_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    created_by: Mapped[str | None] = mapped_column(String(128))
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now, index=True)
+    started_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+
+
+class LargeFileChunk(Base):
+    """A processed chunk: where it starts and ends in the file, its counts and totals, and its stored output."""
+    __tablename__ = "large_file_chunks"
+
+    file_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    seq: Mapped[int] = mapped_column(Integer, primary_key=True)
+    start_offset: Mapped[int] = mapped_column(BigInteger)
+    end_offset: Mapped[int] = mapped_column(BigInteger)
+    first_line: Mapped[int] = mapped_column(BigInteger)
+    records: Mapped[int] = mapped_column(Integer)
+    ok: Mapped[int] = mapped_column(Integer)
+    bad: Mapped[int] = mapped_column(Integer)
+    totals: Mapped[dict | None] = mapped_column(JSON)
+    output_ref: Mapped[str | None] = mapped_column(Text)
+    output_sha256: Mapped[str | None] = mapped_column(String(64))
+    delivered: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
 
 
 class SchedulerLease(Base):

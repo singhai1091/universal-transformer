@@ -144,6 +144,14 @@ def poll(integ, state, emit: Callable[[bytes, dict], Any]) -> int:
             entries = s.sftp.listdir_attr(path)
         except FileNotFoundError:
             raise SftpError(f"folder {path} does not exist on {ep.sftp_host}") from None
+        if integ.large_file.enabled:      # very large files: fetched and processed chunk by chunk (item 20)
+            from .. import large_files
+            names = {a.filename for a in entries}
+            listing = [(posixpath.join(path, a.filename), a.st_size or 0, a.st_mtime or 0) for a in entries
+                       if stat.S_ISREG(a.st_mode or 0) and not a.filename.startswith(".")
+                       and fnmatch.fnmatch(a.filename, ep.pattern)]
+            return large_files.discover(integ, state, listing,
+                                        lambda p: posixpath.basename(p) in names, "sftp")
         now = time.time()
         files = sorted((a for a in entries if stat.S_ISREG(a.st_mode or 0) and not a.filename.startswith(".")
                         and fnmatch.fnmatch(a.filename, ep.pattern) and now - (a.st_mtime or 0) >= ep.min_age_seconds

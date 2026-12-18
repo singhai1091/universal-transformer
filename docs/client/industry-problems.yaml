@@ -327,20 +327,19 @@ sections:
       - id: T05
         problem: Very large files (5–100 GB)
         pain: Transformation engines run out of memory or time on very large files.
-        status: planned
+        status: partial
         today: >-
-          Parley handles everyday message and batch sizes, with retries, repair and audit for every message.
-          Database sources read new rows by watermark, so large tables are moved in manageable runs.
-        gap: Files of several gigabytes are not yet processed record by record.
-        workaround: >-
-          Split very large files where they are produced or transferred (for example one file per day,
-          region or branch), or move large tables through the database connector in runs. Each part is then a
-          normal, fully tracked message.
+          Very large CSV, text, fixed-width, JSON-lines and XML files are read record by record in chunks, so
+          memory stays flat whatever the size. After each chunk a checkpoint is saved: a file that stops resumes from
+          its last good chunk, not from the start. Bad records are set aside in an error report, record counts and
+          control totals are reconciled before anything is delivered, and files are kept encrypted on a shared disk
+          or in S3-compatible storage. Every setting (chunk size, bad-record limit, delivery) can be changed per
+          integration.
+        gap: >-
+          Throughput is measured so far on files up to 1 GB. Published timings for 5, 20 and 100 GB files are still
+          to come.
         plan:
-          - Process CSV, fixed-width, JSON-lines and repeating-XML files record by record, so memory stays flat whatever the size.
-          - Restart a failed large file from the last good chunk instead of from the start.
-          - Keep large payloads in object storage, with only a reference in the database.
-          - Publish measured throughput for 5, 20 and 100 GB files.
+          - Publish measured throughput for 5, 20 and 100 GB files on a standard instance.
         roadmap: [20]
         proof: []
       - id: T06

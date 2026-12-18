@@ -114,6 +114,13 @@ releases:
               An integration can answer the caller at once and process from a queue shared by every instance, with
               priority lanes, a rate limit per target, ordering per account and "busy, try again" when the queue is
               full. Off by default: callers still get the transformed reply unless the queue is switched on.
+          - title: Very large files
+            area: Integration config (large_file) · Data maintenance › Quality › Large files
+            text: >-
+              Files of several GB are read record by record in chunks of 10,000, with a checkpoint after each, so a
+              stopped file resumes from its last good chunk. Bad records go to an error report (stop above 0.1%),
+              counts and control totals are reconciled before delivery, and files are kept encrypted on a shared
+              disk or in S3-compatible storage. Every default can be changed per integration.
           - title: Stage timings per integration
             area: Integrations
             text: >-
@@ -185,6 +192,11 @@ releases:
             text: >-
               Upgrade 0005 adds queue_items and queue_rates. Nothing changes until an integration sets
               queue.enabled. Before going back to an earlier release, let the queue empty (GET /api/v1/queue).
+          - title: Large file tables
+            text: >-
+              Upgrade 0006 adds large_files and large_file_chunks. Nothing changes until an integration sets
+              large_file.enabled. With more than one instance, set UT_LARGE_FILE_STORE to a disk every instance can
+              reach or to s3://bucket/prefix; files are encrypted with UT_DATA_KEY.
   - version: "1.0.0"
     date: "2026-12-11"
     name: "December 2026"

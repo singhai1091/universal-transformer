@@ -1127,6 +1127,85 @@ UPDATE alembic_version SET version_num='0005' WHERE alembic_version.version_num 
 
 /
 
+-- Running upgrade 0005 -> 0006
+
+CREATE TABLE large_files (
+    id VARCHAR2(36 CHAR) NOT NULL, 
+    integration_id VARCHAR2(64 CHAR) NOT NULL, 
+    message_id VARCHAR2(36 CHAR), 
+    config_text CLOB NOT NULL, 
+    source_kind VARCHAR2(16 CHAR) NOT NULL, 
+    source_ref CLOB NOT NULL, 
+    name VARCHAR2(255 CHAR) NOT NULL, 
+    "size" NUMBER(19), 
+    sha256 VARCHAR2(64 CHAR), 
+    status VARCHAR2(24 CHAR) NOT NULL, 
+    duplicate_of VARCHAR2(36 CHAR), 
+    chunks_done INTEGER NOT NULL, 
+    chunks_delivered INTEGER NOT NULL, 
+    bytes_done NUMBER(19) NOT NULL, 
+    records_in NUMBER(19) NOT NULL, 
+    records_ok NUMBER(19) NOT NULL, 
+    records_bad NUMBER(19) NOT NULL, 
+    totals CLOB, 
+    error CLOB, 
+    output_ref CLOB, 
+    errors_ref CLOB, 
+    claimed_by VARCHAR2(128 CHAR), 
+    claimed_until TIMESTAMP, 
+    retry_at TIMESTAMP, 
+    created_by VARCHAR2(128 CHAR), 
+    created_at TIMESTAMP NOT NULL, 
+    started_at TIMESTAMP, 
+    finished_at TIMESTAMP, 
+    PRIMARY KEY (id)
+)
+
+/
+
+CREATE INDEX ix_large_files_integration_id ON large_files (integration_id)
+
+/
+
+CREATE INDEX ix_large_files_message_id ON large_files (message_id)
+
+/
+
+CREATE INDEX ix_large_files_sha256 ON large_files (sha256)
+
+/
+
+CREATE INDEX ix_large_files_status ON large_files (status)
+
+/
+
+CREATE INDEX ix_large_files_created_at ON large_files (created_at)
+
+/
+
+CREATE TABLE large_file_chunks (
+    file_id VARCHAR2(36 CHAR) NOT NULL, 
+    seq INTEGER NOT NULL, 
+    start_offset NUMBER(19) NOT NULL, 
+    end_offset NUMBER(19) NOT NULL, 
+    first_line NUMBER(19) NOT NULL, 
+    records INTEGER NOT NULL, 
+    ok INTEGER NOT NULL, 
+    bad INTEGER NOT NULL, 
+    totals CLOB, 
+    output_ref CLOB, 
+    output_sha256 VARCHAR2(64 CHAR), 
+    delivered SMALLINT NOT NULL, 
+    created_at TIMESTAMP NOT NULL, 
+    PRIMARY KEY (file_id, seq)
+)
+
+/
+
+UPDATE alembic_version SET version_num='0006' WHERE alembic_version.version_num = '0005'
+
+/
+
 COMMIT
 
 /

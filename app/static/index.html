@@ -534,7 +534,7 @@
   </section>
 
   <section id="tab-quality" class="hidden">
-    <div class="toolbar"><span class="seg" id="q-views"><button data-v="regression" class="on">Regression tests <span class="count hidden" id="cnt-reg"></span></button><button data-v="cases">Test cases <span class="count hidden" id="cnt-cases"></span></button><button data-v="repairs">Message repairs <span class="count hidden" id="cnt-repairs"></span></button><button data-v="compliance" data-perm="audit.view">Compliance <span class="count hidden" id="cnt-cc"></span></button><button data-v="drift">Schema drift <span class="count hidden" id="cnt-dr"></span></button><button data-v="health">Health report</button></span>
+    <div class="toolbar"><span class="seg" id="q-views"><button data-v="regression" class="on">Regression tests <span class="count hidden" id="cnt-reg"></span></button><button data-v="cases">Test cases <span class="count hidden" id="cnt-cases"></span></button><button data-v="repairs">Message repairs <span class="count hidden" id="cnt-repairs"></span></button><button data-v="compliance" data-perm="audit.view">Compliance <span class="count hidden" id="cnt-cc"></span></button><button data-v="drift">Schema drift <span class="count hidden" id="cnt-dr"></span></button><button data-v="health">Health report</button><button data-v="large">Large files <span class="count hidden" id="cnt-lf"></span></button></span>
       <button class="btn envoy-btn envoy-only hidden" data-envoy-open title="Ask Envoy, e.g. is change 12 safe?"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="3.6" cy="16" r="2.4"/><circle cx="20.4" cy="16" r="2.4"/><path d="M5.6 14C8.4 5 15.6 5 18.4 14"/></g><circle cx="12" cy="7.3" r="2.3" fill="currentColor"/></svg> Ask Envoy</button></div>
     <div class="toolbar subbar">
       <select id="rg-filter"><option value="">All test runs</option><option value="running">Running or queued</option><option value="breaking">Breaking</option><option value="check">Values differ</option><option value="safe">No differences</option><option value="failed">Could not run</option></select>
@@ -549,6 +549,7 @@
       <button class="btn primary hidden" id="cc-run">Run check now</button>
       <button class="btn hidden" id="cc-base" data-perm="integrations.edit" title="Propose running configurations as their approved versions">Adopt as baseline…</button>
       <span class="muted hidden" id="cc-sched" style="font-size:12.5px"></span>
+      <select id="lf-filter" class="hidden"><option value="">All files</option><option value="running">Running</option><option value="paused">Paused</option><option value="failed">Failed</option><option value="partly_delivered">Partly delivered</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select>
       <span class="muted" id="q-help"></span></div>
     <div class="split">
       <div class="panel ilist"><div id="q-list"></div></div>
@@ -1446,17 +1447,71 @@ function setQView(v){
   $("#cc-base").classList.toggle("hidden",v!=="compliance"||!can("integrations.edit"));
   $("#dr-scan").classList.toggle("hidden",v!=="drift"); $("#dr-filter").classList.toggle("hidden",v!=="drift");
   $("#hr-days").classList.toggle("hidden",v!=="health"); $("#hr-csv").classList.toggle("hidden",v!=="health");
+  $("#lf-filter").classList.toggle("hidden",v!=="large");
   $("#q-help").textContent={regression:"Each change to an integration is rerun on its recent real messages, without delivering, and compared with what the live configuration produces. Open a run to see every difference.",
     cases:"Saved test messages: every change to their integration must keep producing the same output. Save one from a message with Save as test case.",
     repairs:"An operator's edited message is resent only after a different person approves the change.",
     compliance:"Every night each running integration is checked against the version that was approved and the specification that was signed off.",
     drift:"Every night the fields in each integration's recent messages (7 days) are compared with the 30 days before: fields the mapping reads that stopped arriving, and new fields.",
-    health:"Housekeeping across all integrations. Nothing is changed here; each finding says what to do. On the 1st of each month it is sent to alert rules of kind \"Health report\"."}[v];
-  $("#q-detail").innerHTML=`<p class="muted">Select ${{regression:"a test run to see its results",cases:"a test case",repairs:"a repair to review it",compliance:"a check to see its results",drift:"a finding",health:"a section"}[v]}.</p>`;
-  ({regression:loadRegRuns,cases:loadCases,repairs:loadRepairs,compliance:loadCompliance,drift:loadDrift,health:loadHealth})[v]();
+    health:"Housekeeping across all integrations. Nothing is changed here; each finding says what to do. On the 1st of each month it is sent to alert rules of kind \"Health report\".",
+    large:"Very large files, read record by record in chunks. A stopped file carries on from its last chunk; bad records are set aside in an error report; nothing is delivered until the counts and control totals reconcile."}[v];
+  $("#q-detail").innerHTML=`<p class="muted">Select ${{regression:"a test run to see its results",cases:"a test case",repairs:"a repair to review it",compliance:"a check to see its results",drift:"a finding",health:"a section",large:"a file to see its progress"}[v]}.</p>`;
+  ({regression:loadRegRuns,cases:loadCases,repairs:loadRepairs,compliance:loadCompliance,drift:loadDrift,health:loadHealth,large:loadLarge})[v]();
 }
 document.querySelectorAll("#q-views button").forEach(b=>b.onclick=()=>{ if(b.dataset.v==="regression"){ RG.batch=RG.change=RG.sel=null; } setQView(b.dataset.v); });
 $("#tc-int").onchange=()=>loadCases();
+/* ---------------- large files (roadmap item 20) ---------------- */
+const LF={sel:null,timer:null};
+const LF_BADGE={completed:"s-delivered",running:"s-retrying",fetching:"s-retrying",reconciling:"s-retrying",delivering:"s-retrying",
+  waiting:"s-pending",paused:"s-retry_scheduled",failed:"s-failed",partly_delivered:"s-dead",cancelled:"s-withdrawn"};
+const lfSize=b=>b==null?"–":b>=1<<30?(b/(1<<30)).toFixed(2)+" GB":b>=1<<20?(b/(1<<20)).toFixed(1)+" MB":b>=1024?(b/1024).toFixed(0)+" KB":b+" B";
+const lfNum=n=>(n||0).toLocaleString();
+const lfBar=p=>p==null?"":`<div style="height:6px;background:var(--line,#e2ddd2);border-radius:3px;overflow:hidden;margin:6px 0"><div style="height:100%;width:${p}%;background:var(--teal,#0e7c7b)"></div></div>`;
+$("#lf-filter").onchange=()=>loadLarge();
+async function loadLarge(){
+  clearTimeout(LF.timer);
+  try{ const st=$("#lf-filter").value; const r=await api("/api/v1/large-files"+(st?`?status=${st}`:""));
+    const busy=r.items.filter(f=>!["completed","cancelled","failed","partly_delivered"].includes(f.status));
+    $("#cnt-lf").textContent=busy.length; $("#cnt-lf").classList.toggle("hidden",!busy.length);
+    $("#q-list").innerHTML=r.items.map(f=>`<div class="item ${LF.sel===f.id?"sel":""}" data-lf="${f.id}"><b>${esc(f.name)}</b> <span class="badge ${LF_BADGE[f.status]||""}">${esc(f.status.replace("_"," "))}</span>
+      ${lfBar(f.progress_percent)}<div class="muted" style="font-size:12px">${esc(f.integration)} · ${lfSize(f.size)} · ${lfNum(f.records_in)} records${f.records_bad?` · ${lfNum(f.records_bad)} bad`:""} · ${fmtTime(f.created_at)}</div></div>`).join("")
+      ||`<p class="muted" style="padding:14px">No large files yet. Switch on large_file in an integration whose source is a folder, SFTP or an upload.</p>`;
+    document.querySelectorAll("#q-list .item").forEach(el=>el.onclick=()=>openLarge(el.dataset.lf));
+    if(LF.sel) openLarge(LF.sel,true);
+    if(busy.length && qview==="large") LF.timer=setTimeout(loadLarge,3000);
+  }catch(e){ $("#q-list").innerHTML=`<div class="alert" style="margin:10px">${esc(e.message)}</div>`; }
+}
+async function openLarge(id,quiet){
+  LF.sel=id; document.querySelectorAll("#q-list .item").forEach(el=>el.classList.toggle("sel",el.dataset.lf===id));
+  let f; try{ f=await api(`/api/v1/large-files/${id}`); }catch(e){ if(!quiet) $("#q-detail").innerHTML=`<div class="alert">${esc(e.message)}</div>`; return; }
+  const p=f.policy||{}; const act=can("messages.resend");
+  const eta=f.eta_seconds!=null?(f.eta_seconds>=3600?Math.round(f.eta_seconds/360)/10+" h":f.eta_seconds>=60?Math.round(f.eta_seconds/60)+" min":f.eta_seconds+" s"):"–";
+  const totals=Object.entries(f.totals||{}).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="mono">${esc(v.input)}</td><td class="mono">${esc(v.output)}</td><td>${v.match?"✓ match":"✗ differ"}</td></tr>`).join("");
+  $("#q-detail").innerHTML=`<div class="toolbar"><b style="font-size:15px">${esc(f.name)}</b> <span class="badge ${LF_BADGE[f.status]||""}">${esc(f.status.replace("_"," "))}</span>
+      <span style="flex:1"></span>
+      ${act&&["failed","paused","partly_delivered"].includes(f.status)?`<button class="btn primary" id="lf-resume" title="Carry on from the last chunk">Resume</button>`:""}
+      ${act&&!["completed","cancelled"].includes(f.status)?`<button class="btn" id="lf-cancel">Cancel</button>`:""}
+      ${f.records_bad?`<a class="btn" href="/api/v1/large-files/${f.id}/errors">Error report (${lfNum(f.records_bad)})</a>`:""}
+      ${f.output&&!f.output.includes(":")&&f.status==="completed"?`<a class="btn" href="/api/v1/large-files/${f.id}/output">Download output</a>`:""}</div>
+    ${f.error?`<div class="alert">${esc(f.error)}</div>`:""}
+    ${lfBar(f.progress_percent)}
+    <div class="meta"><div><span>Integration</span>${esc(f.integration)}</div><div><span>Size</span>${lfSize(f.size)}</div><div><span>Progress</span>${f.progress_percent==null?"–":f.progress_percent+"%"} · time left ${eta}</div>
+      <div><span>Records</span>${lfNum(f.records_in)} read · ${lfNum(f.records_ok)} accepted · ${lfNum(f.records_bad)} bad</div><div><span>Chunks</span>${lfNum(f.chunks_done)} read · ${lfNum(f.chunks_delivered)} delivered</div>
+      <div><span>Source</span>${esc(f.source)}</div><div><span>SHA-256</span><span class="mono" style="font-size:11.5px">${esc((f.sha256||"–").slice(0,16))}${f.sha256?"…":""}</span></div>
+      <div><span>Received</span>${fmtTime(f.created_at)}</div><div><span>Finished</span>${f.finished_at?fmtTime(f.finished_at):"–"}</div>
+      ${f.retry_at?`<div><span>Tries again</span>${fmtTime(f.retry_at)}</div>`:""}${f.duplicate_of?`<div><span>Same as</span><span class="mono">${esc(f.duplicate_of.slice(0,8))}</span></div>`:""}
+      <div><span>Message</span><a href="#" data-msg="${esc(f.message_id)}" class="mono">${esc((f.message_id||"").slice(0,8))}</a></div></div>
+    ${totals?`<h4>Control totals</h4><table><tr><th>Total</th><th>In</th><th>Out</th><th></th></tr>${totals}</table>`:""}
+    <h4>Settings used for this file</h4><p class="muted" style="font-size:12.5px">Pinned when the file arrived. Change them in the integration's <span class="mono">large_file</span> settings (through approval); the next file uses the new ones.</p>
+    <table><tr><td>Records per chunk</td><td>${lfNum(p.chunk_records)}</td></tr><tr><td>Bad records</td><td>${p.on_bad_record==="reject_file"?"reject the whole file":"skip and report"}; stop above ${p.max_bad_percent}%${p.max_bad_records!=null?` or ${lfNum(p.max_bad_records)} records`:""}</td></tr>
+      <tr><td>Longest record</td><td>${lfSize(p.max_record_bytes)}</td></tr><tr><td>Delivery</td><td>${p.deliver==="as_processed"?"chunk by chunk as processed":"when the whole file is processed and reconciled"}; ${p.delivery_retries} retries</td></tr>
+      <tr><td>Same file twice</td><td>${esc(p.duplicate_files)}</td></tr><tr><td>Kept for</td><td>${p.keep_days} days</td></tr></table>
+    ${(f.last_chunks||[]).length?`<h4>Latest chunks</h4><table><tr><th>Chunk</th><th>From line</th><th>Records</th><th>Bad</th><th>Delivered</th></tr>${f.last_chunks.slice(0,8).map(c=>`<tr><td>${c.seq}</td><td>${lfNum(c.first_line)}</td><td>${lfNum(c.records)}</td><td>${c.bad||""}</td><td>${c.delivered||f.chunks_delivered>=f.chunks_done&&f.chunks_done?"✓":""}</td></tr>`).join("")}</table>`:""}`;
+  const go=async(path,what)=>{ try{ await api(path,{method:"POST",body:"{}"}); toast(what); loadLarge(); }catch(e){ toast(e.message); } };
+  const rb=$("#lf-resume"); if(rb) rb.onclick=()=>go(`/api/v1/large-files/${f.id}/resume`,"Resuming from the last chunk");
+  const cb=$("#lf-cancel"); if(cb) cb.onclick=()=>{ if(confirm("Cancel this file? Nothing more is processed or delivered.")) go(`/api/v1/large-files/${f.id}/cancel`,"Cancelled"); };
+  document.querySelectorAll("#q-detail [data-msg]").forEach(a=>a.onclick=e=>{ e.preventDefault(); if(typeof openMessage==="function") openMessage(a.dataset.msg); });
+}
 async function loadCases(){
   try{ const iid=$("#tc-int").value; const rows=await api("/api/v1/regression/cases"+(iid?`?integration=${encodeURIComponent(iid)}`:""));
     if(!iid){ const ids=[...new Set(rows.map(c=>c.integration_id))].sort(); const cur=$("#tc-int").value;

@@ -1,3 +1,4 @@
 -r requirements.txt
 pytest>=8
 asyncssh>=2.14             # test SFTP server (tests/test_items_sftp.py)
+moto>=5.0                  # S3 stand-in for the large-file store test

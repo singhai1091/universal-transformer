@@ -427,6 +427,59 @@ are encrypted and deleted once processed; the message, with its id, shows as `qu
 stops, its messages are taken over after `UT_QUEUE_LEASE_SECONDS` (300). Delivery is at-least-once: targets can
 spot a repeat by `X-Correlation-Id`. `GET /api/v1/queue` shows what waits per integration and for how long.
 
+**Very large files.** For files of several GB (statements, settlement and inventory files), switch on `large_file`.
+The file is read record by record in chunks, so memory stays flat whatever its size. After each chunk a checkpoint
+is saved: a file that stops (an instance restarts, storage fills, the target is down) carries on from its last
+good chunk. Every value below is the default; change any of them per integration, through approval like any other
+change. The settings in force when a file arrives are kept with it, so a change applies to the next file.
+
+```yaml
+large_file:
+  enabled: false                 # off by default
+  chunk_records: 10000           # records per chunk (one checkpoint per chunk)
+  on_bad_record: skip_and_report # or reject_file: one bad record stops the whole file
+  max_bad_percent: 0.1           # stop if more than 0.1% of records are bad (checked after 10,000 records)
+  max_bad_records: null          # and/or stop above this number of bad records (null: no limit)
+  max_record_bytes: 1048576      # a longer record (1 MB) is a bad record, e.g. a missing line break
+  deliver: when_complete         # or as_processed: deliver chunk by chunk (API targets)
+  duplicate_files: refuse        # same content (SHA-256) as an earlier file: refuse, flag or allow
+  delivery_retries: 5            # per chunk, with back-off; then the file pauses and can be resumed
+  control_totals: []             # e.g. [{name: amount, input: "rows[*].amount", output: "rows[*].amount_sgd"}]
+  record_element: null           # XML sources: the repeating element, e.g. Ntry
+  output_record_element: null    # XML targets: the repeating element in the output
+  json_output: lines             # JSON targets: JSON lines, or document (one document, records under json_items)
+  json_items: rows
+  done_marker: null              # folder / SFTP: only pick up a file once <file><done_marker> exists, e.g. ".done"
+  require_checksum: false        # folder / SFTP: only pick up a file that has <file>.sha256 (always checked if present)
+  keep_days: 7                   # how long the output and the error report are kept
+```
+
+Files arrive from a folder or SFTP (picked up only once their size has stopped changing) or by
+`POST /api/v1/large-files/upload/{integration_id}` (streamed, with an optional `X-Content-SHA256` header). Formats
+read in chunks: CSV and text, JSON lines, XML with a repeating element, fixed-width (COBOL). What happens when
+things go wrong:
+
+- **Bad records** are set aside in an error report (line, stage, reason; never the record's content) and the rest
+  carry on, up to the limits above. A wrong mapping fails the file at once rather than marking every record bad.
+- **Counts and control totals** are reconciled before anything is delivered: records in = accepted + bad, and each
+  control total in = out. A difference stops delivery.
+- **Delivery to a folder or SFTP** is written as a hidden `.part` file and renamed when complete, so the receiver
+  never sees half a file. API targets receive chunk by chunk with `X-Correlation-Id: {file id}-{chunk}-{part}`;
+  if the target stops part way, the file shows `partly delivered` and **Resume** carries on from the first chunk
+  not delivered.
+- **Storage almost full** pauses the file and tries again; **an instance that stops** has its file taken over by
+  another after `UT_LARGE_FILE_LEASE_SECONDS`.
+
+The file, chunk outputs and error report are kept encrypted (AES-GCM with the field-protection data key, `UT_DATA_KEY`) on a
+shared disk or in S3-compatible storage (`UT_LARGE_FILE_STORE`); only references are in the database. Quality ›
+Large files shows progress, time left, counts, control totals, the latest chunks and the settings used, with
+Resume, Cancel, the error report and the output download. `GET /api/v1/large-files/defaults` lists the defaults
+and server settings.
+
+Measured on this project's 2-core build machine (not a benchmark), CSV payments with five mapped fields and a
+control total, one worker: 50 MB (751,367 records) in 25 s with peak memory of 124 MB; 1 GB (15,027,340 records) in
+8.5 minutes (about 30,000 records a second) with peak memory of 127 MB. Memory does not grow with the file.
+
 ## Example integrations (`integrations/`)
 
 The samples use banking flows. Nothing in the engine is banking-specific: a
@@ -502,7 +555,7 @@ sign-in, Kafka topic and RabbitMQ queue exist.
 first use"). Files are picked up once older than `min_age_seconds` (hidden and `.sha256` files are skipped) and
 moved to `processed/` (or `failed/`); uploads are written as a hidden `.part` file and renamed when complete,
 never overwrite a file, and can come with a `<name>.sha256` file. Files over `UT_SFTP_MAX_BYTES` (default 200 MB)
-are not picked up: very large files are roadmap item 20.
+are not picked up as a single message; switch on `large_file` for those (see Very large files).
 
 **Connectors (inbound and outbound):**
 

@@ -20,6 +20,8 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..format_entries TO &app_user;
 GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..glossary_terms TO &app_user;
 GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..integration_versions TO &app_user;
 GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..job_state TO &app_user;
+GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..large_file_chunks TO &app_user;
+GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..large_files TO &app_user;
 GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..mapping_memory TO &app_user;
 GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..match_jobs TO &app_user;
 GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..messages TO &app_user;

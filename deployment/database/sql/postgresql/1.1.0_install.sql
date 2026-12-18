@@ -791,5 +791,68 @@ CREATE TABLE queue_rates (
 
 UPDATE alembic_version SET version_num='0005' WHERE alembic_version.version_num = '0004';
 
+-- Running upgrade 0005 -> 0006
+
+CREATE TABLE large_files (
+    id VARCHAR(36) NOT NULL, 
+    integration_id VARCHAR(64) NOT NULL, 
+    message_id VARCHAR(36), 
+    config_text TEXT NOT NULL, 
+    source_kind VARCHAR(16) NOT NULL, 
+    source_ref TEXT NOT NULL, 
+    name VARCHAR(255) NOT NULL, 
+    size BIGINT, 
+    sha256 VARCHAR(64), 
+    status VARCHAR(24) NOT NULL, 
+    duplicate_of VARCHAR(36), 
+    chunks_done INTEGER NOT NULL, 
+    chunks_delivered INTEGER NOT NULL, 
+    bytes_done BIGINT NOT NULL, 
+    records_in BIGINT NOT NULL, 
+    records_ok BIGINT NOT NULL, 
+    records_bad BIGINT NOT NULL, 
+    totals JSON, 
+    error TEXT, 
+    output_ref TEXT, 
+    errors_ref TEXT, 
+    claimed_by VARCHAR(128), 
+    claimed_until TIMESTAMP WITH TIME ZONE, 
+    retry_at TIMESTAMP WITH TIME ZONE, 
+    created_by VARCHAR(128), 
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+    started_at TIMESTAMP WITH TIME ZONE, 
+    finished_at TIMESTAMP WITH TIME ZONE, 
+    PRIMARY KEY (id)
+);
+
+CREATE INDEX ix_large_files_integration_id ON large_files (integration_id);
+
+CREATE INDEX ix_large_files_message_id ON large_files (message_id);
+
+CREATE INDEX ix_large_files_sha256 ON large_files (sha256);
+
+CREATE INDEX ix_large_files_status ON large_files (status);
+
+CREATE INDEX ix_large_files_created_at ON large_files (created_at);
+
+CREATE TABLE large_file_chunks (
+    file_id VARCHAR(36) NOT NULL, 
+    seq INTEGER NOT NULL, 
+    start_offset BIGINT NOT NULL, 
+    end_offset BIGINT NOT NULL, 
+    first_line BIGINT NOT NULL, 
+    records INTEGER NOT NULL, 
+    ok INTEGER NOT NULL, 
+    bad INTEGER NOT NULL, 
+    totals JSON, 
+    output_ref TEXT, 
+    output_sha256 VARCHAR(64), 
+    delivered BOOLEAN NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+    PRIMARY KEY (file_id, seq)
+);
+
+UPDATE alembic_version SET version_num='0006' WHERE alembic_version.version_num = '0005';
+
 COMMIT;
 
