@@ -11,6 +11,7 @@ os.environ["UT_ADMIN_TOKEN"] = "admin-secret"
 os.environ["UT_INITIAL_ADMIN_PASSWORD"] = "Admin#2026"
 os.environ["UT_DELIVERY_RETRIES"] = "1"
 os.environ["UT_JOBS"] = "off"
+os.environ["UT_QUEUE_WORKERS"] = "0"      # tests drive the queue themselves (tests/test_items_queue.py)
 os.environ["CHANNEL_JWT_SECRET"] = "a-very-long-test-secret-for-hs256-signing"
 os.environ["STATEMENT_API_KEY"] = "stmt-key"
 

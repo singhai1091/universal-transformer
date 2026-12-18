@@ -755,5 +755,41 @@ CREATE TABLE job_state (
 
 UPDATE alembic_version SET version_num='0004' WHERE alembic_version.version_num = '0003';
 
+-- Running upgrade 0004 -> 0005
+
+CREATE TABLE queue_items (
+    id SERIAL NOT NULL, 
+    message_id VARCHAR(36) NOT NULL, 
+    integration_id VARCHAR(64) NOT NULL, 
+    priority INTEGER NOT NULL, 
+    order_key VARCHAR(256), 
+    payload TEXT NOT NULL, 
+    headers JSON, 
+    channel VARCHAR(16) NOT NULL, 
+    created_by VARCHAR(128), 
+    status VARCHAR(16) NOT NULL, 
+    enqueued_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+    attempts INTEGER NOT NULL, 
+    claimed_by VARCHAR(128), 
+    claimed_until TIMESTAMP WITH TIME ZONE, 
+    PRIMARY KEY (id)
+);
+
+CREATE INDEX ix_queue_items_message_id ON queue_items (message_id);
+
+CREATE INDEX ix_queue_items_integration_id ON queue_items (integration_id);
+
+CREATE INDEX ix_queue_items_status ON queue_items (status);
+
+CREATE INDEX ix_queue_items_enqueued_at ON queue_items (enqueued_at);
+
+CREATE TABLE queue_rates (
+    integration_id VARCHAR(64) NOT NULL, 
+    next_slot TIMESTAMP WITH TIME ZONE NOT NULL, 
+    PRIMARY KEY (integration_id)
+);
+
+UPDATE alembic_version SET version_num='0005' WHERE alembic_version.version_num = '0004';
+
 COMMIT;
 

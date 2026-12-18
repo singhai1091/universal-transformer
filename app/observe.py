@@ -133,6 +133,27 @@ class _DbCollector:
                 g.add_metric([s], by_status.get(s, 0))
             yield g
             yield GaugeMetricFamily("parley_repairs_pending", "Message repairs waiting for approval", value=repairs)
+            from .db import QueueItem
+            with SessionLocal() as db2:
+                db_rows = db2.execute(select(QueueItem.integration_id, QueueItem.status, func.count(),
+                                             func.min(QueueItem.enqueued_at))
+                                      .group_by(QueueItem.integration_id, QueueItem.status)).all()
+            qw = GaugeMetricFamily("parley_queue_messages", "Messages in the queue, by integration and state "
+                                   "(waiting, in_progress)", labels=["integration", "state"])
+            qa = GaugeMetricFamily("parley_queue_oldest_seconds", "How long the oldest queued message has waited",
+                                   labels=["integration"])
+            import datetime as _dt
+            oldest: dict[str, float] = {}
+            for iid, st_, n, first in db_rows:
+                qw.add_metric([iid, "waiting" if st_ == "ready" else "in_progress"], n)
+                if first is not None:
+                    first = first.replace(tzinfo=_dt.timezone.utc) if first.tzinfo is None else first
+                    age = (_dt.datetime.now(_dt.timezone.utc) - first).total_seconds()
+                    oldest[iid] = max(oldest.get(iid, 0), age)
+            for iid, age in oldest.items():
+                qa.add_metric([iid], age)
+            yield qw
+            yield qa
             st = jobs.status()
             import socket
             yield GaugeMetricFamily("parley_jobs_lease_held", "1 if a Parley process runs the background jobs "

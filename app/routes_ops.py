@@ -602,6 +602,14 @@ def stage_timings(integration_id: str, days: int = 7, _: Principal = Depends(can
     return timings.trend(integration_id, days)
 
 
+# ------------------------------------------------------------------ message queue (item 48)
+@router.get("/api/v1/queue")
+def queue_status(_: Principal = Depends(require("messages.view"))):
+    """Messages waiting and in progress per integration, the oldest wait, and this process's workers."""
+    from . import queue
+    return queue.status()
+
+
 # ------------------------------------------------------------------ background jobs (item 48.2)
 @router.get("/api/v1/jobs")
 def jobs_status(_: Principal = Depends(can_admin)):

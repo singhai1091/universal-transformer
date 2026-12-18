@@ -108,6 +108,12 @@ releases:
               Pick up files from a partner's SFTP server and upload files to one, signed in with a key or password
               from the secret store. The server's key must match the one pinned in the integration; uploads are
               complete before they appear and can carry a SHA-256 checksum file.
+          - title: Absorb peaks with a message queue
+            area: Integration config (queue) · /api/v1/queue
+            text: >-
+              An integration can answer the caller at once and process from a queue shared by every instance, with
+              priority lanes, a rate limit per target, ordering per account and "busy, try again" when the queue is
+              full. Off by default: callers still get the transformed reply unless the queue is switched on.
           - title: Stage timings per integration
             area: Integrations
             text: >-
@@ -175,6 +181,10 @@ releases:
             text: >-
               Upgrade 0004 adds the scheduler_lease and job_state tables. Nothing to set: with UT_JOBS=on (the
               default) the processes elect one to run the jobs. Keep UT_JOBS=off only where jobs must never run.
+          - title: Message queue tables
+            text: >-
+              Upgrade 0005 adds queue_items and queue_rates. Nothing changes until an integration sets
+              queue.enabled. Before going back to an earlier release, let the queue empty (GET /api/v1/queue).
   - version: "1.0.0"
     date: "2026-12-11"
     name: "December 2026"

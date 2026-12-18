@@ -1077,6 +1077,56 @@ UPDATE alembic_version SET version_num='0004' WHERE alembic_version.version_num 
 
 /
 
+-- Running upgrade 0004 -> 0005
+
+CREATE TABLE queue_items (
+    id INTEGER NOT NULL, 
+    message_id VARCHAR2(36 CHAR) NOT NULL, 
+    integration_id VARCHAR2(64 CHAR) NOT NULL, 
+    priority INTEGER NOT NULL, 
+    order_key VARCHAR2(256 CHAR), 
+    payload CLOB NOT NULL, 
+    headers CLOB, 
+    channel VARCHAR2(16 CHAR) NOT NULL, 
+    created_by VARCHAR2(128 CHAR), 
+    status VARCHAR2(16 CHAR) NOT NULL, 
+    enqueued_at TIMESTAMP NOT NULL, 
+    attempts INTEGER NOT NULL, 
+    claimed_by VARCHAR2(128 CHAR), 
+    claimed_until TIMESTAMP, 
+    PRIMARY KEY (id)
+)
+
+/
+
+CREATE INDEX ix_queue_items_message_id ON queue_items (message_id)
+
+/
+
+CREATE INDEX ix_queue_items_integration_id ON queue_items (integration_id)
+
+/
+
+CREATE INDEX ix_queue_items_status ON queue_items (status)
+
+/
+
+CREATE INDEX ix_queue_items_enqueued_at ON queue_items (enqueued_at)
+
+/
+
+CREATE TABLE queue_rates (
+    integration_id VARCHAR2(64 CHAR) NOT NULL, 
+    next_slot TIMESTAMP NOT NULL, 
+    PRIMARY KEY (integration_id)
+)
+
+/
+
+UPDATE alembic_version SET version_num='0005' WHERE alembic_version.version_num = '0004'
+
+/
+
 COMMIT
 
 /

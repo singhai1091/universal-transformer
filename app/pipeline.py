@@ -170,7 +170,8 @@ def _stage_totals(stages: dict, total: float | None) -> dict | None:
 
 def _process(integ: Integration, raw: str | bytes, *, headers: dict | None = None, channel: str = "http",
             parent_id: str | None = None, user: str | None = None, correlation_id: str | None = None,
-            _depth: int = 0, _reviewed: bool = False) -> Outcome:
+            _depth: int = 0, _reviewed: bool = False, queued_id: str | None = None) -> Outcome:
+    """queued_id: process the message the queue already recorded (roadmap item 48) instead of a new one."""
     headers = headers or {}
     if _reviewed:     # fields a person confirmed: continue as JSON, without asking for review again
         from .schemas import FormatSpec
@@ -200,16 +201,22 @@ def _process(integ: Integration, raw: str | bytes, *, headers: dict | None = Non
     store = integ.store_payloads
 
     with SessionLocal() as db:
-        msg = Message(
-            tenant=integ.tenant, integration_id=integ.id, correlation_id=correlation_id, parent_id=parent_id,
-            channel=channel, status="received", source_format=integ.source.format,
-            target_format=integ.target.format, created_by=user,
-            request_payload=stored(integ, text, integ.source.format) if store else None,
-            request_headers=_clean_headers(headers),
-        )
-        db.add(msg)
-        _event(db, msg, "received", f"via {channel}" + (
-            (f", routed from {parent_id}" if channel == "route" else f", resend of {parent_id}") if parent_id else ""))
+        msg = db.get(Message, queued_id) if queued_id else None
+        if msg is not None:              # accepted earlier and waited in the queue: carry on with that message
+            msg.status = "received"
+            correlation_id = msg.correlation_id or correlation_id
+            _event(db, msg, "dequeued", "taken from the queue for processing")
+        else:
+            msg = Message(
+                tenant=integ.tenant, integration_id=integ.id, correlation_id=correlation_id, parent_id=parent_id,
+                channel=channel, status="received", source_format=integ.source.format,
+                target_format=integ.target.format, created_by=user,
+                request_payload=stored(integ, text, integ.source.format) if store else None,
+                request_headers=_clean_headers(headers),
+            )
+            db.add(msg)
+            _event(db, msg, "received", f"via {channel}" + (
+                (f", routed from {parent_id}" if channel == "route" else f", resend of {parent_id}") if parent_id else ""))
         db.commit()
         observe.bind(message_id=msg.id)
 

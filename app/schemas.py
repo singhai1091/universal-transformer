@@ -151,6 +151,19 @@ class RetryPolicy(BaseModel):
     max_backoff_seconds: int = Field(default=3600, ge=5)
 
 
+class QueuePolicy(BaseModel):
+    """Accept now, process from the queue (roadmap item 48): the caller gets 202 with the message id at once, and
+    messages are processed by every instance from a queue in the database. Off by default: the caller then waits
+    for the transformed reply, as before."""
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool = False
+    priority: int = Field(default=5, ge=1, le=9)              # 1 first (e.g. payments) ... 9 last (reports)
+    rate_per_second: Optional[float] = Field(default=None, gt=0, le=10000)   # to this integration's target
+    order_by: Optional[str] = None       # path in the message (e.g. account.id): same value, processed in order
+    max_depth: Optional[int] = Field(default=None, ge=1)     # messages waiting for this integration before 429
+
+
 class SchemaRef(BaseModel):
     """An XSD or JSON Schema held inline in the config, so the approved config fingerprint covers it."""
     type: Literal["xsd", "json_schema"]
@@ -273,6 +286,7 @@ class Integration(BaseModel):
     require_repair_approval: bool = False   # edited messages need a second person's approval before resend
     retention: Retention = Retention()      # overrides the global retention defaults
     retry: RetryPolicy = RetryPolicy()      # scheduled retries, then dead-letter queue
+    queue: QueuePolicy = QueuePolicy()      # accept now, process from the queue (item 48)
     validation: Validation = Validation()   # schemas and business rules
     duplicates: Duplicates = Duplicates()   # duplicate detection
     reference_tables: dict[str, Any] = {}   # small inline tables for lookup_table / ref(); big ones live in Parley

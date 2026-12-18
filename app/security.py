@@ -172,10 +172,20 @@ def _key_material() -> bytes:
         return settings.SECRET_KEY.encode()
     stored = get_setting("secret_key")
     if not stored:
-        stored = secrets.token_urlsafe(48)
-        set_setting("secret_key", stored)
-        log.warning("UT_SECRET_KEY is not set; generated one and stored it in the database. "
-                    "Set UT_SECRET_KEY in production so 2FA secrets are not protected by a key kept next to them.")
+        # Several processes may get here at once: only add the key if there is none, never overwrite one, and
+        # always use what the database holds (otherwise processes could encrypt with different keys).
+        from sqlalchemy.exc import IntegrityError
+        try:
+            with SessionLocal() as db:
+                if db.get(AppSetting, "secret_key") is None:
+                    db.add(AppSetting(key="secret_key", value=secrets.token_urlsafe(48)))
+                    db.commit()
+                    log.warning("UT_SECRET_KEY is not set; generated one and stored it in the database. Set "
+                                "UT_SECRET_KEY in production so 2FA secrets are not protected by a key kept next "
+                                "to them.")
+        except IntegrityError:
+            pass                                   # another process added it first: use theirs
+        stored = get_setting("secret_key")
     return stored.encode()
 
 

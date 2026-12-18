@@ -618,6 +618,35 @@ class ConfigFile(Base):
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
 
 
+class QueueItem(Base):
+    """A message accepted and waiting to be processed (roadmap item 48: absorb peaks). The payload is encrypted
+    with the data key and deleted once the message has been processed."""
+    __tablename__ = "queue_items"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    message_id: Mapped[str] = mapped_column(String(36), index=True)
+    integration_id: Mapped[str] = mapped_column(String(64), index=True)
+    priority: Mapped[int] = mapped_column(Integer, default=5)
+    order_key: Mapped[str | None] = mapped_column(String(256))
+    payload: Mapped[str] = mapped_column(Text)                     # encrypted, base64 inside
+    headers: Mapped[dict | None] = mapped_column(JSON)
+    channel: Mapped[str] = mapped_column(String(16), default="http")
+    created_by: Mapped[str | None] = mapped_column(String(128))
+    status: Mapped[str] = mapped_column(String(16), default="ready", index=True)   # ready | claimed
+    enqueued_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now, index=True)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    claimed_by: Mapped[str | None] = mapped_column(String(128))
+    claimed_until: Mapped[datetime | None] = mapped_column(UTCDateTime())
+
+
+class QueueRate(Base):
+    """Rate limit per integration, shared by every instance: the earliest time the next message may start."""
+    __tablename__ = "queue_rates"
+
+    integration_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    next_slot: Mapped[datetime] = mapped_column(UTCDateTime())
+
+
 class SchedulerLease(Base):
     """Which Parley process runs the background jobs (roadmap item 48.2). One row; the holder renews it every few
     seconds, and another process takes over when it expires (the holder stopped or lost the database)."""

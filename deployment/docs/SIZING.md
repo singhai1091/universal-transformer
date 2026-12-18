@@ -12,7 +12,8 @@ Size from your own volumes, then adjust using Parley's own measurements (below).
 | Larger | Scale web instances out; queue workers for Kafka or RabbitMQ | Size with your DBA from the database growth below | — |
 
 For the largest estates (millions of messages a day, thousands of integrations), see roadmap item 48: published
-load tests, a queue to absorb peaks, and a partitioned message store. Instances already need no shared storage for
+load tests and a partitioned message store. For bursts (month-end, salary day), put busy integrations on the queue
+(`queue: {enabled: true}`): callers are answered at once and every instance works through the queue. Instances already need no shared storage for
 configurations (item 48.1).
 
 What drives the load:

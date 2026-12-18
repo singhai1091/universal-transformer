@@ -213,8 +213,19 @@ Items already on the roadmap that large customers need: very large files (20), m
       the old behaviour. XSLT files: upload, list (with the integrations that use them) and delete in
       `/api/v1/config-store`, administrators only and audited. Helm no longer needs a volume for configurations.
       *To do later:* XSLT changes through maker-checker like configurations; a screen for them in Admin
-- [ ] **Absorb peaks:** an internal queue between receiving and processing (accept, then process), back-pressure,
-      rate limits per partner, priority lanes (e.g. payments before reports), and ordering per key (e.g. per account)
+- [x] **Absorb peaks (18 Dec 2026):** `queue: {enabled: true}` per integration (off by default: callers still get the
+      transformed reply): the caller gets 202 with the message id at once; the message waits in the database
+      (`queue_items`, upgrade 0005, payload encrypted with the data key and deleted once processed) and every
+      instance's workers (`UT_QUEUE_WORKERS`, default 4 per process) process it. Back-pressure: 429 with Retry-After
+      above `UT_QUEUE_MAX_DEPTH` (100,000) or the integration's `max_depth`. Priority lanes (`priority` 1–9), a rate
+      limit per integration shared by all instances (`rate_per_second`), ordering per key (`order_by`, by the queue's
+      own sequence, not server clocks). Workers skip rows another holds (FOR UPDATE SKIP LOCKED on PostgreSQL and
+      Oracle); a stopped instance's claims are taken over after `UT_QUEUE_LEASE_SECONDS`, and a message already
+      finished is not processed again; at-least-once delivery. `GET /api/v1/queue`; Prometheus
+      `parley_queue_messages`, `parley_queue_oldest_seconds`. Checked with three servers (2 processes each) on
+      PostgreSQL: a 3,000-message burst all accepted, each delivered exactly once, 0 of 2,610 same-account pairs out
+      of order, payments before reports. Fixed on the way: processes starting together without UT_SECRET_KEY could
+      each create a different fallback key (now created once at start-up, never overwritten)
 - [x] **Background jobs once, not per process (48.2, 18 Dec 2026):** the web processes of every instance compete
       for a lease in the database (`scheduler_lease`, upgrade 0004); only the holder runs retention, retries, alerts,
       SLA checks, pollers and the nightly checks. It renews the lease in its own thread, so a long job doesn't lose

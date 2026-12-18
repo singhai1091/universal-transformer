@@ -410,6 +410,23 @@ all instances: the processes elect one through a lease in the database, and anot
 `UT_JOBS_LEASE_SECONDS` (default 30) if it stops. `GET /api/v1/jobs` shows which process runs them and when each
 job last ran.
 
+**Absorbing peaks (message queue).** Busy integrations can answer the caller at once and process from a queue:
+
+```yaml
+queue:
+  enabled: true        # the caller gets 202 {message_id, status: queued}; off by default (caller waits for the reply)
+  priority: 1          # 1 first (payments) ... 9 last (reports)
+  rate_per_second: 20  # at most this many a second to this integration's target, across all instances
+  order_by: account.id # messages with the same value are processed in the order they were accepted
+  max_depth: 50000     # waiting messages for this integration before new ones get 429
+```
+
+Every instance's workers (`UT_QUEUE_WORKERS`, default 4 per web process) process the queue; above
+`UT_QUEUE_MAX_DEPTH` (100,000) waiting messages new ones are refused with 429 and `Retry-After`. Queued payloads
+are encrypted and deleted once processed; the message, with its id, shows as `queued` until then. If an instance
+stops, its messages are taken over after `UT_QUEUE_LEASE_SECONDS` (300). Delivery is at-least-once: targets can
+spot a repeat by `X-Correlation-Id`. `GET /api/v1/queue` shows what waits per integration and for how long.
+
 ## Example integrations (`integrations/`)
 
 The samples use banking flows. Nothing in the engine is banking-specific: a

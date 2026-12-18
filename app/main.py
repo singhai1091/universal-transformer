@@ -67,6 +67,8 @@ async def lifespan(_app):
         init_db()
         ensure_builtin_roles()
         ensure_initial_admin()
+        from .security import _key_material
+        _key_material()                  # the fallback key exists before any request (several processes, item 48)
         registry.bootstrap()             # database config store: seed folder, then the local copy (item 48.1)
         _restore_configs_from_db()
     from . import jobs, retention
@@ -81,7 +83,10 @@ async def lifespan(_app):
     from . import compliance as _compliance
     jobs.register("compliance", 300, _compliance.nightly)
     jobs.start()
+    from . import queue as _mq
+    _mq.workers.start()                  # queue workers in every process (item 48); UT_QUEUE_WORKERS=0 for none
     yield
+    _mq.workers.stop()
     jobs.stop()
 
 
@@ -221,6 +226,16 @@ async def ingest(integration_id: str, request: Request):
         raise HTTPException(e.status, str(e)) from e
     raw = await request.body()
     from starlette.concurrency import run_in_threadpool
+    if integ.queue.enabled:                  # accept now, process from the queue (item 48)
+        from . import queue as mq
+        try:
+            msg = await run_in_threadpool(mq.enqueue, integ, raw, headers, "http", str(identity.get("sub", "")))
+        except mq.QueueFull as e:
+            observe.record_message(integ.id, "refused_busy", 0, None)
+            return JSONResponse({"detail": str(e)}, status_code=429, headers={"Retry-After": str(e.retry_after)})
+        return JSONResponse({"message_id": msg.id, "status": "queued", "correlation_id": msg.correlation_id},
+                            status_code=202, headers={"X-Message-Id": msg.id,
+                                                      "Location": f"/api/v1/messages/{msg.id}"})
     out = await run_in_threadpool(process, integ, raw, headers=headers, channel="http",
                                   user=str(identity.get("sub", "")))
     body = out.body

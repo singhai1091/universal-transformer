@@ -25,6 +25,8 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..match_jobs TO &app_user;
 GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..messages TO &app_user;
 GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..poller_state TO &app_user;
 GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..protection_rules TO &app_user;
+GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..queue_items TO &app_user;
+GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..queue_rates TO &app_user;
 GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..reference_tables TO &app_user;
 GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..regression_cases TO &app_user;
 GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..regression_runs TO &app_user;
