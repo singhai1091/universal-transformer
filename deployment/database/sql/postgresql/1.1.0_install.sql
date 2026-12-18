@@ -729,5 +729,31 @@ CREATE INDEX ix_config_files_integration_id ON config_files (integration_id);
 
 UPDATE alembic_version SET version_num='0003' WHERE alembic_version.version_num = '0002';
 
+-- Running upgrade 0003 -> 0004
+
+CREATE TABLE scheduler_lease (
+    name VARCHAR(32) NOT NULL, 
+    holder VARCHAR(128), 
+    acquired_at TIMESTAMP WITH TIME ZONE, 
+    expires_at TIMESTAMP WITH TIME ZONE, 
+    PRIMARY KEY (name)
+);
+
+CREATE TABLE job_state (
+    name VARCHAR(64) NOT NULL, 
+    every_seconds INTEGER NOT NULL, 
+    last_started TIMESTAMP WITH TIME ZONE, 
+    last_finished TIMESTAMP WITH TIME ZONE, 
+    last_ok BOOLEAN, 
+    last_error TEXT, 
+    last_ms INTEGER, 
+    runs INTEGER NOT NULL, 
+    failures INTEGER NOT NULL, 
+    holder VARCHAR(128), 
+    PRIMARY KEY (name)
+);
+
+UPDATE alembic_version SET version_num='0004' WHERE alembic_version.version_num = '0003';
+
 COMMIT;
 

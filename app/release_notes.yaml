@@ -70,6 +70,12 @@ releases:
               Approved integrations and their XSLT files are kept in the database. Each instance keeps a private
               copy and picks up changes made on another instance within about two seconds, so several instances
               need no shared folder. Administrators can upload, list and delete XSLT files; each change is audited.
+          - title: Background jobs run once across instances
+            area: Admin API › /api/v1/jobs
+            text: >-
+              Retention, retries, alerts, SLA checks, pollers and the nightly checks run in one process across all
+              instances, elected through the database. If it stops, another takes over and carries on the schedule.
+              /api/v1/jobs shows which process runs them and when each job last ran.
           - title: Stage timings per integration
             area: Integrations
             text: >-
@@ -133,6 +139,10 @@ releases:
               Upgrade 0003 adds the config_files table. On the first start, the files in the integrations folder
               (configurations and XSLT) are copied into it; after that the database is used, not the folder. To keep
               using the folder, set UT_CONFIG_STORE=files.
+          - title: Background jobs elected across instances
+            text: >-
+              Upgrade 0004 adds the scheduler_lease and job_state tables. Nothing to set: with UT_JOBS=on (the
+              default) the processes elect one to run the jobs. Keep UT_JOBS=off only where jobs must never run.
   - version: "1.0.0"
     date: "2026-12-11"
     name: "December 2026"

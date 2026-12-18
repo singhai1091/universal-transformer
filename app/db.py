@@ -618,6 +618,33 @@ class ConfigFile(Base):
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
 
 
+class SchedulerLease(Base):
+    """Which Parley process runs the background jobs (roadmap item 48.2). One row; the holder renews it every few
+    seconds, and another process takes over when it expires (the holder stopped or lost the database)."""
+    __tablename__ = "scheduler_lease"
+
+    name: Mapped[str] = mapped_column(String(32), primary_key=True)      # "jobs"
+    holder: Mapped[str | None] = mapped_column(String(128))              # host:pid:random
+    acquired_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    expires_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+
+
+class JobState(Base):
+    """When each background job last ran, on which process, and how it went (roadmap item 48.2)."""
+    __tablename__ = "job_state"
+
+    name: Mapped[str] = mapped_column(String(64), primary_key=True)
+    every_seconds: Mapped[int] = mapped_column(Integer, default=60)
+    last_started: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    last_finished: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    last_ok: Mapped[bool | None] = mapped_column(Boolean)
+    last_error: Mapped[str | None] = mapped_column(Text)
+    last_ms: Mapped[int | None] = mapped_column(Integer)
+    runs: Mapped[int] = mapped_column(Integer, default=0)
+    failures: Mapped[int] = mapped_column(Integer, default=0)
+    holder: Mapped[str | None] = mapped_column(String(128))
+
+
 class AppLock(Base):
     """Named locks for Oracle (see dblock.py): a row locked with SELECT ... FOR UPDATE. Unused elsewhere."""
     __tablename__ = "app_locks"

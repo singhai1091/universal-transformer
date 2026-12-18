@@ -208,8 +208,14 @@ Items already on the roadmap that large customers need: very large files (20), m
       *To do later:* XSLT changes through maker-checker like configurations; a screen for them in Admin
 - [ ] **Absorb peaks:** an internal queue between receiving and processing (accept, then process), back-pressure,
       rate limits per partner, priority lanes (e.g. payments before reports), and ordering per key (e.g. per account)
-- [ ] **Background jobs once, not per process:** one scheduler elected across instances instead of a job thread in
-      every web process
+- [x] **Background jobs once, not per process (48.2, 18 Dec 2026):** the web processes of every instance compete
+      for a lease in the database (`scheduler_lease`, upgrade 0004); only the holder runs retention, retries, alerts,
+      SLA checks, pollers and the nightly checks. It renews the lease in its own thread, so a long job doesn't lose
+      it; a crashed holder is replaced when the lease expires (`UT_JOBS_LEASE_SECONDS`, default 30), a stopped one
+      at once. When each job last ran is kept in `job_state`, so the new holder carries on the schedule (an hourly
+      job isn't rerun). `GET /api/v1/jobs` (administrators): the holder and each job's last run, time, result and
+      process. Proven with three servers on PostgreSQL: one ran every job; after a hard kill another took over in
+      5 s (lease 6 s), after a normal stop in about 1 s
 - [ ] **Database at scale:** messages and events partitioned by date, archiving of old messages to cheaper storage,
       read replicas for dashboards and reports, connection pooling guidance (PgBouncer, Oracle DRCP)
 - [ ] **Disaster recovery and high availability:** active-passive across data centres or regions with documented

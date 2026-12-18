@@ -73,6 +73,8 @@ Several web pods need **no shared storage** for configurations: approved integra
 kept in the database, and every pod keeps a private copy that follows changes within a couple of seconds
 (`UT_CONFIG_REFRESH_SECONDS`, default 2). Shared **ReadWriteMany** storage (NFS, CephFS, Azure Files, EFS) is only
 needed if your integrations read or write files in `/data/files`, or if you set `UT_CONFIG_STORE=files`.
+Background jobs run in one pod at a time, elected through the database; if that pod goes, another takes over
+within `UT_JOBS_LEASE_SECONDS` (default 30).
 See `examples/values-high-availability.yaml`:
 - 3 web pods spread over nodes
 - a disruption budget

@@ -1045,6 +1045,38 @@ UPDATE alembic_version SET version_num='0003' WHERE alembic_version.version_num 
 
 /
 
+-- Running upgrade 0003 -> 0004
+
+CREATE TABLE scheduler_lease (
+    name VARCHAR2(32 CHAR) NOT NULL, 
+    holder VARCHAR2(128 CHAR), 
+    acquired_at TIMESTAMP, 
+    expires_at TIMESTAMP, 
+    PRIMARY KEY (name)
+)
+
+/
+
+CREATE TABLE job_state (
+    name VARCHAR2(64 CHAR) NOT NULL, 
+    every_seconds INTEGER NOT NULL, 
+    last_started TIMESTAMP, 
+    last_finished TIMESTAMP, 
+    last_ok SMALLINT, 
+    last_error CLOB, 
+    last_ms INTEGER, 
+    runs INTEGER NOT NULL, 
+    failures INTEGER NOT NULL, 
+    holder VARCHAR2(128 CHAR), 
+    PRIMARY KEY (name)
+)
+
+/
+
+UPDATE alembic_version SET version_num='0004' WHERE alembic_version.version_num = '0003'
+
+/
+
 COMMIT
 
 /

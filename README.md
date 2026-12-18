@@ -367,6 +367,10 @@ The image is built from `deployment/docker/Dockerfile`.
 instance within `UT_CONFIG_REFRESH_SECONDS` (default 2), so no shared folder is needed. The `integrations/` folder
 is a seed: files the database has never had are imported at start. Developers who prefer editing YAML on disk can
 set `UT_CONFIG_STORE=files`. XSLT files are managed in `/api/v1/config-store/side-files` (administrators).
+Background jobs (retention, retries, alerts, SLA checks, pollers, the nightly checks) run in one process across
+all instances: the processes elect one through a lease in the database, and another takes over within
+`UT_JOBS_LEASE_SECONDS` (default 30) if it stops. `GET /api/v1/jobs` shows which process runs them and when each
+job last ran.
 
 ## Example integrations (`integrations/`)
 
