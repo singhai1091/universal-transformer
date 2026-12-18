@@ -1,0 +1,54 @@
+# Vendor due diligence (roadmap item 48): known vulnerabilities in Parley's Python packages and in the container
+# image, and a software bill of materials (SBOM) of the image. Runs on every push to main that changes what ships,
+# every Monday (new advisories appear without any change of ours), and on demand.
+name: security
+
+on:
+  push:
+    branches: [main]
+    paths: ["app/**", "deployment/docker/**", "requirements.txt", ".github/workflows/security.yml"]
+  schedule:
+    - cron: "17 1 * * 1"          # Mondays 01:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Python packages (pip-audit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - name: Known vulnerabilities in the packages Parley installs
+        run: |
+          pip install --quiet pip-audit
+          pip-audit -r requirements.txt --desc on --progress-spinner off
+
+  image:
+    name: Container image (Trivy scan and SBOM)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: docker build -f deployment/docker/Dockerfile -t parley:scan --build-arg PARLEY_VERSION=scan --build-arg PARLEY_COMMIT=${GITHUB_SHA::12} .
+      - name: Install Trivy
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sudo sh -s -- -b /usr/local/bin
+          trivy --version
+      - name: Report every known vulnerability (operating system and Python)
+        run: trivy image --scanners vuln --severity LOW,MEDIUM,HIGH,CRITICAL --format table parley:scan | tee trivy-report.txt
+      - name: Fail on critical or high vulnerabilities that have a fix
+        run: trivy image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 parley:scan
+      - name: SBOM of the image (CycloneDX)
+        if: always()
+        run: trivy image --format cyclonedx --output parley-image.cdx.json parley:scan
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: security-reports
+          path: |
+            trivy-report.txt
+            parley-image.cdx.json

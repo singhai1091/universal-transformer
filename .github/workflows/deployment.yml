@@ -101,6 +101,7 @@ jobs:
           cd /tmp/airgap/parley-*-offline
           ./verify-bundle.sh
           test -f image/parley-*.tar && test -f helm/parley-*.tgz
+          python3 -c "import json; b=json.load(open('SBOM.cdx.json')); assert b['bomFormat']=='CycloneDX' and len(b['components'])>30, len(b['components'])"
           echo x >> source/app/main.py
           if ./verify-bundle.sh; then echo "tampering NOT detected"; exit 1; fi
       - name: Load the image from the bundle and run it with no network

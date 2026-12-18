@@ -85,6 +85,7 @@ fi
 
 say "Licences, manifest and checksums"
 python3 "$HERE/licences.py" "$OUT/wheels" > "$OUT/LICENSES.txt"
+python3 "$HERE/sbom.py" "$OUT/wheels" "$VERSION" "$COMMIT" > "$OUT/SBOM.cdx.json"   # software bill of materials
 {
   echo "Parley $VERSION offline bundle"
   echo "Commit:        $COMMIT"

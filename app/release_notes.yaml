@@ -81,6 +81,11 @@ releases:
             text: >-
               HTTPS targets, polled APIs and live lookups can present a client certificate and trust a partner's
               private CA, both taken from the secret store. Test connection shows the certificate and its expiry.
+          - title: Software bill of materials and vulnerability scanning
+            area: Offline bundle (SBOM.cdx.json) · deployment/docs/HARDENING_CHECKLIST.md
+            text: >-
+              Every offline bundle lists its packages in a CycloneDX SBOM for your own scanner. The Python packages
+              and the container image are scanned for known vulnerabilities on every change and every week.
           - title: Stage timings per integration
             area: Integrations
             text: >-

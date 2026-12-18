@@ -234,6 +234,13 @@ Items already on the roadmap that large customers need: very large files (20), m
 - [ ] **B2B protocols large partners require:** AS2 for EDI (retail, manufacturing), alongside SFTP (15) and IBM MQ (12)
 - [ ] **Vendor due diligence:** a software bill of materials, signed images, vulnerability scanning in CI, an
       independent penetration test, a security whitepaper, long-term-support releases with a published support policy
+  - [x] Software bill of materials (18 Dec 2026): `SBOM.cdx.json` (CycloneDX 1.5, validated) in every offline bundle,
+        built offline from the wheels shipped (`deployment/offline/sbom.py`); the image's SBOM from CI
+  - [x] Vulnerability scanning in CI (`.github/workflows/security.yml`): pip-audit on the Python packages and Trivy
+        on the image, on every change and every Monday; critical or high vulnerabilities with a fix fail the build
+  - [ ] Signed images: needs a decision on where images are published (e.g. GitHub Container Registry), then
+        keyless signing with cosign and the signature check in the install guides
+  - [ ] Penetration test, security whitepaper, support policy and a security contact (needs the company's details)
 
 **Done when:** a load test at 10 million messages a day passes with published figures, instances run without
 shared storage, and a bank's vendor-risk questionnaire can be answered from published documents.
