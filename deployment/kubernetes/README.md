@@ -75,6 +75,12 @@ kept in the database, and every pod keeps a private copy that follows changes wi
 needed if your integrations read or write files in `/data/files`, or if you set `UT_CONFIG_STORE=files`.
 Background jobs run in one pod at a time, elected through the database; if that pod goes, another takes over
 within `UT_JOBS_LEASE_SECONDS` (default 30).
+
+**Monitoring:** set `settings.UT_METRICS: "on"`, put `UT_METRICS_TOKEN` in your Secret, and point Prometheus at
+each web pod's port 8000, path `/metrics`, with that bearer token (with `networkPolicy` on, allow the
+Prometheus namespace in `networkPolicy.ingressNamespaces`). For logs and traces set `settings.UT_LOG_FORMAT: json`
+and `settings.OTEL_EXPORTER_OTLP_ENDPOINT`. Alert on `parley_jobs_lease_held == 0` and on
+`parley_messages_open{status="dead"}` growing.
 See `examples/values-high-availability.yaml`:
 - 3 web pods spread over nodes
 - a disruption budget

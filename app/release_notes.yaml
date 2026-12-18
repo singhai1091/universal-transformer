@@ -96,6 +96,12 @@ releases:
             text: >-
               CSV, text, EDI, HL7 and XML output can be sent in Windows-1252, ISO-8859-1, Shift-JIS or another
               encoding for older receiving systems. Characters the encoding lacks are reported, or replaced by '?'.
+          - title: Monitoring with Prometheus, JSON logs and OpenTelemetry
+            area: /metrics · UT_LOG_FORMAT · OTEL_EXPORTER_OTLP_ENDPOINT
+            text: >-
+              Prometheus metrics for messages, stages, API requests, open failures and background jobs; JSON log
+              lines carrying the message id; and traces that follow a message from the sender through Parley to the
+              target. All off until switched on.
           - title: Stage timings per integration
             area: Integrations
             text: >-

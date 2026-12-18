@@ -40,7 +40,9 @@ def _run(integ_id: str, stop: threading.Event) -> None:
 
 
 def main(argv: list[str]) -> None:
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    from . import observe
+    observe.setup_logging()
+    observe.setup_tracing()
     init_db()
     wanted = set(argv)
     ids = [i.id for i, _, _ in registry.all()

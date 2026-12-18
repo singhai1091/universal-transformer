@@ -229,6 +229,16 @@ Items already on the roadmap that large customers need: very large files (20), m
       recovery point and time objectives, a DR drill guide, zero-downtime upgrades
 - [ ] **Observability:** Prometheus metrics, OpenTelemetry traces across receive, transform and deliver, JSON logs,
       the audit log streamed to the bank's SIEM (syslog, Splunk)
+  - [x] Prometheus metrics (18 Dec 2026): `/metrics` with `UT_METRICS=on` (off by default) and optional bearer
+        `UT_METRICS_TOKEN`; messages by integration and outcome, time per message and per stage, API requests by
+        route template; database figures the same on every instance (open failed / retry / dead / review messages,
+        pending repairs, background-jobs lease held, last success and failures per job, database up). Added up across
+        web processes (proven with 2 processes: 10 of 10 counted)
+  - [x] JSON logs (`UT_LOG_FORMAT=json`): message id, integration and trace id on each line; uvicorn's lines too
+  - [x] OpenTelemetry traces (`OTEL_EXPORTER_OTLP_ENDPOINT`): `parley.message` with `parley.transform` and
+        `parley.deliver`, continuing the caller's W3C `traceparent` and passing it on to the target; proven against
+        an OTLP receiver
+  - [ ] The audit log streamed to the bank's SIEM (syslog, Splunk HEC)
 - [ ] **Enterprise identity and access:** user provisioning from the directory (SCIM), permissions per business
       unit or integration group, delegated administration
 - [ ] **B2B protocols large partners require:** AS2 for EDI (retail, manufacturing), alongside SFTP (15) and IBM MQ (12)

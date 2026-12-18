@@ -227,6 +227,22 @@ the field, how its value was built step by step, and the error.
 
 ## Operations and validation
 
+**Monitoring (Prometheus, logs, traces).** All optional; nothing leaves your network unless you point it somewhere.
+- `UT_METRICS=on` serves `/metrics` for Prometheus (off by default: the labels name your integrations). Set
+  `UT_METRICS_TOKEN` and Prometheus must send it as a bearer token. Counters and histograms are added up across the
+  web processes of each instance:
+  - `parley_messages_total{integration,outcome}`, `parley_message_seconds{integration}` and
+    `parley_stage_seconds{stage}` (validation, mapping, delivery, retry_wait...)
+  - `parley_http_requests_total{method,route,status}` and `parley_http_request_seconds{route}` (route templates, never ids)
+  - figures from the database: `parley_messages_open{status}` (failed, retry_scheduled, dead, awaiting_review),
+    `parley_repairs_pending`, `parley_jobs_lease_held` (alert when 0), `parley_job_last_success_timestamp_seconds{job}`,
+    `parley_job_failures{job}`, `parley_database_up`
+- `UT_LOG_FORMAT=json`: one JSON object per line with time, level, logger, message, and the message id,
+  integration and trace id when there is one, for Splunk, Elastic or Loki.
+- `OTEL_EXPORTER_OTLP_ENDPOINT` (e.g. your OpenTelemetry collector) switches tracing on: a span per message with
+  child spans for transform and delivery. A caller's W3C `traceparent` header is continued, and passed on to the
+  target, so one trace follows a payment from the sending system through Parley to the receiving one.
+
 **Operations console.** The **Dashboard** tab shows volume, success rate, failures, retries,
 dead letters and response times per integration and per partner. Three charts show passed vs failed,
 why messages failed (input schema, business rules, mapping, delivery...) and messages per

@@ -14,6 +14,7 @@ Management (by permission):
 """
 from __future__ import annotations
 
+import os
 import logging
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
@@ -51,7 +52,10 @@ from .security import Principal, ensure_builtin_roles, ensure_initial_admin, req
 from . import validation
 from .transform import TransformError, transform
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+from . import observe  # noqa: E402
+
+observe.setup_logging()          # UT_LOG_FORMAT=json for one JSON object per line (item 48)
+observe.setup_tracing()          # OpenTelemetry when OTEL_EXPORTER_OTLP_ENDPOINT is set
 
 
 
@@ -139,10 +143,38 @@ async def security_headers(request: Request, call_next):
     return resp
 
 
+@app.middleware("http")
+async def http_metrics(request: Request, call_next):
+    if not observe.metrics_on():
+        return await call_next(request)
+    import time as _t
+    t0 = _t.perf_counter()
+    resp = await call_next(request)
+    route = getattr(request.scope.get("route"), "path", None) or "unmatched"   # the template, never real ids
+    if route not in ("/metrics", "/health"):
+        observe.record_http(request.method, route, resp.status_code, _t.perf_counter() - t0)
+    return resp
+
+
 # ------------------------------------------------------------------ public
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
+@app.get("/metrics", include_in_schema=False)
+def metrics(request: Request):
+    """Prometheus metrics (item 48): off unless UT_METRICS=on; UT_METRICS_TOKEN as a bearer token when set."""
+    if not observe.metrics_on():
+        raise HTTPException(404, "Not Found")
+    token = os.getenv("UT_METRICS_TOKEN")
+    if token:
+        import hmac
+        given = request.headers.get("authorization", "")
+        if not hmac.compare_digest(given.encode(), f"Bearer {token}".encode()):
+            raise HTTPException(401, "Metrics need the bearer token in UT_METRICS_TOKEN")
+    body, ctype = observe.render()
+    return Response(body, media_type=ctype)
 
 
 @app.get("/")

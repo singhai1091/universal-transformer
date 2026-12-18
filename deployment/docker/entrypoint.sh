@@ -26,6 +26,11 @@ seed_samples() {
 case "$cmd" in
   web)
     seed_samples
+    if [ "${UT_METRICS:-off}" = "on" ]; then
+      # Prometheus counters are added up across the web processes through files here; start empty
+      export UT_METRICS_DIR="${UT_METRICS_DIR:-/tmp/parley-metrics}"
+      rm -rf "$UT_METRICS_DIR" && mkdir -p "$UT_METRICS_DIR"
+    fi
     exec uvicorn app.main:app --host 0.0.0.0 --port "${PORT:-8000}" --workers "${WEB_CONCURRENCY:-4}" \
       --proxy-headers --forwarded-allow-ips "${FORWARDED_ALLOW_IPS:-127.0.0.1}" "$@"
     ;;
