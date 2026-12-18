@@ -22,3 +22,4 @@ tzdata>=2024.1
 prometheus_client>=0.20     # /metrics (UT_METRICS=on)
 opentelemetry-sdk>=1.25     # traces (OTEL_EXPORTER_OTLP_ENDPOINT)
 opentelemetry-exporter-otlp-proto-http>=1.25
+paramiko>=3.4               # SFTP connector

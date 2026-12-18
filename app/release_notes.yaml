@@ -102,6 +102,12 @@ releases:
               Prometheus metrics for messages, stages, API requests, open failures and background jobs; JSON log
               lines carrying the message id; and traces that follow a message from the sender through Parley to the
               target. All off until switched on.
+          - title: SFTP connector
+            area: Integration config (type sftp) · Test connection
+            text: >-
+              Pick up files from a partner's SFTP server and upload files to one, signed in with a key or password
+              from the secret store. The server's key must match the one pinned in the integration; uploads are
+              complete before they appear and can carry a SHA-256 checksum file.
           - title: Stage timings per integration
             area: Integrations
             text: >-

@@ -72,7 +72,8 @@ hard-coded in the application.
 - **Parley to the database:** TLS when configured (`sslmode` for PostgreSQL; TLS or native encryption for Oracle).
 - **Parley to targets:** the protocol in each integration: HTTPS with OAuth2 client credentials, signed JWT, bearer
   token, API key or basic authentication, or the queue's TLS settings; for HTTPS targets and polled APIs,
-  optionally a client certificate (mutual TLS) and the partner's private CA, both from the secret store.
+  optionally a client certificate (mutual TLS) and the partner's private CA, both from the secret store; SFTP
+  over SSH with a pinned server key and a key or password from the secret store.
 
 ## Related documents
 

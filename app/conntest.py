@@ -52,7 +52,8 @@ def _say(e: Exception) -> str:
 
 
 def _secret_names(ep: Endpoint) -> list[str]:
-    names = [getattr(ep, k) for k in ("dsn_env", "username_env", "password_env", "amqp_url_env")]
+    names = [getattr(ep, k) for k in ("dsn_env", "username_env", "password_env", "amqp_url_env", "private_key_env",
+                                      "private_key_passphrase_env")]
     a = ep.auth
     names += [getattr(a, k, None) for k in ("key_env", "password_env", "token_env", "secret_env", "client_secret_env")]
     if ep.tls:
@@ -114,6 +115,14 @@ def _database(ep: Endpoint, outbound: bool) -> str:
             raise RuntimeError(f"connected, but table {ep.table} does not exist")
         detail += f"; table {ep.table} exists"
     return detail
+
+
+def _sftp(ep: Endpoint, outbound: bool) -> str:
+    from .connectors.sftp import SftpError, check
+    try:
+        return check(ep, outbound)
+    except SftpError as e:
+        raise RuntimeError(str(e)) from None
 
 
 def _folder(ep: Endpoint, outbound: bool) -> str:
@@ -185,6 +194,7 @@ def endpoint_checks(ep: Endpoint, outbound: bool) -> list[dict]:
         return checks + [{"check": "connection", "ok": None, "detail": "not tried: secrets missing", "ms": 0}]
     fn = {"http": lambda: _http(ep, "HEAD"), "http_poll": lambda: _http(ep, "GET"),
           "database": lambda: _database(ep, outbound), "folder": lambda: _folder(ep, outbound),
+          "sftp": lambda: _sftp(ep, outbound),
           "email": lambda: _email(ep), "kafka": lambda: _kafka(ep), "rabbitmq": lambda: _rabbit(ep)}.get(t)
     if fn is None:
         return checks + [{"check": "connection", "ok": None, "detail": f"no test for type {t}", "ms": 0}]

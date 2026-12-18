@@ -19,7 +19,7 @@ from sqlalchemy import or_, update
 from .db import PollerState, SessionLocal
 
 log = logging.getLogger("ut.pollers")
-POLLED = {"database", "folder", "email", "http_poll"}
+POLLED = {"database", "folder", "sftp", "email", "http_poll"}
 OWNER = f"{socket.gethostname()}-{os.getpid()}-{uuid.uuid4().hex[:6]}"
 LEASE = timedelta(minutes=10)
 
@@ -33,8 +33,8 @@ def _aware(d: datetime | None) -> datetime | None:
 
 
 def _module(kind: str):
-    from .connectors import database, email, folder, http
-    return {"database": database, "folder": folder, "email": email, "http_poll": http}[kind]
+    from .connectors import database, email, folder, http, sftp
+    return {"database": database, "folder": folder, "sftp": sftp, "email": email, "http_poll": http}[kind]
 
 
 def _claim(integration_id: str) -> bool:

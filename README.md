@@ -478,7 +478,14 @@ no row, result not in the reply) and `on_error` (timeout, refused, 5xx) take `re
 
 **Test connection** (integration › Test connection, `POST /api/v1/integrations/{id}/test-connection`) checks
 each connector and live lookup without sending or reading anything: secrets found, address answers, database
-connects and the table exists, folder readable or writable, IMAP sign-in, Kafka topic and RabbitMQ queue exist.
+connects and the table exists, folder readable or writable, SFTP server key matches and sign-in works, IMAP
+sign-in, Kafka topic and RabbitMQ queue exist.
+
+**SFTP:** the server's identity must be pinned with `host_key`; a server with another key is refused (no "trust on
+first use"). Files are picked up once older than `min_age_seconds` (hidden and `.sha256` files are skipped) and
+moved to `processed/` (or `failed/`); uploads are written as a hidden `.part` file and renamed when complete,
+never overwrite a file, and can come with a `<name>.sha256` file. Files over `UT_SFTP_MAX_BYTES` (default 200 MB)
+are not picked up: very large files are roadmap item 20.
 
 **Connectors (inbound and outbound):**
 
@@ -488,6 +495,7 @@ connects and the table exists, folder readable or writable, IMAP sign-in, Kafka 
 | `kafka`, `rabbitmq` | ✓ (worker) | ✓ | topic / queue |
 | `database` | ✓ polled | ✓ | `dsn_env` (env var with the SQLAlchemy URL), `query` + `watermark` + `after_success`; `table`, `mode: insert/upsert`, `key`, `rows_path` |
 | `folder` | ✓ polled | ✓ | `path` (under `UT_FILE_ROOTS`), `pattern`, `archive`; `filename: "{timestamp}-{correlation_id}.{ext}"` |
+| `sftp` | ✓ polled | ✓ | `sftp_host`, `host_key` (the server's key or SHA256 fingerprint, required), `username_env` + `private_key_env` (or `password_env`), `path`, `pattern`, `archive`; out: `filename`, `checksum_file` |
 | `email` | ✓ polled | | `imap_host`, `username_env`, `password_env`, `allowed_senders` (required), `attachment_pattern` |
 | `http_poll` | ✓ polled | | `url`, `items`, `next` (e.g. `@odata.nextLink`), `since_param` |
 

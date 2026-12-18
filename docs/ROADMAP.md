@@ -303,7 +303,11 @@ The use-case library (`test-automation/reports/COVERAGE.md`) shows which of the 
 - [x] File exchange folders for ERPs and partners that only exchange files (IDocs, flat files): pick up with archive/failed folders, write atomically; restricted to UT_FILE_ROOTS
 - [x] Pulling from partner / SaaS / ERP APIs page by page (`http_poll`: items, next link incl. OData, changed-since, same-host links only); sending over HTTPS with OAuth2/JWT and keeping the reply
 - [x] E-mail inbox connector: collect attachments (orders, invoices, supplier files) over IMAP/TLS, approved senders only
-- [ ] Native SAP RFC/IDoc and stored-procedure calls; SFTP client (today: mounted share)
+- [x] SFTP client (18 Dec 2026): `type: sftp` inbound (polled; pattern, minimum age, archive to processed / failed)
+      and outbound (hidden `.part` upload renamed when complete, never overwrites, optional `.sha256` file);
+      password or private key (Ed25519, ECDSA, RSA; encrypted keys) from the secret store; the server's key must
+      match `host_key` (no trust on first use); Test connection; dependency map. Tested against a real SFTP server
+- [ ] Native SAP RFC/IDoc and stored-procedure calls
 - [ ] Industrial and IoT streams: MQTT, OPC UA, Modbus
 - [x] Each connector: part of the integration config, so every change is audited and goes through maker-checker; poller status and "run now" (`/api/v1/pollers`)
 - [x] Test connection (integration › Test connection, `POST /api/v1/integrations/{id}/test-connection`): secrets found, address answers (HEAD, nothing sent; OAuth2 token fetched for real), database connects and the outbound table exists, folder readable/writable, IMAP sign-in, Kafka topic and RabbitMQ queue exist (passive), and every live lookup in the mapping; audited
@@ -362,7 +366,8 @@ The use-case library (`test-automation/reports/COVERAGE.md`) shows which of the 
 - [ ] Stream record by record for CSV, fixed-width, JSON lines and repeating XML, so memory stays flat whatever the file size
 - [ ] Chunking with restart: a failed 50 GB file resumes from the last good chunk, not from the start
 - [ ] Large payloads kept in object storage (S3-compatible or a shared disk), with only a reference in the database
-- [ ] SFTP transfer with checksums for large files
+- [ ] SFTP transfer with checksums for large files (SFTP and `.sha256` files done in item 15; streaming files
+      larger than `UT_SFTP_MAX_BYTES` remains)
 - [ ] Performance suite (`test-automation/suites/performance`) proves 5, 20 and 100 GB files with published throughput
 
 **Done when:** a 20 GB CSV transforms on a standard instance without running out of memory, and the timing is in the benchmark.

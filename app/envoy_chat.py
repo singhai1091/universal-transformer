@@ -401,7 +401,7 @@ def t_run_poller(p: Principal, integration: str | None = None, **_) -> dict:
     integ = registry.get(integration or "")
     if not integ:
         return _out("Which integration should check for new data now?")
-    if integ.inbound.type not in ("database", "folder", "email", "http_poll"):
+    if integ.inbound.type not in ("database", "folder", "sftp", "email", "http_poll"):
         return _out(f"{integration} receives data when it is sent (it doesn't poll), so there's nothing to run.")
     return _out("Please confirm:", confirm={
         "summary": f"Check {integration} ({integ.inbound.type}) for new data now.",
