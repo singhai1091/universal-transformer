@@ -69,8 +69,19 @@ Use `examples/values-openshift.yaml`:
 
 ## High availability
 
-Several web pods must share the integrations folder, so they need **ReadWriteMany** storage (NFS, CephFS,
-Azure Files, EFS). See `examples/values-high-availability.yaml`:
+Several web pods need **no shared storage** for configurations: approved integrations and their XSLT files are
+kept in the database, and every pod keeps a private copy that follows changes within a couple of seconds
+(`UT_CONFIG_REFRESH_SECONDS`, default 2). Shared **ReadWriteMany** storage (NFS, CephFS, Azure Files, EFS) is only
+needed if your integrations read or write files in `/data/files`, or if you set `UT_CONFIG_STORE=files`.
+Background jobs run in one pod at a time, elected through the database; if that pod goes, another takes over
+within `UT_JOBS_LEASE_SECONDS` (default 30).
+
+**Monitoring:** set `settings.UT_METRICS: "on"`, put `UT_METRICS_TOKEN` in your Secret, and point Prometheus at
+each web pod's port 8000, path `/metrics`, with that bearer token (with `networkPolicy` on, allow the
+Prometheus namespace in `networkPolicy.ingressNamespaces`). For logs and traces set `settings.UT_LOG_FORMAT: json`
+and `settings.OTEL_EXPORTER_OTLP_ENDPOINT`. Alert on `parley_jobs_lease_held == 0` and on
+`parley_messages_open{status="dead"}` growing.
+See `examples/values-high-availability.yaml`:
 - 3 web pods spread over nodes
 - a disruption budget
 - queue workers
@@ -86,7 +97,8 @@ The chart refuses `web.replicas` above 1 on ReadWriteOnce storage.
 | `settings` | production, 2FA on | Plain settings only; the chart refuses passwords and keys here. All settings: `../config/parley.env.example`. |
 | `database.upgradeJob` | `true` | `false` when the DBA runs the SQL. |
 | `web.replicas`, `web.concurrency` | 1, 2 | Pods, and web processes per pod. |
-| `persistence.accessMode`, `size` | ReadWriteOnce, 5Gi | ReadWriteMany for several pods. |
+| `persistence.enabled` | `true` | `false` if no integration reads or writes files (configurations are in the database). |
+| `persistence.accessMode`, `size` | ReadWriteOnce, 5Gi | ReadWriteMany for several pods with file-exchange folders. |
 | `networkPolicy.ingressNamespaces` | — | The ingress controller's namespace, e.g. `ingress-nginx`, `openshift-ingress`. |
 | `networkPolicy.allowAllEgress` | `true` | `false` plus `egressCIDRs` to allow only the database, partners and services you list. |
 | `serviceAccount.automountToken` | `false` | `true` for HashiCorp Vault Kubernetes sign-in. |

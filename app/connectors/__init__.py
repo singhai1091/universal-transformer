@@ -21,6 +21,18 @@ class DeliveryResult:
         return self.status is None or 200 <= self.status < 300
 
 
+def body_bytes(payload: str, content_type: str | None) -> bytes:
+    """What goes on the wire: base64 output (binary formats) decoded, text in the charset the content type names
+    (target.options.encoding, item 19), else UTF-8."""
+    ct = content_type or ""
+    if ct.endswith(";base64"):
+        import base64
+        return base64.b64decode(payload)
+    import re
+    m = re.search(r"charset=([A-Za-z0-9_.:-]+)", ct)
+    return payload.encode(m.group(1) if m else "utf-8")
+
+
 class DeliveryError(Exception):
     def __init__(self, message: str, result: DeliveryResult | None = None, retryable: bool = True):
         super().__init__(message)
@@ -41,6 +53,8 @@ def deliver(endpoint: Endpoint, payload: str, content_type: str, headers: dict |
         from .database import send
     elif endpoint.type == "folder":
         from .folder import send
+    elif endpoint.type == "sftp":
+        from .sftp import send
     else:  # pragma: no cover
         raise DeliveryError(f"Unknown outbound type {endpoint.type}", retryable=False)
     return send(endpoint, payload, content_type, headers or {})

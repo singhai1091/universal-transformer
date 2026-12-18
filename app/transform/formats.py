@@ -492,4 +492,51 @@ def parse(raw: str | bytes, fmt: str, options: dict | None = None) -> Any:
 def serialize(data: Any, fmt: str, options: dict | None = None) -> str:
     if fmt not in SERIALIZERS:
         raise FormatError(f"Unsupported target format '{fmt}'")
-    return SERIALIZERS[fmt](data, options or {})
+    out = SERIALIZERS[fmt](data, options or {})
+    enc = output_encoding(fmt, options)
+    if enc:
+        out = check_encodable(out, enc, (options or {}).get("encoding_errors", "strict"))
+    return out
+
+
+# text targets sent in another charset; xml also writes it in its declaration. Others (cobol: EBCDIC code page;
+# json, yaml: always UTF-8) are left alone.
+ENCODABLE = {"csv", "txt", "x12", "edifact", "tradacoms", "hl7", "xml"}
+UTF8 = {"utf-8", "utf8", "utf_8"}
+
+
+def output_encoding(fmt: str, options: dict | None) -> str | None:
+    """target.options.encoding for text targets (e.g. cp1252, iso-8859-1, shift_jis); None for UTF-8 (item 19)."""
+    enc = str((options or {}).get("encoding") or "").strip()
+    if not enc or enc.lower() in UTF8:
+        return None
+    if fmt not in ENCODABLE:
+        return None
+    import codecs
+    try:
+        return codecs.lookup(enc).name
+    except LookupError:
+        raise FormatError(f"Unknown character encoding '{enc}'") from None
+
+
+def check_encodable(text: str, enc: str, errors: str = "strict") -> str:
+    """The output as it will be sent: every character must exist in the target's encoding, or (encoding_errors:
+    replace) is replaced by '?'. Stored and shown exactly as sent."""
+    if errors not in ("strict", "replace"):
+        raise FormatError("target.options.encoding_errors must be strict or replace")
+    try:
+        text.encode(enc)
+        return text
+    except UnicodeEncodeError as e:
+        if errors == "replace":
+            return text.encode(enc, errors="replace").decode(enc)
+        bad = text[e.start:e.end]
+        line = text.count("\n", 0, e.start) + 1
+        raise FormatError(f"'{bad}' (line {line}) can't be written in {enc}; change the value, or set "
+                          "target.options.encoding_errors: replace to write '?' instead") from None
+
+
+def content_type(fmt: str, options: dict | None = None) -> str:
+    base = CONTENT_TYPES.get(fmt, "text/plain")
+    enc = output_encoding(fmt, options)
+    return f"{base}; charset={enc}" if enc else base

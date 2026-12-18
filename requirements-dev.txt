@@ -1,2 +1,3 @@
 -r requirements.txt
 pytest>=8
+asyncssh>=2.14             # test SFTP server (tests/test_items_sftp.py)

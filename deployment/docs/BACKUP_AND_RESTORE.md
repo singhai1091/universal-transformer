@@ -4,14 +4,16 @@ Parley keeps its state in four places. Back up all four. A restore needs each of
 
 | What | Where | How to back it up |
 |---|---|---|
-| **Database** | PostgreSQL or Oracle | Your standard tools: `pg_dump`/`pg_basebackup` with WAL archiving (PostgreSQL), RMAN or Data Pump (Oracle). Holds messages, the audit log, users, approvals, versions of every configuration, specifications, reference tables, the format directory. |
+| **Database** | PostgreSQL or Oracle | Your standard tools: `pg_dump`/`pg_basebackup` with WAL archiving (PostgreSQL), RMAN or Data Pump (Oracle). Holds messages, the audit log, users, approvals, versions of every configuration, the running configurations and their XSLT files, specifications, reference tables, the format directory. |
 | **Keys** | Secret manager or settings file | `UT_DATA_KEY` (and earlier keys in `UT_DATA_KEYS_OLD`) and `UT_SECRET_KEY`. Store them separately from the database backup, e.g. in the secret manager's own backup or a sealed envelope. **Without `UT_DATA_KEY`, protected fields in the backup can't be read.** |
-| **Data volume** | `/data` (container) or `/var/lib/parley` (server) | File-exchange folders (`files/`) and integration configurations (`integrations/`). Snapshot the volume or copy the folder. |
+| **Data volume** | `/data` (container) or `/var/lib/parley` (server) | File-exchange folders (`files/`), and seed files in `integrations/`. Snapshot the volume or copy the folder. |
 | **Settings** | Helm values, `parley.env`, Kubernetes Secret | Keep them in your configuration management (without secrets), and the secrets in the secret manager. |
 
-The integration configurations are also in the database: every approved version is stored there, and Parley
-writes the latest approved version back to the integrations folder when it starts. So if the folder is lost,
-Parley rebuilds it from the database. File-exchange folders are not in the database.
+The running integration configurations and their XSLT files are in the database (`config_files`), as is every
+approved version, so the database backup covers them. Only with `UT_CONFIG_STORE=files` do they live in the
+integrations folder; Parley then writes the latest approved version back to the folder when it starts, so a lost
+folder is rebuilt from the database (XSLT files placed there by hand are not: back them up). File-exchange folders
+are not in the database.
 
 ## How often
 

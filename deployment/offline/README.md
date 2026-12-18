@@ -7,6 +7,7 @@ Everything a bank needs to install Parley without internet access, in one checke
 | `build-bundle.sh` | Builds the bundle for the current release, on a machine with internet access (or your mirrors). |
 | `verify-bundle.sh` | Checks an unpacked bundle before anything is installed. A copy is inside every bundle. |
 | `licences.py` | Lists the licence of every Python package in the bundle (`LICENSES.txt`). |
+| `sbom.py` | Writes the software bill of materials of the bundle's Python packages (`SBOM.cdx.json`, CycloneDX 1.5). |
 
 ## Building the bundle (connected side)
 
@@ -25,6 +26,7 @@ Result: `dist/parley-<version>-offline.tar.gz`, about 130 MB without the image.
 | `image/parley-<version>.tar` | The container image (`docker save`) |
 | `helm/parley-<version>.tgz` | The packaged Helm chart |
 | `LICENSES.txt` | Every third-party package with its licence |
+| `SBOM.cdx.json` | Software bill of materials (CycloneDX 1.5): every package, version, licence and wheel SHA-256, for your vulnerability scanner |
 | `MANIFEST.txt` | Version, commit, build date, image id |
 | `SHA256SUMS` (+ `.asc`) | A checksum of every file, optionally GPG-signed |
 

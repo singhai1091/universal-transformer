@@ -707,5 +707,53 @@ INSERT INTO app_locks (name) VALUES ('key-63');
 
 UPDATE alembic_version SET version_num='0002' WHERE alembic_version.version_num = '0001';
 
+-- Running upgrade 0002 -> 0003
+
+CREATE TABLE config_files (
+    path VARCHAR(255) NOT NULL, 
+    kind VARCHAR(16) NOT NULL, 
+    integration_id VARCHAR(128), 
+    content TEXT NOT NULL, 
+    sha VARCHAR(64) NOT NULL, 
+    generation INTEGER NOT NULL, 
+    deleted BOOLEAN NOT NULL, 
+    source VARCHAR(32), 
+    updated_by VARCHAR(128), 
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+    PRIMARY KEY (path)
+);
+
+CREATE INDEX ix_config_files_generation ON config_files (generation);
+
+CREATE INDEX ix_config_files_integration_id ON config_files (integration_id);
+
+UPDATE alembic_version SET version_num='0003' WHERE alembic_version.version_num = '0002';
+
+-- Running upgrade 0003 -> 0004
+
+CREATE TABLE scheduler_lease (
+    name VARCHAR(32) NOT NULL, 
+    holder VARCHAR(128), 
+    acquired_at TIMESTAMP WITH TIME ZONE, 
+    expires_at TIMESTAMP WITH TIME ZONE, 
+    PRIMARY KEY (name)
+);
+
+CREATE TABLE job_state (
+    name VARCHAR(64) NOT NULL, 
+    every_seconds INTEGER NOT NULL, 
+    last_started TIMESTAMP WITH TIME ZONE, 
+    last_finished TIMESTAMP WITH TIME ZONE, 
+    last_ok BOOLEAN, 
+    last_error TEXT, 
+    last_ms INTEGER, 
+    runs INTEGER NOT NULL, 
+    failures INTEGER NOT NULL, 
+    holder VARCHAR(128), 
+    PRIMARY KEY (name)
+);
+
+UPDATE alembic_version SET version_num='0004' WHERE alembic_version.version_num = '0003';
+
 COMMIT;
 

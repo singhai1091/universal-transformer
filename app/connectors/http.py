@@ -2,12 +2,23 @@ from __future__ import annotations
 
 import httpx
 
-from .. import settings
+from .. import settings, tlsconf
 from ..schemas import Endpoint
 from . import DeliveryError, DeliveryResult
 from .auth import AuthError, outbound_headers, token_cache
 
+
 _client = httpx.Client(timeout=settings.HTTP_TIMEOUT, follow_redirects=False)
+
+
+def _client_for(ep: Endpoint) -> httpx.Client:
+    """The shared client, or one with this endpoint's client certificate / private CA (item 47)."""
+    if ep.tls is None or not ep.tls.used():
+        return _client
+    try:
+        return tlsconf.client(ep.tls, timeout=settings.HTTP_TIMEOUT, follow_redirects=False)
+    except tlsconf.TlsError as e:
+        raise DeliveryError(str(e), retryable=False) from e
 
 
 def send(ep: Endpoint, payload: str, content_type: str, extra_headers: dict) -> DeliveryResult:
@@ -17,13 +28,13 @@ def send(ep: Endpoint, payload: str, content_type: str, extra_headers: dict) -> 
         auth = outbound_headers(ep.auth)
     except AuthError as e:
         raise DeliveryError(str(e), retryable=e.status >= 500 and e.status != 500) from e
-    body = payload.encode("utf-8")
-    if content_type.endswith(";base64"):           # binary output (e.g. a mainframe file): send the bytes
-        import base64
-        body, content_type = base64.b64decode(payload), content_type[:-7]
+    from . import body_bytes
+    body = body_bytes(payload, content_type)       # base64 binary output, or text in the target's charset
+    if content_type.endswith(";base64"):
+        content_type = content_type[:-7]
     headers = {"Content-Type": content_type, **ep.headers, **extra_headers, **auth}
     try:
-        r = _client.request(ep.method.upper(), ep.url, content=body, headers=headers)
+        r = _client_for(ep).request(ep.method.upper(), ep.url, content=body, headers=headers)
     except httpx.HTTPError as e:
         raise DeliveryError(f"HTTP call failed: {e}") from e
     result = DeliveryResult(r.status_code, r.text, r.headers.get("content-type"), dict(r.headers))
@@ -53,7 +64,7 @@ def poll(integ, state, emit) -> int:
     n = pages = 0
     while url and pages < ep.max_pages:
         headers = {"Accept": "application/json", **ep.headers, **outbound_headers(ep.auth)}
-        r = _client.get(url, headers=headers)
+        r = _client_for(ep).get(url, headers=headers)
         if r.status_code >= 400:
             raise DeliveryError(f"{url} returned HTTP {r.status_code}")
         page = r.json()

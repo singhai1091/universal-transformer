@@ -64,6 +64,50 @@ releases:
               (Docker Compose), also with no internet (checked offline bundle). Oracle 19c+ alongside PostgreSQL,
               versioned database upgrades with SQL for DBAs, least-privilege database users, and guides including a
               data-residency note.
+          - title: Several instances without shared storage
+            area: Admin API › /api/v1/config-store
+            text: >-
+              Approved integrations and their XSLT files are kept in the database. Each instance keeps a private
+              copy and picks up changes made on another instance within about two seconds, so several instances
+              need no shared folder. Administrators can upload, list and delete XSLT files; each change is audited.
+          - title: Background jobs run once across instances
+            area: Admin API › /api/v1/jobs
+            text: >-
+              Retention, retries, alerts, SLA checks, pollers and the nightly checks run in one process across all
+              instances, elected through the database. If it stops, another takes over and carries on the schedule.
+              /api/v1/jobs shows which process runs them and when each job last ran.
+          - title: Client certificates (mutual TLS)
+            area: Integration config (outbound tls:) · Test connection
+            text: >-
+              HTTPS targets, polled APIs and live lookups can present a client certificate and trust a partner's
+              private CA, both taken from the secret store. Test connection shows the certificate and its expiry.
+          - title: Software bill of materials and vulnerability scanning
+            area: Offline bundle (SBOM.cdx.json) · deployment/docs/HARDENING_CHECKLIST.md
+            text: >-
+              Every offline bundle lists its packages in a CycloneDX SBOM for your own scanner. The Python packages
+              and the container image are scanned for known vulnerabilities on every change and every week.
+          - title: Re-encrypt after a key rotation
+            area: Admin API › /api/v1/protection/keys, /api/v1/protection/rekey
+            text: >-
+              After rotating UT_DATA_KEY, re-encrypt every stored protected value with the new key in one background
+              job, then see which old keys are no longer needed.
+          - title: Output in another character encoding
+            area: Integration config (target.options.encoding)
+            text: >-
+              CSV, text, EDI, HL7 and XML output can be sent in Windows-1252, ISO-8859-1, Shift-JIS or another
+              encoding for older receiving systems. Characters the encoding lacks are reported, or replaced by '?'.
+          - title: Monitoring with Prometheus, JSON logs and OpenTelemetry
+            area: /metrics · UT_LOG_FORMAT · OTEL_EXPORTER_OTLP_ENDPOINT
+            text: >-
+              Prometheus metrics for messages, stages, API requests, open failures and background jobs; JSON log
+              lines carrying the message id; and traces that follow a message from the sender through Parley to the
+              target. All off until switched on.
+          - title: SFTP connector
+            area: Integration config (type sftp) · Test connection
+            text: >-
+              Pick up files from a partner's SFTP server and upload files to one, signed in with a key or password
+              from the secret store. The server's key must match the one pinned in the integration; uploads are
+              complete before they appear and can carry a SHA-256 checksum file.
           - title: Stage timings per integration
             area: Integrations
             text: >-
@@ -122,6 +166,15 @@ releases:
               On the first start, an existing database is checked, completed and marked as version 0001; nothing
               is recreated. Set UT_DB_AUTO_UPGRADE=off to upgrade as a separate step (python -m app.dbmigrate
               upgrade) or to have the DBA run the SQL in deployment/database/sql. Take a backup first.
+          - title: Configurations move into the database
+            text: >-
+              Upgrade 0003 adds the config_files table. On the first start, the files in the integrations folder
+              (configurations and XSLT) are copied into it; after that the database is used, not the folder. To keep
+              using the folder, set UT_CONFIG_STORE=files.
+          - title: Background jobs elected across instances
+            text: >-
+              Upgrade 0004 adds the scheduler_lease and job_state tables. Nothing to set: with UT_JOBS=on (the
+              default) the processes elect one to run the jobs. Keep UT_JOBS=off only where jobs must never run.
   - version: "1.0.0"
     date: "2026-12-11"
     name: "December 2026"

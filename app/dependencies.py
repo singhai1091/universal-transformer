@@ -57,6 +57,8 @@ def system_of(ep, direction: str) -> tuple[str, str, str] | None:
         return _slug(f"db {what}"), f"Database ({what})", "derived"
     if t == "folder":
         return (_slug(f"folder {ep.path}"), f"Folder {ep.path}", "derived") if ep.path else None
+    if t == "sftp":
+        return (_slug(f"sftp {ep.sftp_host}"), f"SFTP {ep.sftp_host}", "derived") if ep.sftp_host else None
     if t == "email":
         box = ep.imap_host or "mailbox"
         return _slug(f"mail {box} {ep.mailbox}"), f"Mailbox {box}", "derived"

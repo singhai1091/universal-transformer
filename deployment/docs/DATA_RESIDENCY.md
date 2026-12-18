@@ -24,7 +24,7 @@ how the bank installs and runs it.
 | Users: names, e-mail, password hashes, two-factor secrets, sessions | Database | Passwords hashed; two-factor secrets encrypted with `UT_SECRET_KEY`; session tokens stored as hashes |
 | Configurations, approvals, specifications, test cases, repairs, format directory, reference tables, glossary | Database | Test cases and repairs keep protected values encrypted |
 | Matching jobs (two lists being matched, e.g. customer records) | Database | Delete jobs when finished if the lists hold personal data |
-| Integration configurations (latest approved) | Data volume `integrations/` | Contain no secrets, only secret *names* |
+| Integration configurations (latest approved) and their XSLT files | Database (`config_files`); a working copy in each instance's temporary folder. With `UT_CONFIG_STORE=files`: data volume `integrations/` | Contain no secrets, only secret *names* |
 | File-exchange folders: files read from or written for partners, including archived `processed/` and `failed/` files | Data volume `files/` (`UT_FILE_ROOTS`) | As the bank's storage; archive folders need the bank's own clean-up rule |
 | Temporary OCR files | `/tmp` of the process, deleted after use | — |
 | Logs | Standard output, collected by the bank's log system | Can contain parts of error messages, including a field value from a failed message |
@@ -71,8 +71,9 @@ hard-coded in the application.
 - **Users and senders to Parley:** HTTPS, terminated at the bank's proxy or ingress.
 - **Parley to the database:** TLS when configured (`sslmode` for PostgreSQL; TLS or native encryption for Oracle).
 - **Parley to targets:** the protocol in each integration: HTTPS with OAuth2 client credentials, signed JWT, bearer
-  token, API key or basic authentication, or the queue's TLS settings. Client certificates (mutual TLS) are not
-  supported yet.
+  token, API key or basic authentication, or the queue's TLS settings; for HTTPS targets and polled APIs,
+  optionally a client certificate (mutual TLS) and the partner's private CA, both from the secret store; SFTP
+  over SSH with a pinned server key and a key or password from the secret store.
 
 ## Related documents
 

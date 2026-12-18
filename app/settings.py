@@ -75,4 +75,5 @@ SMTP_STARTTLS = os.getenv("UT_SMTP_STARTTLS", "false").lower() in ("1", "true", 
 
 # Folder connectors may only read and write under these roots (comma-separated). A config can't reach
 # anywhere else on the server.
+MAX_SFTP_FILE = int(os.getenv("UT_SFTP_MAX_BYTES", 200 * 1024 * 1024))   # largest file picked up over SFTP
 FILE_ROOTS = [Path(p).resolve() for p in os.getenv("UT_FILE_ROOTS", str(BASE_DIR / "data" / "files")).split(",") if p.strip()]

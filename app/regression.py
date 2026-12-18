@@ -113,7 +113,8 @@ def outcome(integ: Integration, payload: str) -> dict:
             and integ.outbound.type == "none" and not integ.xslt.pre
         if pure_router:
             return {"ok": True, "routes": _route_plan(integ, raw)}
-        r = transform(raw, integ.request_spec(), app_settings.INTEGRATIONS_DIR)
+        from .registry import registry as _registry
+        r = transform(raw, integ.request_spec(), _registry.dir)
         if validation.active(integ):
             s_err, r_err = validation.check_output(integ, r.output, r.tree)
             for stage, errs in (("output_validation", s_err), ("output_rules", r_err)):

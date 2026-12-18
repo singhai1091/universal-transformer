@@ -8,11 +8,12 @@ Size from your own volumes, then adjust using Parley's own measurements (below).
 | Installation | Web | Database | Storage |
 |---|---|---|---|
 | UAT or pilot, up to ~50,000 messages a day | 1 instance, 2 vCPU, 4 GB, `WEB_CONCURRENCY=2` | 2 vCPU, 8 GB | data volume 5 GB |
-| Production, up to ~500,000 messages a day | 2-3 instances, 2-4 vCPU, 4-8 GB each, `WEB_CONCURRENCY=4` | 4 vCPU, 16 GB | data volume 20 GB, ReadWriteMany for several instances |
+| Production, up to ~500,000 messages a day | 2-3 instances, 2-4 vCPU, 4-8 GB each, `WEB_CONCURRENCY=4` | 4 vCPU, 16 GB | data volume 20 GB for file-exchange folders (ReadWriteMany for several instances); none needed otherwise |
 | Larger | Scale web instances out; queue workers for Kafka or RabbitMQ | Size with your DBA from the database growth below | — |
 
 For the largest estates (millions of messages a day, thousands of integrations), see roadmap item 48: published
-load tests, instances without shared storage, a queue to absorb peaks, and a partitioned message store.
+load tests, a queue to absorb peaks, and a partitioned message store. Instances already need no shared storage for
+configurations (item 48.1).
 
 What drives the load:
 - **Message size and mapping work:** large XML or PDF documents, OCR, many lookups.

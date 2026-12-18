@@ -46,3 +46,18 @@ def remove_rule(rule_id: int, p: Principal = Depends(can_manage)):
 @router.get("/api/v1/protection/fields")
 def known_fields(integration: Optional[str] = None, _: Principal = Depends(can_manage)):
     return {"items": protect_rules.known_fields(integration)}
+
+
+# ------------------------------------------------------------------ key rotation (item 32, re-encrypt)
+@router.get("/api/v1/protection/keys")
+def key_inventory(_: Principal = Depends(require("roles.manage"))):
+    """The current data key, the keys configured to read older values, and which keys stored values still use."""
+    from . import protect_rekey
+    return protect_rekey.inventory()
+
+
+@router.post("/api/v1/protection/rekey")
+def rekey(p: Principal = Depends(require("roles.manage"))):
+    """Re-encrypt every stored value still under an older key with the current UT_DATA_KEY (background job)."""
+    from . import protect_rekey
+    return protect_rekey.start(p.username, p.ip)

@@ -54,3 +54,16 @@ Work through this before go-live. The Helm chart, Compose file and systemd servi
 - [ ] Nightly compliance check and monthly health report on, with alert rules.
 - [ ] Audit log chain verified (Admin › Audit › Verify) as part of regular checks.
 - [ ] Envoy: off, or switched on deliberately with the bank's own model and samples not shared (Admin › Settings › Envoy).
+
+## Vendor due diligence
+
+What Parley provides for your vendor-risk and security review:
+
+- **Software bill of materials:** `SBOM.cdx.json` (CycloneDX 1.5) in every offline bundle lists each Python package
+  with its version, licence and checksum. Feed it to your own scanner (Dependency-Track, Trivy, Grype). The
+  container image's SBOM, operating-system packages included, comes from the `security` workflow.
+- **Vulnerability scanning:** on every change and every Monday, the `security` workflow checks the Python packages
+  (pip-audit) and the container image (Trivy). Critical or high vulnerabilities that have a fix fail the build.
+- **Integrity:** every file in the offline bundle has a SHA-256 checksum, optionally GPG-signed, checked by
+  `verify-bundle.sh` before anything is installed.
+- [ ] Scan the image and `SBOM.cdx.json` with your own tools before go-live and after each upgrade.

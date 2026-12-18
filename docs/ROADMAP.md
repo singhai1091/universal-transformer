@@ -183,14 +183,21 @@ servers (systemd) and single-server Docker Compose; Alembic for database upgrade
       yet, item 11), hardening checklist, and a data-residency note (what is stored where, what leaves the network
       and when, retention) for risk and compliance teams
 
-### 47. Client certificates (mutual TLS) ⬜ (found while writing the data-residency note, 12 Dec 2026)
-- [ ] Outbound calls with a client certificate from a secret (partners and payment hubs that require mTLS); optionally
-      verifying client certificates on inbound calls at the proxy, passed on to Parley
+### 47. Client certificates (mutual TLS) ✅ (found while writing the data-residency note, 12 Dec 2026)
+- [x] Outbound calls with a client certificate from a secret (18 Dec 2026): `tls:` on outbound `http`, `http_poll` and
+      `lookup_api` (`client_cert_env`, `client_key_env`, optional `key_password_env`, `ca_env` for a partner's private
+      CA); each a secret holding PEM text or the path of a mounted file; certificate checking can't be switched off;
+      clear errors (a cert and key that aren't a pair, a missing secret) that aren't retried; Test connection shows
+      the certificate's subject and expiry (warning within 30 days). Tested against a real HTTPS server that
+      requires a client certificate, with a private CA and an encrypted key
+- [x] Inbound client certificates: checked at the bank's ingress or proxy in front of Parley (documented)
+- [ ] Later: client certificates for OAuth2 token requests (`token_url`) and for Kafka / RabbitMQ (today their own
+      TLS settings)
 
 ### 46. Microsoft SQL Server support ⬜ (agreed 12 Dec 2026: after Oracle)
 - [ ] SQL Server 2019+ as Parley's database: driver, upgrade scripts and generated SQL, tests (some banks in India and Southeast Asia run Microsoft)
 
-### 48. Large-enterprise scale ⬜ (agreed 12 Dec 2026: Parley is for organisations of any size, in any industry)
+### 48. Large-enterprise scale 🟡 (agreed 12 Dec 2026: Parley is for organisations of any size, in any industry)
 **Why it matters:** a global bank or retailer runs thousands of integrations and partners and millions of messages
 a day, across data centres, with its own monitoring, identity and vendor due diligence. Parley already scales out
 (several web instances, PostgreSQL or Oracle, Kubernetes), but these gaps stand between it and the largest estates.
@@ -198,23 +205,52 @@ Items already on the roadmap that large customers need: very large files (20), m
 (13), SAML (3), Git and promotion (26, 27), IBM MQ (12), SQL Server (46), mutual TLS (47), SFTP (15).
 - [ ] **Proven scale:** load and soak tests at enterprise volumes (e.g. 10 million messages a day, 5,000
       integrations, 10,000 partners), published throughput and 95th-percentile latency per instance (with item 11's benchmark)
-- [ ] **Stateless instances:** integration configurations served from the database (already stored there) with
-      change notification between instances, so any number of instances run without shared ReadWriteMany storage
+- [x] **Stateless instances (48.1, 14 Dec 2026):** running configurations and their XSLT files are kept in the
+      database (`config_files`, upgrade 0003); each instance keeps a private copy and checks a change counter every
+      `UT_CONFIG_REFRESH_SECONDS` (default 2), fetching only what changed. Any number of instances run without shared
+      ReadWriteMany storage (proven with two servers on PostgreSQL, each with an empty folder). The integrations folder
+      becomes a seed folder (new files imported once, deleted files not brought back); `UT_CONFIG_STORE=files` keeps
+      the old behaviour. XSLT files: upload, list (with the integrations that use them) and delete in
+      `/api/v1/config-store`, administrators only and audited. Helm no longer needs a volume for configurations.
+      *To do later:* XSLT changes through maker-checker like configurations; a screen for them in Admin
 - [ ] **Absorb peaks:** an internal queue between receiving and processing (accept, then process), back-pressure,
       rate limits per partner, priority lanes (e.g. payments before reports), and ordering per key (e.g. per account)
-- [ ] **Background jobs once, not per process:** one scheduler elected across instances instead of a job thread in
-      every web process
+- [x] **Background jobs once, not per process (48.2, 18 Dec 2026):** the web processes of every instance compete
+      for a lease in the database (`scheduler_lease`, upgrade 0004); only the holder runs retention, retries, alerts,
+      SLA checks, pollers and the nightly checks. It renews the lease in its own thread, so a long job doesn't lose
+      it; a crashed holder is replaced when the lease expires (`UT_JOBS_LEASE_SECONDS`, default 30), a stopped one
+      at once. When each job last ran is kept in `job_state`, so the new holder carries on the schedule (an hourly
+      job isn't rerun). `GET /api/v1/jobs` (administrators): the holder and each job's last run, time, result and
+      process. Proven with three servers on PostgreSQL: one ran every job; after a hard kill another took over in
+      5 s (lease 6 s), after a normal stop in about 1 s
 - [ ] **Database at scale:** messages and events partitioned by date, archiving of old messages to cheaper storage,
       read replicas for dashboards and reports, connection pooling guidance (PgBouncer, Oracle DRCP)
 - [ ] **Disaster recovery and high availability:** active-passive across data centres or regions with documented
       recovery point and time objectives, a DR drill guide, zero-downtime upgrades
 - [ ] **Observability:** Prometheus metrics, OpenTelemetry traces across receive, transform and deliver, JSON logs,
       the audit log streamed to the bank's SIEM (syslog, Splunk)
+  - [x] Prometheus metrics (18 Dec 2026): `/metrics` with `UT_METRICS=on` (off by default) and optional bearer
+        `UT_METRICS_TOKEN`; messages by integration and outcome, time per message and per stage, API requests by
+        route template; database figures the same on every instance (open failed / retry / dead / review messages,
+        pending repairs, background-jobs lease held, last success and failures per job, database up). Added up across
+        web processes (proven with 2 processes: 10 of 10 counted)
+  - [x] JSON logs (`UT_LOG_FORMAT=json`): message id, integration and trace id on each line; uvicorn's lines too
+  - [x] OpenTelemetry traces (`OTEL_EXPORTER_OTLP_ENDPOINT`): `parley.message` with `parley.transform` and
+        `parley.deliver`, continuing the caller's W3C `traceparent` and passing it on to the target; proven against
+        an OTLP receiver
+  - [ ] The audit log streamed to the bank's SIEM (syslog, Splunk HEC)
 - [ ] **Enterprise identity and access:** user provisioning from the directory (SCIM), permissions per business
       unit or integration group, delegated administration
 - [ ] **B2B protocols large partners require:** AS2 for EDI (retail, manufacturing), alongside SFTP (15) and IBM MQ (12)
 - [ ] **Vendor due diligence:** a software bill of materials, signed images, vulnerability scanning in CI, an
       independent penetration test, a security whitepaper, long-term-support releases with a published support policy
+  - [x] Software bill of materials (18 Dec 2026): `SBOM.cdx.json` (CycloneDX 1.5, validated) in every offline bundle,
+        built offline from the wheels shipped (`deployment/offline/sbom.py`); the image's SBOM from CI
+  - [x] Vulnerability scanning in CI (`.github/workflows/security.yml`): pip-audit on the Python packages and Trivy
+        on the image, on every change and every Monday; critical or high vulnerabilities with a fix fail the build
+  - [ ] Signed images: needs a decision on where images are published (e.g. GitHub Container Registry), then
+        keyless signing with cosign and the signature check in the install guides
+  - [ ] Penetration test, security whitepaper, support policy and a security contact (needs the company's details)
 
 **Done when:** a load test at 10 million messages a day passes with published figures, instances run without
 shared storage, and a bank's vendor-risk questionnaire can be answered from published documents.
@@ -267,7 +303,11 @@ The use-case library (`test-automation/reports/COVERAGE.md`) shows which of the 
 - [x] File exchange folders for ERPs and partners that only exchange files (IDocs, flat files): pick up with archive/failed folders, write atomically; restricted to UT_FILE_ROOTS
 - [x] Pulling from partner / SaaS / ERP APIs page by page (`http_poll`: items, next link incl. OData, changed-since, same-host links only); sending over HTTPS with OAuth2/JWT and keeping the reply
 - [x] E-mail inbox connector: collect attachments (orders, invoices, supplier files) over IMAP/TLS, approved senders only
-- [ ] Native SAP RFC/IDoc and stored-procedure calls; SFTP client (today: mounted share)
+- [x] SFTP client (18 Dec 2026): `type: sftp` inbound (polled; pattern, minimum age, archive to processed / failed)
+      and outbound (hidden `.part` upload renamed when complete, never overwrites, optional `.sha256` file);
+      password or private key (Ed25519, ECDSA, RSA; encrypted keys) from the secret store; the server's key must
+      match `host_key` (no trust on first use); Test connection; dependency map. Tested against a real SFTP server
+- [ ] Native SAP RFC/IDoc and stored-procedure calls
 - [ ] Industrial and IoT streams: MQTT, OPC UA, Modbus
 - [x] Each connector: part of the integration config, so every change is audited and goes through maker-checker; poller status and "run now" (`/api/v1/pollers`)
 - [x] Test connection (integration › Test connection, `POST /api/v1/integrations/{id}/test-connection`): secrets found, address answers (HEAD, nothing sent; OAuth2 token fetched for real), database connects and the outbound table exists, folder readable/writable, IMAP sign-in, Kafka topic and RabbitMQ queue exist (passive), and every live lookup in the mapping; audited
@@ -314,7 +354,10 @@ The use-case library (`test-automation/reports/COVERAGE.md`) shows which of the 
 - [x] PDF and scanned documents as input (`format: pdf`): text PDFs read exactly, scanned pages through OCR (Tesseract, in the Docker image); field rules (after a label, same or next line; regex; types text/number/amount/integer/date; required; default; page) and table rules (row pattern with named columns, start/stop/skip); table lines that don't match are reported, not dropped; optional AI extraction (item 17)
 - [x] Document review (`document_review.when: always | uncertain | never`): documents with a missing field, an unread table line, OCR pages or AI values wait in Admin › Approvals › Documents; the reviewer sees the original PDF beside the fields, corrects fields and lines, and approves (processing continues as a linked message, corrections recorded as `source: person`) or rejects with a reason; all audited; the original PDF is kept and can be opened from the message
 - [ ] Word (.docx) and image files (PNG, JPEG, TIFF) as input
-- [ ] Output in other character encodings for CSV and text targets (e.g. Windows-1252, ISO-8859-1, Shift-JIS) for older receiving systems
+- [x] Output in other character encodings (18 Dec 2026): `target.options.encoding` for csv, txt, x12, edifact, tradacoms,
+      hl7 and xml (whose declaration and bytes now agree, which they didn't before); bytes on the wire for HTTP, folder,
+      Kafka, RabbitMQ and the reply to the caller, `charset=` in the content type; text stored and shown as usual; a
+      character the encoding lacks stops the message with the character and line, or `encoding_errors: replace` writes `?`
 
 **Done when:** the use cases tagged "Roadmap 19" in `test-automation/reports/COVERAGE.md` are moved to ready and pass.
 
@@ -323,7 +366,8 @@ The use-case library (`test-automation/reports/COVERAGE.md`) shows which of the 
 - [ ] Stream record by record for CSV, fixed-width, JSON lines and repeating XML, so memory stays flat whatever the file size
 - [ ] Chunking with restart: a failed 50 GB file resumes from the last good chunk, not from the start
 - [ ] Large payloads kept in object storage (S3-compatible or a shared disk), with only a reference in the database
-- [ ] SFTP transfer with checksums for large files
+- [ ] SFTP transfer with checksums for large files (SFTP and `.sha256` files done in item 15; streaming files
+      larger than `UT_SFTP_MAX_BYTES` remains)
 - [ ] Performance suite (`test-automation/suites/performance`) proves 5, 20 and 100 GB files with published throughput
 
 **Done when:** a 20 GB CSV transforms on a standard instance without running out of memory, and the timing is in the benchmark.
@@ -445,7 +489,12 @@ so that a merged pull request and a promotion can carry the regression result. I
 - [x] Keys outside the database: `UT_DATA_KEY` (+ `UT_DATA_KEY_ID`, `UT_DATA_KEYS_OLD` for rotation); without it a fallback key is used and Admin › About warns
 - [x] New permission `data.unmask` (admin only by default): "Show protected values" needs a reason and is recorded in the audit log as `data.unmasked`
 - [x] Data maintenance › Protected fields: pick a field (from fields seen in mappings and recent messages, or typed) and where it applies: all integrations, chosen integrations, or one message; optionally also protect messages already stored (background job with progress). Select a value in a message › "Protect this field". New permission `data.protect` (admin only by default); no approval step, every change in the audit log
-- [ ] Later: re-encrypt stored values after a key rotation; masking rules by role for other fields
+- [x] Re-encrypt stored values after a key rotation (18 Dec 2026): `POST /api/v1/protection/rekey` (administrators,
+      background job with progress, audited) finds every stored value still under an older key in messages, repairs,
+      test cases, regression runs and events, and re-encrypts it with the current `UT_DATA_KEY`; values whose key is
+      no longer configured are left and counted. `GET /api/v1/protection/keys` shows which keys stored values use and
+      which old keys can be removed from `UT_DATA_KEYS_OLD`. Tested on SQLite and PostgreSQL
+- [ ] Later: masking rules by role for other fields
 
 ### 33. Secrets manager support ✅
 - [x] One lookup for every password, key and token: environment variable first, then the managers in `UT_SECRETS_PROVIDERS` (in order)

@@ -1015,6 +1015,68 @@ UPDATE alembic_version SET version_num='0002' WHERE alembic_version.version_num 
 
 /
 
+-- Running upgrade 0002 -> 0003
+
+CREATE TABLE config_files (
+    path VARCHAR2(255 CHAR) NOT NULL, 
+    kind VARCHAR2(16 CHAR) NOT NULL, 
+    integration_id VARCHAR2(128 CHAR), 
+    content CLOB NOT NULL, 
+    sha VARCHAR2(64 CHAR) NOT NULL, 
+    generation INTEGER NOT NULL, 
+    deleted SMALLINT NOT NULL, 
+    source VARCHAR2(32 CHAR), 
+    updated_by VARCHAR2(128 CHAR), 
+    updated_at TIMESTAMP NOT NULL, 
+    PRIMARY KEY (path)
+)
+
+/
+
+CREATE INDEX ix_config_files_generation ON config_files (generation)
+
+/
+
+CREATE INDEX ix_config_files_integration_id ON config_files (integration_id)
+
+/
+
+UPDATE alembic_version SET version_num='0003' WHERE alembic_version.version_num = '0002'
+
+/
+
+-- Running upgrade 0003 -> 0004
+
+CREATE TABLE scheduler_lease (
+    name VARCHAR2(32 CHAR) NOT NULL, 
+    holder VARCHAR2(128 CHAR), 
+    acquired_at TIMESTAMP, 
+    expires_at TIMESTAMP, 
+    PRIMARY KEY (name)
+)
+
+/
+
+CREATE TABLE job_state (
+    name VARCHAR2(64 CHAR) NOT NULL, 
+    every_seconds INTEGER NOT NULL, 
+    last_started TIMESTAMP, 
+    last_finished TIMESTAMP, 
+    last_ok SMALLINT, 
+    last_error CLOB, 
+    last_ms INTEGER, 
+    runs INTEGER NOT NULL, 
+    failures INTEGER NOT NULL, 
+    holder VARCHAR2(128 CHAR), 
+    PRIMARY KEY (name)
+)
+
+/
+
+UPDATE alembic_version SET version_num='0004' WHERE alembic_version.version_num = '0003'
+
+/
+
 COMMIT
 
 /

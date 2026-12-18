@@ -1,4 +1,6 @@
-# Several web pods across nodes: needs ReadWriteMany storage (NFS, CephFS, Azure Files, EFS...).
+# Several web pods across nodes. Configurations and XSLT are in the database (default config store), so no shared
+# storage is needed. If your integrations read or write files, set persistence.enabled: true with
+# accessMode: ReadWriteMany (NFS, CephFS, Azure Files, EFS...).
 image:
   repository: registry.bank.example/parley/parley
 existingSecret: parley-secrets
@@ -17,9 +19,7 @@ worker:
   enabled: true
   replicas: 2
 persistence:
-  accessMode: ReadWriteMany
-  storageClass: nfs-client
-  size: 20Gi
+  enabled: false
 ingress:
   enabled: true
   className: nginx

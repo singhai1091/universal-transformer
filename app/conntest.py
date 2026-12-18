@@ -52,9 +52,12 @@ def _say(e: Exception) -> str:
 
 
 def _secret_names(ep: Endpoint) -> list[str]:
-    names = [getattr(ep, k) for k in ("dsn_env", "username_env", "password_env", "amqp_url_env")]
+    names = [getattr(ep, k) for k in ("dsn_env", "username_env", "password_env", "amqp_url_env", "private_key_env",
+                                      "private_key_passphrase_env")]
     a = ep.auth
     names += [getattr(a, k, None) for k in ("key_env", "password_env", "token_env", "secret_env", "client_secret_env")]
+    if ep.tls:
+        names += ep.tls.secret_names()
     return [n for n in names if n]
 
 
@@ -67,11 +70,14 @@ def _secrets(names: list[str]) -> str:
     return f"{len(names)} found: " + ", ".join(f"{n} ({secret_store.where(n)})" for n in names)
 
 
-def _client():
+def _client(tls=None):
     import httpx
+    from . import tlsconf
     kw: dict = {"timeout": TIMEOUT, "follow_redirects": False}
     if http_transport is not None:
         kw["transport"] = http_transport
+    if tls is not None and tls.used():
+        kw["verify"] = tlsconf.ssl_context(tls)          # item 47: client certificate / private CA
     return httpx.Client(**kw)
 
 
@@ -80,7 +86,11 @@ def _http(ep: Endpoint, method: str) -> str:
     if not ep.url:
         raise RuntimeError("no url configured")
     headers = {**ep.headers, **outbound_headers(ep.auth)}      # OAuth2: fetches a real token
-    with _client() as c:
+    tls_note = ""
+    if ep.tls and ep.tls.used():
+        from . import tlsconf
+        tls_note = "; " + tlsconf.describe(ep.tls)
+    with _client(ep.tls) as c:
         r = c.request(method, ep.url, headers={"Accept": "application/json", **headers})
     host = urllib.parse.urlsplit(ep.url).netloc
     if r.status_code in (401, 403):
@@ -89,7 +99,7 @@ def _http(ep: Endpoint, method: str) -> str:
         raise RuntimeError(f"{host} answered {r.status_code}")
     note = " (the address answers; this method isn't allowed there, which is normal for a test)" \
         if r.status_code in (404, 405) and method == "HEAD" else ""
-    return f"{host} answered {r.status_code}{note}"
+    return f"{host} answered {r.status_code}{note}{tls_note}"
 
 
 def _database(ep: Endpoint, outbound: bool) -> str:
@@ -105,6 +115,14 @@ def _database(ep: Endpoint, outbound: bool) -> str:
             raise RuntimeError(f"connected, but table {ep.table} does not exist")
         detail += f"; table {ep.table} exists"
     return detail
+
+
+def _sftp(ep: Endpoint, outbound: bool) -> str:
+    from .connectors.sftp import SftpError, check
+    try:
+        return check(ep, outbound)
+    except SftpError as e:
+        raise RuntimeError(str(e)) from None
 
 
 def _folder(ep: Endpoint, outbound: bool) -> str:
@@ -176,6 +194,7 @@ def endpoint_checks(ep: Endpoint, outbound: bool) -> list[dict]:
         return checks + [{"check": "connection", "ok": None, "detail": "not tried: secrets missing", "ms": 0}]
     fn = {"http": lambda: _http(ep, "HEAD"), "http_poll": lambda: _http(ep, "GET"),
           "database": lambda: _database(ep, outbound), "folder": lambda: _folder(ep, outbound),
+          "sftp": lambda: _sftp(ep, outbound),
           "email": lambda: _email(ep), "kafka": lambda: _kafka(ep), "rabbitmq": lambda: _rabbit(ep)}.get(t)
     if fn is None:
         return checks + [{"check": "connection", "ok": None, "detail": f"no test for type {t}", "ms": 0}]
@@ -195,6 +214,7 @@ def lookup_checks(integ) -> list[dict]:
     out = []
     for lbl, (kind, spec) in seen.items():
         names = [spec.get(k) for k in ("dsn_env", "url_env", "token_env", "api_key_env") if spec.get(k)]
+        names += [v for k, v in (spec.get("tls") or {}).items() if k.endswith("_env") and v]
         checks = [_check("secrets", lambda n=names: _secrets(n))]
         if checks[0]["ok"] is not False:
             if kind == "lookup_db":

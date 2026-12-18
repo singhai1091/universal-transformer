@@ -111,9 +111,9 @@ def approve(change_id: int, checker: str, comment: str | None) -> ChangeRequest:
             raise HTTPException(409, cr.checker_comment)
         try:
             if cr.action == "delete":
-                registry.delete(cr.integration_id)
+                registry.delete(cr.integration_id, user=checker)
             else:
-                registry.save(cr.content, expected_id=cr.integration_id)
+                registry.save(cr.content, expected_id=cr.integration_id, user=checker)
         except ConfigError as e:
             raise HTTPException(422, f"Config is no longer valid: {e}") from e
         if cr.action != "delete":

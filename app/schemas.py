@@ -13,6 +13,9 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 Format = Literal["json", "xml", "csv", "txt", "yaml", "xlsx", "x12", "edifact", "tradacoms", "hl7", "cobol", "pdf"]
 
 
+from .tlsconf import TlsConfig  # noqa: E402
+
+
 class AuthConfig(BaseModel):
     """Used both for verifying inbound calls and for authenticating outbound calls.
 
@@ -54,7 +57,7 @@ class Endpoint(BaseModel):
     """Where messages come from (inbound) or go to (outbound)."""
     model_config = ConfigDict(extra="allow")
 
-    type: Literal["http", "kafka", "rabbitmq", "database", "folder", "email", "http_poll", "none"] = "http"
+    type: Literal["http", "kafka", "rabbitmq", "database", "folder", "sftp", "email", "http_poll", "none"] = "http"
     system: Optional[str] = Field(default=None, max_length=120)   # the system on the other side, e.g. "SAP S/4HANA"
     auth: AuthConfig = AuthConfig()
     # polling sources (database, folder, email, http_poll): how often to look for new data
@@ -75,6 +78,14 @@ class Endpoint(BaseModel):
     filename: str = "{timestamp}-{correlation_id}.{ext}"
     archive: str = "processed"           # inbound: subfolder for files read; failed ones go to "failed"
     min_age_seconds: int = Field(default=2, ge=0)
+    # sftp (a partner's or ERP's SFTP server; also uses path, pattern, archive, min_age_seconds, filename,
+    # username_env and password_env above): see connectors/sftp.py
+    sftp_host: Optional[str] = None
+    sftp_port: int = Field(default=22, ge=1, le=65535)
+    host_key: Optional[str] = None       # the server's public key or SHA256 fingerprint (required)
+    private_key_env: Optional[str] = None
+    private_key_passphrase_env: Optional[str] = None
+    checksum_file: bool = False          # outbound: also write <name>.sha256
     # email (IMAP over TLS)
     imap_host: Optional[str] = None
     imap_port: int = 993
@@ -93,6 +104,7 @@ class Endpoint(BaseModel):
     url: Optional[str] = None
     method: str = "POST"
     headers: dict[str, str] = {}
+    tls: Optional[TlsConfig] = None      # http / http_poll: client certificate (mTLS) and private CA (item 47)
     # kafka
     bootstrap_servers: Optional[str] = None
     topic: Optional[str] = None

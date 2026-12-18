@@ -14,6 +14,7 @@ Management (by permission):
 """
 from __future__ import annotations
 
+import os
 import logging
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
@@ -43,6 +44,7 @@ from .routes_compliance import router as compliance_router
 from .routes_drift import router as drift_router
 from .routes_testdata import router as testdata_router  # noqa: E402
 from .routes_glossary import router as glossary_router  # noqa: E402
+from .routes_config_store import router as config_store_router  # noqa: E402
 from .routes_matching import router as matching_router
 from .routes_ops import router as ops_router
 from .routes_security import router as security_router
@@ -50,7 +52,10 @@ from .security import Principal, ensure_builtin_roles, ensure_initial_admin, req
 from . import validation
 from .transform import TransformError, transform
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+from . import observe  # noqa: E402
+
+observe.setup_logging()          # UT_LOG_FORMAT=json for one JSON object per line (item 48)
+observe.setup_tracing()          # OpenTelemetry when OTEL_EXPORTER_OTLP_ENDPOINT is set
 
 
 
@@ -62,6 +67,7 @@ async def lifespan(_app):
         init_db()
         ensure_builtin_roles()
         ensure_initial_admin()
+        registry.bootstrap()             # database config store: seed folder, then the local copy (item 48.1)
         _restore_configs_from_db()
     from . import jobs, retention
     from . import ops
@@ -91,10 +97,10 @@ def _restore_configs_from_db() -> None:
     for v in rows:
         try:
             if v.action == "delete":
-                if registry.delete(v.integration_id):
+                if registry.delete(v.integration_id, user="system", source="restore"):
                     log.info("restored deletion of %s", v.integration_id)
             elif registry.raw_text(v.integration_id) != v.content:
-                registry.save(v.content, expected_id=v.integration_id)
+                registry.save(v.content, expected_id=v.integration_id, user="system", source="restore")
                 log.info("restored %s from version %s", v.integration_id, v.id)
         except ConfigError as e:
             log.error("could not restore %s: %s", v.integration_id, e)
@@ -119,6 +125,7 @@ app.include_router(compliance_router)
 app.include_router(drift_router)
 app.include_router(testdata_router)
 app.include_router(glossary_router)
+app.include_router(config_store_router)
 
 can_view_messages = require("messages.view")
 can_resend = require("messages.resend")
@@ -136,10 +143,38 @@ async def security_headers(request: Request, call_next):
     return resp
 
 
+@app.middleware("http")
+async def http_metrics(request: Request, call_next):
+    if not observe.metrics_on():
+        return await call_next(request)
+    import time as _t
+    t0 = _t.perf_counter()
+    resp = await call_next(request)
+    route = getattr(request.scope.get("route"), "path", None) or "unmatched"   # the template, never real ids
+    if route not in ("/metrics", "/health"):
+        observe.record_http(request.method, route, resp.status_code, _t.perf_counter() - t0)
+    return resp
+
+
 # ------------------------------------------------------------------ public
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
+@app.get("/metrics", include_in_schema=False)
+def metrics(request: Request):
+    """Prometheus metrics (item 48): off unless UT_METRICS=on; UT_METRICS_TOKEN as a bearer token when set."""
+    if not observe.metrics_on():
+        raise HTTPException(404, "Not Found")
+    token = os.getenv("UT_METRICS_TOKEN")
+    if token:
+        import hmac
+        given = request.headers.get("authorization", "")
+        if not hmac.compare_digest(given.encode(), f"Bearer {token}".encode()):
+            raise HTTPException(401, "Metrics need the bearer token in UT_METRICS_TOKEN")
+    body, ctype = observe.render()
+    return Response(body, media_type=ctype)
 
 
 @app.get("/")
@@ -188,7 +223,11 @@ async def ingest(integration_id: str, request: Request):
     from starlette.concurrency import run_in_threadpool
     out = await run_in_threadpool(process, integ, raw, headers=headers, channel="http",
                                   user=str(identity.get("sub", "")))
-    return Response(out.body, status_code=out.http_status, media_type=out.content_type,
+    body = out.body
+    if isinstance(body, str) and out.content_type and "charset=" in out.content_type:
+        from .connectors import body_bytes
+        body = body_bytes(body, out.content_type)        # text in the target's encoding (item 19)
+    return Response(body, status_code=out.http_status, media_type=out.content_type,
                     headers={"X-Message-Id": out.message_id})
 
 
@@ -516,7 +555,7 @@ def dry_run(integ, payload: str, which: str = "request") -> dict:
             s_err, r_err = validation.check_input(integ, payload, tree)
             if bad := checked((("validation", s_err), ("rules", r_err))):
                 return bad
-        r = transform(payload, spec, settings.INTEGRATIONS_DIR)
+        r = transform(payload, spec, registry.dir)
         if which == "request" and validation.active(integ):
             s_err, r_err = validation.check_output(integ, r.output, r.tree)
             if bad := checked((("output_validation", s_err), ("output_rules", r_err))):

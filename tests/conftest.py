@@ -70,3 +70,19 @@ def apply_change(client, integration_id, content=None, delete=False):
     a = checker_client(client).post(f"/api/v1/changes/{cid}/approve", json={"comment": "ok"}, headers=CSRF)
     assert a.status_code == 200, a.text
     return cid
+
+
+def write_running(name: str, text: str | None) -> None:
+    """Change a running configuration OUTSIDE maker-checker (to test drift detection): a direct change in the
+    config store (database mode) or on disk (files mode). text=None removes it."""
+    from app.registry import registry
+    if registry.store:
+        if text is None:
+            registry.store.remove(name, source="direct", user="outside")
+        else:
+            import yaml
+            registry.store.put(name, text, integration_id=(yaml.safe_load(text) or {}).get("id"),
+                               source="direct", user="outside")
+    else:
+        p = registry.dir / name
+        p.unlink() if text is None else p.write_text(text)

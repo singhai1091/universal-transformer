@@ -140,6 +140,12 @@ def call_api(spec: dict, value: Any) -> tuple[Any, float, bool]:
     kw: dict = {"timeout": min(float(spec.get("timeout", 5)), 30.0)}
     if http_transport is not None:
         kw["transport"] = http_transport
+    if spec.get("tls"):                                  # client certificate / private CA (item 47)
+        from .. import tlsconf
+        try:
+            kw["verify"] = tlsconf.ssl_context(tlsconf.from_spec(spec["tls"]))
+        except (tlsconf.TlsError, ValueError) as e:
+            raise Failed(str(e)) from None
     started = time.perf_counter()
     try:
         with httpx.Client(**kw) as c:

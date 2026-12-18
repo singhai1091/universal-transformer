@@ -132,4 +132,4 @@ def transform(raw: str | bytes, spec: dict, base_dir: Path | None = None) -> Tra
         out = run_xslt(out, xslt["post"], base_dir, xslt.get("params"))
         lap("xslt_post")
 
-    return TransformResult(out, formats.CONTENT_TYPES.get(tgt_fmt, "text/plain"), tree, timings)
+    return TransformResult(out, formats.content_type(tgt_fmt, tgt.get("options")), tree, timings)

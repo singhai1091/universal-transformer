@@ -600,3 +600,11 @@ def stage_timings(integration_id: str, days: int = 7, _: Principal = Depends(can
     """Where an integration's time goes, per stage, per day (or hour), against the period before."""
     from . import timings
     return timings.trend(integration_id, days)
+
+
+# ------------------------------------------------------------------ background jobs (item 48.2)
+@router.get("/api/v1/jobs")
+def jobs_status(_: Principal = Depends(can_admin)):
+    """Which process runs the background jobs, and when each job last ran and how it went."""
+    from . import jobs
+    return jobs.status()

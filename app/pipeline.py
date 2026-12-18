@@ -9,12 +9,13 @@ import time
 import uuid
 from dataclasses import dataclass
 
-from . import settings
+from . import observe, settings
 from .connectors import DeliveryError, deliver
 from . import validation
 from .db import Message, MessageEvent, SessionLocal
 from .schemas import Integration
 from .transform import TransformError, transform
+from .registry import registry  # where the configurations and their XSLT files are (item 48.1)
 
 log = logging.getLogger("ut.pipeline")
 
@@ -167,7 +168,7 @@ def _stage_totals(stages: dict, total: float | None) -> dict | None:
     return out
 
 
-def process(integ: Integration, raw: str | bytes, *, headers: dict | None = None, channel: str = "http",
+def _process(integ: Integration, raw: str | bytes, *, headers: dict | None = None, channel: str = "http",
             parent_id: str | None = None, user: str | None = None, correlation_id: str | None = None,
             _depth: int = 0, _reviewed: bool = False) -> Outcome:
     headers = headers or {}
@@ -195,6 +196,7 @@ def process(integ: Integration, raw: str | bytes, *, headers: dict | None = None
                       or str(uuid.uuid4()))
     started = time.perf_counter()
     stages: dict[str, float] = {}       # where the time went (roadmap item 45)
+    observe.stages_holder(stages)       # also into the metrics (item 48)
     store = integ.store_payloads
 
     with SessionLocal() as db:
@@ -209,6 +211,7 @@ def process(integ: Integration, raw: str | bytes, *, headers: dict | None = None
         _event(db, msg, "received", f"via {channel}" + (
             (f", routed from {parent_id}" if channel == "route" else f", resend of {parent_id}") if parent_id else ""))
         db.commit()
+        observe.bind(message_id=msg.id)
 
         def fail(stage: str, err: str, http_status: int) -> Outcome:
             msg.status, msg.error_stage, msg.error = "failed", stage, err
@@ -318,7 +321,9 @@ def process(integ: Integration, raw: str | bytes, *, headers: dict | None = None
         enriched: dict = {}
         try:
             with tracing() as steps, enrichment() as enriched:
-                result = transform(raw, integ.request_spec(), settings.INTEGRATIONS_DIR)
+                with observe.span("parley.transform", **{"parley.source_format": integ.source.format,
+                                                         "parley.target_format": integ.target.format}):
+                    result = transform(raw, integ.request_spec(), registry.dir)
             _transform_stages(stages, result.timings_ms, enriched)
             _enrich_events(db, msg, enriched)
             if store:
@@ -368,7 +373,10 @@ def process(integ: Integration, raw: str | bytes, *, headers: dict | None = None
                 msg.attempts = attempt
                 td = time.perf_counter()
                 try:
-                    delivery = deliver(integ.outbound, result.output, result.content_type, out_headers)
+                    with observe.span("parley.deliver", **{"parley.outbound": integ.outbound.type,
+                                                           "parley.attempt": attempt}):
+                        delivery = deliver(integ.outbound, result.output, result.content_type,
+                                           observe.inject(dict(out_headers)))
                     stages["delivery"] = round((time.perf_counter() - td) * 1000, 3)
                     last_err = None
                     break
@@ -407,7 +415,7 @@ def process(integ: Integration, raw: str | bytes, *, headers: dict | None = None
             if rspec and body:
                 try:
                     tr = time.perf_counter()
-                    r = transform(body, rspec, settings.INTEGRATIONS_DIR)
+                    r = transform(body, rspec, registry.dir)
                     stages["response"] = round((time.perf_counter() - tr) * 1000, 3)
                     body, ctype = r.output, r.content_type
                     _event(db, msg, "response_transformed")
@@ -426,3 +434,6 @@ def process(integ: Integration, raw: str | bytes, *, headers: dict | None = None
             msg.status = "delivered" if delivery is not None else "routed"
             db.commit()
         return Outcome(msg.id, True, (delivery.status if delivery and delivery.status else 200), body, ctype)
+
+
+process = observe.observed(_process)     # span per message, metrics and log context (roadmap item 48)

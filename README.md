@@ -132,7 +132,10 @@ stored (a background job). On a message, select a value and choose **Protect thi
 
 Set `UT_DATA_KEY` (32 random bytes, base64: `python -c "import os,base64;print(base64.b64encode(os.urandom(32)).decode())"`)
 outside the database. To rotate, move the old key into `UT_DATA_KEYS_OLD` (`id:key,…`) and give the new one a
-`UT_DATA_KEY_ID`. Without `UT_DATA_KEY` a fallback key is used and Admin › About shows a warning.
+`UT_DATA_KEY_ID`. New values use the new key at once. To move values stored earlier onto it, an administrator
+calls `POST /api/v1/protection/rekey` (a background job with progress, audited); `GET /api/v1/protection/keys`
+shows which keys stored values still use and which old keys can now be removed from `UT_DATA_KEYS_OLD`.
+Without `UT_DATA_KEY` a fallback key is used and Admin › About shows a warning.
 Seeing the full values needs the `data.unmask` permission (admin only by default) and a reason; every time is
 recorded in the audit log as `data.unmasked`.
 
@@ -152,6 +155,25 @@ Values are cached for `UT_SECRETS_TTL` seconds (default 300). If a manager can't
 Admin › Settings › Secrets shows where each needed name was found and which integrations use it (never the value).
 Platform secrets read at start-up (`UT_DATABASE_URL`, `UT_SECRET_KEY`, `UT_ADMIN_TOKEN`, `UT_OIDC_CLIENT_SECRET`) need a restart after rotation;
 connector credentials and `UT_DATA_KEY` are picked up after "Check again" or within the cache time.
+
+**Client certificates (mutual TLS) and private CAs.** Partners and payment hubs that require a client certificate:
+add `tls:` to an outbound `http` endpoint, an `http_poll` source or a `lookup_api`. Each value names a secret
+holding PEM text, or the path of a mounted file (Kubernetes Secret, Vault agent):
+
+```yaml
+outbound:
+  type: http
+  url: https://payments-hub.example.com/api/pacs008
+  tls:
+    client_cert_env: HUB_CLIENT_CERT     # certificate (and chain)
+    client_key_env: HUB_CLIENT_KEY
+    key_password_env: HUB_KEY_PASSWORD   # only if the key is encrypted
+    ca_env: HUB_CA                       # the partner's private CA, if its certificate isn't public
+```
+
+Certificate checking can't be switched off. A rotated certificate is used once the secret cache refreshes. Test
+connection shows whose certificate is used and when it expires (with a warning in the last 30 days). Inbound
+client certificates are checked at the bank's ingress or proxy (e.g. nginx `ssl_verify_client`), in front of Parley.
 
 ## Evidence pack for auditors and regulators
 
@@ -204,6 +226,22 @@ A failed message shows **Where it stopped**: each stage done, failed or not reac
 the field, how its value was built step by step, and the error.
 
 ## Operations and validation
+
+**Monitoring (Prometheus, logs, traces).** All optional; nothing leaves your network unless you point it somewhere.
+- `UT_METRICS=on` serves `/metrics` for Prometheus (off by default: the labels name your integrations). Set
+  `UT_METRICS_TOKEN` and Prometheus must send it as a bearer token. Counters and histograms are added up across the
+  web processes of each instance:
+  - `parley_messages_total{integration,outcome}`, `parley_message_seconds{integration}` and
+    `parley_stage_seconds{stage}` (validation, mapping, delivery, retry_wait...)
+  - `parley_http_requests_total{method,route,status}` and `parley_http_request_seconds{route}` (route templates, never ids)
+  - figures from the database: `parley_messages_open{status}` (failed, retry_scheduled, dead, awaiting_review),
+    `parley_repairs_pending`, `parley_jobs_lease_held` (alert when 0), `parley_job_last_success_timestamp_seconds{job}`,
+    `parley_job_failures{job}`, `parley_database_up`
+- `UT_LOG_FORMAT=json`: one JSON object per line with time, level, logger, message, and the message id,
+  integration and trace id when there is one, for Splunk, Elastic or Loki.
+- `OTEL_EXPORTER_OTLP_ENDPOINT` (e.g. your OpenTelemetry collector) switches tracing on: a span per message with
+  child spans for transform and delivery. A caller's W3C `traceparent` header is continued, and passed on to the
+  target, so one trace follows a payment from the sending system through Parley to the receiving one.
 
 **Operations console.** The **Dashboard** tab shows volume, success rate, failures, retries,
 dead letters and response times per integration and per partner. Three charts show passed vs failed,
@@ -362,6 +400,16 @@ The image is built from `deployment/docker/Dockerfile`.
 `python -m app.dbmigrate status` shows the database's version. See
 [`deployment/database/README.md`](deployment/database/README.md).
 
+**Several instances:** approved configurations and their XSLT files are kept in the database
+(`UT_CONFIG_STORE=database`, the default). Each instance keeps a private copy and picks up changes made on another
+instance within `UT_CONFIG_REFRESH_SECONDS` (default 2), so no shared folder is needed. The `integrations/` folder
+is a seed: files the database has never had are imported at start. Developers who prefer editing YAML on disk can
+set `UT_CONFIG_STORE=files`. XSLT files are managed in `/api/v1/config-store/side-files` (administrators).
+Background jobs (retention, retries, alerts, SLA checks, pollers, the nightly checks) run in one process across
+all instances: the processes elect one through a lease in the database, and another takes over within
+`UT_JOBS_LEASE_SECONDS` (default 30) if it stops. `GET /api/v1/jobs` shows which process runs them and when each
+job last ran.
+
 ## Example integrations (`integrations/`)
 
 The samples use banking flows. Nothing in the engine is banking-specific: a
@@ -430,7 +478,14 @@ no row, result not in the reply) and `on_error` (timeout, refused, 5xx) take `re
 
 **Test connection** (integration › Test connection, `POST /api/v1/integrations/{id}/test-connection`) checks
 each connector and live lookup without sending or reading anything: secrets found, address answers, database
-connects and the table exists, folder readable or writable, IMAP sign-in, Kafka topic and RabbitMQ queue exist.
+connects and the table exists, folder readable or writable, SFTP server key matches and sign-in works, IMAP
+sign-in, Kafka topic and RabbitMQ queue exist.
+
+**SFTP:** the server's identity must be pinned with `host_key`; a server with another key is refused (no "trust on
+first use"). Files are picked up once older than `min_age_seconds` (hidden and `.sha256` files are skipped) and
+moved to `processed/` (or `failed/`); uploads are written as a hidden `.part` file and renamed when complete,
+never overwrite a file, and can come with a `<name>.sha256` file. Files over `UT_SFTP_MAX_BYTES` (default 200 MB)
+are not picked up: very large files are roadmap item 20.
 
 **Connectors (inbound and outbound):**
 
@@ -440,6 +495,7 @@ connects and the table exists, folder readable or writable, IMAP sign-in, Kafka 
 | `kafka`, `rabbitmq` | ✓ (worker) | ✓ | topic / queue |
 | `database` | ✓ polled | ✓ | `dsn_env` (env var with the SQLAlchemy URL), `query` + `watermark` + `after_success`; `table`, `mode: insert/upsert`, `key`, `rows_path` |
 | `folder` | ✓ polled | ✓ | `path` (under `UT_FILE_ROOTS`), `pattern`, `archive`; `filename: "{timestamp}-{correlation_id}.{ext}"` |
+| `sftp` | ✓ polled | ✓ | `sftp_host`, `host_key` (the server's key or SHA256 fingerprint, required), `username_env` + `private_key_env` (or `password_env`), `path`, `pattern`, `archive`; out: `filename`, `checksum_file` |
 | `email` | ✓ polled | | `imap_host`, `username_env`, `password_env`, `allowed_senders` (required), `attachment_pattern` |
 | `http_poll` | ✓ polled | | `url`, `items`, `next` (e.g. `@odata.nextLink`), `since_param` |
 
@@ -477,6 +533,12 @@ component, HL7 `PID_5.1`). Declare loops so line items stay together:
 `transactions[0].PO1_loop[*].PO1.PO107`. When writing, map the header (ISA/GS, UNB, STX, MSH) and the
 business segments; Parley adds SE/GE/IEA, UNT/UNZ and MTR/END with the right counts. Message definitions
 (which segments and codes a partner uses) are yours to keep in the format directory.
+
+**Output in another character encoding:** older systems that read Windows-1252, ISO-8859-1 or Shift-JIS files:
+`target: {format: csv, options: {encoding: cp1252}}` (also `txt`, `x12`, `edifact`, `tradacoms`, `hl7`, and `xml`,
+whose declaration says so). Parley sends the bytes in that encoding with `charset=` in the content type, and
+stores and shows the text as usual. A character the encoding lacks (e.g. `Ł` in ISO-8859-1) stops the message
+at the write step with the character and line; `encoding_errors: replace` writes `?` instead.
 
 **Mainframe files:** `format: cobol` with `options: {encoding: cp037, copybook: |…}` reads and writes
 EBCDIC (or ASCII) records laid out by a COBOL copybook: PIC X/9 with S and V, COMP-3, COMP/BINARY,

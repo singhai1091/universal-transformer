@@ -79,6 +79,10 @@ jobs:
           refused helm template parley $C                                                    # no Secret named
           refused helm template parley $C --set existingSecret=s --set web.replicas=2        # 2 pods, RWO volume
           refused helm template parley $C --set existingSecret=s --set settings.UT_DATA_KEY=x  # key in values
+          refused helm template parley $C --set existingSecret=s --set web.replicas=2 --set persistence.enabled=false \
+            --set settings.UT_CONFIG_STORE=files                                             # files store, no shared folder
+          helm template parley $C --set existingSecret=s --set web.replicas=3 --set persistence.enabled=false > /dev/null
+          echo "allowed as expected: 3 web pods, no volume (configurations in the database)"
 
   bundle:
     name: Offline bundle (build with image and chart, verify, install offline)
@@ -97,6 +101,7 @@ jobs:
           cd /tmp/airgap/parley-*-offline
           ./verify-bundle.sh
           test -f image/parley-*.tar && test -f helm/parley-*.tgz
+          python3 -c "import json; b=json.load(open('SBOM.cdx.json')); assert b['bomFormat']=='CycloneDX' and len(b['components'])>30, len(b['components'])"
           echo x >> source/app/main.py
           if ./verify-bundle.sh; then echo "tampering NOT detected"; exit 1; fi
       - name: Load the image from the bundle and run it with no network

@@ -600,6 +600,51 @@ class GlossaryTerm(Base):
                 "updated_at": self.updated_at.isoformat() if self.updated_at else None}
 
 
+class ConfigFile(Base):
+    """The running integration configurations and their side files (XSLT), held in the database so any number of
+    instances can run without shared storage (roadmap item 48.1). Each instance keeps a private copy on local disk
+    and refreshes it when `generation` moves on. Deleted files stay as rows with deleted=True."""
+    __tablename__ = "config_files"
+
+    path: Mapped[str] = mapped_column(String(255), primary_key=True)      # e.g. pay.yaml, xslt/camt053.xsl
+    kind: Mapped[str] = mapped_column(String(16), default="integration")  # integration | side
+    integration_id: Mapped[str | None] = mapped_column(String(128), index=True)
+    content: Mapped[str] = mapped_column(Text)
+    sha: Mapped[str] = mapped_column(String(64))
+    generation: Mapped[int] = mapped_column(Integer, index=True)
+    deleted: Mapped[bool] = mapped_column(Boolean, default=False)
+    source: Mapped[str | None] = mapped_column(String(32))               # approval, restore, folder, upload, direct
+    updated_by: Mapped[str | None] = mapped_column(String(128))
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
+
+
+class SchedulerLease(Base):
+    """Which Parley process runs the background jobs (roadmap item 48.2). One row; the holder renews it every few
+    seconds, and another process takes over when it expires (the holder stopped or lost the database)."""
+    __tablename__ = "scheduler_lease"
+
+    name: Mapped[str] = mapped_column(String(32), primary_key=True)      # "jobs"
+    holder: Mapped[str | None] = mapped_column(String(128))              # host:pid:random
+    acquired_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    expires_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+
+
+class JobState(Base):
+    """When each background job last ran, on which process, and how it went (roadmap item 48.2)."""
+    __tablename__ = "job_state"
+
+    name: Mapped[str] = mapped_column(String(64), primary_key=True)
+    every_seconds: Mapped[int] = mapped_column(Integer, default=60)
+    last_started: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    last_finished: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    last_ok: Mapped[bool | None] = mapped_column(Boolean)
+    last_error: Mapped[str | None] = mapped_column(Text)
+    last_ms: Mapped[int | None] = mapped_column(Integer)
+    runs: Mapped[int] = mapped_column(Integer, default=0)
+    failures: Mapped[int] = mapped_column(Integer, default=0)
+    holder: Mapped[str | None] = mapped_column(String(128))
+
+
 class AppLock(Base):
     """Named locks for Oracle (see dblock.py): a row locked with SELECT ... FOR UPDATE. Unused elsewhere."""
     __tablename__ = "app_locks"
