@@ -431,7 +431,7 @@
       <div><b>APIs</b>HTTPS with OAuth2 / JWT, both ways; paging through partner and ERP APIs</div>
       <div><b>Messaging</b>Kafka and RabbitMQ queues and topics</div>
       <div><b>Databases</b>PostgreSQL, Oracle, SQL Server, MySQL: read by watermark, write in one transaction</div>
-      <div><b>Files &amp; e-mail</b>Exchange folders for ERP and partner files; attachments from approved senders over IMAP</div>
+      <div><b>Files &amp; e-mail</b>Exchange folders and SFTP servers for ERP and partner files; attachments from approved senders over IMAP</div>
     </div>
 <pre class="code"><span class="c"># An integration is a readable, versioned configuration. Every change goes through maker-checker.</span>
 <span class="k">source</span>:  { <span class="k">format</span>: txt, <span class="k">mode</span>: swift_mt }        <span class="c"># MT103 from the legacy system</span>
@@ -476,9 +476,9 @@
     <h2>Runs where your data lives.</h2>
     <p class="lede">Parley makes no outbound call of its own. It installs inside your network, from a signed offline bundle if you have no internet at all.</p>
     <div class="dep">
-      <div class="card"><h3>Install your way</h3><ul><li>Kubernetes and OpenShift (Helm chart)</li><li>Plain Linux servers: RHEL 8–9, Ubuntu 22.04–24.04</li><li>Single-server Docker Compose</li><li>Air-gapped bundle with SHA-256 checksums and optional GPG signature</li></ul></div>
+      <div class="card"><h3>Install your way</h3><ul><li>Kubernetes and OpenShift (Helm chart)</li><li>Plain Linux servers: RHEL 8–9, Ubuntu 22.04–24.04</li><li>Single-server Docker Compose</li><li>Air-gapped bundle with SHA-256 checksums and optional GPG signature</li><li>Any number of instances, with no shared storage; monitoring through Prometheus, JSON logs and OpenTelemetry</li></ul></div>
       <div class="card"><h3>Your database</h3><ul><li>PostgreSQL and Oracle Database 19c and later</li><li>Versioned, reviewable database upgrades; ready-made SQL for your DBAs</li><li>Least-privilege database users</li><li>Retention rules per integration</li></ul></div>
-      <div class="card"><h3>Security controls</h3><ul><li>Single sign-on with OpenID Connect (Entra ID, AD FS, Okta, Keycloak, Ping)</li><li>Secrets from HashiCorp Vault, AWS Secrets Manager or Azure Key Vault</li><li>Field-level encryption and masking</li><li>Non-root, read-only container image</li></ul></div>
+      <div class="card"><h3>Security controls</h3><ul><li>Single sign-on with OpenID Connect (Entra ID, AD FS, Okta, Keycloak, Ping)</li><li>Secrets from HashiCorp Vault, AWS Secrets Manager or Azure Key Vault</li><li>Field-level encryption and masking, with key rotation</li><li>Client certificates (mutual TLS) for partners and payment hubs</li><li>Non-root, read-only container image; a software bill of materials and weekly vulnerability scans</li></ul></div>
     </div>
   </div>
 </section>
@@ -499,6 +499,7 @@
           <li>Routing, splitting and filtering; partner templates and bulk onboarding</li>
           <li>Lineage, impact analysis, regression testing, schema drift</li>
           <li>SLA monitoring, business metrics, Envoy assistant</li>
+          <li>SFTP, client certificates (mutual TLS), Prometheus and OpenTelemetry monitoring</li>
         </ul>
       </div>
       <div class="col"><h3><span class="tag nx">Next</span> On the roadmap</h3>
@@ -506,9 +507,10 @@
           <li>Multi-step orchestration flows with a visual flow view</li>
           <li>Very large files (5–100 GB), streamed record by record</li>
           <li>AI-assisted mapping with a model you approve, measured against the built-in matcher</li>
-          <li>Native SAP RFC / IDoc, SFTP, and IoT protocols (MQTT, OPC UA)</li>
+          <li>Native SAP RFC / IDoc, and IoT protocols (MQTT, OPC UA)</li>
           <li>Partner self-service portal and canonical data models</li>
-          <li>Microsoft SQL Server, mutual TLS, Git-based change and environment promotion</li>
+          <li>Microsoft SQL Server, Git-based change and environment promotion</li>
+          <li>Published load tests, a queue to absorb peaks, signed container images</li>
         </ul>
       </div>
     </div>
