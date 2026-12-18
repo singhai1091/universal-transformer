@@ -59,8 +59,8 @@ Never describe Parley as a product for small or mid-size customers only.
 
 ## Proof points
 
-- **130 use cases across 8 industries** in the use-case library (`test-automation/use-cases/`): 114 run today end to end,
-  12 run with a named gap, 4 are prepared for the roadmap. Every runnable one is re-tested on each
+- **130 use cases across 8 industries** in the use-case library (`test-automation/use-cases/`): 115 run today end to end,
+  12 run with a named gap, 3 are prepared for the roadmap. Every runnable one is re-tested on each
   release. Client document: `test-automation/reports/client/Parley use-case library.pdf` (regenerate before sending).
 - **27 common industry problems assessed** (`docs/client/INDUSTRY_PROBLEMS.md`): 25 solved today, 0 partly,
   1 planned, 1 out of scope. Client document: `docs/client/Parley industry problems and solutions.pdf`
