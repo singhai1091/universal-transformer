@@ -1,6 +1,6 @@
 # Parley format catalogue
 
-Generated 2026-12-10 by `python test-automation/run.py formats report`. Do not edit by hand.
+Generated 2026-12-18 by `python test-automation/run.py formats report`. Do not edit by hand.
 
 **14 formats**, **30 runnable examples**: 30 passed, 0 failed.
 
@@ -54,6 +54,7 @@ ISO 20022, government and regulatory returns, ERP IDoc-XML, e-invoices. Attribut
 | `namespaces` | prefixes for the output, e.g. {xbrli: http://www.xbrl.org/2003/instance} |
 | `root` | root element name when the mapping doesn't give one |
 | `strip_namespaces` | reading: drop namespaces so paths stay short (default true) |
+| `encoding` | writing: character set named in the XML declaration and used for the bytes sent (default UTF-8) |
 
 - Attributes are written @name, text with mixed content #text.
 - XSD validation of input and output; XSLT before or after the mapping.
@@ -99,7 +100,8 @@ Spreadsheet exports, bank and ERP extracts, partner feeds. Any delimiter, header
 | `delimiter` | separator, e.g. ; or | or tab (default ,) |
 | `header` | first line holds the column names (default true) |
 | `columns` | column names when there is no header line; writing: column order |
-| `encoding` | reading: character set, e.g. cp1252, iso-8859-1, utf-16 (UTF-8 and UTF-16 are detected) |
+| `encoding` | character set, e.g. cp1252, iso-8859-1, shift_jis, utf-16. Reading: UTF-8 and UTF-16 are detected. Writing (target options): the file is sent in that character set |
+| `encoding_errors` | writing: strict (default) stops at a character the character set lacks; replace writes ? instead |
 
 - Rows are read as rows[*].<column>.
 
@@ -170,6 +172,7 @@ Bank, payroll and legacy system files where each field sits at a fixed position.
 |---|---|
 | `mode` | fixed_width (format txt) |
 | `fields` | list of {name, start, length}; writing also align (left/right) and pad |
+| `encoding` | writing: character set of the file sent, e.g. cp1252 or iso-8859-1 (default UTF-8) |
 
 - Values are trimmed when read and padded when written.
 - Mainframe files with packed decimals: see COBOL copybook.

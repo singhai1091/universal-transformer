@@ -1,6 +1,6 @@
 # Parley use-case coverage
 
-Generated 2026-12-12 by `python test-automation/run.py report`. Do not edit by hand.
+Generated 2026-12-18 by `python test-automation/run.py report`. Do not edit by hand.
 
 **130 use cases** across 8 industries: ✅ 115 ready · 🟡 12 ready with gaps · ⬜ 3 on the roadmap. Automated checks: **126 passed**, 0 failed.
 

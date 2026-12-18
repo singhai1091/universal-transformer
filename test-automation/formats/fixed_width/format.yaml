@@ -10,6 +10,8 @@ options:
   meaning: fixed_width (format txt)
 - name: fields
   meaning: list of {name, start, length}; writing also align (left/right) and pad
+- name: encoding
+  meaning: 'writing: character set of the file sent, e.g. cp1252 or iso-8859-1 (default UTF-8)'
 notes:
 - Values are trimmed when read and padded when written.
 - 'Mainframe files with packed decimals: see COBOL copybook.'
