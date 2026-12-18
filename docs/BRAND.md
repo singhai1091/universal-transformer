@@ -76,19 +76,20 @@ roadmap item ships.
 
 | Claim | Status | How to say it today |
 |---|---|---|
-| Files, documents, messages, APIs, partners, legacy systems | ✅ | JSON, XML, CSV, YAML, Excel (input), EDI (X12, EDIFACT, TRADACOMS), HL7 v2, mainframe files (EBCDIC, COBOL copybooks), PDF and scanned documents (input), XBRL, text, fixed-width, XSLT, SWIFT MT; UTF-8/UTF-16/Windows code-page input; HTTP with JWT/OAuth2; message queues |
+| Files, documents, messages, APIs, partners, legacy systems | ✅ | JSON, XML, CSV, YAML, Excel (input), EDI (X12, EDIFACT, TRADACOMS), HL7 v2, mainframe files (EBCDIC, COBOL copybooks), PDF and scanned documents (input), XBRL, text, fixed-width, XSLT, SWIFT MT; UTF-8/UTF-16/Windows code-page input and output (Windows-1252, ISO-8859-1, Shift-JIS...); HTTPS with JWT/OAuth2 and client certificates (mutual TLS); message queues; SFTP |
 | Governance, validation, monitoring | ✅ | Lead with it |
 | No-code | 🟡 | "No-code for most work": wizard, accelerators, validation screen; YAML stays visible for experts |
 | AI-assisted mapping | 🟡 | "Smart mapping that learns from your approved mappings." Don't say "AI-powered" until roadmap item 17 ships |
-| Databases, ERP, marketplaces | ✅ | "Connects to databases, ERP and marketplace APIs, file exchange folders and e-mail inboxes"; native SAP RFC and IoT protocols (MQTT, OPC UA) are on the roadmap (item 15) |
-| Enrichment | 🟡 | "Reference tables your team maintains (FX rates, tax rates, code maps), approved and versioned; live API/database lookups on the roadmap" (item 16) |
+| Databases, ERP, marketplaces | ✅ | "Connects to databases, ERP and marketplace APIs, file exchange folders, SFTP servers and e-mail inboxes"; native SAP RFC and IoT protocols (MQTT, OPC UA) are on the roadmap (item 15) |
+| Enrichment | ✅ | "Reference tables your team maintains (FX rates, tax rates, code maps), approved and versioned, and live lookups to your APIs and databases while a message is transformed" |
 | Calculations (tax, FX, totals, rounding) | ✅ | "Exact decimal calculations with each market's rounding rules" |
 | Orchestration | 🟡 | "Content-based routing, one-to-many delivery, splitting and filtering today; multi-step flows on the roadmap" (item 18) |
 | Excel files as messages | ✅ | "Reads Excel workbooks directly" |
 | EDI (X12, EDIFACT, TRADACOMS) and HL7 v2 | ✅ | "Reads and writes EDI and HL7 v2, with envelopes and control counts; message definitions are yours" |
 | PDF as messages | ✅ | "Reads PDF and scanned documents (OCR) into fields and line tables; anything uncertain is checked by a person against the original." Optional AI extraction with a model the customer approves. Still don't say "AI-powered": the AI is an option, not the engine |
 | Very large files (GB scale) | ❌ | "On the roadmap" (item 20) |
-| Any size of organisation | 🟡 | "From a single server to Kubernetes and OpenShift with several web instances, on PostgreSQL or Oracle." Don't quote message volumes or say "proven at the largest banks" until the load tests and benchmark of item 48 are published |
+| Any size of organisation | 🟡 | "From a single server to Kubernetes and OpenShift with any number of instances, on PostgreSQL or Oracle: no shared storage needed, background jobs run once across instances, and Prometheus, JSON logs and OpenTelemetry for your monitoring." Don't quote message volumes or say "proven at the largest banks" until the load tests and benchmark of item 48 are published |
+| Security due diligence | 🟡 | "A software bill of materials in every release, and the code and image scanned for known vulnerabilities on every change and every week." Don't claim signed images, a penetration test or a support policy until they exist (item 48) |
 | Onboarding thousands of partners | ✅ | "Partner templates and bulk onboarding from a spreadsheet, each partner approved" (partner self-service portal on the roadmap, item 21) |
 | Fuzzy matching / golden records | ✅ | "Matches records across systems with a review queue, golden records and a cross-reference" |
 

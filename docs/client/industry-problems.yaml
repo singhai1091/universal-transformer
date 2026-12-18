@@ -8,7 +8,7 @@
 # proof:  use cases in test-automation/use-cases that demonstrate it
 
 title: Industry problems and how Parley solves them
-assessed: "2026-12-12"
+assessed: "2026-12-18"
 
 sections:
   - name: Major industry problems
@@ -85,8 +85,9 @@ sections:
           journals) and starts from what the team has: sample files, the ERP's XSDs, or the mapping spreadsheet.
           Parley connects to ERPs through their standard interfaces: OData and REST APIs (sending, and pulling
           page by page), database tables and views (reading new rows by watermark, inserting or updating rows
-          in one transaction), and file exchange folders (IDoc and flat files picked up and written).
-          Connection secrets stay in environment variables, never in the configuration.
+          in one transaction), file exchange folders (IDoc and flat files picked up and written), and SFTP servers
+          (files picked up and uploaded, with the server's identity checked and an optional checksum file).
+          Connection secrets stay in the bank's secret store, never in the configuration.
         roadmap: []
         proof: [RET-15, LOG-05, LOG-06, MFG-01, MFG-11, BNK-13]
       - id: P07
@@ -127,6 +128,7 @@ sections:
           EDI files from suppliers are read directly.
           Suppliers are onboarded in bulk from a partner template and a supplier list, each through approval.
           Supplier files sent by e-mail are collected from the mailbox (approved senders only) and processed.
+          Suppliers that exchange files over SFTP are collected from and delivered to directly.
         roadmap: []
         proof: [MFG-06, MFG-07, LOG-16, RET-10]
       - id: P10
@@ -317,9 +319,10 @@ sections:
         status: solved
         today: >-
           Any input character set (detected automatically for UTF-8 and UTF-16, or configured, e.g. Windows-1252,
-          ISO-8859-1, Shift-JIS); XML output in the character set the receiver needs.
-        gap: Non-UTF-8 output for CSV and text files.
-        roadmap: [19]
+          ISO-8859-1, Shift-JIS). Output in the character set the receiver needs, for CSV, text, EDI, HL7 and XML
+          files: a character the receiver's character set doesn't have is reported with its line, or replaced by
+          "?" if you choose, instead of arriving corrupted.
+        roadmap: []
         proof: []
       - id: T05
         problem: Very large files (5–100 GB)
@@ -363,5 +366,8 @@ sections:
           integration shows where its time goes, stage by stage (mapping, lookups, partner response, retries),
           and what got slower; a monthly health report lists idle integrations, unused tables, old format
           versions, near-duplicate mappings and configurations without a signed specification.
+          Parley also feeds the monitoring tools you already run: Prometheus metrics (messages, failures, time
+          per stage, background jobs), JSON logs carrying each message's id, and traces that follow a message
+          from the sending system through Parley to the target.
         roadmap: []
         proof: []

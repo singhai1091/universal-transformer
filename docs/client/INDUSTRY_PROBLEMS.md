@@ -1,6 +1,6 @@
 # Industry problems and how Parley solves them (internal review)
 
-Assessed 2026-12-12. Source: `docs/client/industry-problems.yaml`; regenerate with `python docs/client/build.py`. The client version (PDF / Word) leaves out roadmap item numbers.
+Assessed 2026-12-18. Source: `docs/client/industry-problems.yaml`; regenerate with `python docs/client/build.py`. The client version (PDF / Word) leaves out roadmap item numbers.
 
 **27 problems:** ✅ 25 solved today · 🟡 0 partly solved · ⬜ 1 planned · ➖ 1 out of scope
 
@@ -29,7 +29,7 @@ Assessed 2026-12-12. Source: `docs/client/industry-problems.yaml`; regenerate wi
 | T01 | Schema mismatch (missing or renamed fields) | ✅ Solved today | — | AI-06, HLT-15 |
 | T02 | Data type mismatch | ✅ Solved today | — | RET-02, BNK-02 |
 | T03 | Invalid data (e.g. 31/02/2026) | ✅ Solved today | — | BNK-03, HLT-15 |
-| T04 | Character encoding issues | ✅ Solved today | 19 | — |
+| T04 | Character encoding issues | ✅ Solved today | — | — |
 | T05 | Very large files (5–100 GB) | ⬜ Planned | 20 | — |
 | T06 | Duplicate records | ✅ Solved today | — | SAS-10 |
 | T07 | Error handling, retries and visibility | ✅ Solved today | — | — |
@@ -80,7 +80,7 @@ Assessed 2026-12-12. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **The problem:** SAP, Oracle, Dynamics 365, NetSuite and Infor are configured differently at every customer, with different schemas, field names and export formats.
 
-**Parley today:** Parley normalises ERP data through per-customer mappings (orders, deliveries, BOMs, invoices, journals) and starts from what the team has: sample files, the ERP's XSDs, or the mapping spreadsheet. Parley connects to ERPs through their standard interfaces: OData and REST APIs (sending, and pulling page by page), database tables and views (reading new rows by watermark, inserting or updating rows in one transaction), and file exchange folders (IDoc and flat files picked up and written). Connection secrets stay in environment variables, never in the configuration.
+**Parley today:** Parley normalises ERP data through per-customer mappings (orders, deliveries, BOMs, invoices, journals) and starts from what the team has: sample files, the ERP's XSDs, or the mapping spreadsheet. Parley connects to ERPs through their standard interfaces: OData and REST APIs (sending, and pulling page by page), database tables and views (reading new rows by watermark, inserting or updating rows in one transaction), file exchange folders (IDoc and flat files picked up and written), and SFTP servers (files picked up and uploaded, with the server's identity checked and an optional checksum file). Connection secrets stay in the bank's secret store, never in the configuration.
 
 **Shown in use cases:** RET-15, LOG-05, LOG-06, MFG-01, MFG-11, BNK-13
 
@@ -104,7 +104,7 @@ Assessed 2026-12-12. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **The problem:** Manufacturers receive Excel, CSV, XML, EDI and e-mail attachments from hundreds or thousands of suppliers with no standard.
 
-**Parley today:** Each supplier format is standardised into one internal format; new suppliers are set up from a sample file or spreadsheet in minutes, smart mapping learns from every approved mapping, and the format directory shows how a supplier's file differs from your standard. Supplier Excel workbooks are read directly as messages. EDI files from suppliers are read directly. Suppliers are onboarded in bulk from a partner template and a supplier list, each through approval. Supplier files sent by e-mail are collected from the mailbox (approved senders only) and processed.
+**Parley today:** Each supplier format is standardised into one internal format; new suppliers are set up from a sample file or spreadsheet in minutes, smart mapping learns from every approved mapping, and the format directory shows how a supplier's file differs from your standard. Supplier Excel workbooks are read directly as messages. EDI files from suppliers are read directly. Suppliers are onboarded in bulk from a partner template and a supplier list, each through approval. Supplier files sent by e-mail are collected from the mailbox (approved senders only) and processed. Suppliers that exchange files over SFTP are collected from and delivered to directly.
 
 **Shown in use cases:** MFG-06, MFG-07, LOG-16, RET-10
 
@@ -245,9 +245,7 @@ Assessed 2026-12-12. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **The problem:** UTF-8, UTF-16, ASCII and Windows (ANSI) files corrupt names and addresses in multinational businesses.
 
-**Parley today:** Any input character set (detected automatically for UTF-8 and UTF-16, or configured, e.g. Windows-1252, ISO-8859-1, Shift-JIS); XML output in the character set the receiver needs.
-
-**Still missing:** Non-UTF-8 output for CSV and text files. → roadmap item 19
+**Parley today:** Any input character set (detected automatically for UTF-8 and UTF-16, or configured, e.g. Windows-1252, ISO-8859-1, Shift-JIS). Output in the character set the receiver needs, for CSV, text, EDI, HL7 and XML files: a character the receiver's character set doesn't have is reported with its line, or replaced by "?" if you choose, instead of arriving corrupted.
 
 ### T05 · Very large files (5–100 GB) — ⬜ Planned
 
@@ -277,7 +275,7 @@ Assessed 2026-12-12. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **The problem:** Most integrations fail silently because there is no retry, no visibility and no audit trail.
 
-**Parley today:** Automatic retries with back-off, a dead-letter queue, bulk resend, four-eyes repair of failed messages, a dashboard and calendar of every message, e-mail / Teams / Slack alerts, and a tamper-evident audit log. Failures are grouped by cause with a likely reason and a suggested fix ("6 failed: codes the branch table doesn't have yet: 999, 777"), and a group that failed at delivery is resent in one step. Each integration shows where its time goes, stage by stage (mapping, lookups, partner response, retries), and what got slower; a monthly health report lists idle integrations, unused tables, old format versions, near-duplicate mappings and configurations without a signed specification.
+**Parley today:** Automatic retries with back-off, a dead-letter queue, bulk resend, four-eyes repair of failed messages, a dashboard and calendar of every message, e-mail / Teams / Slack alerts, and a tamper-evident audit log. Failures are grouped by cause with a likely reason and a suggested fix ("6 failed: codes the branch table doesn't have yet: 999, 777"), and a group that failed at delivery is resent in one step. Each integration shows where its time goes, stage by stage (mapping, lookups, partner response, retries), and what got slower; a monthly health report lists idle integrations, unused tables, old format versions, near-duplicate mappings and configurations without a signed specification. Parley also feeds the monitoring tools you already run: Prometheus metrics (messages, failures, time per stage, background jobs), JSON logs carrying each message's id, and traces that follow a message from the sending system through Parley to the target.
 
 ## Roadmap items that close the gaps
 
@@ -285,5 +283,4 @@ Assessed 2026-12-12. Source: `docs/client/industry-problems.yaml`; regenerate wi
 |---|---|
 | 8 | B01 |
 | 17 | D01 |
-| 19 | T04 |
 | 20 | T05 |
