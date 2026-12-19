@@ -1,0 +1,16 @@
+{
+ "batch_id": "PAY-2026-12-18-003",
+ "created": "2026-12-18T17:30:00+08:00",
+ "debtor": "Fictional Retail Group Pte Ltd",
+ "debtor_account": "SG77FRGP0000000001",
+ "execution_date": "2026-12-19",
+ "payments": [
+  {
+   "ref": "PAY-2026-12-18-003-1",
+   "creditor": "Northwind Trading Pte Ltd",
+   "iban": "SG33NWTR0001112223",
+   "amount": "15000.00",
+   "currency": "SGD"
+  }
+ ]
+}

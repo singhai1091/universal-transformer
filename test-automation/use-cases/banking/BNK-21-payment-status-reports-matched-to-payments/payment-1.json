@@ -1,0 +1,23 @@
+{
+ "batch_id": "PAY-2026-12-18-001",
+ "created": "2026-12-18T17:30:00+08:00",
+ "debtor": "Fictional Retail Group Pte Ltd",
+ "debtor_account": "SG77FRGP0000000001",
+ "execution_date": "2026-12-19",
+ "payments": [
+  {
+   "ref": "PAY-2026-12-18-001-1",
+   "creditor": "Harbourview Supplies Pte Ltd",
+   "iban": "SG12HRBV0001234567",
+   "amount": "12500.00",
+   "currency": "SGD"
+  },
+  {
+   "ref": "PAY-2026-12-18-001-2",
+   "creditor": "Orchid Logistics Pte Ltd",
+   "iban": "SG98ORCH0007654321",
+   "amount": "3480.50",
+   "currency": "SGD"
+  }
+ ]
+}

@@ -1,13 +1,13 @@
 # Parley use-case coverage
 
-Generated 2026-12-19 by `python test-automation/run.py report`. Do not edit by hand.
+Generated 2026-12-20 by `python test-automation/run.py report`. Do not edit by hand.
 
-**130 use cases** across 8 industries: ✅ 116 ready · 🟡 12 ready with gaps · ⬜ 2 on the roadmap. Automated checks: **127 passed**, 0 failed.
+**131 use cases** across 8 industries: ✅ 117 ready · 🟡 12 ready with gaps · ⬜ 2 on the roadmap. Automated checks: **128 passed**, 0 failed.
 
 | Industry | Ready | Ready with gaps | Roadmap | Total |
 |---|---:|---:|---:|---:|
 | Retail | 20 | 0 | 0 | 20 |
-| Banking & financial services | 20 | 0 | 0 | 20 |
+| Banking & financial services | 21 | 0 | 0 | 21 |
 | Healthcare | 19 | 1 | 0 | 20 |
 | Logistics & supply chain | 19 | 1 | 0 | 20 |
 | Manufacturing | 15 | 5 | 0 | 20 |
@@ -66,6 +66,7 @@ Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (t
 | [BNK-18](../use-cases/banking/BNK-18-csv-and-core-banking-platform/usecase.yaml) | CSV ↔ core banking platform | ✅ Ready | Core banking accounts extract (XML) → Reporting tool import (CSV) | ✔ passed | — |
 | [BNK-19](../use-cases/banking/BNK-19-loan-system-and-crm/usecase.yaml) | Loan system ↔ CRM | ✅ Ready | Loan management system (JSON) → CRM loan records (JSON) | ✔ passed | — |
 | [BNK-20](../use-cases/banking/BNK-20-credit-scoring-system-and-erp/usecase.yaml) | Credit scoring system ↔ ERP | ✅ Ready | Credit scoring response (XML) → ERP credit limit update (JSON) | ✔ passed | — |
+| [BNK-21](../use-cases/banking/BNK-21-payment-status-reports-matched-to-payments/usecase.yaml) | Payment status reports → matched to payment files | ✅ Ready | ERP payment batches (JSON) and bank status reports (pain.002) → Bank (ISO 20022 pain.001) and ERP status updates (JSON) | ✔ passed | — |
 
 ## Healthcare
 

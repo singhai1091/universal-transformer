@@ -305,7 +305,7 @@ shared storage, and a bank's vendor-risk questionnaire can be answered from publ
 Our vision (`docs/BRAND.md`) promises "any application, API, file, message, database or partner",
 AI-assisted mapping, enrichment and orchestration. These items close the gap between what we say
 and what Parley does today. Until each one is done, sales material describes it as "on the roadmap".
-The use-case library (`test-automation/reports/COVERAGE.md`) shows which of the 130 use cases each item unlocks.
+The use-case library (`test-automation/reports/COVERAGE.md`) shows which of the 131 use cases each item unlocks.
 
 ### 15. Database and ERP connectors 🟡
 **Why it matters:** many integrations start or end in a database table or an ERP, not an API or a file.
@@ -359,7 +359,15 @@ The use-case library (`test-automation/reports/COVERAGE.md`) shows which of the 
       `days_between` and `[-1]` (last item) for transit and lead times. LOG-20 now ready. Checked with two servers
       on PostgreSQL, 1,000 messages at once: 20 windows of exactly 50, each record in exactly one output
 - [ ] Multi-step flows in dependency order across several inputs (e.g. accounts before contacts before deals)
-- [ ] Scheduled flows (e.g. collect a statement file every evening) and waiting for a reply (request/response correlation)
+- [x] Scheduled flows and waiting for a reply (20 Dec 2026): polled sources run at set times (`inbound.schedule`: times,
+      days, time zone; a time missed while no instance ran is made up within `catch_up_minutes`, else recorded as
+      missed). `expect_reply` on the sending integration and `reply_for` on the receiving one link a reply to its
+      original by the key it quotes (e.g. pain.002 OrgnlMsgId ↔ pain.001 MsgId): accepted, rejected, pending
+      (interim status), received, overdue after `within_minutes` (a late reply still links), unmatched replies kept
+      or refused; a resend takes over the wait; alert rules `reply_overdue` and `reply_rejected`; Messages filter by
+      reply status (awaited_replies, upgrade 0008). BNK-21 (payment files out, status reports back) is a new ready
+      use case. Found on the way: a misspelt key in a mapping rule (e.g. `tranform:`) was ignored without a word;
+      it is now refused when proposed
 - [ ] Visual flow view built from the configuration, with each step's status in the message timeline
 - [ ] Compensation when a later step fails (e.g. send a cancellation)
 

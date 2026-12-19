@@ -125,3 +125,38 @@ mapping:
     assert parley.get(f"/api/v1/merge/windows/{wid}").json()["status"] == "closed"
     page.screenshot(path=str(SHOTS / "quality-merge-window.png"), full_page=True)
     _clean(page, "Quality › Merge windows")
+
+
+def test_a_replied_message_shows_its_reply_and_the_filter_finds_it(page, parley):
+    tag = secrets.token_hex(2)
+    out = parley.deploy(f"""id: ta-ui-out-{tag}
+name: Test automation - payment out
+inbound: {{type: http, auth: {{type: none}}}}
+source: {{format: json}}
+target: {{format: json}}
+expect_reply: {{key: MsgId}}
+mapping:
+  fields: [{{from: batch, to: MsgId}}]
+""")
+    inn = parley.deploy(f"""id: ta-ui-in-{tag}
+name: Test automation - payment status in
+inbound: {{type: http, auth: {{type: none}}}}
+source: {{format: json}}
+target: {{format: json}}
+reply_for: {{integration: {out}, key: original, status: sts, accepted: [ACCP], rejected: [RJCT]}}
+mapping:
+  fields: [{{from: sts, to: status}}]
+""")
+    mid = parley.ingest(out, json.dumps({"batch": f"UI-{tag}"})).headers["X-Message-Id"]
+    parley.ingest(inn, json.dumps({"original": f"UI-{tag}", "sts": "RJCT"}))
+    page.evaluate("showTab('messages')")
+    page.select_option("#f-reply", "rejected")
+    page.wait_for_selector(f"#rows tr[data-id='{mid}']", timeout=10000)
+    assert "rejected by the partner" in page.inner_text(f"#rows tr[data-id='{mid}']")
+    page.evaluate(f"openMessage('{mid}')")
+    page.wait_for_function("document.querySelector('#d-body') && "
+                           "document.querySelector('#d-body').innerText.includes('rejected by the partner')", timeout=10000)
+    assert page.locator("#d-body a[data-open]").count() >= 1                    # the reply, one click away
+    page.screenshot(path=str(SHOTS / "message-reply.png"), full_page=True)
+    page.select_option("#f-reply", "")
+    _clean(page, "Messages › reply")

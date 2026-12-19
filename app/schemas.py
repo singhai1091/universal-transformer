@@ -53,6 +53,35 @@ class AuthConfig(BaseModel):
     scope: Optional[str] = None
 
 
+class PollSchedule(BaseModel):
+    """Polled sources at set times instead of every N seconds (roadmap item 18), e.g. the statement file at 18:00."""
+    model_config = ConfigDict(extra="forbid")
+    at: list[str] = Field(min_length=1)          # times of day, HH:MM in timezone
+    days: list[Literal["mon", "tue", "wed", "thu", "fri", "sat", "sun"]] = [
+        "mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+    timezone: str = "Asia/Singapore"
+    catch_up_minutes: int = Field(default=120, ge=0, le=1440)   # a slot missed while no server ran: run this late
+
+    @field_validator("at")
+    @classmethod
+    def _times(cls, v):
+        import re as _re
+        for t in v:
+            if not _re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", t):
+                raise ValueError(f"schedule.at: '{t}' is not a time of day HH:MM")
+        return sorted(set(v))
+
+    @field_validator("timezone")
+    @classmethod
+    def _tz(cls, v):
+        from zoneinfo import ZoneInfo
+        try:
+            ZoneInfo(v)
+        except Exception:  # noqa: BLE001
+            raise ValueError(f"schedule.timezone: unknown time zone '{v}'") from None
+        return v
+
+
 class Endpoint(BaseModel):
     """Where messages come from (inbound) or go to (outbound)."""
     model_config = ConfigDict(extra="allow")
@@ -62,6 +91,7 @@ class Endpoint(BaseModel):
     auth: AuthConfig = AuthConfig()
     # polling sources (database, folder, email, http_poll): how often to look for new data
     every_seconds: int = Field(default=60, ge=5)
+    schedule: Optional[PollSchedule] = None   # instead of every_seconds: at set times (item 18)
     # database (credentials only via an environment variable holding the SQLAlchemy URL)
     dsn_env: Optional[str] = None
     query: Optional[str] = None          # inbound: SELECT ... WHERE id > :last ORDER BY id
@@ -171,6 +201,25 @@ class ControlTotal(BaseModel):
     name: str
     input: str                 # path in the source, e.g. rows[*].amount (CSV), records[*].amt (JSON lines)
     output: str                # path in the output, e.g. rows[*].Amount
+
+
+class ExpectReply(BaseModel):
+    """This integration's messages get a reply later, on another integration (roadmap item 18): e.g. a pain.001 is
+    answered by a pain.002 quoting its GrpHdr.MsgId."""
+    model_config = ConfigDict(extra="forbid")
+    key: str = Field(min_length=1)            # path in the output sent that the reply will quote, e.g. GrpHdr.MsgId
+    within_minutes: int = Field(default=1440, ge=1, le=43200)
+
+
+class ReplyFor(BaseModel):
+    """This integration receives replies to another integration's messages and links them."""
+    model_config = ConfigDict(extra="forbid")
+    integration: str = Field(pattern=r"^[a-zA-Z0-9_\-]{2,64}$")     # the integration that sent the originals
+    key: str = Field(min_length=1)            # path in the reply that quotes the original's key
+    status: Optional[str] = None              # path of the reply's status, e.g. OrgnlGrpInfAndSts.GrpSts
+    accepted: list[str] = []                  # final, accepted (e.g. ACCP, ACSC)
+    rejected: list[str] = []                  # final, rejected (e.g. RJCT)
+    on_unmatched: Literal["keep", "reject"] = "keep"
 
 
 class MergeClose(BaseModel):
@@ -374,6 +423,25 @@ class Routing(BaseModel):
     routes: list[Route] = []
 
 
+# what a mapping field rule may say (anything else is refused rather than silently ignored)
+FIELD_RULE_KEYS = frozenset({"to", "from", "value", "calc", "default", "join", "required", "prepare", "transform",
+                             "lookup", "lookup_table", "lookup_api", "lookup_db", "note", "description"})
+
+
+def unknown_mapping_keys(integ: "Integration") -> list[str]:
+    """Keys a mapping rule may not use (checked when a change is proposed; a running configuration keeps running)."""
+    import difflib
+    out = []
+    for section in (integ.mapping, integ.response.mapping if integ.response else None):
+        for rule in ((section or {}).get("fields") or []) if isinstance(section, dict) else []:
+            odd = set(rule) - FIELD_RULE_KEYS
+            if odd:
+                hints = [f"'{k}'" + (f" (did you mean '{m[0]}'?)" if (m := difflib.get_close_matches(
+                    k, FIELD_RULE_KEYS, 1, 0.6)) else "") for k in sorted(odd)]
+                out.append(f"mapping field '{rule.get('to')}': unknown key {', '.join(hints)}")
+    return out
+
+
 class Integration(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -399,6 +467,8 @@ class Integration(BaseModel):
     queue: QueuePolicy = QueuePolicy()      # accept now, process from the queue (item 48)
     large_file: LargeFilePolicy = LargeFilePolicy()   # very large files, chunk by chunk (item 20)
     merge: MergePolicy = MergePolicy()                # many messages into one output (item 18)
+    expect_reply: Optional[ExpectReply] = None        # a reply will come later, on another integration (item 18)
+    reply_for: Optional[ReplyFor] = None              # this integration receives replies to another's messages
     validation: Validation = Validation()   # schemas and business rules
     duplicates: Duplicates = Duplicates()   # duplicate detection
     reference_tables: dict[str, Any] = {}   # small inline tables for lookup_table / ref(); big ones live in Parley

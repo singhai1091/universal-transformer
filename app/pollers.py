@@ -22,6 +22,7 @@ log = logging.getLogger("ut.pollers")
 POLLED = {"database", "folder", "sftp", "email", "http_poll"}
 OWNER = f"{socket.gethostname()}-{os.getpid()}-{uuid.uuid4().hex[:6]}"
 LEASE = timedelta(minutes=10)
+STABLE_LOOK_SECONDS = 15        # scheduled large-file pick-up: the second look, to see the size has stopped changing
 
 
 def _now() -> datetime:
@@ -54,6 +55,55 @@ def _claim(integration_id: str) -> bool:
         return res.rowcount == 1
 
 
+_DAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+
+
+def last_slot(schedule, now: datetime) -> datetime | None:
+    """The latest scheduled time at or before now (within the past 8 days)."""
+    from zoneinfo import ZoneInfo
+    local = now.astimezone(ZoneInfo(schedule.timezone))
+    for back in range(0, 8):
+        day = local - timedelta(days=back)
+        if _DAYS[day.weekday()] not in schedule.days:
+            continue
+        for t in sorted(schedule.at, reverse=True):
+            h, m = map(int, t.split(":"))
+            slot = day.replace(hour=h, minute=m, second=0, microsecond=0)
+            if slot <= local:
+                return slot.astimezone(timezone.utc)
+    return None
+
+
+def next_slot(schedule, now: datetime) -> datetime | None:
+    from zoneinfo import ZoneInfo
+    local = now.astimezone(ZoneInfo(schedule.timezone))
+    for ahead in range(0, 8):
+        day = local + timedelta(days=ahead)
+        if _DAYS[day.weekday()] not in schedule.days:
+            continue
+        for t in schedule.at:
+            h, m = map(int, t.split(":"))
+            slot = day.replace(hour=h, minute=m, second=0, microsecond=0)
+            if slot > local:
+                return slot.astimezone(timezone.utc)
+    return None
+
+
+def _scheduled_due(integ, st, now: datetime) -> tuple[bool, datetime | None]:
+    """(due, missed slot): due once per slot, up to catch_up_minutes late; a slot later than that is missed."""
+    sch = integ.inbound.schedule
+    slot = last_slot(sch, now)
+    if slot is None:
+        return False, None
+    last = _aware(st.last_run_at) if st else None
+    missed_before = _aware(st.missed_at) if st and st.missed_at else None
+    if last is not None and last >= slot:
+        return False, None
+    if now - slot <= timedelta(minutes=sch.catch_up_minutes):
+        return True, None
+    return False, (slot if missed_before != slot else None)
+
+
 def run_one(integ, force: bool = False) -> dict:
     """Poll one integration now (if due, or always with force). Returns what happened."""
     from .pipeline import process
@@ -63,7 +113,21 @@ def run_one(integ, force: bool = False) -> dict:
     with SessionLocal() as db:
         st = db.get(PollerState, integ.id)
         last = _aware(st.last_run_at) if st else None
-    if not force and last and _now() - last < timedelta(seconds=integ.inbound.every_seconds):
+        scheduled = integ.inbound.schedule is not None
+        if scheduled and not force:
+            due, missed = _scheduled_due(integ, st, _now())
+            if missed is not None:                # no server ran in time: say so once, wait for the next slot
+                if st is None:
+                    st = PollerState(integration_id=integ.id)
+                    db.add(st)
+                st.missed_at = missed
+                st.last_error = (f"missed the run at {missed:%Y-%m-%d %H:%M} UTC: no Parley instance was running "
+                                 f"within catch_up_minutes; it runs at the next time, or use Run now")
+                db.commit()
+                log.warning("poll %s: missed the scheduled run at %s", integ.id, missed)
+            if not due:
+                return {"integration": integ.id, "skipped": "not due"}
+    if not scheduled and not force and last and _now() - last < timedelta(seconds=integ.inbound.every_seconds):
         return {"integration": integ.id, "skipped": "not due"}
     if not _claim(integ.id):
         return {"integration": integ.id, "skipped": "another instance is polling it"}
@@ -80,6 +144,10 @@ def run_one(integ, force: bool = False) -> dict:
 
         try:
             n = _module(kind).poll(integ, st, emit)
+            if scheduled and integ.large_file.enabled and kind in ("folder", "sftp"):
+                import time as _t                 # a large file is taken once its size is unchanged between looks
+                _t.sleep(STABLE_LOOK_SECONDS)
+                n = (n or 0) + (_module(kind).poll(integ, st, emit) or 0)
             st.last_count, st.last_ok_at, st.last_error = n, _now(), None
         except Exception as e:  # noqa: BLE001  (record it and try again next time)
             log.warning("poll %s failed: %s", integ.id, e)
@@ -112,7 +180,12 @@ def status() -> list[dict]:
         if integ and integ.inbound.type in POLLED:
             s = states.get(integ.id)
             out.append({"integration": integ.id, "type": integ.inbound.type, "enabled": integ.enabled,
-                        "every_seconds": integ.inbound.every_seconds,
+                        "every_seconds": None if integ.inbound.schedule else integ.inbound.every_seconds,
+                        "schedule": integ.inbound.schedule.model_dump() if integ.inbound.schedule else None,
+                        "next_run_at": (next_slot(integ.inbound.schedule, _now()).isoformat()
+                                        if integ.inbound.schedule and next_slot(integ.inbound.schedule, _now())
+                                        else None),
+                        "missed_at": s.missed_at.isoformat() if s and s.missed_at else None,
                         "last_run_at": s.last_run_at.isoformat() if s and s.last_run_at else None,
                         "last_ok_at": s.last_ok_at.isoformat() if s and s.last_ok_at else None,
                         "last_count": s.last_count if s else 0, "last_error": s.last_error if s else None,

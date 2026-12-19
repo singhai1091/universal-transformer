@@ -29,6 +29,13 @@ ROOT = HOME / "use-cases"
 REPORTS = HOME / "reports"
 if str(REPO) not in sys.path:                           # so "import app" works from anywhere
     sys.path.insert(0, str(REPO))
+if "UT_DATABASE_URL" not in __import__("os").environ:  # checks that use the database get a scratch one, never
+    import os as _os                                     # the developer's own (the pytest suites set theirs)
+    import tempfile as _tempfile
+    _scratch = _tempfile.mkdtemp(prefix="parley-usecases-")
+    _os.environ["UT_DATABASE_URL"] = f"sqlite:///{_scratch}/use-cases.db"
+    _os.environ.setdefault("UT_JOBS", "off")
+    _os.environ.setdefault("UT_INTEGRATIONS_DIR", _scratch)
 INDUSTRIES = ["retail", "banking", "healthcare", "logistics", "manufacturing", "government", "saas", "ai"]
 STATUS_LABEL = {"ready": "Ready", "partial": "Ready with gaps", "roadmap": "Roadmap"}
 STATUS_ICON = {"ready": "✅", "partial": "🟡", "roadmap": "⬜"}
@@ -118,6 +125,42 @@ def _run_merge(uc: dict, test: dict, d: Path) -> Result:
     return Result(uc, "pass" if ok else "fail", "" if ok else "output differs from " + test["expected"], output, timings)
 
 
+def _run_reply(uc: dict, test: dict, d: Path) -> Result:
+    """Originals sent through the sending integration, replies through the receiving one, in the real pipeline;
+    then the deadline passes for whatever is still waiting. Expected: each original's reply status."""
+    from datetime import datetime, timedelta, timezone
+    from app import replies
+    from app.db import AwaitedReply, Message, SessionLocal, init_db
+    from app.pipeline import process
+    from app.registry import Registry
+    init_db()
+    send = Registry.parse_text((d / test["sending"]).read_text(encoding="utf-8"))
+    recv = Registry.parse_text((d / test["receiving"]).read_text(encoding="utf-8"))
+    sent, outputs = {}, []
+    for name in test["originals"]:
+        out = process(send, (d / name).read_bytes(), channel="test")
+        if not out.ok:
+            return Result(uc, "fail", f"{name}: {out.body[:200]}")
+        sent[name] = out.message_id
+        outputs.append(out.body)
+    for name in test["replies"]:
+        out = process(recv, (d / name).read_bytes(), channel="test")
+        if not out.ok:
+            return Result(uc, "fail", f"{name}: {out.body[:200]}")
+    with SessionLocal() as db:                       # the deadline passes for what still waits
+        for r in db.query(AwaitedReply).filter(AwaitedReply.message_id.in_(list(sent.values())),
+                                               AwaitedReply.reply_status == "awaiting"):
+            r.due_at = datetime.now(timezone.utc) - timedelta(seconds=1)
+        db.commit()
+    replies.tick()
+    with SessionLocal() as db:
+        got = {name: db.get(Message, mid).reply_status for name, mid in sent.items()}
+    expected = json.loads((d / test["expected"]).read_text(encoding="utf-8"))
+    ok = got == expected
+    return Result(uc, "pass" if ok else "fail", "" if ok else f"reply statuses {got} differ from {expected}",
+                  json.dumps(got, indent=2) + "\n\n" + outputs[0])
+
+
 def run_case(uc: dict) -> Result:
     test = uc.get("test") or {}
     kind = test.get("kind", "none")
@@ -154,6 +197,8 @@ def run_case(uc: dict) -> Result:
                           r.output, r.timings_ms)
         if kind == "merge":                # many messages into one output (roadmap item 18)
             return _run_merge(uc, test, d)
+        if kind == "reply":                # waiting for a reply, matched by key (roadmap item 18)
+            return _run_reply(uc, test, d)
         if kind == "matching":
             from app import matching, wizard
             from app.db import init_db

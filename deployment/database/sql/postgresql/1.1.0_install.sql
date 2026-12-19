@@ -900,5 +900,42 @@ CREATE INDEX ix_merge_items_message_id ON merge_items (message_id);
 
 UPDATE alembic_version SET version_num='0007' WHERE alembic_version.version_num = '0006';
 
+-- Running upgrade 0007 -> 0008
+
+CREATE TABLE awaited_replies (
+    id SERIAL NOT NULL, 
+    message_id VARCHAR(36) NOT NULL, 
+    integration_id VARCHAR(64) NOT NULL, 
+    reply_key VARCHAR(256) NOT NULL, 
+    status VARCHAR(16) NOT NULL, 
+    reply_status VARCHAR(16) NOT NULL, 
+    due_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+    replied_at TIMESTAMP WITH TIME ZONE, 
+    reply_message_id VARCHAR(36), 
+    reply_value VARCHAR(64), 
+    PRIMARY KEY (id)
+);
+
+CREATE INDEX ix_awaited_replies_message_id ON awaited_replies (message_id);
+
+CREATE INDEX ix_awaited_replies_integration_id ON awaited_replies (integration_id);
+
+CREATE INDEX ix_awaited_replies_reply_key ON awaited_replies (reply_key);
+
+CREATE INDEX ix_awaited_replies_status ON awaited_replies (status);
+
+CREATE INDEX ix_awaited_replies_due_at ON awaited_replies (due_at);
+
+ALTER TABLE messages ADD COLUMN reply_status VARCHAR(16);
+
+ALTER TABLE messages ADD COLUMN reply_link_id VARCHAR(36);
+
+CREATE INDEX ix_messages_reply_status ON messages (reply_status);
+
+ALTER TABLE poller_state ADD COLUMN missed_at TIMESTAMP WITH TIME ZONE;
+
+UPDATE alembic_version SET version_num='0008' WHERE alembic_version.version_num = '0007';
+
 COMMIT;
 

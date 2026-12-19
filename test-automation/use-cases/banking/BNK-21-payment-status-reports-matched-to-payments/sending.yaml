@@ -1,0 +1,32 @@
+# Use case BNK-21 (sending side): ERP payment batches to the bank as ISO 20022 pain.001 (fictional data)
+# Each file waits for the bank's pain.002 status report, quoting its GrpHdr.MsgId, within 4 hours.
+id: uc-bnk-21-out
+name: BNK-21 Payment batches to the bank
+tenant: use-case-library
+inbound: {type: http, auth: {type: none}}
+outbound: {type: none}
+source: {format: json}
+target:
+  format: xml
+  options: {root: Document, namespace: "urn:iso:std:iso:20022:tech:xsd:pain.001.001.09"}
+expect_reply:
+  key: Document.CstmrCdtTrfInitn.GrpHdr.MsgId
+  within_minutes: 240
+mapping:
+  mode: explicit
+  fields:
+  - {from: batch_id, to: CstmrCdtTrfInitn.GrpHdr.MsgId}
+  - {from: created, to: CstmrCdtTrfInitn.GrpHdr.CreDtTm}
+  - {to: CstmrCdtTrfInitn.GrpHdr.NbOfTxs, calc: "count({payments[*].ref})"}
+  - {to: CstmrCdtTrfInitn.GrpHdr.CtrlSum, calc: "round(sum({payments[*].amount}), 2)", transform: "fixed:2"}
+  - {from: debtor, to: CstmrCdtTrfInitn.GrpHdr.InitgPty.Nm}
+  - {from: batch_id, to: CstmrCdtTrfInitn.PmtInf.PmtInfId}
+  - {value: TRF, to: CstmrCdtTrfInitn.PmtInf.PmtMtd}
+  - {from: execution_date, to: CstmrCdtTrfInitn.PmtInf.ReqdExctnDt.Dt}
+  - {from: debtor, to: CstmrCdtTrfInitn.PmtInf.Dbtr.Nm}
+  - {from: debtor_account, to: CstmrCdtTrfInitn.PmtInf.DbtrAcct.Id.IBAN}
+  - {from: "payments[*].ref", to: "CstmrCdtTrfInitn.PmtInf.CdtTrfTxInf[*].PmtId.EndToEndId"}
+  - {from: "payments[*].currency", to: "CstmrCdtTrfInitn.PmtInf.CdtTrfTxInf[*].Amt.InstdAmt.@Ccy"}
+  - {from: "payments[*].amount", to: "CstmrCdtTrfInitn.PmtInf.CdtTrfTxInf[*].Amt.InstdAmt.#text", transform: "fixed:2"}
+  - {from: "payments[*].creditor", to: "CstmrCdtTrfInitn.PmtInf.CdtTrfTxInf[*].Cdtr.Nm"}
+  - {from: "payments[*].iban", to: "CstmrCdtTrfInitn.PmtInf.CdtTrfTxInf[*].CdtrAcct.Id.IBAN"}

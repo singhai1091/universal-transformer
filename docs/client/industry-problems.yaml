@@ -370,5 +370,8 @@ sections:
           Parley also feeds the monitoring tools you already run: Prometheus metrics (messages, failures, time
           per stage, background jobs), JSON logs carrying each message's id, and traces that follow a message
           from the sending system through Parley to the target.
+          Messages that expect a reply (a payment file and its status report, an order and its confirmation) are
+          linked to it when it comes; a reply that doesn't come in time, or a rejection, raises an alert instead
+          of going unnoticed.
         roadmap: []
-        proof: []
+        proof: [BNK-21]

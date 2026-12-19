@@ -261,3 +261,22 @@ def test_time_between_and_the_last_item():
         run(shipment, [{"to": "x", "calc": "hours_between({events[0].code}, {events[-1].time})"}])
     with pytest.raises(TransformError, match="can be read but not written"):
         run(shipment, [{"to": "rows[-1].x", "from": "events[0].code"}])
+
+
+def test_a_misspelt_mapping_key_is_refused_when_proposed_but_running_ones_keep_running(client):
+    from app.registry import registry
+    conf = """id: typo-check
+name: Typo check
+inbound: {type: http, auth: {type: none}}
+source: {format: json}
+target: {format: json}
+mapping:
+  fields:
+    - {from: amount, to: amount, tranform: "fixed:2"}
+"""
+    r = client.put("/api/v1/integrations/typo-check", headers=TOK, json={"content": conf})
+    assert r.status_code == 422 and "unknown key 'tranform' (did you mean 'transform'?)" in r.text
+    assert registry.parse_text(conf).id == "typo-check"     # already running before the upgrade: still loads
+    r = client.put("/api/v1/integrations/typo-check", headers=TOK,
+                   json={"content": conf.replace("tranform", "transform")})
+    assert r.status_code == 202

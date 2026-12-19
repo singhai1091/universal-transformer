@@ -325,6 +325,10 @@
         <option value="">Any status</option><option>delivered</option><option>transformed</option>
         <option>failed</option><option value="retry_scheduled">waiting for retry</option><option value="dead">dead letter</option><option>received</option><option value="merging">waiting to merge</option><option>merged</option>
       </select>
+      <select id="f-reply" title="Replies (expect_reply / reply_for)">
+        <option value="">Any reply</option><option value="awaiting,pending">Waiting for a reply</option><option value="overdue">Reply overdue</option>
+        <option value="rejected">Rejected by the partner</option><option value="accepted">Accepted by the partner</option><option value="unmatched">Replies that matched nothing</option>
+      </select>
       <select id="f-since">
         <option value="">Any time</option><option value="1">Last hour</option>
         <option value="24" selected>Last 24 h</option><option value="168">Last 7 days</option>
@@ -795,6 +799,7 @@ async function loadMessages(){
   const p = new URLSearchParams({limit:state.limit, offset:state.offset});
   if($("#f-integration").value) p.set("integration",$("#f-integration").value);
   if($("#f-status").value) p.set("status",$("#f-status").value);
+  if($("#f-reply").value) p.set("reply_status",$("#f-reply").value);
   if(state.day){ p.set("day",state.day); p.set("tz",USER_TZ); }
   else if($("#f-since").value) p.set("since_hours",$("#f-since").value);
   if(state.stage) p.set("error_stage",state.stage);
@@ -805,7 +810,7 @@ async function loadMessages(){
     const r = await api("/api/v1/messages?"+p);
     $("#rows").innerHTML = r.items.map(m=>`<tr data-id="${m.id}">
       <td onclick="event.stopPropagation()">${can("messages.resend")?`<input type="checkbox" class="sel" value="${m.id}">`:""}</td>
-      <td>${fmtTime(m.created_at)}</td><td>${badge(m.status)}</td><td>${esc(m.integration_id)}</td>
+      <td>${fmtTime(m.created_at)}</td><td>${badge(m.status)}${m.reply_status&&m.reply_status!=="reply"?` <span class="badge ${REPLY_BADGE[m.reply_status]||""}" title="Reply">${esc(REPLY_WORDS[m.reply_status]||m.reply_status)}</span>`:""}</td><td>${esc(m.integration_id)}</td>
       <td>${esc(m.channel)}${m.parent_id?' <span class="chip">resend</span>':''}</td>
       <td class="mono">${esc(m.source_format)} → ${esc(m.target_format)}</td>
       <td>${m.target_status??'<span class="muted">–</span>'}</td><td title="${m.duration_ms!=null?"Processing "+m.duration_ms+" ms":""}">${m.end_to_end_ms!=null?fmtDur(m.end_to_end_ms):'<span class="muted">open</span>'}</td>
@@ -819,7 +824,7 @@ async function loadMessages(){
     document.querySelectorAll("#rows .sel").forEach(c=>c.onchange=updateBulk);
   }catch(e){ $("#rows").innerHTML = `<tr><td colspan="9"><div class="alert">${esc(e.message)}</div></td></tr>`; }
 }
-["#f-integration","#f-status","#f-since"].forEach(s=>$(s).onchange=()=>{state.offset=0;loadMessages();loadStats();});
+["#f-integration","#f-status","#f-reply","#f-since"].forEach(s=>$(s).onchange=()=>{state.offset=0;loadMessages();loadStats();});
 $("#f-q").addEventListener("keydown",e=>{ if(e.key==="Enter"){state.offset=0;loadMessages();} });
 $("#refresh").onclick=()=>{loadMessages();loadStats();};
 function updateBulk(){ const n=document.querySelectorAll("#rows .sel:checked").length; const b=$("#bulk-resend");
@@ -869,6 +874,7 @@ async function openMessage(id){
         <div><span>Target status</span>${m.target_status??"–"}</div>
         <div><span>By</span>${esc(m.created_by||"–")}</div>
         ${m.parent_id?`<div><span>Resend of</span><a href="#" data-open="${m.parent_id}" class="mono">${m.parent_id.slice(0,8)}</a></div>`:""}
+        ${m.reply_status?`<div><span>${m.reply_status==="reply"||m.reply_status==="unmatched"?"Reply to":"Reply"}</span><span class="badge ${REPLY_BADGE[m.reply_status]||""}">${esc(REPLY_WORDS[m.reply_status]||m.reply_status)}</span>${m.reply_link_id?` <a href="#" data-open="${m.reply_link_id}" class="mono">${m.reply_link_id.slice(0,8)}</a>`:""}</div>`:""}
       </div>
       ${(m.repairs||[]).filter(x=>x.status==="pending").map(x=>`<div class="banner">Repair #${x.id} by ${esc(x.maker)} is waiting for approval. <a href="#" data-open-repair="${x.id}">Review it</a></div>`).join("")}
       ${m.repair_approval_required?`<p class="muted" style="font-size:12.5px;margin:0 0 10px">Edited messages for this integration need a second person's approval before they are resent.</p>`:""}
@@ -3480,13 +3486,13 @@ async function loadCauses(){
 function openMessagesFiltered(f){
   // f: {statusGroup?, status?, stage?, integration?, day?, hours?}
   state.offset=0; state.day=f.day||null; state.stage=f.stage||null; state.statusGroup=f.statusGroup||null;
-  $("#f-status").value=f.status||""; $("#f-integration").value=f.integration||"";
+  $("#f-status").value=f.status||""; $("#f-integration").value=f.integration||""; $("#f-reply").value=f.reply||"";
   if(!f.day){ const h=String(f.hours||""); $("#f-since").value=[...$("#f-since").options].some(o=>o.value===h)?h:""; }
   state.keepMsgFilter=true; showTab("messages"); loadMessages();
 }
 function clearMessageFilters(){
   state.day=state.stage=state.statusGroup=null; state.offset=0;
-  $("#f-status").value=""; $("#f-integration").value=""; $("#f-since").value="24"; $("#f-q").value="";
+  $("#f-status").value=""; $("#f-integration").value=""; $("#f-reply").value=""; $("#f-since").value="24"; $("#f-q").value="";
 }
 function renderDayChip(){
   const parts=[];
@@ -3571,12 +3577,14 @@ async function goPending(l){
 }
 
 /* ---------- alerts ---------- */
-const ALERT_KINDS={failures:"Failed messages ≥ threshold",failure_rate:"Failure rate ≥ threshold %",dead_letters:"Messages in dead-letter queue",no_traffic:"No traffic",sla:"SLA at risk or breached (threshold 2 = breaches only)",compliance:"Compliance drift (threshold 2 = new drift only)",schema_drift:"Schema drift (a field stopped arriving or a new one appeared)",health_report:"Monthly health report (sent on the 1st)"};
+const REPLY_BADGE={awaiting:"s-pending",pending:"s-pending",accepted:"s-delivered",received:"s-delivered",rejected:"s-failed",overdue:"s-dead",unmatched:"s-retrying",reply:"s-routed",superseded:"s-withdrawn"};
+const REPLY_WORDS={awaiting:"waiting for a reply",pending:"pending (interim reply)",accepted:"accepted",received:"reply received",rejected:"rejected by the partner",overdue:"no reply in time",unmatched:"matched no message",reply:"reply",superseded:"replaced by a resend"};
+const ALERT_KINDS={failures:"Failed messages ≥ threshold",failure_rate:"Failure rate ≥ threshold %",dead_letters:"Messages in dead-letter queue",no_traffic:"No traffic",sla:"SLA at risk or breached (threshold 2 = breaches only)",compliance:"Compliance drift (threshold 2 = new drift only)",schema_drift:"Schema drift (a field stopped arriving or a new one appeared)",health_report:"Monthly health report (sent on the 1st)",reply_overdue:"No reply in time (integrations with expect_reply)",reply_rejected:"Partner rejected a message (reply status)"};
 async function loadAlerts(){
   try{ const rules=await api("/api/v1/alerts");
     $("#al-table").innerHTML=`<thead><tr><th>Name</th><th>Scope</th><th>Condition</th><th>Channels</th><th>Last fired</th><th></th></tr></thead><tbody>`+
       (rules.map(r=>`<tr data-al="${r.id}" style="cursor:default"><td><b>${esc(r.name)}</b>${r.enabled?"":' <span class="chip">off</span>'}</td><td>${esc(r.integration_id||"all integrations")}</td>
-        <td>${r.kind==="health_report"?"Monthly health report":r.kind==="schema_drift"?"Schema drift found":r.kind==="compliance"?(r.threshold>=2?"New compliance drift":"Compliance drift"):r.kind==="sla"?(r.threshold>=2?"SLA breached":"SLA at risk or breached"):`${esc(ALERT_KINDS[r.kind])}${r.kind==="dead_letters"||r.kind==="no_traffic"?"":` ${r.threshold}${r.kind==="failure_rate"?"%":""}`} in ${r.window_minutes} min`}</td>
+        <td>${r.kind==="reply_overdue"?"No reply in time":r.kind==="reply_rejected"?"Rejected by the partner":r.kind==="health_report"?"Monthly health report":r.kind==="schema_drift"?"Schema drift found":r.kind==="compliance"?(r.threshold>=2?"New compliance drift":"Compliance drift"):r.kind==="sla"?(r.threshold>=2?"SLA breached":"SLA at risk or breached"):`${esc(ALERT_KINDS[r.kind])}${r.kind==="dead_letters"||r.kind==="no_traffic"?"":` ${r.threshold}${r.kind==="failure_rate"?"%":""}`} in ${r.window_minutes} min`}</td>
         <td>${r.channels.map(c=>c.type==="email"?"e-mail":c.format||"webhook").join(", ")}</td>
         <td>${r.last_fired_at?`${fmtTime(r.last_fired_at)}<div class="muted" style="font-size:12px;white-space:normal">${esc(r.last_message||"")}</div>`:'<span class="muted">never</span>'}</td>
         <td style="text-align:right"><button class="btn" data-a="test">Send test</button> <button class="btn" data-a="edit">Edit</button> <button class="btn danger" data-a="del">Delete</button></td></tr>`).join("")

@@ -1,0 +1,16 @@
+{
+ "batch_id": "PAY-2026-12-18-002",
+ "created": "2026-12-18T17:30:00+08:00",
+ "debtor": "Fictional Retail Group Pte Ltd",
+ "debtor_account": "SG77FRGP0000000001",
+ "execution_date": "2026-12-19",
+ "payments": [
+  {
+   "ref": "PAY-2026-12-18-002-1",
+   "creditor": "Lumen Office Furniture Sdn Bhd",
+   "iban": "MY55LUMN0000998877",
+   "amount": "8900.00",
+   "currency": "SGD"
+  }
+ ]
+}

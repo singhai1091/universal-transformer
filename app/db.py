@@ -68,6 +68,10 @@ class Message(Base):
     completed_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), index=True)  # reached a final status
     lineage: Mapped[str | None] = mapped_column(Text)           # how each target value was produced (JSON)
     stage_ms: Mapped[dict | None] = mapped_column(JSON)         # time per stage: parse, mapping, delivery… (item 45)
+    # replies (item 18): on an original awaiting | pending | accepted | rejected | received | overdue;
+    # on a reply: reply | unmatched. reply_link_id: the latest reply (on an original) or the original (on a reply)
+    reply_status: Mapped[str | None] = mapped_column(String(16), index=True)
+    reply_link_id: Mapped[str | None] = mapped_column(String(36))
 
     events: Mapped[list["MessageEvent"]] = relationship(
         back_populates="message", cascade="all, delete-orphan", order_by="MessageEvent.id")
@@ -86,6 +90,7 @@ class Message(Base):
             "completed_at": self.completed_at.isoformat() if self.completed_at else None,
             "end_to_end_ms": self.end_to_end_ms(),
             "created_by": self.created_by,
+            "reply_status": self.reply_status, "reply_link_id": self.reply_link_id,
         }
 
     def end_to_end_ms(self) -> float | None:
@@ -482,6 +487,7 @@ class PollerState(Base):
     last_error: Mapped[str | None] = mapped_column(Text)
     lease_until: Mapped[datetime | None] = mapped_column(UTCDateTime())
     lease_owner: Mapped[str | None] = mapped_column(String(64))
+    missed_at: Mapped[datetime | None] = mapped_column(UTCDateTime())   # a scheduled run no instance made in time
 
 
 class FormatComparison(Base):
@@ -637,6 +643,23 @@ class QueueItem(Base):
     attempts: Mapped[int] = mapped_column(Integer, default=0)
     claimed_by: Mapped[str | None] = mapped_column(String(128))
     claimed_until: Mapped[datetime | None] = mapped_column(UTCDateTime())
+
+
+class AwaitedReply(Base):
+    """A delivered message that expects a reply later (roadmap item 18), found again by the key the reply quotes."""
+    __tablename__ = "awaited_replies"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    message_id: Mapped[str] = mapped_column(String(36), index=True)
+    integration_id: Mapped[str] = mapped_column(String(64), index=True)
+    reply_key: Mapped[str] = mapped_column(String(256), index=True)
+    status: Mapped[str] = mapped_column(String(16), default="open", index=True)   # open | closed
+    reply_status: Mapped[str] = mapped_column(String(16), default="awaiting")      # awaiting | pending | overdue | …
+    due_at: Mapped[datetime] = mapped_column(UTCDateTime(), index=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
+    replied_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    reply_message_id: Mapped[str | None] = mapped_column(String(36))
+    reply_value: Mapped[str | None] = mapped_column(String(64))          # the status the reply gave, e.g. RJCT
 
 
 class MergeWindow(Base):

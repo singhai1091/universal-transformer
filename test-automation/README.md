@@ -14,7 +14,7 @@ test-automation/
   README.md            this file
   run.py               entry point (run, update, report, test)
   environments.yaml    where the api / ui / performance suites point (local, Render, client test)
-  use-cases/           130 business use cases across 8 industries (fictional data)
+  use-cases/           131 business use cases across 8 industries (fictional data)
     retail/ banking/ healthcare/ logistics/ manufacturing/ government/ saas/ ai/
       RET-15-marketplace-order-to-erp-sales-order/
         usecase.yaml       what it is, status, gaps, features shown, how it's tested

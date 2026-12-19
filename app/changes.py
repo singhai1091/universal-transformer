@@ -47,6 +47,14 @@ def propose(integration_id: str, action: str, content: str | None, maker: str, c
             raise HTTPException(422, str(e)) from e
         if integ.id != integration_id:
             raise HTTPException(422, f"id in config ('{integ.id}') does not match ('{integration_id}')")
+        from .schemas import FIELD_RULE_KEYS, unknown_mapping_keys
+        odd = unknown_mapping_keys(integ)
+        if odd:                              # a misspelt key would otherwise be ignored without a word
+            raise HTTPException(422, "; ".join(odd) + f" (allowed: {', '.join(sorted(FIELD_RULE_KEYS))})")
+        if integ.reply_for and integ.reply_for.integration != integ.id and \
+                registry.get(integ.reply_for.integration) is None:
+            raise HTTPException(422, f"reply_for.integration: there is no integration '{integ.reply_for.integration}' "
+                                     "(create the sending integration first)")
         action = "update" if live is not None else "create"
         if live is not None and live == content:
             raise HTTPException(400, "No changes compared to the live version")

@@ -97,6 +97,9 @@ def run_retries(limit: int = 50) -> dict:
                     except TransformError:
                         pass
                 m.response_payload = stored(integ, body) if integ.store_payloads else None
+                if integ.expect_reply:              # a reply will come later (item 18)
+                    from . import replies
+                    replies.expect(db, m, integ, decrypt(m.retry_payload))
                 m.retry_payload = None
                 db.add(MessageEvent(message_id=mid, event="delivered",
                                     detail=f"scheduled retry {m.retry_count} succeeded, status={res.status}"))
@@ -316,7 +319,7 @@ def run_alerts() -> int:
     with SessionLocal() as db:
         rules = db.scalars(select(AlertRule).where(AlertRule.enabled)).all()
     for rule in rules:
-        if rule.kind in ("sla", "compliance", "schema_drift", "health_report"):   # sent by the SLA job and the nightly compliance check
+        if rule.kind in ("sla", "compliance", "schema_drift", "health_report", "reply_overdue", "reply_rejected"):   # sent by the SLA job and the nightly compliance check
             continue
         last = _aware(rule.last_fired_at)
         if last and _now() - last < timedelta(minutes=rule.cooldown_minutes):

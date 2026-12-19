@@ -336,7 +336,7 @@ A transform that finds nothing (for example, a regex with no match) leaves the f
 
 ## Test automation and use-case library
 
-[`test-automation/`](test-automation/README.md) is the test-automation project: 130 business use cases
+[`test-automation/`](test-automation/README.md) is the test-automation project: 131 business use cases
 across retail, banking, healthcare, logistics, manufacturing, government, SaaS and AI, each with
 fictional sample data and, where Parley runs it today, an importable integration config and the exact
 expected output, plus the framework that runs them. The engine suite runs with `pytest`; the client
@@ -518,6 +518,10 @@ A field that repeats more deeply than the target becomes a list for `sum`, `coun
 `hours_between(start, end)` and `days_between(start, end)` for ISO dates and date-times (a time without an offset
 is UTC). In paths, `[-1]` reads the last item (e.g. `{events[-1].time}`).
 Nothing else can run: there is no access to Python. A missing field leaves the target out (or uses `default:`).
+A mapping rule may only use the keys Parley knows (`to`, `from`, `value`, `calc`, `default`, `join`, `required`,
+`prepare`, `transform`, `lookup`, `lookup_table`, `lookup_api`, `lookup_db`, `note`, `description`): anything
+else, such as a misspelt `tranform:`, is refused when a change is proposed instead of being ignored (a configuration
+already running with one keeps running; the next change must correct it).
 
 **Reference tables** hold FX rates, tax rates, code maps (ICD-9 → ICD-10), barcodes, tariffs and similar.
 Upload a CSV or Excel file under **Reference tables**; a second person approves it, and every mapping uses
@@ -573,6 +577,12 @@ are not picked up as a single message; switch on `large_file` for those (see Ver
 
 Polling sources run inside the API process every `every_seconds` (one instance at a time, by lease);
 `GET /api/v1/pollers` shows where each one has got to and `POST /api/v1/pollers/{id}/run` runs it now.
+Or at set times instead: `schedule: {at: ["18:00"], days: [mon, tue, wed, thu, fri], timezone: Asia/Singapore,
+catch_up_minutes: 120}` on the inbound runs once per time (days default to every day). A time missed because no
+Parley instance was running is made up when one is back, up to `catch_up_minutes` late; later than that it is
+recorded as missed (shown in `/api/v1/pollers` with the next run) and the next time runs as usual. Run now always
+works. Large files from a folder or SFTP are looked at twice in a scheduled run, 15 seconds apart, to see the size
+has stopped changing.
 Secrets are never written in configs: they come from the environment variables the config names.
 
 **Record matching:** the **Matching** screen compares two lists (CSV, Excel, JSON) field by field
@@ -591,6 +601,30 @@ items where the condition holds (nested lists too: `orders[*].lines`).
 `split: orders[*]`) to other integrations: `routes: [{to: shop-a, when: "{orders[0].channel} == 'a'"}, {to: wms}]`,
 `mode: all | first`, `on_no_route: reject | ignore`. Routed messages are linked to the original, keep its
 correlation id, and are delivered, retried and repaired on their own.
+
+**Waiting for a reply:** an integration whose messages are answered later on another integration (a pain.001
+answered by a pain.002, an order by its confirmation) says what the reply will quote; the receiving integration
+says where to find it:
+
+```yaml
+expect_reply: {key: Document.CstmrCdtTrfInitn.GrpHdr.MsgId, within_minutes: 1440}   # on the sending integration
+
+reply_for:                                       # on the integration that receives the replies
+  integration: pay-out
+  key: Document.CstmrPmtStsRpt.OrgnlGrpInfAndSts.OrgnlMsgId
+  status: Document.CstmrPmtStsRpt.OrgnlGrpInfAndSts.GrpSts     # optional
+  accepted: [ACCP, ACSC, ACTC]
+  rejected: [RJCT]
+  on_unmatched: keep                             # or reject (422)
+```
+
+A delivered message waits (reply status `awaiting`); its reply is linked both ways and sets it to `accepted`,
+`rejected`, `pending` (any other status: an interim one such as PDNG, still waiting for the final one) or
+`received` (no status read). With no reply by the deadline it becomes `overdue`; a late reply still links. A reply
+that matches nothing is kept as `unmatched` (or refused). A resent original takes over the wait (the earlier copy
+shows `superseded`); if several wait with the same key, the newest is taken. Alert rules of kind `reply_overdue` and
+`reply_rejected`; Messages filters by reply status (`GET /api/v1/messages?reply_status=overdue`), and
+`GET /api/v1/replies/summary` counts them.
 
 **Merging many messages into one:** an integration with `merge:` checks and maps each message as usual, then
 answers 202 at once (`status: merging`, with the merge window) and keeps the mapped record(s) in its open merge

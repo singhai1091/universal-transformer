@@ -86,6 +86,8 @@ async def lifespan(_app):
     jobs.register("compliance", 300, _compliance.nightly)
     from . import merge as _merge
     jobs.register("merge_windows", 5, _merge.tick)   # close merge windows that are due (item 18)
+    from . import replies as _replies
+    jobs.register("reply_deadlines", 60, _replies.tick)   # originals without a reply in time (item 18)
     jobs.start()
     from . import queue as _mq
     _mq.workers.start()                  # queue workers in every process (item 48); UT_QUEUE_WORKERS=0 for none
@@ -257,10 +259,18 @@ async def ingest(integration_id: str, request: Request):
 
 
 # ------------------------------------------------------------------ messages
+@app.get("/api/v1/replies/summary")
+def replies_summary(integration: Optional[str] = None, _: Principal = Depends(can_view_messages)):
+    """Messages by reply status (item 18): awaiting, pending, accepted, rejected, received, overdue, unmatched."""
+    from . import replies
+    return replies.summary(integration)
+
+
 @app.get("/api/v1/messages")
 def list_messages(integration: Optional[str] = None, status: Optional[str] = None, tenant: Optional[str] = None,
                   q: Optional[str] = None, since_hours: Optional[float] = None,
                   day: Optional[str] = None, tz: Optional[str] = None, error_stage: Optional[str] = None,
+                  reply_status: Optional[str] = None,
                   limit: int = 50, offset: int = 0, _: Principal = Depends(can_view_messages)):
     """status may be a comma-separated list or a group: passed, failed_all, in_progress.
     day=YYYY-MM-DD with tz (IANA name, e.g. Asia/Singapore) lists one calendar day in that time zone."""
@@ -276,6 +286,8 @@ def list_messages(integration: Optional[str] = None, status: Optional[str] = Non
             stmt = stmt.where(Message.status.in_(wanted))
         if error_stage:
             stmt = stmt.where(Message.error_stage == error_stage)
+        if reply_status:                       # awaiting, pending, accepted, rejected, received, overdue, unmatched…
+            stmt = stmt.where(Message.reply_status.in_([x.strip() for x in reply_status.split(",") if x.strip()]))
         if day:
             try:
                 start, end = day_bounds(day, tz)

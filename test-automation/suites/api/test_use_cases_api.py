@@ -107,3 +107,47 @@ def test_merge_use_case_over_the_api(parley, uc):
             assert parley.message(mid)["status"] == "merged"
     finally:
         parley.remove(iid)
+
+
+def _deployable(uc: dict, name: str, rename: dict) -> tuple[str, dict]:
+    conf = yaml.safe_load((uc["_dir"] / name).read_text(encoding="utf-8"))
+    conf["id"] = rename[conf["id"]]
+    conf["inbound"] = {"type": "http", "auth": {"type": "none"}}
+    conf["outbound"] = {"type": "none"}
+    if conf.get("reply_for"):
+        conf["reply_for"]["integration"] = rename[conf["reply_for"]["integration"]]
+    return yaml.safe_dump(conf, sort_keys=False, allow_unicode=True), conf
+
+
+@pytest.mark.parametrize("uc", _cases("reply"))
+def test_reply_use_case_over_the_api(parley, uc):
+    """Originals out, replies back, linked by key; the deadline isn't waited for here (the engine suite moves it)."""
+    import json
+    t = uc["test"]
+    ids = [yaml.safe_load((uc["_dir"] / t[k]).read_text(encoding="utf-8"))["id"] for k in ("sending", "receiving")]
+    rename = {i: "ta-" + i for i in ids}
+    deployed = []
+    try:
+        sent = {}
+        for side in ("sending", "receiving"):          # the sending integration first: replies name it
+            content, conf = _deployable(uc, t[side], rename)
+            deployed.append(parley.deploy(content))
+        out_id, in_id = deployed
+        for name in t["originals"]:
+            r = parley.ingest(out_id, (uc["_dir"] / name).read_bytes(), "application/json")
+            assert r.status_code == 200, r.text
+            sent[name] = r.headers["X-Message-Id"]
+            assert parley.message(sent[name])["reply_status"] == "awaiting"
+        for name in t["replies"]:
+            r = parley.ingest(in_id, (uc["_dir"] / name).read_bytes(), "application/xml")
+            assert r.status_code == 200, r.text
+        expected = json.loads((uc["_dir"] / t["expected"]).read_text(encoding="utf-8"))
+        got = {n: parley.message(m)["reply_status"] for n, m in sent.items()}
+        assert got == {n: ("awaiting" if s == "overdue" else s) for n, s in expected.items()}
+        first = parley.message(sent[t["originals"][0]])
+        assert parley.message(first["reply_link_id"])["reply_link_id"] == first["id"]      # linked both ways
+        summary = parley.get(f"/api/v1/replies/summary?integration={out_id}").json()
+        assert sum(summary.values()) == len(t["originals"])
+    finally:
+        for iid in reversed(deployed):
+            parley.remove(iid)

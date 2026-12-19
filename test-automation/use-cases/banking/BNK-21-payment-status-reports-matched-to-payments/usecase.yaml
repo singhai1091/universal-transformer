@@ -1,0 +1,25 @@
+id: BNK-21
+title: Payment status reports → matched to payment files
+industry: Banking & financial services
+group: Payments
+status: ready
+summary: Payment batches go to the bank as pain.001 and wait for its pain.002 status report. Each report is linked
+  to the file it answers; the file shows accepted or rejected (an interim PDNG keeps it pending), and a file with
+  no report in time shows overdue and raises an alert.
+source:
+  system: ERP payment batches (JSON) and bank status reports (pain.002)
+  format: json
+target:
+  system: Bank (ISO 20022 pain.001) and ERP status updates (JSON)
+  format: xml
+shows:
+- waiting for a reply, matched by the key it quotes (GrpHdr.MsgId ↔ OrgnlMsgId)
+- accepted, rejected, pending and overdue, with alerts for rejections and missing replies
+- an interim status (PDNG) followed by the final one (ACSC)
+test:
+  kind: reply
+  sending: sending.yaml
+  receiving: receiving.yaml
+  originals: [payment-1.json, payment-2.json, payment-3.json]
+  replies: [status-1.xml, status-2.xml, status-3.xml]
+  expected: expected.json

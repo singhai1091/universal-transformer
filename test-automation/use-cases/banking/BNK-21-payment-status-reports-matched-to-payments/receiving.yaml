@@ -1,0 +1,23 @@
+# Use case BNK-21 (receiving side): the bank's pain.002 status reports, linked to the payment files they answer
+# and passed to the ERP as a small JSON status update (fictional data).
+id: uc-bnk-21-in
+name: BNK-21 Payment status reports from the bank
+tenant: use-case-library
+inbound: {type: http, auth: {type: none}}
+outbound: {type: none}
+source: {format: xml}
+target: {format: json}
+reply_for:
+  integration: uc-bnk-21-out
+  key: Document.CstmrPmtStsRpt.OrgnlGrpInfAndSts.OrgnlMsgId
+  status: Document.CstmrPmtStsRpt.OrgnlGrpInfAndSts.GrpSts
+  accepted: [ACCP, ACSC, ACTC]
+  rejected: [RJCT]
+  on_unmatched: keep
+mapping:
+  mode: explicit
+  fields:
+  - {from: Document.CstmrPmtStsRpt.OrgnlGrpInfAndSts.OrgnlMsgId, to: batch_id}
+  - {from: Document.CstmrPmtStsRpt.OrgnlGrpInfAndSts.GrpSts, to: bank_status}
+  - {from: Document.CstmrPmtStsRpt.OrgnlGrpInfAndSts.StsRsnInf.Rsn.Cd, to: reason}
+  - {from: Document.CstmrPmtStsRpt.GrpHdr.CreDtTm, to: reported_at}

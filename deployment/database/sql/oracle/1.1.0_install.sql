@@ -1268,6 +1268,65 @@ UPDATE alembic_version SET version_num='0007' WHERE alembic_version.version_num 
 
 /
 
+-- Running upgrade 0007 -> 0008
+
+CREATE TABLE awaited_replies (
+    id INTEGER NOT NULL, 
+    message_id VARCHAR2(36 CHAR) NOT NULL, 
+    integration_id VARCHAR2(64 CHAR) NOT NULL, 
+    reply_key VARCHAR2(256 CHAR) NOT NULL, 
+    status VARCHAR2(16 CHAR) NOT NULL, 
+    reply_status VARCHAR2(16 CHAR) NOT NULL, 
+    due_at TIMESTAMP NOT NULL, 
+    created_at TIMESTAMP NOT NULL, 
+    replied_at TIMESTAMP, 
+    reply_message_id VARCHAR2(36 CHAR), 
+    reply_value VARCHAR2(64 CHAR), 
+    PRIMARY KEY (id)
+)
+
+/
+
+CREATE INDEX ix_awaited_replies_message_id ON awaited_replies (message_id)
+
+/
+
+CREATE INDEX ix_awaited_replies_integration_id ON awaited_replies (integration_id)
+
+/
+
+CREATE INDEX ix_awaited_replies_reply_key ON awaited_replies (reply_key)
+
+/
+
+CREATE INDEX ix_awaited_replies_status ON awaited_replies (status)
+
+/
+
+CREATE INDEX ix_awaited_replies_due_at ON awaited_replies (due_at)
+
+/
+
+ALTER TABLE messages ADD reply_status VARCHAR2(16 CHAR)
+
+/
+
+ALTER TABLE messages ADD reply_link_id VARCHAR2(36 CHAR)
+
+/
+
+CREATE INDEX ix_messages_reply_status ON messages (reply_status)
+
+/
+
+ALTER TABLE poller_state ADD missed_at TIMESTAMP
+
+/
+
+UPDATE alembic_version SET version_num='0008' WHERE alembic_version.version_num = '0007'
+
+/
+
 COMMIT
 
 /

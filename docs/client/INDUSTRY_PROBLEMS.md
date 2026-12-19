@@ -32,7 +32,7 @@ Assessed 2026-12-18. Source: `docs/client/industry-problems.yaml`; regenerate wi
 | T04 | Character encoding issues | ✅ Solved today | — | — |
 | T05 | Very large files (5–100 GB) | 🟡 Partly solved | 20 | — |
 | T06 | Duplicate records | ✅ Solved today | — | SAS-10 |
-| T07 | Error handling, retries and visibility | ✅ Solved today | — | — |
+| T07 | Error handling, retries and visibility | ✅ Solved today | — | BNK-21 |
 
 ## Major industry problems
 
@@ -270,7 +270,9 @@ Assessed 2026-12-18. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **The problem:** Most integrations fail silently because there is no retry, no visibility and no audit trail.
 
-**Parley today:** Automatic retries with back-off, a dead-letter queue, bulk resend, four-eyes repair of failed messages, a dashboard and calendar of every message, e-mail / Teams / Slack alerts, and a tamper-evident audit log. Failures are grouped by cause with a likely reason and a suggested fix ("6 failed: codes the branch table doesn't have yet: 999, 777"), and a group that failed at delivery is resent in one step. Each integration shows where its time goes, stage by stage (mapping, lookups, partner response, retries), and what got slower; a monthly health report lists idle integrations, unused tables, old format versions, near-duplicate mappings and configurations without a signed specification. Parley also feeds the monitoring tools you already run: Prometheus metrics (messages, failures, time per stage, background jobs), JSON logs carrying each message's id, and traces that follow a message from the sending system through Parley to the target.
+**Parley today:** Automatic retries with back-off, a dead-letter queue, bulk resend, four-eyes repair of failed messages, a dashboard and calendar of every message, e-mail / Teams / Slack alerts, and a tamper-evident audit log. Failures are grouped by cause with a likely reason and a suggested fix ("6 failed: codes the branch table doesn't have yet: 999, 777"), and a group that failed at delivery is resent in one step. Each integration shows where its time goes, stage by stage (mapping, lookups, partner response, retries), and what got slower; a monthly health report lists idle integrations, unused tables, old format versions, near-duplicate mappings and configurations without a signed specification. Parley also feeds the monitoring tools you already run: Prometheus metrics (messages, failures, time per stage, background jobs), JSON logs carrying each message's id, and traces that follow a message from the sending system through Parley to the target. Messages that expect a reply (a payment file and its status report, an order and its confirmation) are linked to it when it comes; a reply that doesn't come in time, or a rejection, raises an alert instead of going unnoticed.
+
+**Shown in use cases:** BNK-21
 
 ## Roadmap items that close the gaps
 

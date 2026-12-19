@@ -1,0 +1,5 @@
+{
+  "payment-1.json": "accepted",
+  "payment-2.json": "rejected",
+  "payment-3.json": "overdue"
+}

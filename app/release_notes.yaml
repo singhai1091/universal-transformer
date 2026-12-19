@@ -128,6 +128,13 @@ releases:
               closes (hourly, at set times, when full or by Close now) one file is delivered: every record listed,
               or one summary row per group, e.g. shipments and on-time % per carrier. A message arriving during the
               close goes to the next window, and a window is never built twice. Every default can be changed.
+          - title: Scheduled pick-ups and waiting for a reply
+            area: Integration config (inbound.schedule, expect_reply, reply_for) · Messages
+            text: >-
+              Polled sources can run at set times (e.g. 18:00 on working days), making up a missed time within
+              catch_up_minutes. A message can wait for its reply on another integration (e.g. a pain.002 for a
+              pain.001): the reply is linked by the key it quotes and the original shows accepted, rejected,
+              pending or overdue, with alerts for late replies and rejections and a filter in Messages.
           - title: Stage timings per integration
             area: Integrations
             text: >-
@@ -208,6 +215,15 @@ releases:
             text: >-
               Upgrade 0007 adds merge_windows and merge_items. Nothing changes until an integration sets
               merge.enabled; waiting records are encrypted with UT_DATA_KEY.
+          - title: Reply and schedule columns
+            text: >-
+              Upgrade 0008 adds awaited_replies, messages.reply_status and messages.reply_link_id, and
+              poller_state.missed_at. Nothing changes until an integration sets schedule, expect_reply or reply_for.
+          - title: Misspelt mapping keys are refused
+            text: >-
+              A mapping rule with a key Parley doesn't know (e.g. tranform instead of transform) used to be ignored;
+              it is now refused when a change is proposed, with a suggestion. Configurations already running with
+              such a key keep running; the next change to them must correct it.
   - version: "1.0.0"
     date: "2026-12-11"
     name: "December 2026"

@@ -346,3 +346,27 @@ mapping:
     second = parley.get(f"/api/v1/merge/windows/{wins[3]}").json()
     assert second["status"] == "open" and second["messages"] == 2
     parley.post(f"/api/v1/merge/windows/{wins[3]}/close")
+
+
+# ------------------------------------------------------------------ scheduled pick-up (roadmap 18)
+def test_scheduled_sftp_pick_up_shows_its_next_run_and_runs_on_demand(self_hosted):
+    sftp = self_hosted.extras.get("sftp")
+    if not sftp:
+        pytest.skip("asyncssh not installed (requirements-dev.txt)")
+    folder = f"eod-{secrets.token_hex(2)}"
+    (sftp.root / folder).mkdir()
+    (sftp.root / folder / "statement.json").write_text('{"account": "ACC-1", "closing": "1000.00"}')
+    iid = self_hosted.deploy(f"""id: {uid('eod')}
+name: Test automation - end-of-day statement at set times
+inbound: {_sftp_endpoint(sftp, "/" + folder, pattern="*.json", min_age_seconds=0,
+                         schedule={"at": ["18:00", "23:30"], "days": ["mon", "tue", "wed", "thu", "fri"],
+                                   "timezone": "Asia/Singapore"})}
+source: {{format: json}}
+target: {{format: json}}
+mapping:
+  fields: [{{from: account, to: acct}}, {{from: closing, to: balance}}]
+""")
+    st = next(p for p in self_hosted.get("/api/v1/pollers").json() if p["integration"] == iid)
+    assert st["schedule"]["at"] == ["18:00", "23:30"] and st["next_run_at"] and st["every_seconds"] is None
+    r = self_hosted.post(f"/api/v1/pollers/{iid}/run")                 # Run now, whatever the schedule
+    assert r.status_code == 200 and r.json()["messages"] == 1

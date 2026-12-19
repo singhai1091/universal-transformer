@@ -90,6 +90,16 @@ class Registry:
         if integ.merge.enabled:
             from .merge import check_config as check_merge
             problems += [f"merge: {p}" for p in check_merge(integ)]
+        from .transform.mapping import MappingError, tokenize
+        for label, path in (("expect_reply.key", integ.expect_reply and integ.expect_reply.key),
+                            ("reply_for.key", integ.reply_for and integ.reply_for.key),
+                            ("reply_for.status", integ.reply_for and integ.reply_for.status)):
+            if path:
+                try:
+                    if "*" in tokenize(path):
+                        problems.append(f"{label}: one value is needed, not a list ({path})")
+                except MappingError as e:
+                    problems.append(f"{label}: {e}")
         if problems:
             raise ConfigError("; ".join(problems))
         return integ

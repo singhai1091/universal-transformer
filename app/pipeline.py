@@ -298,6 +298,9 @@ def _process(integ: Integration, raw: str | bytes, *, headers: dict | None = Non
                         return fail("response_" + e.stage, str(e), 502)
 
             msg.status = "delivered" if delivery is not None else "transformed"
+            if integ.expect_reply is not None:   # a reply will come later, on another integration (item 18)
+                from . import replies
+                replies.expect(db, msg, integ, output)
             msg.response_payload = stored(integ, body) if store else None
             msg.duration_ms = round((time.perf_counter() - started) * 1000, 2)
             msg.stage_ms = _stage_totals(stages, msg.duration_ms)
@@ -371,6 +374,19 @@ def _process(integ: Integration, raw: str | bytes, *, headers: dict | None = Non
                         else:
                             _event(db, msg, "duplicate_warning", info)
             db.commit()
+
+        if integ.reply_for is not None:      # a reply to another integration's message (item 18)
+            from . import replies
+            try:
+                rtree = validation.parse_input(integ, raw)
+            except Exception:  # noqa: BLE001 - unreadable: no key, handled as unmatched
+                rtree = None
+            try:
+                _orig, reply_alerts = replies.match(db, msg, integ, rtree)
+            except replies.Unmatched as e:
+                return fail("reply", str(e), 422)
+            db.commit()
+            replies.send_alerts(reply_alerts)
 
         def do_routing(prefix_body: str | None = None) -> Outcome:
             from . import routing
