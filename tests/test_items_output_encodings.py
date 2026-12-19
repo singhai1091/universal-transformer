@@ -22,7 +22,7 @@ def spec(enc, errors=None, fmt="csv"):
 def test_csv_in_windows_1252():
     import json
     r = transform(json.dumps(ROWS), spec("windows-1252"), settings.INTEGRATIONS_DIR)
-    assert r.content_type == "text/csv; charset=cp1252"
+    assert r.content_type == "text/csv; charset=windows-1252"
     wire = body_bytes(r.output, r.content_type)
     assert "Zoë Müller".encode("cp1252") in wire and "€".encode("cp1252") in wire   # 0x80 for the euro sign
     assert b"\xc3" not in wire                                                 # no UTF-8 bytes left
@@ -73,7 +73,20 @@ mapping:
     - {from: "rows[*].name", to: "rows[*].name"}
 """)
     r = client.post("/api/v1/ingest/enc-csv", json={"rows": [{"name": "Zoë"}]})
-    assert r.status_code == 200 and r.headers["content-type"] == "text/csv; charset=cp1252"
+    assert r.status_code == 200 and r.headers["content-type"] == "text/csv; charset=windows-1252"
     assert "Zoë".encode("cp1252") in r.content
     shown = client.get(f"/api/v1/messages/{r.headers['X-Message-Id']}", headers=TOK).json()
     assert "Zoë" in shown["transformed_payload"]                                # stored readable
+
+
+def test_charset_names_are_the_registered_ones():
+    """Receivers look up charset= by its registered (IANA) name, not Python's codec name."""
+    ct = formats.content_type
+    assert ct("csv", {"encoding": "cp1252"}) == "text/csv; charset=windows-1252"
+    assert ct("csv", {"encoding": "latin-1"}).endswith("charset=ISO-8859-1")
+    assert ct("csv", {"encoding": "iso-8859-15"}).endswith("charset=ISO-8859-15")
+    assert ct("txt", {"encoding": "shift_jis"}).endswith("charset=Shift_JIS")
+    assert ct("txt", {"encoding": "ascii"}).endswith("charset=US-ASCII")
+    from app.connectors import body_bytes
+    for label in ("windows-1252", "ISO-8859-15", "Shift_JIS", "US-ASCII"):     # and they are read back
+        assert body_bytes("abc", f"text/plain; charset={label}") == b"abc"

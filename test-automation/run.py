@@ -16,8 +16,11 @@ sys.path.insert(0, str(HOME))
 
 
 def main(argv: list[str]) -> int:
-    if argv and argv[0] == "test":
-        return subprocess.call([sys.executable, "-m", "pytest", str(HOME / "suites"), *argv[1:]], cwd=HOME.parent)
+    if argv and argv[0] == "test":                  # every suite, or the folders / files named
+        args = argv[1:]
+        named = [a for a in args if not a.startswith("-") and Path(a).exists()]
+        return subprocess.call([sys.executable, "-m", "pytest", *([] if named else [str(HOME / "suites")]), *args],
+                               cwd=HOME.parent)
     if argv and argv[0] == "formats":
         from framework.formats import main as formats_main
         return formats_main(argv[1:])

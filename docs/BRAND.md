@@ -66,7 +66,7 @@ Never describe Parley as a product for small or mid-size customers only.
   0 planned, 1 out of scope. Client document: `docs/client/Parley industry problems and solutions.pdf`
   (regenerate with `python docs/client/build.py`). The open items have their own client document,
   `docs/client/Parley open items and plan.pdf`: what works today, how customers handle the rest today, what is coming.
-- **14 formats, 30 worked examples** in the format catalogue (`test-automation/formats/`), all re-tested on each
+- **14 formats, 31 worked examples** in the format catalogue (`test-automation/formats/`), all re-tested on each
   release. Client document: `test-automation/reports/client/Parley format catalogue.pdf`.
 
 ## Claims check: what we can say today

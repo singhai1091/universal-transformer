@@ -1,0 +1,99 @@
+"""Browser checks (Playwright, headless Chromium) of the screens, against the Parley the suite starts or an
+environment from environments.yaml: sign in, open every menu entry and every Quality view, and fail on any
+script error or failed API call. Screenshots of each screen go to test-automation/reports/ui/ (not committed).
+Includes the screens added in the 18 Dec 2026 round: Quality › Large files with a processed file.
+
+Install once: pip install playwright && python -m playwright install chromium
+"""
+import hashlib
+import json
+import secrets
+from pathlib import Path
+
+import httpx
+import pytest
+
+pw = pytest.importorskip("playwright.sync_api", reason="pip install playwright && python -m playwright install chromium")
+
+SHOTS = Path(__file__).resolve().parents[2] / "reports" / "ui"
+TABS = ["dashboard", "messages", "integrations", "depmap", "formats", "reftables", "matching", "quality",
+        "protection", "glossary", "users", "roles", "settings", "audit", "approvals", "about"]
+QUALITY_VIEWS = ["regression", "cases", "repairs", "compliance", "drift", "health", "large"]
+
+
+@pytest.fixture(scope="module")
+def page(parley):
+    """A signed-in browser page, as the maker (the environment's test user, or the suite's own administrator)."""
+    SHOTS.mkdir(parents=True, exist_ok=True)
+    with pw.sync_playwright() as p:
+        try:
+            browser = p.chromium.launch()
+        except Exception as e:  # noqa: BLE001
+            pytest.skip(f"Chromium not installed ({e.__class__.__name__}): python -m playwright install chromium")
+        pg = browser.new_page(viewport={"width": 1440, "height": 950})
+        pg.errors, pg.bad_calls = [], []
+        pg.on("pageerror", lambda e: pg.errors.append(str(e)))
+        pg.on("response", lambda r: pg.bad_calls.append(f"{r.status} {r.url}")
+              if "/api/" in r.url and r.status >= 500 else None)
+        pg.goto(parley.url + "/login")
+        pg.fill("input[type=text], input[name=username], #login-user", parley.user)
+        pg.fill("input[type=password]", parley.password)
+        pg.keyboard.press("Enter")
+        pg.wait_for_selector("nav button[data-tab='dashboard']", timeout=15000)
+        yield pg
+        browser.close()
+
+
+def _clean(page, where):
+    errs, bad = list(page.errors), list(page.bad_calls)
+    page.errors.clear()
+    page.bad_calls.clear()
+    assert not errs, f"script error on {where}: {errs}"
+    assert not bad, f"server error on {where}: {bad}"
+
+
+@pytest.mark.parametrize("tab", TABS)
+def test_every_screen_opens_without_errors(page, tab):
+    if not page.locator(f"nav button[data-tab='{tab}']").count():
+        pytest.skip(f"the test user can't open {tab} here")
+    page.evaluate(f"showTab('{tab}')")
+    page.wait_for_timeout(700)
+    page.screenshot(path=str(SHOTS / f"{tab}.png"))
+    _clean(page, tab)
+
+
+@pytest.mark.parametrize("view", QUALITY_VIEWS)
+def test_every_quality_view_opens(page, view):
+    page.evaluate(f"goQuality('{view}')")
+    page.wait_for_timeout(700)
+    assert page.locator(f"#q-views [data-v='{view}'].active, #q-views [data-v='{view}'][aria-pressed='true']") \
+        .count() or page.evaluate("qview") == view
+    page.screenshot(path=str(SHOTS / f"quality-{view}.png"))
+    _clean(page, f"Quality › {view}")
+
+
+def test_large_files_screen_shows_a_processed_file(page, parley):
+    iid = parley.deploy(f"""id: ta-ui-large-{secrets.token_hex(2)}
+name: Test automation - large file for the screen
+inbound: {{type: http, auth: {{type: none}}}}
+source: {{format: csv}}
+target: {{format: csv}}
+large_file: {{enabled: true, chunk_records: 500}}
+mapping:
+  fields: [{{from: "rows[*].id", to: "rows[*].id"}}, {{from: "rows[*].amount", to: "rows[*].amount"}}]
+""")
+    data = ("id,amount\n" + "".join(f"R{i},{i}.00\n" for i in range(1, 2001))).encode()
+    with httpx.Client(base_url=parley.url, timeout=60) as c:
+        fid = c.post(f"/api/v1/large-files/upload/{iid}?name=ui-check.csv", content=data,
+                     headers={"X-Content-SHA256": hashlib.sha256(data).hexdigest()}).json()["file_id"]
+    parley.wait(lambda: parley.get(f"/api/v1/large-files/{fid}").json()["status"] == "completed", "file done", 60)
+    page.evaluate("goQuality('large')")
+    page.wait_for_selector(f"#q-list [data-lf='{fid}']", timeout=10000)
+    page.click(f"#q-list [data-lf='{fid}']")
+    page.wait_for_selector("#q-detail h4", timeout=10000)
+    text = page.inner_text("#q-detail")
+    for words in ("ui-check.csv", "completed", "2,000 read", "Settings used for this file", "Records per chunk"):
+        assert words in text, f"'{words}' not on the Large files screen"
+    assert page.locator("#q-detail a[href$='/output']").count() == 1      # download offered
+    page.screenshot(path=str(SHOTS / "quality-large-file.png"), full_page=True)
+    _clean(page, "Quality › Large files")

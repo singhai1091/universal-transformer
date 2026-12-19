@@ -67,7 +67,10 @@ def cmd_update(ids: list[str]) -> int:
         if r.output is None:
             print(f"SKIP {e['id']}: {r.detail}")
             continue
-        (e["_dir"] / e["test"]["expected"]).write_text(r.output, encoding="utf-8")
+        from app.registry import Registry
+        from framework.usecases import write_expected
+        integ = Registry.parse_text((e["_dir"] / e["test"]["integration"]).read_text(encoding="utf-8"))
+        write_expected(e["_dir"] / e["test"]["expected"], r.output, integ.target)
         print(f"wrote {e['id']}/{e['test']['expected']}")
     return 0
 

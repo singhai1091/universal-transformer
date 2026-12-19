@@ -1,0 +1,29 @@
+# Format catalogue FMT-CSV-04: JSON to a Windows-1252 CSV
+# Fictional data. Run: python test-automation/run.py formats run FMT-CSV-04
+id: fmt-fmt-csv-04
+name: FMT-CSV-04 JSON to a Windows-1252 CSV
+tenant: format-catalogue
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: json
+target:
+  format: csv
+  options:
+    delimiter: ";"
+    encoding: windows-1252
+mapping:
+  mode: explicit
+  fields:
+  - from: payments[*].supplier
+    to: rows[*].Lieferant
+  - from: payments[*].city
+    to: rows[*].Ort
+  - from: payments[*].amount
+    to: rows[*].Betrag
+  - from: payments[*].note
+    to: rows[*].Verwendungszweck

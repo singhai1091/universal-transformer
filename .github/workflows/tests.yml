@@ -1,0 +1,79 @@
+# Tests on every change: the developer tests on SQLite and PostgreSQL, and the test-automation suites
+# (use-case library and format catalogue in-process, then the api, ui and performance suites against a Parley
+# started for the run). Until 19 Dec 2026 these ran only on the developer's machine.
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sqlite:
+    name: Developer tests (SQLite)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends tesseract-ocr
+      - run: pip install -q -r requirements-dev.txt
+      - name: Developer tests and the engine suite
+        run: python -m pytest -q -p no:cacheprovider
+
+  postgres:
+    name: Developer tests and api suite (PostgreSQL 16)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: {POSTGRES_PASSWORD: postgres, POSTGRES_DB: tq}
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      UT_TEST_DB: postgresql+psycopg://postgres:postgres@localhost:5432/tq
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends tesseract-ocr postgresql-client
+      - run: pip install -q -r requirements-dev.txt
+      - name: Developer tests
+        run: python -m pytest -q -p no:cacheprovider tests
+      - name: API suite with Parley on PostgreSQL
+        env:
+          PGPASSWORD: postgres
+          PARLEY_SELF_DB: postgresql+psycopg://postgres:postgres@localhost:5432/parley_live
+        run: |
+          psql -h localhost -U postgres -c "CREATE DATABASE parley_live"
+          python -m pytest -q -p no:cacheprovider test-automation/suites/api
+
+  automation:
+    name: Test automation (use cases, formats, api, ui, performance)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends tesseract-ocr
+      - run: pip install -q -r requirements-dev.txt playwright
+      - run: python -m playwright install --with-deps chromium
+      - name: Use-case library
+        run: python test-automation/run.py run
+      - name: Format catalogue
+        run: python test-automation/run.py formats run
+      - name: api, ui and performance suites (Parley started for the run)
+        run: python test-automation/run.py test test-automation/suites/api test-automation/suites/ui test-automation/suites/performance -q
+      - name: Screenshots of the UI checks
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: ui-screenshots, path: test-automation/reports/ui/, if-no-files-found: ignore}

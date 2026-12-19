@@ -344,3 +344,28 @@ def test_error_reasons_keep_field_names_but_not_values():
 def test_config_problems_are_said_up_front():
     integ = registry.parse_text(conf("lf-x", "", source="format: xml"))
     assert "record_element" in "; ".join(lf_mod.check_config(integ))
+
+
+def test_cleanup_removes_storage_once_and_a_cleaned_file_cannot_be_resumed(client, roots):
+    apply_change(client, "lf-clean", conf("lf-clean", "max_bad_percent: 100"))
+    make(roots, "lf-clean", ["1,1.00", "2,oops"])
+    [d] = pick_up("lf-clean")
+    from datetime import datetime, timedelta, timezone
+    with SessionLocal() as db:
+        lf = db.get(LargeFile, d["id"])
+        lf.status, lf.finished_at = "failed", datetime.now(timezone.utc) - timedelta(days=30)
+        db.commit()
+    from app import large_store
+    calls = []
+    real = large_store.store().delete_prefix
+    st = large_store.store()
+    st.delete_prefix = lambda p: (calls.append(p), real(p))[1]
+    try:
+        assert lf_mod.cleanup() >= 1 and any(d["id"] in c for c in calls)
+        calls.clear()
+        lf_mod.cleanup()
+        assert not any(d["id"] in c for c in calls)               # not listed again on the next hourly run
+    finally:
+        del st.delete_prefix
+    with pytest.raises(ValueError, match="keep_days"):
+        lf_mod.resume(d["id"], "operator")

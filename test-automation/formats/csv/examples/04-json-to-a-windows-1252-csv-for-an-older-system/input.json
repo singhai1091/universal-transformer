@@ -1,0 +1,8 @@
+{
+  "batch": "PAY-2026-12-19",
+  "payments": [
+    {"supplier": "Zoë Müller GmbH", "city": "Köln", "amount": "1250.00", "note": "Rechnung 4711 – Dezember"},
+    {"supplier": "José Gómez S.L.", "city": "Málaga", "amount": "980.50", "note": "Factura nº 88, € incl. IVA"},
+    {"supplier": "Café Lumière SARL", "city": "Besançon", "amount": "312.75", "note": "Livraison « hiver »"}
+  ]
+}

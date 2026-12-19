@@ -15,7 +15,7 @@ shows:
 - owner mapping
 - owner ids re-keyed through a maintained reference table
 gaps:
-- Large-volume batching, ordering and restart — orchestration, roadmap item 18
+- "Today: large exports run in chunks with restart from the last good chunk (large_file, JSON lines), and the queue keeps order per key. Migrating objects in dependency order across several exports (accounts before contacts before deals) — orchestration, roadmap item 18"
 test:
   kind: transform
   input: input.json

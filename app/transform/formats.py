@@ -536,7 +536,27 @@ def check_encodable(text: str, enc: str, errors: str = "strict") -> str:
                           "target.options.encoding_errors: replace to write '?' instead") from None
 
 
+# Python's codec names → the names registered for charset= (IANA), which receiving systems recognise
+_IANA = {"ascii": "US-ASCII", "latin-1": "ISO-8859-1", "shift_jis": "Shift_JIS", "cp932": "Windows-31J",
+         "euc_jp": "EUC-JP", "euc_kr": "EUC-KR", "gb2312": "GB2312", "gbk": "GBK", "gb18030": "GB18030",
+         "big5": "Big5", "big5hkscs": "Big5-HKSCS", "koi8-r": "KOI8-R", "koi8-u": "KOI8-U", "utf-16": "UTF-16",
+         "utf-16-le": "UTF-16LE", "utf-16-be": "UTF-16BE", "iso2022_jp": "ISO-2022-JP", "cp437": "IBM437",
+         "cp850": "IBM850", "tis-620": "TIS-620"}
+
+
+def charset_label(codec: str) -> str:
+    """The charset= name for a codec: cp1252 → windows-1252, iso8859-2 → ISO-8859-2, shift_jis → Shift_JIS."""
+    import re as _re
+    if codec in _IANA:
+        return _IANA[codec]
+    if m := _re.fullmatch(r"cp(125\d)", codec):
+        return f"windows-{m.group(1)}"
+    if m := _re.fullmatch(r"iso8859-(\d+)", codec):
+        return f"ISO-8859-{m.group(1)}"
+    return codec
+
+
 def content_type(fmt: str, options: dict | None = None) -> str:
     base = CONTENT_TYPES.get(fmt, "text/plain")
     enc = output_encoding(fmt, options)
-    return f"{base}; charset={enc}" if enc else base
+    return f"{base}; charset={charset_label(enc)}" if enc else base

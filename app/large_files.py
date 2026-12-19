@@ -40,6 +40,7 @@ from .db import LargeFile, LargeFileChunk, Message, MessageEvent, SessionLocal
 
 log = logging.getLogger("ut.largefile")
 FINAL = ("completed", "failed", "cancelled", "partly_delivered")
+CLEANED = "cleaned"                 # claimed_by of a final file whose storage was removed after keep_days
 FILE_TARGETS = ("folder", "sftp", "none")
 
 
@@ -873,6 +874,8 @@ def resume(file_id: str, user: str, redeliver_from: int | None = None) -> dict:
             raise KeyError(file_id)
         if lf.status not in ("failed", "partly_delivered", "paused"):
             raise ValueError(f"only failed, paused or partly delivered files can be resumed (this one is {lf.status})")
+        if lf.claimed_by == CLEANED:
+            raise ValueError("this file's stored data was removed after large_file.keep_days; send the file again")
         lf.status = "waiting"                     # carries on reading if it wasn't finished, then reconciles
         lf.error, lf.retry_at, lf.finished_at = None, None, None
         lf.claimed_by, lf.claimed_until = None, _now() - timedelta(seconds=1)
@@ -961,7 +964,9 @@ def cleanup() -> int:
     from .registry import registry
     n = 0
     with SessionLocal() as db:
-        rows = db.scalars(select(LargeFile).where(LargeFile.status.in_(FINAL), LargeFile.finished_at.isnot(None))).all()
+        rows = db.scalars(select(LargeFile).where(
+            LargeFile.status.in_(FINAL), LargeFile.finished_at.isnot(None),
+            or_(LargeFile.claimed_by.is_(None), LargeFile.claimed_by != CLEANED))).all()
         for lf in rows:
             integ = registry.get(lf.integration_id)
             keep = integ.large_file.keep_days if integ else 7
@@ -969,7 +974,11 @@ def cleanup() -> int:
                 large_store.store().delete_prefix(f"files/{lf.id}")
                 if lf.source_kind == "upload":
                     large_store.store().delete_prefix(lf.source_ref)
+                lf.claimed_by = CLEANED                  # done once: not listed again every hour
+                if (lf.output_ref or "").startswith("files/"):
+                    lf.output_ref = None                 # nothing left to download
                 n += 1
+        db.commit()
     return n
 
 

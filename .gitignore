@@ -11,3 +11,6 @@ venv/
 # filled-in deployment settings (secrets)
 deployment/config/parley.env
 deployment/offline/dist/
+
+# default large-file store of a local run (UT_LARGE_FILE_STORE unset)
+/data/

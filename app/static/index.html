@@ -1496,7 +1496,7 @@ async function openLarge(id,quiet){
     ${f.error?`<div class="alert">${esc(f.error)}</div>`:""}
     ${lfBar(f.progress_percent)}
     <div class="meta"><div><span>Integration</span>${esc(f.integration)}</div><div><span>Size</span>${lfSize(f.size)}</div><div><span>Progress</span>${f.progress_percent==null?"–":f.progress_percent+"%"} · time left ${eta}</div>
-      <div><span>Records</span>${lfNum(f.records_in)} read · ${lfNum(f.records_ok)} accepted · ${lfNum(f.records_bad)} bad</div><div><span>Chunks</span>${lfNum(f.chunks_done)} read · ${lfNum(f.chunks_delivered)} delivered</div>
+      <div><span>Records</span>${lfNum(f.records_in)} read · ${lfNum(f.records_ok)} accepted · ${lfNum(f.records_bad)} bad</div><div><span>Chunks</span>${lfNum(f.chunks_done)} read · ${f.output&&f.output.startsWith("files/")&&!f.chunks_delivered?(f.status==="completed"?"output ready to download":"no target: output kept here"):lfNum(f.chunks_delivered)+" delivered"}</div>
       <div><span>Source</span>${esc(f.source)}</div><div><span>SHA-256</span><span class="mono" style="font-size:11.5px">${esc((f.sha256||"–").slice(0,16))}${f.sha256?"…":""}</span></div>
       <div><span>Received</span>${fmtTime(f.created_at)}</div><div><span>Finished</span>${f.finished_at?fmtTime(f.finished_at):"–"}</div>
       ${f.retry_at?`<div><span>Tries again</span>${fmtTime(f.retry_at)}</div>`:""}${f.duplicate_of?`<div><span>Same as</span><span class="mono">${esc(f.duplicate_of.slice(0,8))}</span></div>`:""}
@@ -1506,7 +1506,7 @@ async function openLarge(id,quiet){
     <table><tr><td>Records per chunk</td><td>${lfNum(p.chunk_records)}</td></tr><tr><td>Bad records</td><td>${p.on_bad_record==="reject_file"?"reject the whole file":"skip and report"}; stop above ${p.max_bad_percent}%${p.max_bad_records!=null?` or ${lfNum(p.max_bad_records)} records`:""}</td></tr>
       <tr><td>Longest record</td><td>${lfSize(p.max_record_bytes)}</td></tr><tr><td>Delivery</td><td>${p.deliver==="as_processed"?"chunk by chunk as processed":"when the whole file is processed and reconciled"}; ${p.delivery_retries} retries</td></tr>
       <tr><td>Same file twice</td><td>${esc(p.duplicate_files)}</td></tr><tr><td>Kept for</td><td>${p.keep_days} days</td></tr></table>
-    ${(f.last_chunks||[]).length?`<h4>Latest chunks</h4><table><tr><th>Chunk</th><th>From line</th><th>Records</th><th>Bad</th><th>Delivered</th></tr>${f.last_chunks.slice(0,8).map(c=>`<tr><td>${c.seq}</td><td>${lfNum(c.first_line)}</td><td>${lfNum(c.records)}</td><td>${c.bad||""}</td><td>${c.delivered||f.chunks_delivered>=f.chunks_done&&f.chunks_done?"✓":""}</td></tr>`).join("")}</table>`:""}`;
+    ${(f.last_chunks||[]).length?`<h4>Latest chunks</h4><table><tr><th>Chunk</th><th>From line</th><th>Records</th><th>Bad</th><th>Delivered</th></tr>${f.last_chunks.slice(0,8).map(c=>`<tr><td>${c.seq}</td><td>${lfNum(c.first_line)}</td><td>${lfNum(c.records)}</td><td>${c.bad||""}</td><td>${c.delivered||f.chunks_delivered>=f.chunks_done&&f.chunks_done?"✓":(f.output||"").startsWith("files/")&&f.status==="completed"?"kept":""}</td></tr>`).join("")}</table>`:""}`;
   const go=async(path,what)=>{ try{ await api(path,{method:"POST",body:"{}"}); toast(what); loadLarge(); }catch(e){ toast(e.message); } };
   const rb=$("#lf-resume"); if(rb) rb.onclick=()=>go(`/api/v1/large-files/${f.id}/resume`,"Resuming from the last chunk");
   const cb=$("#lf-cancel"); if(cb) cb.onclick=()=>{ if(confirm("Cancel this file? Nothing more is processed or delivered.")) go(`/api/v1/large-files/${f.id}/cancel`,"Cancelled"); };

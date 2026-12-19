@@ -1,6 +1,6 @@
 # Parley use-case coverage
 
-Generated 2026-12-18 by `python test-automation/run.py report`. Do not edit by hand.
+Generated 2026-12-19 by `python test-automation/run.py report`. Do not edit by hand.
 
 **130 use cases** across 8 industries: ✅ 115 ready · 🟡 12 ready with gaps · ⬜ 3 on the roadmap. Automated checks: **126 passed**, 0 failed.
 
@@ -170,7 +170,7 @@ Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (t
 | [SAS-07](../use-cases/saas/SAS-07-database-to-rest-api/usecase.yaml) | Database → REST API | ✅ Ready | Database query result (CSV export) → REST API resource (JSON) | ✔ passed | — |
 | [SAS-08](../use-cases/saas/SAS-08-rest-api-to-graphql-api/usecase.yaml) | REST API → GraphQL API | ✅ Ready | REST order payload (JSON) → GraphQL mutation request (JSON) | ✔ passed | — |
 | [SAS-09](../use-cases/saas/SAS-09-csv-upload-to-saas-application/usecase.yaml) | CSV upload → SaaS application | ✅ Ready | HR upload (CSV) → SaaS bulk user create (JSON) | ✔ passed | — |
-| [SAS-10](../use-cases/saas/SAS-10-multi-tenant-saas-data-migration/usecase.yaml) | Multi-tenant SaaS data migration | 🟡 Ready with gaps | Source tenant export (JSON) → Target tenant import (JSON) | ✔ passed | Large-volume batching, ordering and restart — orchestration, roadmap item 18 |
+| [SAS-10](../use-cases/saas/SAS-10-multi-tenant-saas-data-migration/usecase.yaml) | Multi-tenant SaaS data migration | 🟡 Ready with gaps | Source tenant export (JSON) → Target tenant import (JSON) | ✔ passed | Today: large exports run in chunks with restart from the last good chunk (large_file, JSON lines), and the queue keeps order per key. Migrating objects in dependency order across several exports (accounts before contacts before deals) — orchestration, roadmap item 18 |
 
 ## AI-assisted (cross-industry)
 

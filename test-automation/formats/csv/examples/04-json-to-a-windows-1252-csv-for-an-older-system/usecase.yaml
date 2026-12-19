@@ -1,0 +1,17 @@
+id: FMT-CSV-04
+title: JSON to a Windows-1252 CSV for an older system
+format: csv
+direction: write
+summary: Supplier payments go to an older ledger that only reads the Windows character set; names like Müller and Gómez and the euro sign arrive intact.
+source:
+  format: json
+target:
+  format: csv
+shows:
+- writing in the receiver's character set (target encoding)
+- the file is sent byte for byte in Windows-1252, labelled charset=windows-1252
+test:
+  kind: transform
+  input: input.json
+  integration: integration.yaml
+  expected: expected.csv

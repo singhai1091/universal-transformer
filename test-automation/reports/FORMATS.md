@@ -1,14 +1,14 @@
 # Parley format catalogue
 
-Generated 2026-12-18 by `python test-automation/run.py formats report`. Do not edit by hand.
+Generated 2026-12-19 by `python test-automation/run.py formats report`. Do not edit by hand.
 
-**14 formats**, **30 runnable examples**: 30 passed, 0 failed.
+**14 formats**, **31 runnable examples**: 31 passed, 0 failed.
 
 | Format | Family | Read | Write | Examples |
 |---|---|:-:|:-:|---|
 | JSON | Data formats | ✔ | ✔ | [FMT-JSON-01](../formats/json/examples/01-reshape-a-json-order-for-another-api/usecase.yaml), [FMT-JSON-02](../formats/json/examples/02-json-list-as-the-whole-output-json-patch/usecase.yaml) |
 | XML | Data formats | ✔ | ✔ | [FMT-XML-01](../formats/xml/examples/01-xml-with-attributes-and-namespaces-to-json/usecase.yaml), [FMT-XML-02](../formats/xml/examples/02-json-to-namespaced-xml-iso-20022-style/usecase.yaml), [FMT-XML-03](../formats/xml/examples/03-xbrl-instance-with-element-names-from-data/usecase.yaml), [FMT-XML-04](../formats/xml/examples/04-xml-to-xml-with-xslt/usecase.yaml) |
-| CSV and delimited text | Data formats | ✔ | ✔ | [FMT-CSV-01](../formats/csv/examples/01-semicolon-csv-with-decimal-commas-to-json/usecase.yaml), [FMT-CSV-02](../formats/csv/examples/02-windows-1252-csv-with-accented-names/usecase.yaml), [FMT-CSV-03](../formats/csv/examples/03-json-to-csv-with-a-fixed-column-order/usecase.yaml) |
+| CSV and delimited text | Data formats | ✔ | ✔ | [FMT-CSV-01](../formats/csv/examples/01-semicolon-csv-with-decimal-commas-to-json/usecase.yaml), [FMT-CSV-02](../formats/csv/examples/02-windows-1252-csv-with-accented-names/usecase.yaml), [FMT-CSV-03](../formats/csv/examples/03-json-to-csv-with-a-fixed-column-order/usecase.yaml), [FMT-CSV-04](../formats/csv/examples/04-json-to-a-windows-1252-csv-for-an-older-system/usecase.yaml) |
 | YAML | Data formats | ✔ | ✔ | [FMT-YAML-01](../formats/yaml/examples/01-yaml-settings-to-json-and-back/usecase.yaml) |
 | Excel workbook (.xlsx) | Office | ✔ | — | [FMT-XLSX-01](../formats/xlsx/examples/01-excel-purchase-order-sheet-to-json/usecase.yaml) |
 | Fixed-width flat files | Text formats | ✔ | ✔ | [FMT-FIXED-01](../formats/fixed_width/examples/01-fixed-width-payroll-file-to-json/usecase.yaml), [FMT-FIXED-02](../formats/fixed_width/examples/02-json-to-a-fixed-width-file/usecase.yaml) |
@@ -128,6 +128,14 @@ Order lines become a CSV import file for a warehouse system.
 Shows: header values repeated on every row; column order
 
 Files: `test-automation/formats/csv/examples/03-json-to-csv-with-a-fixed-column-order/`
+
+### FMT-CSV-04 · JSON to a Windows-1252 CSV for an older system (Write) ✔
+
+Supplier payments go to an older ledger that only reads the Windows character set; names like Müller and Gómez and the euro sign arrive intact.
+
+Shows: writing in the receiver's character set (target encoding); the file is sent byte for byte in Windows-1252, labelled charset=windows-1252
+
+Files: `test-automation/formats/csv/examples/04-json-to-a-windows-1252-csv-for-an-older-system/`
 
 ## YAML
 

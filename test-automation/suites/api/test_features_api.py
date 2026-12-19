@@ -1,0 +1,319 @@
+"""The features of the 18 Dec 2026 round, end to end against a running Parley, through its public API only:
+queue (absorb peaks), very large files, output encodings, protected fields and key rotation, SFTP, client
+certificates (mutual TLS), Prometheus metrics and the background-jobs lease.
+
+Checks that need a partner system on this machine (SFTP server, HTTPS partner) or the server's own settings
+(metrics token, data keys) run only on the Parley the suite starts, and skip elsewhere with the reason.
+All data is fictional.
+"""
+import csv
+import hashlib
+import io
+import json
+import secrets
+import time
+
+import httpx
+import pytest
+
+
+def uid(prefix: str) -> str:
+    return f"ta-{prefix}-{secrets.token_hex(3)}"
+
+
+# ------------------------------------------------------------------ absorb peaks (roadmap 48)
+def test_queue_accepts_at_once_keeps_order_per_account_and_reports_depth(parley):
+    iid = parley.deploy(f"""id: {uid('queue')}
+name: Test automation - payments through the queue
+inbound: {{type: http, auth: {{type: none}}}}
+source: {{format: json}}
+target: {{format: json}}
+queue: {{enabled: true, priority: 1, order_by: account}}
+mapping:
+  fields:
+    - {{from: account, to: acct}}
+    - {{from: seq, to: seq}}
+""")
+    ids = []
+    for i in range(30):
+        r = parley.ingest(iid, json.dumps({"account": f"ACC-{i % 3}", "seq": i}))
+        assert r.status_code == 202, r.text                      # accepted at once, processed later
+        assert r.headers["Location"] == f"/api/v1/messages/{r.json()['message_id']}"
+        ids.append(r.json()["message_id"])
+    q = parley.get("/api/v1/queue")
+    assert q.status_code == 200 and "waiting" in q.json()
+
+    def all_done():
+        ms = [parley.message(i) for i in ids]
+        return ms if all(m["status"] in ("transformed", "delivered") for m in ms) else None
+    ms = parley.wait(all_done, "every queued message processed", timeout=90)
+    for acct in ("ACC-0", "ACC-1", "ACC-2"):                     # same account: processed in the order accepted
+        mine = sorted((m for m in ms if json.loads(m["transformed_payload"])["acct"] == acct),
+                      key=lambda m: m.get("completed_at") or "")
+        seqs = [json.loads(m["transformed_payload"])["seq"] for m in mine]
+        assert seqs == sorted(seqs), f"{acct} out of order: {seqs}"
+
+
+# ------------------------------------------------------------------ very large files (roadmap 20)
+def _settlement_csv(rows: int, bad: set[int]) -> bytes:
+    out = io.StringIO()
+    w = csv.writer(out, lineterminator="\n")
+    w.writerow(["txn_id", "account", "amount"])
+    for i in range(1, rows + 1):
+        w.writerow([f"T{i:07d}", f"ACC-{i % 97:03d}", "12x.50" if i in bad else f"{(i % 500) + 0.25:.2f}"])
+    return out.getvalue().encode()
+
+
+def test_large_file_upload_chunks_bad_records_totals_download_and_duplicate(parley):
+    iid = parley.deploy(f"""id: {uid('large')}
+name: Test automation - daily settlement file
+inbound: {{type: http, auth: {{type: none}}}}
+source: {{format: csv}}
+target: {{format: csv}}
+validation:
+  rules:
+    - {{field: "rows[*].amount", check: numeric}}
+large_file:
+  enabled: true
+  chunk_records: 2000
+  max_bad_percent: 1
+  control_totals: [{{name: amount, input: "rows[*].amount", output: "rows[*].amount_sgd"}}]
+mapping:
+  fields:
+    - {{from: "rows[*].txn_id", to: "rows[*].id"}}
+    - {{from: "rows[*].amount", to: "rows[*].amount_sgd"}}
+""")
+    data = _settlement_csv(20_000, bad={777, 15_001})
+    with httpx.Client(base_url=parley.url, timeout=120) as c:
+        wrong = c.post(f"/api/v1/large-files/upload/{iid}?name=settlement.csv", content=data,
+                       headers={"X-Content-SHA256": "0" * 64})
+        assert wrong.status_code == 422                          # what arrived isn't what was sent: refused
+        r = c.post(f"/api/v1/large-files/upload/{iid}?name=settlement.csv", content=data,
+                   headers={"X-Content-SHA256": hashlib.sha256(data).hexdigest()})
+    assert r.status_code in (200, 202), r.text
+    fid = r.json()["file_id"]
+    d = parley.wait(lambda: (x := parley.get(f"/api/v1/large-files/{fid}").json())["status"] in
+                    ("completed", "failed", "partly_delivered", "paused") and x, "the large file finished", 120)
+    assert d["status"] == "completed", d.get("error")
+    assert (d["records_in"], d["records_ok"], d["records_bad"], d["chunks_done"]) == (20_000, 19_998, 2, 10)
+    assert d["totals"]["amount"]["match"]
+    report = parley.get(f"/api/v1/large-files/{fid}/errors").text.splitlines()
+    assert report[0] == "line,stage,reason" and [x.split(",")[0] for x in report[1:]] == ["778", "15002"]
+    assert "12x.50" not in "\n".join(report)                     # the report carries no record values
+    out = parley.get(f"/api/v1/large-files/{fid}/output").text.splitlines()
+    assert out[0] == "id,amount_sgd" and len(out) == 19_999 and out.count("id,amount_sgd") == 1
+    with httpx.Client(base_url=parley.url, timeout=120) as c:
+        again = c.post(f"/api/v1/large-files/upload/{iid}?name=settlement-again.csv", content=data)
+    fid2 = again.json()["file_id"]
+    d2 = parley.wait(lambda: (x := parley.get(f"/api/v1/large-files/{fid2}").json())["status"] in
+                     ("completed", "failed") and x, "the duplicate decided", 60)
+    assert d2["status"] == "failed" and d2["duplicate_of"] == fid       # same content twice: refused
+    defaults = parley.get("/api/v1/large-files/defaults").json()
+    assert json.dumps(defaults).count("10000") and "max_bad_percent" in json.dumps(defaults)
+
+
+# ------------------------------------------------------------------ output encodings (roadmap 19)
+def test_reply_in_the_receivers_character_set(parley):
+    iid = parley.deploy(f"""id: {uid('enc')}
+name: Test automation - legacy ledger in Windows-1252
+inbound: {{type: http, auth: {{type: none}}}}
+source: {{format: json}}
+target: {{format: csv, options: {{encoding: windows-1252}}}}
+mapping:
+  fields:
+    - {{from: "rows[*].name", to: "rows[*].name"}}
+    - {{from: "rows[*].note", to: "rows[*].note"}}
+""")
+    r = parley.ingest(iid, json.dumps({"rows": [{"name": "Zoë Müller", "note": "€ 5 café"}]}, ensure_ascii=False)
+                      .encode())
+    assert r.status_code == 200 and "charset=windows-1252" in r.headers["content-type"]
+    assert "Zoë Müller,€ 5 café".encode("cp1252") in r.content
+    assert "Zoë".encode("utf-8") not in r.content
+    iid2 = parley.deploy(f"""id: {uid('enc-ascii')}
+name: Test automation - ASCII-only receiver
+inbound: {{type: http, auth: {{type: none}}}}
+source: {{format: json}}
+target: {{format: csv, options: {{encoding: ascii}}}}
+mapping:
+  fields:
+    - {{from: "rows[*].name", to: "rows[*].name"}}
+""")
+    bad = parley.ingest(iid2, json.dumps({"rows": [{"name": "Zoë"}]}, ensure_ascii=False).encode())
+    assert bad.status_code >= 400 and "ë" in bad.text           # the character it can't carry is named
+
+
+# ------------------------------------------------------------------ protected fields (roadmap 32)
+def test_protected_field_is_masked_when_shown_and_the_key_inventory_knows_it(parley):
+    iid = parley.deploy(f"""id: {uid('protect')}
+name: Test automation - protected account numbers
+inbound: {{type: http, auth: {{type: none}}}}
+source: {{format: json}}
+target: {{format: json}}
+protect_fields: [account]
+mapping:
+  fields:
+    - {{from: account, to: account}}
+    - {{from: amount, to: amount}}
+""")
+    r = parley.ingest(iid, json.dumps({"account": "1234-5678-9012", "amount": "10.00"}))
+    assert r.status_code == 200 and "1234-5678-9012" in r.text  # the target gets the real value
+    m = parley.message(r.headers["X-Message-Id"])
+    shown = json.dumps(m)
+    assert "1234-5678-9012" not in shown and "9012" in shown     # stored and shown masked
+    if parley.self_hosted:
+        inv = parley.get("/api/v1/protection/keys").json()
+        assert inv["key_id"] == "ta1" and inv["source"] == "UT_DATA_KEY" and "ta1" in inv["rows_by_key"]
+
+
+def test_key_rotation_restart_with_a_new_key_then_re_encrypt(self_hosted, tmp_path):
+    """Server A protects a message with key k-old; server B starts on the same database with k-new (k-old kept to
+    read); re-encryption moves everything to k-new and k-old can be removed."""
+    from framework import live
+    old, new = live.data_key(), live.data_key()
+    db = f"sqlite:///{tmp_path}/rotation.db"
+    a = live.LocalServer(tmp_path / "a", {"UT_DATA_KEY": old, "UT_DATA_KEY_ID": "k-old"}, db_url=db)
+    try:
+        checker = live.add_checker(a.url, a.ADMIN, a.ADMIN_PW)
+        pa = live.Parley(a.url, a.ADMIN, a.ADMIN_PW, *checker, self_hosted=True)
+        iid = pa.deploy(f"""id: ta-rotate
+name: Test automation - key rotation
+inbound: {{type: http, auth: {{type: none}}}}
+source: {{format: json}}
+target: {{format: json}}
+protect_fields: [account]
+mapping:
+  fields: [{{from: account, to: account}}]
+""")
+        mid = pa.ingest(iid, json.dumps({"account": "9999-0000-1111"})).headers["X-Message-Id"]
+        pa.created.clear()
+    finally:
+        a.stop()
+    b = live.LocalServer(tmp_path / "b", {"UT_DATA_KEY": new, "UT_DATA_KEY_ID": "k-new",
+                                          "UT_DATA_KEYS_OLD": f"k-old:{old}"}, db_url=db)
+    try:
+        pb = live.Parley(b.url, b.ADMIN, b.ADMIN_PW, *checker, self_hosted=True)
+        inv = pb.get("/api/v1/protection/keys").json()
+        assert inv["key_id"] == "k-new" and "k-old" in inv["older_keys_in_use"]
+        assert pb.message(mid)["status"] in ("transformed", "delivered")    # still readable with the old key
+        assert pb.post("/api/v1/protection/rekey").status_code == 200
+        done = pb.wait(lambda: (x := pb.get("/api/v1/protection/keys").json())["rekey"]["status"] == "done" and x,
+                       "re-encryption finished", 60)
+        assert done["older_keys_in_use"] == [] and done["removable_old_keys"] == ["k-old"]
+    finally:
+        b.stop()
+
+
+# ------------------------------------------------------------------ SFTP (roadmap 15) and large files over SFTP
+def _sftp_endpoint(sftp, path, **extra) -> str:
+    kv = {"type": "sftp", "sftp_host": "127.0.0.1", "sftp_port": sftp.port, "host_key": sftp.fingerprint,
+          "username_env": "TA_SFTP_USER", "password_env": "TA_SFTP_PASSWORD", "path": path, **extra}
+    return json.dumps(kv)
+
+
+def test_sftp_pick_up_and_deliver_with_checksum(self_hosted):
+    sftp = self_hosted.extras.get("sftp")
+    if not sftp:
+        pytest.skip("asyncssh not installed (requirements-dev.txt)")
+    name = f"ORDERS_{secrets.token_hex(2)}.json"
+    (sftp.root / "outbound" / name).write_text('{"order": {"id": "O-77", "total": "12.50"}}')
+    iid = self_hosted.deploy(f"""id: {uid('sftp')}
+name: Test automation - partner orders over SFTP
+inbound: {_sftp_endpoint(sftp, "/outbound", pattern="ORDERS_*.json", min_age_seconds=0, every_seconds=300)}
+outbound: {_sftp_endpoint(sftp, "/inbound", filename="erp-{correlation_id}.{ext}", checksum_file=True)}
+source: {{format: json}}
+target: {{format: json}}
+mapping:
+  fields:
+    - {{from: order.id, to: orderId}}
+    - {{from: order.total, to: total}}
+""")
+    r = self_hosted.post(f"/api/v1/pollers/{iid}/run")
+    assert r.status_code == 200 and not r.json().get("error"), r.text
+    files = self_hosted.wait(lambda: sorted(p.name for p in (sftp.root / "inbound").glob("erp-*")), "delivery")
+    body = next(p for p in (sftp.root / "inbound").glob("erp-*.json")).read_bytes()
+    assert json.loads(body) == {"orderId": "O-77", "total": "12.50"}
+    sums = [p for p in (sftp.root / "inbound").glob("erp-*.sha256")]
+    assert sums and hashlib.sha256(body).hexdigest() in sums[0].read_text()
+    assert (sftp.root / "outbound" / "processed" / name).exists() and len(files) >= 2
+
+
+def test_large_file_picked_up_from_sftp_once_its_size_is_stable(self_hosted):
+    sftp = self_hosted.extras.get("sftp")
+    if not sftp:
+        pytest.skip("asyncssh not installed (requirements-dev.txt)")
+    folder = f"big-{secrets.token_hex(2)}"
+    (sftp.root / folder).mkdir()
+    (sftp.root / folder / "stock.csv").write_bytes(_settlement_csv(5_000, bad=set()))
+    iid = self_hosted.deploy(f"""id: {uid('sftp-large')}
+name: Test automation - stock file over SFTP
+inbound: {_sftp_endpoint(sftp, "/" + folder, pattern="*.csv", min_age_seconds=0, every_seconds=300)}
+source: {{format: csv}}
+target: {{format: csv}}
+large_file: {{enabled: true, chunk_records: 1000}}
+mapping:
+  fields: [{{from: "rows[*].txn_id", to: "rows[*].id"}}]
+""")
+    for _ in range(2):                                            # two looks: the size must not change between them
+        assert self_hosted.post(f"/api/v1/pollers/{iid}/run").status_code == 200
+        time.sleep(0.3)
+    d = self_hosted.wait(lambda: next((f for f in self_hosted.get(f"/api/v1/large-files?integration={iid}")
+                                       .json()["items"] if f["status"] == "completed"), None),
+                         "the SFTP large file completed", 90)
+    assert d["records_in"] == 5_000 and d["chunks_done"] == 5
+
+
+# ------------------------------------------------------------------ client certificates (roadmap 47)
+def test_delivery_with_a_client_certificate_and_a_private_ca(self_hosted):
+    https = self_hosted.extras["https"]
+    iid = self_hosted.deploy(f"""id: {uid('mtls')}
+name: Test automation - payments to a partner that requires a client certificate
+inbound: {{type: http, auth: {{type: none}}}}
+outbound:
+  type: http
+  url: {https.url}
+  tls: {{client_cert_env: TA_PARTNER_CERT, client_key_env: TA_PARTNER_KEY, ca_env: TA_PARTNER_CA}}
+source: {{format: json}}
+target: {{format: json}}
+mapping:
+  fields: [{{from: ref, to: EndToEndId}}]
+""")
+    r = self_hosted.ingest(iid, json.dumps({"ref": "E2E-0001"}))
+    assert r.status_code == 200, r.text
+    seen = self_hosted.wait(lambda: [s for s in https.seen if "E2E-0001" in s["body"]], "the partner received it")
+    assert seen[0]["client"] == "parley-test-client"
+    m = self_hosted.message(r.headers["X-Message-Id"])
+    assert m["status"] == "delivered"
+    tc = self_hosted.post(f"/api/v1/integrations/{iid}/test-connection").json()
+    assert "parley-test-client" in json.dumps(tc) and "expires" in json.dumps(tc).lower()
+
+
+# ------------------------------------------------------------------ monitoring (roadmap 48)
+def test_prometheus_metrics_need_the_token_and_count_messages(self_hosted):
+    iid = self_hosted.deploy(f"""id: {uid('metrics')}
+name: Test automation - counted messages
+inbound: {{type: http, auth: {{type: none}}}}
+source: {{format: json}}
+target: {{format: json}}
+mapping:
+  fields: [{{from: a, to: b}}]
+""")
+    for i in range(3):
+        assert self_hosted.ingest(iid, json.dumps({"a": i})).status_code == 200
+    with httpx.Client(base_url=self_hosted.url, timeout=30) as c:
+        assert c.get("/metrics").status_code == 401
+        body = c.get("/metrics", headers={"Authorization": f"Bearer {self_hosted.extras['metrics_token']}"}).text
+    line = next(x for x in body.splitlines() if x.startswith("parley_messages") and iid in x)
+    assert float(line.rsplit(" ", 1)[1]) >= 3
+    assert "parley_database_up 1" in body.replace(".0", "")
+
+
+def test_background_jobs_run_once_under_a_lease(parley):
+    r = parley.get("/api/v1/jobs")
+    if r.status_code == 403:
+        pytest.skip("the test user is not an administrator here")
+    s = r.json()
+    assert s["leader"], "no process holds the background-jobs lease"
+    names = {j["name"] for j in s["jobs"]}
+    assert {"large_files_cleanup"} <= names
+    if parley.self_hosted:
+        assert s["this_process_leads"]                           # one server: it leads

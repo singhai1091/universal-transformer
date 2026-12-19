@@ -26,12 +26,12 @@ test-automation/
     x12/  edifact/  hl7/  cobol/  csv/  xml/ …
       format.yaml          what the format is, read / write, options, notes (client wording)
       examples/01-…/       a worked example: usecase.yaml, input.*, integration.yaml, expected.*
-  framework/           the runner and shared helpers
+  framework/           the runner and shared helpers (live.py: a running Parley; partners.py: test SFTP / HTTPS partners)
   suites/
     engine/            ✅ in-process transformation checks (fast; run with every pytest run)
-    api/               ⬜ next: the same use cases against a running Parley over its API
-    ui/                ⬜ browser checks of the key screens
-    performance/       ⬜ throughput benchmark (roadmap item 11)
+    api/               ✅ the use cases and the features, against a running Parley over its public API
+    ui/                ✅ browser checks (Playwright): every screen and Quality view opens without errors
+    performance/       🟡 large-file benchmark (item 20); messages-per-second benchmark still to come (item 11)
   reports/
     COVERAGE.md        generated coverage table
     FORMATS.md         generated format catalogue
@@ -50,8 +50,40 @@ python test-automation/run.py formats run         # the format catalogue (or: fo
 python test-automation/run.py formats update      # refresh expected outputs of format examples (review the diff!)
 python test-automation/run.py formats report      # reports/FORMATS.md and reports/client/Parley format catalogue.pdf|docx
 python test-automation/run.py test                # every automated suite with pytest
+python test-automation/run.py test test-automation/suites/api      # one suite (api, ui, performance, engine)
 pytest                                            # developer tests + the engine suite (see pytest.ini)
+python test-automation/suites/performance/large_files.py --size 5GB   # large-file benchmark on this machine
 ```
+
+## Where the api and ui suites run
+
+By default they start their own Parley for the run: a fresh database in a temporary folder, a data key,
+metrics on, queue and large-file workers on, and fictional partner systems on this machine (an SFTP server and an
+HTTPS server that requires a client certificate). `PARLEY_SELF_DB` points it at an empty database instead of
+SQLite, e.g. PostgreSQL. Every change goes through maker-checker: the suite's administrator proposes, a second user
+it creates approves.
+
+To test an existing environment, name it from `environments.yaml` and set its users' credentials in the
+environment variables it names (never in the repository):
+
+```bash
+PARLEY_ENV=render PARLEY_RENDER_USER=… PARLEY_RENDER_PASSWORD=… \
+PARLEY_RENDER_CHECKER_USER=… PARLEY_RENDER_CHECKER_PASSWORD=… python test-automation/run.py test test-automation/suites/api test-automation/suites/ui
+```
+
+There, integrations get a `ta-` id and are removed again through maker-checker at the end. Checks that would change
+shared data or need partner systems on this machine (reference tables, document reviews, SFTP, client
+certificates, metrics token, key rotation) are skipped with that reason. Runs can be repeated.
+
+| Suite | What it checks |
+|---|---|
+| api · use cases | Each runnable use case: propose `integration.yaml`, approve it, send `input.*` to `/api/v1/ingest/<id>`, compare the reply with `expected.*`, check the stored message and its timeline. Reference tables in a use case's `reference/` folder are uploaded and approved first; OCR documents are approved in review |
+| api · features | Queue (202, order per account, depth); very large files (upload with checksum, chunks, bad records, control totals, error report without values, download, duplicate refused); output character sets; protected fields and key rotation with re-encryption; SFTP pick-up and delivery with checksum; large files over SFTP; delivery with a client certificate and a private CA; Prometheus metrics; background-jobs lease |
+| ui | Sign in; every menu entry and every Quality view opens with no script error or server error; Quality › Large files shows a processed file. Screenshots go to `reports/ui/` |
+| performance | The large-file benchmark (a small run on every test run; `--size 5GB` and up on the instance being quoted, results in `reports/performance/large-files.md`) |
+
+GitHub Actions (`.github/workflows/tests.yml`) runs the developer tests on SQLite and PostgreSQL, the use-case
+library, the format catalogue and the api, ui and performance suites on every push and pull request.
 
 ## Use-case status
 

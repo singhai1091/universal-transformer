@@ -70,6 +70,24 @@ def _same(actual: str, expected: str, fmt: str, options: dict) -> bool:
     return norm(actual) == norm(expected)
 
 
+def wire_bytes(output: str, target) -> bytes | None:
+    """The output as the receiver gets it, when the target writes another character set (target.options.encoding);
+    None for UTF-8. Expected files of such cases hold those bytes, so the check is byte for byte."""
+    from app.transform import formats
+    enc = formats.output_encoding(target.format, target.options)
+    if not enc:
+        return None
+    return formats.check_encodable(output, enc, (target.options or {}).get("encoding_errors", "strict")).encode(enc)
+
+
+def write_expected(path: Path, output: str, target) -> None:
+    data = wire_bytes(output, target)
+    if data is not None:
+        path.write_bytes(data)
+    else:
+        path.write_text(output, encoding="utf-8")
+
+
 def run_case(uc: dict) -> Result:
     test = uc.get("test") or {}
     kind = test.get("kind", "none")
@@ -97,7 +115,11 @@ def run_case(uc: dict) -> Result:
             exp = d / test["expected"]
             if not exp.exists():
                 return Result(uc, "fail", f"{test['expected']} is missing (run: python test-automation/run.py update {uc['id']})", r.output)
-            ok = _same(r.output, exp.read_text(encoding="utf-8"), integ.target.format, integ.target.options)
+            wire = wire_bytes(r.output, integ.target)
+            if wire is not None:                       # another character set: compare the bytes sent
+                ok = wire == exp.read_bytes()
+            else:
+                ok = _same(r.output, exp.read_text(encoding="utf-8"), integ.target.format, integ.target.options)
             return Result(uc, "pass" if ok else "fail", "" if ok else "output differs from " + test["expected"],
                           r.output, r.timings_ms)
         if kind == "matching":
@@ -162,7 +184,9 @@ def cmd_update(ids: list[str]) -> int:
         if r.output is None:
             print(f"SKIP {uc['id']}: {r.detail}")
             continue
-        (uc["_dir"] / test["expected"]).write_text(r.output, encoding="utf-8")
+        from app.registry import Registry
+        integ = Registry.parse_text((uc["_dir"] / test["integration"]).read_text(encoding="utf-8"))
+        write_expected(uc["_dir"] / test["expected"], r.output, integ.target)
         print(f"wrote {uc['id']}/{test['expected']}")
     return 0
 

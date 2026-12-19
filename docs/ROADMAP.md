@@ -384,8 +384,10 @@ The use-case library (`test-automation/reports/COVERAGE.md`) shows which of the 
 - [x] SFTP and folder pickup of files of any size once their size stops changing (optional `.done` marker and
       required `.sha256`); delivery as a `.part` file renamed when complete
 - [x] Quality › Large files: progress, time left, counts, control totals, latest chunks, Resume, Cancel, error report, download
-- [ ] Performance suite (`test-automation/suites/performance`) proves 5, 20 and 100 GB files with published throughput
-      (measured so far on the 2-core build machine: 50 MB and 1 GB CSVs at about 30,000 records a second, memory flat)
+- [ ] Performance suite proves 5, 20 and 100 GB files with published throughput: the benchmark is ready
+      (`python test-automation/suites/performance/large_files.py --size 20GB`, results in
+      `test-automation/reports/performance/large-files.md`); still to run on a standard instance (measured so far on
+      the 2-core build machine: 50 MB and 1 GB CSVs at about 30,000 records a second, memory flat)
 
 **Done when:** a 20 GB CSV transforms on a standard instance without running out of memory, and the timing is in the benchmark.
 
@@ -620,3 +622,5 @@ dependency map (23); replay (34), canonical models (29), Git (26) and promotion 
 - Each item ends with tests, a short demo and an update to this file.
 - Each item also updates `docs/client/industry-problems.yaml` (status of the problems it solves) and rebuilds the client document.
 - Each item also runs the use-case library (`python test-automation/run.py run`), moves the use cases it unlocks to "ready" and regenerates the client report (`python test-automation/run.py report`).
+- Each item also adds its end-to-end check to the api suite (`test-automation/suites/api`, through the public API
+  only) and, for a new screen, to the ui suite; GitHub Actions runs every suite on each push (`tests.yml`).
