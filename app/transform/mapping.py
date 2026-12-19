@@ -43,7 +43,7 @@ import re
 from datetime import datetime, timezone
 from typing import Any, Iterator
 
-_TOKEN = re.compile(r"([^.\[\]]+)|\[(\*|\d+)\]")
+_TOKEN = re.compile(r"([^.\[\]]+)|\[(\*|-?\d+)\]")      # [-1]: the last item (reading)
 
 
 from . import calc, reference
@@ -208,6 +208,8 @@ def assign(target: dict, tokens: list, idx: tuple, value: Any) -> None:
         nxt = None if last else tokens[i + 1]
         empty = lambda: [] if (nxt == "*" or isinstance(nxt, int)) else {}  # noqa: E731
         if tok == "*" or isinstance(tok, int):
+            if isinstance(tok, int) and tok < 0:
+                raise MappingError(f"[{tok}] can be read but not written: give the position from the start, e.g. [0]")
             pos = idx.pop(0) if tok == "*" else tok
             if not isinstance(node, list):
                 raise MappingError(f"Cannot index non-list at '{tok}'")

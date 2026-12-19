@@ -88,6 +88,36 @@ def write_expected(path: Path, output: str, target) -> None:
         path.write_text(output, encoding="utf-8")
 
 
+def _run_merge(uc: dict, test: dict, d: Path) -> Result:
+    """Each input checked and mapped as the server does, then one merged output built from all of them."""
+    from datetime import datetime, timezone
+    from app import merge, validation
+    from app.db import MergeWindow
+    from app.registry import Registry
+    from app.transform import transform
+    integ = Registry.parse_text((d / test["integration"]).read_text(encoding="utf-8"))
+    records, timings = [], {}
+    for name in test["inputs"]:
+        raw = (d / name).read_text(encoding="utf-8")
+        if validation.active(integ):
+            tree = validation.parse_input(integ, raw)
+            s_err, r_err = validation.check_input(integ, raw, tree)
+            if s_err or r_err:
+                return Result(uc, "fail", f"{name}: input validation: " + "; ".join((s_err + r_err)[:5]))
+        r = transform(raw, integ.request_spec(), d)
+        records += merge._jsonable(merge.records_of(integ, r.tree))
+        timings = r.timings_ms
+    fixed = datetime(2026, 12, 10, 23, 30, tzinfo=timezone.utc)       # a stand-in window, same on every run
+    w = MergeWindow(id=uc["id"], opened_at=fixed, closed_at=fixed, count=len(test["inputs"]))
+    output, _ = merge.build(integ, records, w)
+    exp = d / test["expected"]
+    if not exp.exists():
+        return Result(uc, "fail", f"{test['expected']} is missing (run: python test-automation/run.py update {uc['id']})",
+                      output)
+    ok = _same(output, exp.read_text(encoding="utf-8"), integ.target.format, integ.target.options)
+    return Result(uc, "pass" if ok else "fail", "" if ok else "output differs from " + test["expected"], output, timings)
+
+
 def run_case(uc: dict) -> Result:
     test = uc.get("test") or {}
     kind = test.get("kind", "none")
@@ -122,6 +152,8 @@ def run_case(uc: dict) -> Result:
                 ok = _same(r.output, exp.read_text(encoding="utf-8"), integ.target.format, integ.target.options)
             return Result(uc, "pass" if ok else "fail", "" if ok else "output differs from " + test["expected"],
                           r.output, r.timings_ms)
+        if kind == "merge":                # many messages into one output (roadmap item 18)
+            return _run_merge(uc, test, d)
         if kind == "matching":
             from app import matching, wizard
             from app.db import init_db
@@ -178,7 +210,7 @@ def cmd_run(ids: list[str]) -> int:
 def cmd_update(ids: list[str]) -> int:
     for uc in select(load_all(), ids):
         test = uc.get("test") or {}
-        if test.get("kind") != "transform":
+        if test.get("kind") not in ("transform", "merge"):
             continue
         r = run_case(uc)
         if r.output is None:

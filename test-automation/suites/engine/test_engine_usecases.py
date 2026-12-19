@@ -10,7 +10,7 @@ import yaml
 from framework.usecases import STATUS_LABEL, load_all, run_case
 
 CASES = load_all()
-RUNNABLE = [c for c in CASES if (c.get("test") or {}).get("kind") in ("transform", "matching")]
+RUNNABLE = [c for c in CASES if (c.get("test") or {}).get("kind") in ("transform", "merge", "matching")]
 
 
 def test_library_is_complete():
@@ -32,7 +32,7 @@ def test_use_case(case):
     assert r.outcome == "pass", f"{case['id']}: {r.detail}"
 
 
-@pytest.mark.parametrize("case", [c for c in RUNNABLE if c["test"]["kind"] == "transform"],
+@pytest.mark.parametrize("case", [c for c in RUNNABLE if c["test"]["kind"] in ("transform", "merge")],
                          ids=lambda c: c["id"])
 def test_integration_config_imports(case):
     """The shipped integration.yaml is a valid Parley config (what a client would import)."""

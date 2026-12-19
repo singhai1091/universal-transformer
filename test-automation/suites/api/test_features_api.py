@@ -317,3 +317,32 @@ def test_background_jobs_run_once_under_a_lease(parley):
     assert {"large_files_cleanup"} <= names
     if parley.self_hosted:
         assert s["this_process_leads"]                           # one server: it leads
+
+
+# ------------------------------------------------------------------ merging many messages into one (roadmap 18)
+def test_merge_window_closes_when_full_and_delivers_one_file(parley):
+    iid = parley.deploy(f"""id: {uid('merge')}
+name: Test automation - orders merged into one batch file
+inbound: {{type: http, auth: {{type: none}}}}
+source: {{format: json}}
+target: {{format: csv}}
+merge: {{enabled: true, items: "rows[*]", close: {{max_messages: 3, every_minutes: null}}}}
+mapping:
+  fields:
+    - {{from: order, to: "rows[*].order"}}
+    - {{from: "lines[*].sku", to: "rows[*].sku"}}
+""")
+    wins = []
+    for i in range(1, 6):
+        r = parley.ingest(iid, json.dumps({"order": f"O-{i}", "lines": [{"sku": f"S{i}"}]}))
+        assert r.status_code == 202 and r.json()["status"] == "merging"
+        wins.append(r.json()["merge_window"])
+    assert wins[0] == wins[1] == wins[2] != wins[3] == wins[4]        # full after three: the next ones wait apart
+    first = parley.wait(lambda: (w := parley.get(f"/api/v1/merge/windows/{wins[0]}").json())["status"] == "closed"
+                        and w, "the background job closed the full window", 60)
+    assert first["close_reason"] == "max_messages" and first["messages"] == 3
+    out = parley.message(first["output_message_id"])
+    assert out["transformed_payload"].splitlines() == ["order,sku", "O-1,S1", "O-2,S2", "O-3,S3"]
+    second = parley.get(f"/api/v1/merge/windows/{wins[3]}").json()
+    assert second["status"] == "open" and second["messages"] == 2
+    parley.post(f"/api/v1/merge/windows/{wins[3]}/close")

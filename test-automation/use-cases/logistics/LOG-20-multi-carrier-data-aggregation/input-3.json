@@ -1,0 +1,44 @@
+{
+ "carrier": "SEAWAY CARGO",
+ "feed_date": "2026-12-10",
+ "shipments": [
+  {
+   "tracking": "SW/7781",
+   "promised_hours": 72,
+   "cost_sgd": "310.00",
+   "events": [
+    {
+     "code": "PU",
+     "time": "2026-12-10T08:00:00+08:00"
+    },
+    {
+     "code": "HUB",
+     "time": "2026-12-11T19:00:00+08:00"
+    },
+    {
+     "code": "OD",
+     "time": "2026-12-13T06:00:00+08:00"
+    }
+   ]
+  },
+  {
+   "tracking": "SW/7782",
+   "promised_hours": 72,
+   "cost_sgd": "295.75",
+   "events": [
+    {
+     "code": "PU",
+     "time": "2026-12-10T11:00:00+08:00"
+    },
+    {
+     "code": "HUB",
+     "time": "2026-12-11T21:45:00+08:00"
+    },
+    {
+     "code": "OD",
+     "time": "2026-12-13T08:30:00+08:00"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,44 @@
+# Use case LOG-20: multi-carrier data aggregation (fictional carriers)
+# Each carrier's daily tracking feed is mapped to one record per shipment (transit hours, on time or not, cost);
+# the records wait in a merge window and, when it closes, become one report row per carrier.
+# Run: python test-automation/run.py run LOG-20
+id: uc-log-20
+name: LOG-20 Multi-carrier data aggregation
+tenant: use-case-library
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: json
+target:
+  format: csv
+validation:
+  rules:
+  - {field: carrier, check: required}
+  - {field: "shipments[*].tracking", check: required}
+merge:
+  enabled: true
+  close:
+    every_minutes: null
+    at: ["23:30"]
+    timezone: Asia/Singapore
+  items: "rows[*]"
+  group_by: [carrier]
+  fields:
+  - {to: carrier, from: carrier}
+  - {to: shipments, count: true}
+  - {to: on_time_pct, avg: on_time, round: 1}
+  - {to: avg_transit_h, avg: transit_h, round: 1}
+  - {to: total_cost_sgd, sum: cost, round: 2}
+  sort_by: [carrier]
+mapping:
+  mode: explicit
+  fields:
+  - {from: carrier, to: "rows[*].carrier"}
+  - {from: "shipments[*].tracking", to: "rows[*].tracking"}
+  - {to: "rows[*].transit_h", calc: "hours_between({shipments[*].events[0].time}, {shipments[*].events[-1].time})"}
+  - {to: "rows[*].on_time", calc: "100 if hours_between({shipments[*].events[0].time}, {shipments[*].events[-1].time}) <= {shipments[*].promised_hours} else 0"}
+  - {from: "shipments[*].cost_sgd", to: "rows[*].cost"}

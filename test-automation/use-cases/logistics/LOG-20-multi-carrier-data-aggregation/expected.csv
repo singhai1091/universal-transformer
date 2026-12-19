@@ -1,0 +1,4 @@
+carrier,shipments,on_time_pct,avg_transit_h,total_cost_sgd
+DEMO-EXPRESS,4,75,20.6,170.2
+NORTHLINE FREIGHT,3,66.7,47.5,338.4
+SEAWAY CARGO,2,100,69.8,605.75

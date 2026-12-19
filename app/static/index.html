@@ -96,7 +96,7 @@
   .badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600}
   .s-delivered{background:var(--ok-soft);color:var(--ok)}
   .s-transformed{background:var(--accent-soft);color:var(--accent)}
-  .s-routed,.s-reviewed{background:var(--accent-soft);color:var(--accent)}
+  .s-routed,.s-reviewed,.s-merged{background:var(--accent-soft);color:var(--accent)}
   .s-received{background:var(--warn-soft);color:var(--warn)}
   .s-failed{background:var(--bad-soft);color:var(--bad)}
   .mono{font-family:var(--mono);font-size:12.5px}
@@ -323,7 +323,7 @@
       <select id="f-integration"><option value="">All integrations</option></select>
       <select id="f-status">
         <option value="">Any status</option><option>delivered</option><option>transformed</option>
-        <option>failed</option><option value="retry_scheduled">waiting for retry</option><option value="dead">dead letter</option><option>received</option>
+        <option>failed</option><option value="retry_scheduled">waiting for retry</option><option value="dead">dead letter</option><option>received</option><option value="merging">waiting to merge</option><option>merged</option>
       </select>
       <select id="f-since">
         <option value="">Any time</option><option value="1">Last hour</option>
@@ -534,7 +534,7 @@
   </section>
 
   <section id="tab-quality" class="hidden">
-    <div class="toolbar"><span class="seg" id="q-views"><button data-v="regression" class="on">Regression tests <span class="count hidden" id="cnt-reg"></span></button><button data-v="cases">Test cases <span class="count hidden" id="cnt-cases"></span></button><button data-v="repairs">Message repairs <span class="count hidden" id="cnt-repairs"></span></button><button data-v="compliance" data-perm="audit.view">Compliance <span class="count hidden" id="cnt-cc"></span></button><button data-v="drift">Schema drift <span class="count hidden" id="cnt-dr"></span></button><button data-v="health">Health report</button><button data-v="large">Large files <span class="count hidden" id="cnt-lf"></span></button></span>
+    <div class="toolbar"><span class="seg" id="q-views"><button data-v="regression" class="on">Regression tests <span class="count hidden" id="cnt-reg"></span></button><button data-v="cases">Test cases <span class="count hidden" id="cnt-cases"></span></button><button data-v="repairs">Message repairs <span class="count hidden" id="cnt-repairs"></span></button><button data-v="compliance" data-perm="audit.view">Compliance <span class="count hidden" id="cnt-cc"></span></button><button data-v="drift">Schema drift <span class="count hidden" id="cnt-dr"></span></button><button data-v="health">Health report</button><button data-v="large">Large files <span class="count hidden" id="cnt-lf"></span></button><button data-v="merge">Merge windows <span class="count hidden" id="cnt-mg"></span></button></span>
       <button class="btn envoy-btn envoy-only hidden" data-envoy-open title="Ask Envoy, e.g. is change 12 safe?"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="3.6" cy="16" r="2.4"/><circle cx="20.4" cy="16" r="2.4"/><path d="M5.6 14C8.4 5 15.6 5 18.4 14"/></g><circle cx="12" cy="7.3" r="2.3" fill="currentColor"/></svg> Ask Envoy</button></div>
     <div class="toolbar subbar">
       <select id="rg-filter"><option value="">All test runs</option><option value="running">Running or queued</option><option value="breaking">Breaking</option><option value="check">Values differ</option><option value="safe">No differences</option><option value="failed">Could not run</option></select>
@@ -549,6 +549,7 @@
       <button class="btn primary hidden" id="cc-run">Run check now</button>
       <button class="btn hidden" id="cc-base" data-perm="integrations.edit" title="Propose running configurations as their approved versions">Adopt as baseline…</button>
       <span class="muted hidden" id="cc-sched" style="font-size:12.5px"></span>
+      <select id="mg-filter" class="hidden"><option value="">All windows</option><option value="open">Open</option><option value="closed">Closed</option><option value="failed">Failed</option><option value="empty">Empty</option></select>
       <select id="lf-filter" class="hidden"><option value="">All files</option><option value="running">Running</option><option value="paused">Paused</option><option value="failed">Failed</option><option value="partly_delivered">Partly delivered</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select>
       <span class="muted" id="q-help"></span></div>
     <div class="split">
@@ -1448,19 +1449,65 @@ function setQView(v){
   $("#dr-scan").classList.toggle("hidden",v!=="drift"); $("#dr-filter").classList.toggle("hidden",v!=="drift");
   $("#hr-days").classList.toggle("hidden",v!=="health"); $("#hr-csv").classList.toggle("hidden",v!=="health");
   $("#lf-filter").classList.toggle("hidden",v!=="large");
+  $("#mg-filter").classList.toggle("hidden",v!=="merge");
   $("#q-help").textContent={regression:"Each change to an integration is rerun on its recent real messages, without delivering, and compared with what the live configuration produces. Open a run to see every difference.",
     cases:"Saved test messages: every change to their integration must keep producing the same output. Save one from a message with Save as test case.",
     repairs:"An operator's edited message is resent only after a different person approves the change.",
     compliance:"Every night each running integration is checked against the version that was approved and the specification that was signed off.",
     drift:"Every night the fields in each integration's recent messages (7 days) are compared with the 30 days before: fields the mapping reads that stopped arriving, and new fields.",
     health:"Housekeeping across all integrations. Nothing is changed here; each finding says what to do. On the 1st of each month it is sent to alert rules of kind \"Health report\".",
-    large:"Very large files, read record by record in chunks. A stopped file carries on from its last chunk; bad records are set aside in an error report; nothing is delivered until the counts and control totals reconcile."}[v];
-  $("#q-detail").innerHTML=`<p class="muted">Select ${{regression:"a test run to see its results",cases:"a test case",repairs:"a repair to review it",compliance:"a check to see its results",drift:"a finding",health:"a section",large:"a file to see its progress"}[v]}.</p>`;
-  ({regression:loadRegRuns,cases:loadCases,repairs:loadRepairs,compliance:loadCompliance,drift:loadDrift,health:loadHealth,large:loadLarge})[v]();
+    large:"Very large files, read record by record in chunks. A stopped file carries on from its last chunk; bad records are set aside in an error report; nothing is delivered until the counts and control totals reconcile.",
+    merge:"Messages of an integration with merge on are mapped as they arrive and wait in its open window. When the window closes (on schedule, when full, or by Close now), one file is built from them and delivered like any message."}[v];
+  $("#q-detail").innerHTML=`<p class="muted">Select ${{regression:"a test run to see its results",cases:"a test case",repairs:"a repair to review it",compliance:"a check to see its results",drift:"a finding",health:"a section",large:"a file to see its progress",merge:"a window"}[v]}.</p>`;
+  ({regression:loadRegRuns,cases:loadCases,repairs:loadRepairs,compliance:loadCompliance,drift:loadDrift,health:loadHealth,large:loadLarge,merge:loadMerge})[v]();
 }
 document.querySelectorAll("#q-views button").forEach(b=>b.onclick=()=>{ if(b.dataset.v==="regression"){ RG.batch=RG.change=RG.sel=null; } setQView(b.dataset.v); });
 $("#tc-int").onchange=()=>loadCases();
 /* ---------------- large files (roadmap item 20) ---------------- */
+/* ---------------- merge windows (roadmap item 18) ---------------- */
+const MG={sel:null,timer:null};
+const MG_BADGE={open:"s-pending",closing:"s-retrying",closed:"s-delivered",empty:"s-withdrawn",failed:"s-failed"};
+const mgWhen=t=>t?fmtTime(t):"–";
+$("#mg-filter").onchange=()=>loadMerge();
+async function loadMerge(){
+  clearTimeout(MG.timer);
+  try{ const st=$("#mg-filter").value; const r=await api("/api/v1/merge/windows"+(st?`?status=${st}`:""));
+    const open=r.items.filter(w=>w.status==="open"||w.status==="closing");
+    $("#cnt-mg").textContent=open.length; $("#cnt-mg").classList.toggle("hidden",!open.length);
+    $("#q-list").innerHTML=r.items.map(w=>`<div class="item ${MG.sel===w.id?"sel":""}" data-mg="${w.id}"><b>${esc(w.integration)}</b> <span class="badge ${MG_BADGE[w.status]||""}">${esc(w.status)}</span>
+      <div class="muted" style="font-size:12px">${lfNum(w.messages)} messages · ${lfNum(w.records)} records · ${w.status==="open"?(w.closes_at?"closes "+mgWhen(w.closes_at):"closes when full or by hand"):(w.close_reason?esc(w.close_reason)+" · ":"")+mgWhen(w.closed_at||w.opened_at)}</div></div>`).join("")
+      ||`<p class="muted" style="padding:14px">No merge windows yet. Switch on merge in an integration to collect its messages into one output.</p>`;
+    document.querySelectorAll("#q-list .item").forEach(el=>el.onclick=()=>openMerge(el.dataset.mg));
+    if(MG.sel) openMerge(MG.sel,true);
+    if(open.length && qview==="merge") MG.timer=setTimeout(loadMerge,5000);
+  }catch(e){ $("#q-list").innerHTML=`<div class="alert" style="margin:10px">${esc(e.message)}</div>`; }
+}
+async function openMerge(id,quiet){
+  MG.sel=id; document.querySelectorAll("#q-list .item").forEach(el=>el.classList.toggle("sel",el.dataset.mg===id));
+  let w; try{ w=await api(`/api/v1/merge/windows/${id}`); }catch(e){ if(!quiet) $("#q-detail").innerHTML=`<div class="alert">${esc(e.message)}</div>`; return; }
+  const p=w.policy||{}, c=p.close||{}, act=can("messages.resend");
+  const rules=[c.every_minutes?`every ${c.every_minutes} min`:"",(c.at||[]).length?`at ${c.at.join(", ")} (${esc(c.timezone)})`:"",`${lfNum(c.max_messages)} messages`,`${c.max_mb} MB`,c.idle_minutes?`${c.idle_minutes} min without a message`:""].filter(Boolean).join(" · ");
+  const fields=(p.fields||[]).map(f=>{const k=["from","count","sum","avg","min","max","last"].find(x=>f[x]!=null&&f[x]!==false); return `<tr><td class="mono">${esc(f.to)}</td><td>${esc(k)}${k!=="count"?` <span class="mono">${esc(f[k])}</span>`:""}${f.round!=null?` · round ${f.round}`:""}</td></tr>`;}).join("");
+  $("#q-detail").innerHTML=`<div class="toolbar"><b style="font-size:15px">${esc(w.integration)}</b> <span class="badge ${MG_BADGE[w.status]||""}">${esc(w.status)}</span>
+      <span style="flex:1"></span>
+      ${act&&["open","failed"].includes(w.status)?`<button class="btn primary" id="mg-close" title="Build the output from the messages waiting now and deliver it">${w.status==="failed"?"Try again":"Close now"}</button>`:""}
+      ${w.output_message_id?`<a class="btn" href="#" data-open="${w.output_message_id}">Open the merged output</a>`:""}</div>
+    ${w.error?`<div class="alert">${esc(w.error)}</div>`:""}
+    <div class="meta"><div><span>Messages</span>${lfNum(w.messages)} (${lfNum(w.records)} records${w.status==="open"?`, ${lfNum(w.waiting)} waiting`:""})</div>
+      <div><span>Size</span>${lfSize(w.bytes)}</div><div><span>Opened</span>${mgWhen(w.opened_at)}</div>
+      <div><span>Last message</span>${mgWhen(w.last_at)}</div>
+      ${w.status==="open"?`<div><span>Closes</span>${w.closes_at?mgWhen(w.closes_at):"when full, idle or by hand"}</div>`:`<div><span>Closed</span>${mgWhen(w.closed_at)}${w.close_reason?" · "+esc(w.close_reason):""}${w.closed_by?" · "+esc(w.closed_by):""}</div>`}
+      <div><span>Window</span><span class="mono">${esc(w.id.slice(0,8))}</span></div></div>
+    <h4>Settings used for this window</h4><p class="muted" style="font-size:12.5px">The settings the window opened with. Change them in the integration's <span class="mono">merge</span> settings (through approval); a change closes the open window with these first.</p>
+    <table><tr><td>Closes</td><td>${rules}</td></tr><tr><td>Records</td><td>${p.items?`<span class="mono">${esc(p.items)}</span> of each message`:"each message is one record"} → <span class="mono">${esc(p.output_items||"rows")}</span></td></tr>
+      <tr><td>Output</td><td>${(p.fields||[]).length?`one summary row per ${(p.group_by||[]).length?esc(p.group_by.join(", ")):"window"}`:"every record listed"}${(p.sort_by||[]).length?`, sorted by ${esc(p.sort_by.join(", "))}`:""}</td></tr>
+      <tr><td>Empty window</td><td>${p.on_empty==="send"?"sends an empty file":"sends nothing"}</td></tr></table>
+    ${fields?`<h4>Summary fields</h4><table>${fields}</table>`:""}
+    ${(w.message_ids||[]).length?`<h4>Messages in this window</h4><p style="font-size:12.5px;line-height:1.9">${w.message_ids.slice(0,40).map(m=>`<a href="#" data-open="${m}" class="mono">${m.slice(0,8)}</a>`).join(" · ")}${w.message_ids.length>40?` <span class="muted">and ${lfNum(w.messages-40)} more</span>`:""}</p>`:""}`;
+  const b=$("#mg-close"); if(b) b.onclick=async()=>{ if(!confirm(w.status==="failed"?"Build and deliver this window again?":"Close this window now and deliver its output?")) return;
+    try{ const r=await api(`/api/v1/merge/windows/${id}/close`,{method:"POST",body:"{}"}); toast(r.status==="closed"?"Window closed: merged output built":r.status==="empty"?"Nothing to send: the window was empty":"Closing failed: "+(r.error||r.status)); loadMerge(); }catch(e){ toast(e.message); } };
+  document.querySelectorAll("#q-detail [data-open]").forEach(a=>a.onclick=e=>{ e.preventDefault(); openMessage(a.dataset.open); });
+}
 const LF={sel:null,timer:null};
 const LF_BADGE={completed:"s-delivered",running:"s-retrying",fetching:"s-retrying",reconciling:"s-retrying",delivering:"s-retrying",
   waiting:"s-pending",paused:"s-retry_scheduled",failed:"s-failed",partly_delivered:"s-dead",cancelled:"s-withdrawn"};

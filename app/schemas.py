@@ -173,6 +173,82 @@ class ControlTotal(BaseModel):
     output: str                # path in the output, e.g. rows[*].Amount
 
 
+class MergeClose(BaseModel):
+    """When a merge window closes: whichever comes first."""
+    model_config = ConfigDict(extra="forbid")
+    every_minutes: Optional[int] = Field(default=60, ge=1, le=10080)    # null: only the other conditions
+    at: list[str] = []                       # times of day, HH:MM in timezone, e.g. ["18:00"]
+    timezone: str = "Asia/Singapore"
+    max_messages: int = Field(default=10000, ge=1, le=1_000_000)
+    max_mb: float = Field(default=50, gt=0, le=1024)
+    idle_minutes: Optional[int] = Field(default=None, ge=1, le=10080)
+
+    @field_validator("at")
+    @classmethod
+    def _times(cls, v):
+        import re as _re
+        for t in v:
+            if not _re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", t):
+                raise ValueError(f"merge.close.at: '{t}' is not a time of day HH:MM")
+        return v
+
+    @field_validator("timezone")
+    @classmethod
+    def _tz(cls, v):
+        from zoneinfo import ZoneInfo
+        try:
+            ZoneInfo(v)
+        except Exception:  # noqa: BLE001
+            raise ValueError(f"merge.close.timezone: unknown time zone '{v}'") from None
+        return v
+
+
+class MergeField(BaseModel):
+    """One column of a summary: the group's value (from) or an aggregate over its records."""
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+    to: str = Field(min_length=1)
+    from_: Optional[str] = Field(default=None, alias="from")     # first value in the group
+    count: Optional[bool] = None                                  # number of records
+    sum: Optional[str] = None
+    avg: Optional[str] = None
+    min: Optional[str] = None
+    max: Optional[str] = None
+    last: Optional[str] = None
+    round: Optional[int] = Field(default=None, ge=0, le=10)
+
+    def kind(self) -> tuple[str, str | None]:
+        kinds = [(k, getattr(self, k)) for k in ("from_", "sum", "avg", "min", "max", "last") if getattr(self, k)]
+        if self.count:
+            kinds.append(("count", None))
+        if len(kinds) != 1:
+            raise ValueError(f"merge.fields '{self.to}': give exactly one of from, count, sum, avg, min, max, last")
+        k, v = kinds[0]
+        return ("from" if k == "from_" else k), v
+
+
+class MergePolicy(BaseModel):
+    """Merge many messages into one output (roadmap item 18): each message is checked and mapped as usual, its
+    record waits in a merge window, and when the window closes one file (a list, or a summary per group) is
+    delivered. Every value here is the default; change any of them per integration."""
+    model_config = ConfigDict(extra="forbid")
+    enabled: bool = False
+    close: MergeClose = MergeClose()
+    items: Optional[str] = None          # records within each mapped message, e.g. rows[*]; null: one record each
+    output_items: str = Field(default="rows", pattern=r"^[A-Za-z_][\w.\-]*$")
+    group_by: list[str] = []
+    fields: list[MergeField] = []        # empty: list every record; else one summary row per group
+    sort_by: list[str] = []              # a leading '-' sorts descending
+    header: dict[str, Any] = {}          # fixed values or $window.id / .opened_at / .closed_at / .count
+    on_empty: Literal["skip", "send"] = "skip"
+
+    @field_validator("fields")
+    @classmethod
+    def _fields(cls, v):
+        for f in v:
+            f.kind()
+        return v
+
+
 class LargeFilePolicy(BaseModel):
     """Very large files (roadmap item 20): read record by record in chunks, with a checkpoint after each chunk so a
     stopped or failed file resumes from the last good chunk. Every value below is the default and can be changed
@@ -322,6 +398,7 @@ class Integration(BaseModel):
     retry: RetryPolicy = RetryPolicy()      # scheduled retries, then dead-letter queue
     queue: QueuePolicy = QueuePolicy()      # accept now, process from the queue (item 48)
     large_file: LargeFilePolicy = LargeFilePolicy()   # very large files, chunk by chunk (item 20)
+    merge: MergePolicy = MergePolicy()                # many messages into one output (item 18)
     validation: Validation = Validation()   # schemas and business rules
     duplicates: Duplicates = Duplicates()   # duplicate detection
     reference_tables: dict[str, Any] = {}   # small inline tables for lookup_table / ref(); big ones live in Parley

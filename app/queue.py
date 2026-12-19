@@ -35,7 +35,8 @@ from . import protect
 from .db import Message, QueueItem, QueueRate, SessionLocal
 
 log = logging.getLogger("ut.queue")
-FINAL = ("delivered", "transformed", "routed", "failed", "dead", "retry_scheduled", "awaiting_review")
+FINAL = ("delivered", "transformed", "routed", "failed", "dead", "retry_scheduled", "awaiting_review", "merging",
+         "merged")
 
 
 def _now() -> datetime:

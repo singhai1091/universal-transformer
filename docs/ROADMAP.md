@@ -348,7 +348,17 @@ The use-case library (`test-automation/reports/COVERAGE.md`) shows which of the 
 - [ ] Multi-step flows: receive → validate → enrich → transform → deliver to one or more targets, with a step per stage
 - [x] Routing by content and one-to-many delivery (`routing.routes` with `when:` conditions, mode all/first, no-route rejected or ignored); splitting a batch into one message per item (`routing.split`); routed messages linked to their parent and repairable on their own; loops stopped after 5 levels
 - [x] Filtering items (`mapping.filter` with `keep_if:`), e.g. only opted-in customers
-- [ ] Merging many messages into one report
+- [x] Merging many messages into one output (19 Dec 2026): `merge:` per integration (off by default); each message is
+      checked and mapped as it arrives, answered 202 and kept in the open merge window; the window closes every 60
+      minutes, at set times, when full (10,000 messages or 50 MB), when idle, or by a person, and one list or one
+      summary row per group (count, sum, avg, min, max, from, last; rounded half up) is built and delivered like any
+      message (merge_windows, merge_items, upgrade 0007). One open window per integration; a message arriving
+      while its window closes goes to the next; a window is never built twice (correlation id `merge-<window>`);
+      settings pinned per window, a change closes it first; waiting records encrypted and cleared once built;
+      resending the output delivers it again, not merged twice. Quality › Merge windows. `hours_between`,
+      `days_between` and `[-1]` (last item) for transit and lead times. LOG-20 now ready. Checked with two servers
+      on PostgreSQL, 1,000 messages at once: 20 windows of exactly 50, each record in exactly one output
+- [ ] Multi-step flows in dependency order across several inputs (e.g. accounts before contacts before deals)
 - [ ] Scheduled flows (e.g. collect a statement file every evening) and waiting for a reply (request/response correlation)
 - [ ] Visual flow view built from the configuration, with each step's status in the message timeline
 - [ ] Compensation when a later step fails (e.g. send a cancellation)

@@ -854,5 +854,51 @@ CREATE TABLE large_file_chunks (
 
 UPDATE alembic_version SET version_num='0006' WHERE alembic_version.version_num = '0005';
 
+-- Running upgrade 0006 -> 0007
+
+CREATE TABLE merge_windows (
+    id VARCHAR(36) NOT NULL, 
+    integration_id VARCHAR(64) NOT NULL, 
+    open_key VARCHAR(64), 
+    config_text TEXT NOT NULL, 
+    config_hash VARCHAR(64) NOT NULL, 
+    status VARCHAR(16) NOT NULL, 
+    opened_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+    closes_at TIMESTAMP WITH TIME ZONE, 
+    last_at TIMESTAMP WITH TIME ZONE, 
+    closed_at TIMESTAMP WITH TIME ZONE, 
+    close_reason VARCHAR(64), 
+    count INTEGER NOT NULL, 
+    records INTEGER NOT NULL, 
+    bytes BIGINT NOT NULL, 
+    output_message_id VARCHAR(36), 
+    error TEXT, 
+    closed_by VARCHAR(128), 
+    PRIMARY KEY (id), 
+    UNIQUE (open_key)
+);
+
+CREATE INDEX ix_merge_windows_integration_id ON merge_windows (integration_id);
+
+CREATE INDEX ix_merge_windows_status ON merge_windows (status);
+
+CREATE INDEX ix_merge_windows_opened_at ON merge_windows (opened_at);
+
+CREATE TABLE merge_items (
+    id SERIAL NOT NULL, 
+    window_id VARCHAR(36) NOT NULL, 
+    message_id VARCHAR(36) NOT NULL, 
+    records INTEGER NOT NULL, 
+    payload TEXT, 
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+    PRIMARY KEY (id)
+);
+
+CREATE INDEX ix_merge_items_window_id ON merge_items (window_id);
+
+CREATE INDEX ix_merge_items_message_id ON merge_items (message_id);
+
+UPDATE alembic_version SET version_num='0007' WHERE alembic_version.version_num = '0006';
+
 COMMIT;
 

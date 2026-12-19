@@ -138,7 +138,7 @@ def retry_now(message_id: str, user: str, ip: str | None) -> Message:
 
 
 # ------------------------------------------------------------------ dashboards
-STATUS_GROUPS = {"passed": ("delivered", "transformed", "routed"), "failed_all": ("failed", "dead"),
+STATUS_GROUPS = {"passed": ("delivered", "transformed", "routed", "merging", "merged"), "failed_all": ("failed", "dead"),
                  "in_progress": ("queued", "received", "retry_scheduled", "retrying")}
 STAGE_LABELS = {"validation": "Input schema", "rules": "Business rules", "duplicate": "Duplicate",
                 "parse": "Unreadable input", "mapping": "Mapping", "serialize": "Output format", "xslt": "XSLT",

@@ -121,6 +121,13 @@ releases:
               stopped file resumes from its last good chunk. Bad records go to an error report (stop above 0.1%),
               counts and control totals are reconciled before delivery, and files are kept encrypted on a shared
               disk or in S3-compatible storage. Every default can be changed per integration.
+          - title: Merging many messages into one output
+            area: Integration config (merge) · Data maintenance › Quality › Merge windows
+            text: >-
+              Messages are checked and mapped as they arrive, answered at once and kept in a merge window; when it
+              closes (hourly, at set times, when full or by Close now) one file is delivered: every record listed,
+              or one summary row per group, e.g. shipments and on-time % per carrier. A message arriving during the
+              close goes to the next window, and a window is never built twice. Every default can be changed.
           - title: Stage timings per integration
             area: Integrations
             text: >-
@@ -197,6 +204,10 @@ releases:
               Upgrade 0006 adds large_files and large_file_chunks. Nothing changes until an integration sets
               large_file.enabled. With more than one instance, set UT_LARGE_FILE_STORE to a disk every instance can
               reach or to s3://bucket/prefix; files are encrypted with UT_DATA_KEY.
+          - title: Merge tables
+            text: >-
+              Upgrade 0007 adds merge_windows and merge_items. Nothing changes until an integration sets
+              merge.enabled; waiting records are encrypted with UT_DATA_KEY.
   - version: "1.0.0"
     date: "2026-12-11"
     name: "December 2026"

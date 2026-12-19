@@ -172,7 +172,15 @@ def _process(integ: Integration, raw: str | bytes, *, headers: dict | None = Non
             parent_id: str | None = None, user: str | None = None, correlation_id: str | None = None,
             _depth: int = 0, _reviewed: bool = False, queued_id: str | None = None) -> Outcome:
     """queued_id: process the message the queue already recorded (roadmap item 48) instead of a new one."""
+    from .merge import MERGED_HEADER
     headers = headers or {}
+    if channel not in ("merge", "resend"):          # only Parley marks a merged output (roadmap item 18)
+        headers = {k: v for k, v in headers.items() if k.lower() != MERGED_HEADER}
+    merged_output = channel in ("merge", "resend") and any(k.lower() == MERGED_HEADER for k in headers)
+    if merged_output:                # a merged output (or its resend): already built, delivered as it is
+        from .schemas import FormatSpec
+        integ = integ.model_copy(update={"source": FormatSpec(format=integ.target.format,
+                                                              options=integ.target.options)})
     if _reviewed:     # fields a person confirmed: continue as JSON, without asking for review again
         from .schemas import FormatSpec
         integ = integ.model_copy(update={"source": FormatSpec(format="json"), "validation": integ.validation.model_copy(
@@ -228,6 +236,90 @@ def _process(integ: Integration, raw: str | bytes, *, headers: dict | None = Non
             db.commit()
             log.warning("message %s failed at %s: %s", msg.id, stage, err)
             return Outcome(msg.id, False, http_status, err, "text/plain")
+
+        def finish(output: str, content_type: str, routes: bool) -> Outcome:
+            """Deliver the output (with retries) and build the reply for the caller."""
+            # 2. deliver to target (with retries)
+            out_headers = {"X-Correlation-Id": correlation_id}
+            delivery = None
+            last_err: DeliveryError | None = None
+            if integ.outbound.type != "none":
+                for attempt in range(1, settings.DELIVERY_RETRIES + 2):
+                    msg.attempts = attempt
+                    td = time.perf_counter()
+                    try:
+                        with observe.span("parley.deliver", **{"parley.outbound": integ.outbound.type,
+                                                               "parley.attempt": attempt}):
+                            delivery = deliver(integ.outbound, output, content_type,
+                                               observe.inject(dict(out_headers)))
+                        stages["delivery"] = round((time.perf_counter() - td) * 1000, 3)
+                        last_err = None
+                        break
+                    except DeliveryError as e:
+                        stages["retry_wait"] = round(stages.get("retry_wait", 0) + (time.perf_counter() - td) * 1000, 3)
+                        last_err = e
+                        _event(db, msg, "delivery_error", f"attempt {attempt}: {e}")
+                        db.commit()
+                        if not e.retryable:
+                            break
+                        pause = min(0.5 * 2 ** (attempt - 1), 5)
+                        time.sleep(pause)
+                        stages["retry_wait"] = round(stages.get("retry_wait", 0) + pause * 1000, 3)
+                if last_err is not None:
+                    if last_err.result:
+                        msg.target_status = last_err.result.status
+                        msg.target_response = stored(integ, last_err.result.body)
+                    if last_err.retryable and integ.retry.max_attempts > 0:
+                        from .ops import schedule_retry
+                        schedule_retry(db, msg, integ, output, content_type, str(last_err))
+                        msg.duration_ms = round((time.perf_counter() - started) * 1000, 2)
+                        msg.stage_ms = _stage_totals(stages, msg.duration_ms)
+                        db.commit()
+                        return Outcome(msg.id, False, 202, f"Delivery failed ({last_err}); scheduled for automatic "
+                                                           f"retry at {msg.next_retry_at:%H:%M:%S} UTC", "text/plain")
+                    return fail("delivery", str(last_err), 502)
+                msg.target_status = delivery.status
+                msg.target_response = stored(integ, delivery.body) if store else None
+                _event(db, msg, "delivered", f"{integ.outbound.type} status={delivery.status}")
+
+            # 3. build the response for the caller
+            body, ctype = output, content_type
+            if delivery is not None:
+                body, ctype = delivery.body or "", delivery.content_type or "text/plain"
+                rspec = integ.response_spec()
+                if rspec and body:
+                    try:
+                        tr = time.perf_counter()
+                        r = transform(body, rspec, registry.dir)
+                        stages["response"] = round((time.perf_counter() - tr) * 1000, 3)
+                        body, ctype = r.output, r.content_type
+                        _event(db, msg, "response_transformed")
+                    except TransformError as e:
+                        return fail("response_" + e.stage, str(e), 502)
+
+            msg.status = "delivered" if delivery is not None else "transformed"
+            msg.response_payload = stored(integ, body) if store else None
+            msg.duration_ms = round((time.perf_counter() - started) * 1000, 2)
+            msg.stage_ms = _stage_totals(stages, msg.duration_ms)
+            db.commit()
+            if routes:                       # delivered here, and also handed on
+                r = do_routing(body)
+                if not r.ok:
+                    return r
+                msg.status = "delivered" if delivery is not None else "routed"
+                db.commit()
+            return Outcome(msg.id, True, (delivery.status if delivery and delivery.status else 200), body, ctype)
+
+
+        if merged_output:
+            from .transform import formats as _formats
+            out_text = raw.decode("utf-8") if isinstance(raw, bytes) else raw
+            msg.status = "transformed"
+            msg.transformed_payload = stored(integ, out_text, integ.target.format) if store else None
+            _event(db, msg, "transformed", "merged output: " + next(
+                (str(v) for k, v in headers.items() if k.lower() == MERGED_HEADER), ""))
+            db.commit()
+            return finish(out_text, _formats.content_type(integ.target.format, integ.target.options), False)
 
         # 0. validation and duplicate check on the incoming message
         if validation.active(integ) or integ.duplicates.fields or integ.duplicates.fuzzy:
@@ -371,76 +463,25 @@ def _process(integ: Integration, raw: str | bytes, *, headers: dict | None = Non
             business.record(db, msg, integ, result.tree, src_tree)
         db.commit()
 
-        # 2. deliver to target (with retries)
-        out_headers = {"X-Correlation-Id": correlation_id}
-        delivery = None
-        last_err: DeliveryError | None = None
-        if integ.outbound.type != "none":
-            for attempt in range(1, settings.DELIVERY_RETRIES + 2):
-                msg.attempts = attempt
-                td = time.perf_counter()
-                try:
-                    with observe.span("parley.deliver", **{"parley.outbound": integ.outbound.type,
-                                                           "parley.attempt": attempt}):
-                        delivery = deliver(integ.outbound, result.output, result.content_type,
-                                           observe.inject(dict(out_headers)))
-                    stages["delivery"] = round((time.perf_counter() - td) * 1000, 3)
-                    last_err = None
-                    break
-                except DeliveryError as e:
-                    stages["retry_wait"] = round(stages.get("retry_wait", 0) + (time.perf_counter() - td) * 1000, 3)
-                    last_err = e
-                    _event(db, msg, "delivery_error", f"attempt {attempt}: {e}")
-                    db.commit()
-                    if not e.retryable:
-                        break
-                    pause = min(0.5 * 2 ** (attempt - 1), 5)
-                    time.sleep(pause)
-                    stages["retry_wait"] = round(stages.get("retry_wait", 0) + pause * 1000, 3)
-            if last_err is not None:
-                if last_err.result:
-                    msg.target_status = last_err.result.status
-                    msg.target_response = stored(integ, last_err.result.body)
-                if last_err.retryable and integ.retry.max_attempts > 0:
-                    from .ops import schedule_retry
-                    schedule_retry(db, msg, integ, result.output, result.content_type, str(last_err))
-                    msg.duration_ms = round((time.perf_counter() - started) * 1000, 2)
-                    msg.stage_ms = _stage_totals(stages, msg.duration_ms)
-                    db.commit()
-                    return Outcome(msg.id, False, 202, f"Delivery failed ({last_err}); scheduled for automatic "
-                                                       f"retry at {msg.next_retry_at:%H:%M:%S} UTC", "text/plain")
-                return fail("delivery", str(last_err), 502)
-            msg.target_status = delivery.status
-            msg.target_response = stored(integ, delivery.body) if store else None
-            _event(db, msg, "delivered", f"{integ.outbound.type} status={delivery.status}")
-
-        # 3. build the response for the caller
-        body, ctype = result.output, result.content_type
-        if delivery is not None:
-            body, ctype = delivery.body or "", delivery.content_type or "text/plain"
-            rspec = integ.response_spec()
-            if rspec and body:
-                try:
-                    tr = time.perf_counter()
-                    r = transform(body, rspec, registry.dir)
-                    stages["response"] = round((time.perf_counter() - tr) * 1000, 3)
-                    body, ctype = r.output, r.content_type
-                    _event(db, msg, "response_transformed")
-                except TransformError as e:
-                    return fail("response_" + e.stage, str(e), 502)
-
-        msg.status = "delivered" if delivery is not None else "transformed"
-        msg.response_payload = stored(integ, body) if store else None
-        msg.duration_ms = round((time.perf_counter() - started) * 1000, 2)
-        msg.stage_ms = _stage_totals(stages, msg.duration_ms)
-        db.commit()
-        if routes:                       # delivered here, and also handed on
-            r = do_routing(body)
-            if not r.ok:
-                return r
-            msg.status = "delivered" if delivery is not None else "routed"
+        if integ.merge.enabled:          # wait in the merge window; one output is delivered when it closes (item 18)
+            from . import merge
+            try:
+                w = merge.add(db, msg, integ, result.tree)
+            except Exception as e:  # noqa: BLE001
+                db.rollback()
+                return fail("merge", f"{type(e).__name__}: {e}", 500)
+            msg.status = "merging"
+            closes = merge._aware(w.closes_at)
+            _event(db, msg, "merging", f"waiting in merge window {w.id}" +
+                   (f", closes by {closes:%Y-%m-%d %H:%M} UTC" if closes else ""))
+            msg.duration_ms = round((time.perf_counter() - started) * 1000, 2)
+            msg.stage_ms = _stage_totals(stages, msg.duration_ms)
             db.commit()
-        return Outcome(msg.id, True, (delivery.status if delivery and delivery.status else 200), body, ctype)
+            return Outcome(msg.id, True, 202, json.dumps({
+                "message_id": msg.id, "status": "merging", "merge_window": w.id,
+                "closes_at": closes.isoformat() if closes else None}), "application/json")
+        return finish(result.output, result.content_type, routes)
+
 
 
 process = observe.observed(_process)     # span per message, metrics and log context (roadmap item 48)

@@ -59,8 +59,8 @@ Never describe Parley as a product for small or mid-size customers only.
 
 ## Proof points
 
-- **130 use cases across 8 industries** in the use-case library (`test-automation/use-cases/`): 115 run today end to end,
-  12 run with a named gap, 3 are prepared for the roadmap. Every runnable one is re-tested on each
+- **130 use cases across 8 industries** in the use-case library (`test-automation/use-cases/`): 116 run today end to end,
+  12 run with a named gap, 2 are prepared for the roadmap. Every runnable one is re-tested on each
   release. Client document: `test-automation/reports/client/Parley use-case library.pdf` (regenerate before sending).
 - **27 common industry problems assessed** (`docs/client/INDUSTRY_PROBLEMS.md`): 25 solved today, 1 partly,
   0 planned, 1 out of scope. Client document: `docs/client/Parley industry problems and solutions.pdf`
@@ -83,7 +83,7 @@ roadmap item ships.
 | Databases, ERP, marketplaces | ✅ | "Connects to databases, ERP and marketplace APIs, file exchange folders, SFTP servers and e-mail inboxes"; native SAP RFC and IoT protocols (MQTT, OPC UA) are on the roadmap (item 15) |
 | Enrichment | ✅ | "Reference tables your team maintains (FX rates, tax rates, code maps), approved and versioned, and live lookups to your APIs and databases while a message is transformed" |
 | Calculations (tax, FX, totals, rounding) | ✅ | "Exact decimal calculations with each market's rounding rules" |
-| Orchestration | 🟡 | "Content-based routing, one-to-many delivery, splitting and filtering today; multi-step flows on the roadmap" (item 18) |
+| Orchestration | 🟡 | "Content-based routing, one-to-many delivery, splitting, filtering, and merging many messages into one file or report (e.g. a daily summary per carrier) today; multi-step flows and scheduled flows on the roadmap" (item 18) |
 | Excel files as messages | ✅ | "Reads Excel workbooks directly" |
 | EDI (X12, EDIFACT, TRADACOMS) and HL7 v2 | ✅ | "Reads and writes EDI and HL7 v2, with envelopes and control counts; message definitions are yours" |
 | PDF as messages | ✅ | "Reads PDF and scanned documents (OCR) into fields and line tables; anything uncertain is checked by a person against the original." Optional AI extraction with a model the customer approves. Still don't say "AI-powered": the AI is an option, not the engine |

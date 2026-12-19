@@ -22,13 +22,8 @@ CONTENT_TYPE = {"json": "application/json", "xml": "application/xml", "csv": "te
                 "pdf": "application/pdf", "cobol": "application/octet-stream"}
 
 
-def _cases():
-    out = []
-    for uc in load_all():
-        t = uc.get("test") or {}
-        if t.get("kind") == "transform":
-            out.append(pytest.param(uc, id=uc["id"]))
-    return out
+def _cases(kind="transform"):
+    return [pytest.param(uc, id=uc["id"]) for uc in load_all() if (uc.get("test") or {}).get("kind") == kind]
 
 
 def _api_config(uc: dict) -> tuple[str, dict]:
@@ -83,5 +78,32 @@ def test_use_case_over_the_api(parley, uc):
         assert m["integration_id"] == iid and m["status"] in ("transformed", "delivered")
         stages = {e.get("stage") or e.get("kind") or e.get("event") for e in m.get("events", [])}
         assert stages, "the message has no timeline"
+    finally:
+        parley.remove(iid)
+
+
+@pytest.mark.parametrize("uc", _cases("merge"))
+def test_merge_use_case_over_the_api(parley, uc):
+    """Each input sent like its own system would; they wait in the merge window; closing it gives the report."""
+    t = uc["test"]
+    content, conf = _api_config(uc)
+    iid = parley.deploy(content)
+    try:
+        windows = set()
+        for name in t["inputs"]:
+            r = parley.ingest(iid, (uc["_dir"] / name).read_bytes(), CONTENT_TYPE[conf["source"]["format"]])
+            assert r.status_code == 202 and r.json()["status"] == "merging", r.text
+            windows.add(r.json()["merge_window"])
+        assert len(windows) == 1
+        wid = windows.pop()
+        done = parley.post(f"/api/v1/merge/windows/{wid}/close").json()
+        assert done["status"] == "closed" and done["messages"] == len(t["inputs"])
+        out = parley.message(done["output_message_id"])
+        tgt = conf["target"]
+        expected = (uc["_dir"] / t["expected"]).read_text(encoding="utf-8")
+        assert _same(out["transformed_payload"], expected, tgt["format"], tgt.get("options") or {}), \
+            f"merged output differs from {t['expected']}:\n{out['transformed_payload'][:600]}"
+        for mid in done["message_ids"]:
+            assert parley.message(mid)["status"] == "merged"
     finally:
         parley.remove(iid)

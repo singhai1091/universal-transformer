@@ -18,7 +18,7 @@ pw = pytest.importorskip("playwright.sync_api", reason="pip install playwright &
 SHOTS = Path(__file__).resolve().parents[2] / "reports" / "ui"
 TABS = ["dashboard", "messages", "integrations", "depmap", "formats", "reftables", "matching", "quality",
         "protection", "glossary", "users", "roles", "settings", "audit", "approvals", "about"]
-QUALITY_VIEWS = ["regression", "cases", "repairs", "compliance", "drift", "health", "large"]
+QUALITY_VIEWS = ["regression", "cases", "repairs", "compliance", "drift", "health", "large", "merge"]
 
 
 @pytest.fixture(scope="module")
@@ -97,3 +97,31 @@ mapping:
     assert page.locator("#q-detail a[href$='/output']").count() == 1      # download offered
     page.screenshot(path=str(SHOTS / "quality-large-file.png"), full_page=True)
     _clean(page, "Quality › Large files")
+
+
+def test_merge_window_screen_shows_a_window_and_closes_it(page, parley):
+    iid = parley.deploy(f"""id: ta-ui-merge-{secrets.token_hex(2)}
+name: Test automation - merge window for the screen
+inbound: {{type: http, auth: {{type: none}}}}
+source: {{format: json}}
+target: {{format: csv}}
+merge: {{enabled: true, every_minutes: null, group_by: [carrier], fields: [{{to: carrier, from: carrier}}, {{to: shipments, count: true}}]}}
+mapping:
+  fields: [{{from: carrier, to: carrier}}]
+""".replace("merge: {enabled: true, every_minutes: null,", "merge: {enabled: true, close: {every_minutes: null},"))
+    wid = None
+    for c in ("NORTH", "SOUTH", "NORTH"):
+        wid = parley.ingest(iid, json.dumps({"carrier": c})).json()["merge_window"]
+    page.evaluate("goQuality('merge')")
+    page.wait_for_selector(f"#q-list [data-mg='{wid}']", timeout=10000)
+    page.click(f"#q-list [data-mg='{wid}']")
+    page.wait_for_selector("#mg-close", timeout=10000)
+    text = page.inner_text("#q-detail")
+    for words in ("open", "3 (3 records, 3 waiting)", "Settings used for this window", "one summary row per carrier", "shipments"):
+        assert words in text, f"'{words}' not on the Merge windows screen"
+    page.on("dialog", lambda d: d.accept())
+    page.click("#mg-close")
+    page.wait_for_selector("#q-detail a.btn[data-open]", timeout=15000)      # "Open the merged output"
+    assert parley.get(f"/api/v1/merge/windows/{wid}").json()["status"] == "closed"
+    page.screenshot(path=str(SHOTS / "quality-merge-window.png"), full_page=True)
+    _clean(page, "Quality › Merge windows")

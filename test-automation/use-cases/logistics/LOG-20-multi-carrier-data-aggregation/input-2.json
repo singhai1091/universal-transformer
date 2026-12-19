@@ -1,0 +1,63 @@
+{
+ "carrier": "NORTHLINE FREIGHT",
+ "feed_date": "2026-12-10",
+ "shipments": [
+  {
+   "tracking": "NL-55001",
+   "promised_hours": 48,
+   "cost_sgd": "120.00",
+   "events": [
+    {
+     "code": "PU",
+     "time": "2026-12-10T08:00:00+08:00"
+    },
+    {
+     "code": "HUB",
+     "time": "2026-12-11T07:00:00+08:00"
+    },
+    {
+     "code": "OD",
+     "time": "2026-12-12T06:00:00+08:00"
+    }
+   ]
+  },
+  {
+   "tracking": "NL-55002",
+   "promised_hours": 48,
+   "cost_sgd": "120.00",
+   "events": [
+    {
+     "code": "PU",
+     "time": "2026-12-10T11:00:00+08:00"
+    },
+    {
+     "code": "HUB",
+     "time": "2026-12-11T13:15:00+08:00"
+    },
+    {
+     "code": "OD",
+     "time": "2026-12-12T15:30:00+08:00"
+    }
+   ]
+  },
+  {
+   "tracking": "NL-55003",
+   "promised_hours": 48,
+   "cost_sgd": "98.40",
+   "events": [
+    {
+     "code": "PU",
+     "time": "2026-12-10T14:00:00+08:00"
+    },
+    {
+     "code": "HUB",
+     "time": "2026-12-11T12:00:00+08:00"
+    },
+    {
+     "code": "OD",
+     "time": "2026-12-12T10:00:00+08:00"
+    }
+   ]
+  }
+ ]
+}

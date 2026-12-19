@@ -24,6 +24,8 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..large_file_chunks TO &app_user;
 GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..large_files TO &app_user;
 GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..mapping_memory TO &app_user;
 GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..match_jobs TO &app_user;
+GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..merge_items TO &app_user;
+GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..merge_windows TO &app_user;
 GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..messages TO &app_user;
 GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..poller_state TO &app_user;
 GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..protection_rules TO &app_user;

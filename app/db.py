@@ -110,8 +110,8 @@ class Message(Base):
 
 
 # A message is complete when it reaches a final status; waiting states (retry, review) reopen it.
-FINAL_STATUSES = ("delivered", "transformed", "routed", "failed", "dead", "reviewed")
-OPEN_STATUSES = ("received", "retry_scheduled", "retrying", "review")
+FINAL_STATUSES = ("delivered", "transformed", "routed", "failed", "dead", "reviewed", "merged")
+OPEN_STATUSES = ("received", "retry_scheduled", "retrying", "review", "merging")
 
 
 @event.listens_for(Message.status, "set")
@@ -637,6 +637,43 @@ class QueueItem(Base):
     attempts: Mapped[int] = mapped_column(Integer, default=0)
     claimed_by: Mapped[str | None] = mapped_column(String(128))
     claimed_until: Mapped[datetime | None] = mapped_column(UTCDateTime())
+
+
+class MergeWindow(Base):
+    """A merge window (roadmap item 18): records of mapped messages wait here until it closes, then one output is
+    built and delivered. open_key is the integration id while the window is open (unique, so one open window per
+    integration), and empty once it closes."""
+    __tablename__ = "merge_windows"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    integration_id: Mapped[str] = mapped_column(String(64), index=True)
+    open_key: Mapped[str | None] = mapped_column(String(64), unique=True)
+    config_text: Mapped[str] = mapped_column(Text)                  # settings the window opened with
+    config_hash: Mapped[str] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(16), default="open", index=True)   # open | closing | closed | empty | failed
+    opened_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now, index=True)
+    closes_at: Mapped[datetime | None] = mapped_column(UTCDateTime())      # next deadline from every_minutes / at
+    last_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    closed_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    close_reason: Mapped[str | None] = mapped_column(String(64))
+    count: Mapped[int] = mapped_column(Integer, default=0)
+    records: Mapped[int] = mapped_column(Integer, default=0)
+    bytes: Mapped[int] = mapped_column(BigInteger, default=0)
+    output_message_id: Mapped[str | None] = mapped_column(String(36))
+    error: Mapped[str | None] = mapped_column(Text)
+    closed_by: Mapped[str | None] = mapped_column(String(128))
+
+
+class MergeItem(Base):
+    """One message's records in a window, encrypted with the data key; deleted once the output is built."""
+    __tablename__ = "merge_items"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)   # arrival order
+    window_id: Mapped[str] = mapped_column(String(36), index=True)
+    message_id: Mapped[str] = mapped_column(String(36), index=True)
+    records: Mapped[int] = mapped_column(Integer, default=1)
+    payload: Mapped[str | None] = mapped_column(Text)              # encrypted JSON list of records; None once built
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
 
 
 class QueueRate(Base):

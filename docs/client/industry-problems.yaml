@@ -279,8 +279,10 @@ sections:
           Tracking events from every carrier run through one flow, with each carrier's codes in a reference table.
           Bookings are sent to each carrier's API with OAuth2; the carrier's reply, including the label, is kept
           with the message and transformed back for the caller.
+          Every carrier's tracking feed can be merged into one daily performance report (shipments, on-time
+          share, transit hours and cost per carrier).
         roadmap: []
-        proof: [LOG-02, LOG-03, LOG-04, LOG-09, LOG-10, LOG-11, LOG-14]
+        proof: [LOG-02, LOG-03, LOG-04, LOG-09, LOG-10, LOG-11, LOG-14, LOG-20]
 
   - name: Common technical pain points
     problems:

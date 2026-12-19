@@ -27,7 +27,7 @@ from .dbtypes import day as dbday
 from .transform.mapping import get, resolve, tokenize
 
 log = logging.getLogger("parley.business")
-PASSED = ("delivered", "transformed", "routed")
+PASSED = ("delivered", "transformed", "routed", "merging", "merged")
 DEFAULT_CURRENCY = "SGD"
 DEFAULT_FX_TABLE = "fx-rates"
 

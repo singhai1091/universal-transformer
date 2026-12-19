@@ -2,14 +2,14 @@
 
 Generated 2026-12-19 by `python test-automation/run.py report`. Do not edit by hand.
 
-**130 use cases** across 8 industries: ✅ 115 ready · 🟡 12 ready with gaps · ⬜ 3 on the roadmap. Automated checks: **126 passed**, 0 failed.
+**130 use cases** across 8 industries: ✅ 116 ready · 🟡 12 ready with gaps · ⬜ 2 on the roadmap. Automated checks: **127 passed**, 0 failed.
 
 | Industry | Ready | Ready with gaps | Roadmap | Total |
 |---|---:|---:|---:|---:|
 | Retail | 20 | 0 | 0 | 20 |
 | Banking & financial services | 20 | 0 | 0 | 20 |
 | Healthcare | 19 | 1 | 0 | 20 |
-| Logistics & supply chain | 18 | 1 | 1 | 20 |
+| Logistics & supply chain | 19 | 1 | 0 | 20 |
 | Manufacturing | 15 | 5 | 0 | 20 |
 | Government & public sector | 10 | 0 | 0 | 10 |
 | SaaS & technology | 9 | 1 | 0 | 10 |
@@ -115,7 +115,7 @@ Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (t
 | [LOG-17](../use-cases/logistics/LOG-17-procurement-data-to-logistics-provider/usecase.yaml) | Procurement data → logistics provider | ✅ Ready | Purchase order (XML) → Forwarder booking request (JSON) | ✔ passed | — |
 | [LOG-18](../use-cases/logistics/LOG-18-inventory-forecast-to-warehouse-system/usecase.yaml) | Inventory forecast → warehouse system | ✅ Ready | Demand planning forecast (CSV) → WMS forecast import (XML) | ✔ passed | — |
 | [LOG-19](../use-cases/logistics/LOG-19-purchase-orders-to-supplier-portal/usecase.yaml) | Purchase orders → supplier portal | ✅ Ready | Purchase order (XML) → Supplier portal order (JSON) | ✔ passed | — |
-| [LOG-20](../use-cases/logistics/LOG-20-multi-carrier-data-aggregation/usecase.yaml) | Multi-carrier data aggregation | ⬜ Roadmap | Several carrier feeds → Daily carrier performance report (CSV) | — | Merging several inputs into one output — orchestration, roadmap item 18 |
+| [LOG-20](../use-cases/logistics/LOG-20-multi-carrier-data-aggregation/usecase.yaml) | Multi-carrier data aggregation | ✅ Ready | Several carrier feeds → Daily carrier performance report (CSV) | ✔ passed | — |
 
 ## Manufacturing
 
@@ -194,4 +194,4 @@ Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (t
 | Roadmap 15 · Database, ERP, marketplace and IoT connectors | 7: HLT-20, LOG-13, MFG-16, MFG-17, MFG-18, MFG-19, MFG-20 |
 | Roadmap 16 · Enrichment (reference tables, live lookups) | 1: MFG-06 |
 | Roadmap 17 · AI-assisted mapping and document understanding | 4: AI-06, AI-08, AI-09, AI-10 |
-| Roadmap 18 · Orchestration (filtering, routing, merging, batching) | 3: LOG-20, SAS-10, AI-09 |
+| Roadmap 18 · Orchestration (filtering, routing, merging, batching) | 2: SAS-10, AI-09 |

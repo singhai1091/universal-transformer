@@ -46,6 +46,7 @@ from .routes_testdata import router as testdata_router  # noqa: E402
 from .routes_glossary import router as glossary_router  # noqa: E402
 from .routes_config_store import router as config_store_router  # noqa: E402
 from .routes_large_files import router as large_files_router  # noqa: E402
+from .routes_merge import router as merge_router  # noqa: E402
 from .routes_matching import router as matching_router
 from .routes_ops import router as ops_router
 from .routes_security import router as security_router
@@ -83,6 +84,8 @@ async def lifespan(_app):
     jobs.register("pollers", 10, pollers.run_due)
     from . import compliance as _compliance
     jobs.register("compliance", 300, _compliance.nightly)
+    from . import merge as _merge
+    jobs.register("merge_windows", 5, _merge.tick)   # close merge windows that are due (item 18)
     jobs.start()
     from . import queue as _mq
     _mq.workers.start()                  # queue workers in every process (item 48); UT_QUEUE_WORKERS=0 for none
@@ -137,6 +140,7 @@ app.include_router(testdata_router)
 app.include_router(glossary_router)
 app.include_router(config_store_router)
 app.include_router(large_files_router)
+app.include_router(merge_router)
 
 can_view_messages = require("messages.view")
 can_resend = require("messages.resend")
@@ -601,5 +605,6 @@ def stats(since_hours: float = 24, _: Principal = Depends(can_view_messages)):
         d = out.setdefault(integ, {"total": 0, "avg_ms": 0.0})
         d[status] = n
         d["total"] += n
-        d["avg_ms"] = round(avg or 0, 2) if status in ("delivered", "transformed", "routed") else d["avg_ms"]
+        d["avg_ms"] = round(avg or 0, 2) if status in ("delivered", "transformed", "routed", "merging", "merged") \
+            else d["avg_ms"]
     return out

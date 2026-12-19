@@ -29,7 +29,7 @@ from .db import AlertRule, Message, SessionLocal, SlaEvent
 from .registry import registry
 
 log = logging.getLogger("parley.sla")
-PASSED = ("delivered", "transformed", "routed", "reviewed")
+PASSED = ("delivered", "transformed", "routed", "reviewed", "merged")
 FAILED = ("failed", "dead")
 INTERNAL_CHANNELS = ("route", "review", "resend", "test")
 # Rejected because of the sender's input (not Parley's delivery): listed, not counted against the SLA

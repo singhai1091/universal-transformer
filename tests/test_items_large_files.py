@@ -342,8 +342,9 @@ def test_error_reasons_keep_field_names_but_not_values():
 
 
 def test_config_problems_are_said_up_front():
-    integ = registry.parse_text(conf("lf-x", "", source="format: xml"))
-    assert "record_element" in "; ".join(lf_mod.check_config(integ))
+    from app.registry import ConfigError
+    with pytest.raises(ConfigError, match="record_element"):      # refused when the configuration is proposed
+        registry.parse_text(conf("lf-x", "", source="format: xml"))
 
 
 def test_cleanup_removes_storage_once_and_a_cleaned_file_cannot_be_resumed(client, roots):

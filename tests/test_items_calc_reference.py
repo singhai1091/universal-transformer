@@ -245,3 +245,19 @@ def test_specification_explains_calculations_and_table_lookups():
     assert _source_text(rule) == "o.items[*].price, o.ccy"
     assert describe_rule({"from": "a", "to": "b", "lookup_table": "countries"}) == \
         "Look up in reference table 'countries'; reject the message if not found"
+
+
+def test_time_between_and_the_last_item():
+    shipment = {"events": [{"code": "PU", "time": "2026-12-10T17:05:00+08:00"},
+                           {"code": "AF", "time": "2026-12-11T02:40:00+08:00"},
+                           {"code": "OD", "time": "2026-12-11T09:10:00Z"}]}
+    out = run(shipment, [
+        {"to": "last", "from": "events[-1].code"},
+        {"to": "transit_h", "calc": "round(hours_between({events[0].time}, {events[-1].time}), 1)"},
+        {"to": "on_time", "calc": "1 if hours_between({events[0].time}, {events[-1].time}) <= 24 else 0"},
+        {"to": "days", "calc": "days_between('2026-12-01', '2026-12-19')"}])
+    assert out == {"last": "OD", "transit_h": 24.1, "on_time": 0, "days": 18}
+    with pytest.raises(TransformError, match="not a date"):
+        run(shipment, [{"to": "x", "calc": "hours_between({events[0].code}, {events[-1].time})"}])
+    with pytest.raises(TransformError, match="can be read but not written"):
+        run(shipment, [{"to": "rows[-1].x", "from": "events[0].code"}])

@@ -2,15 +2,20 @@ id: LOG-20
 title: Multi-carrier data aggregation
 industry: Logistics & supply chain
 group: Supply chain
-status: roadmap
-summary: Merge tracking and cost data from several carriers into one daily report.
+status: ready
+summary: Each carrier's daily tracking feed is checked and mapped as it arrives; the shipments wait in a merge window and at 23:30 become one report row per carrier (shipments, on-time %, average transit hours, cost).
 source:
   system: Several carrier feeds
   format: json
 target:
   system: Daily carrier performance report (CSV)
   format: csv
-gaps:
-- Merging several inputs into one output — orchestration, roadmap item 18
+shows:
+- merging many messages into one output (merge window closing daily at 23:30)
+- one summary row per carrier (count, average, sum, rounding)
+- transit hours between pick-up and delivery (hours_between, last event with [-1])
 test:
-  kind: none
+  kind: merge
+  inputs: [input-1.json, input-2.json, input-3.json]
+  integration: integration.yaml
+  expected: expected.csv

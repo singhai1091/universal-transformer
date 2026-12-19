@@ -83,6 +83,15 @@ class Registry:
                     check_schema_definition(ref)
                 except ValueError as e:
                     raise ConfigError(f"validation.{side}: {e}") from e
+        problems: list[str] = []
+        if integ.large_file.enabled:
+            from .large_files import check_config
+            problems += [f"large_file: {p}" for p in check_config(integ)]
+        if integ.merge.enabled:
+            from .merge import check_config as check_merge
+            problems += [f"merge: {p}" for p in check_merge(integ)]
+        if problems:
+            raise ConfigError("; ".join(problems))
         return integ
 
     def _raw(self, path: Path) -> dict:

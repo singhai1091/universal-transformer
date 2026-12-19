@@ -1206,6 +1206,68 @@ UPDATE alembic_version SET version_num='0006' WHERE alembic_version.version_num 
 
 /
 
+-- Running upgrade 0006 -> 0007
+
+CREATE TABLE merge_windows (
+    id VARCHAR2(36 CHAR) NOT NULL, 
+    integration_id VARCHAR2(64 CHAR) NOT NULL, 
+    open_key VARCHAR2(64 CHAR), 
+    config_text CLOB NOT NULL, 
+    config_hash VARCHAR2(64 CHAR) NOT NULL, 
+    status VARCHAR2(16 CHAR) NOT NULL, 
+    opened_at TIMESTAMP NOT NULL, 
+    closes_at TIMESTAMP, 
+    last_at TIMESTAMP, 
+    closed_at TIMESTAMP, 
+    close_reason VARCHAR2(64 CHAR), 
+    count INTEGER NOT NULL, 
+    records INTEGER NOT NULL, 
+    bytes NUMBER(19) NOT NULL, 
+    output_message_id VARCHAR2(36 CHAR), 
+    error CLOB, 
+    closed_by VARCHAR2(128 CHAR), 
+    PRIMARY KEY (id), 
+    UNIQUE (open_key)
+)
+
+/
+
+CREATE INDEX ix_merge_windows_integration_id ON merge_windows (integration_id)
+
+/
+
+CREATE INDEX ix_merge_windows_status ON merge_windows (status)
+
+/
+
+CREATE INDEX ix_merge_windows_opened_at ON merge_windows (opened_at)
+
+/
+
+CREATE TABLE merge_items (
+    id INTEGER NOT NULL, 
+    window_id VARCHAR2(36 CHAR) NOT NULL, 
+    message_id VARCHAR2(36 CHAR) NOT NULL, 
+    records INTEGER NOT NULL, 
+    payload CLOB, 
+    created_at TIMESTAMP NOT NULL, 
+    PRIMARY KEY (id)
+)
+
+/
+
+CREATE INDEX ix_merge_items_window_id ON merge_items (window_id)
+
+/
+
+CREATE INDEX ix_merge_items_message_id ON merge_items (message_id)
+
+/
+
+UPDATE alembic_version SET version_num='0007' WHERE alembic_version.version_num = '0006'
+
+/
+
 COMMIT
 
 /

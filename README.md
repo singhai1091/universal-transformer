@@ -514,7 +514,9 @@ mapping:
 **Calculations (`calc:`)** use exact decimal arithmetic (0.1 + 0.2 = 0.3). Write fields as `{path}`.
 A field that repeats more deeply than the target becomes a list for `sum`, `count`, `avg`, `min`, `max`,
 `sum_if` and `count_if`. Rounding: `round` (half-up), `round_even`, `round_to(x, 0.05)` (cash rounding),
-`ceil`, `floor`. Also available: `coalesce`, `num`, `text`, `a if condition else b`, `x in ('A', 'B')`.
+`ceil`, `floor`. Also available: `coalesce`, `num`, `text`, `a if condition else b`, `x in ('A', 'B')`,
+`hours_between(start, end)` and `days_between(start, end)` for ISO dates and date-times (a time without an offset
+is UTC). In paths, `[-1]` reads the last item (e.g. `{events[-1].time}`).
 Nothing else can run: there is no access to Python. A missing field leaves the target out (or uses `default:`).
 
 **Reference tables** hold FX rates, tax rates, code maps (ICD-9 → ICD-10), barcodes, tariffs and similar.
@@ -589,6 +591,41 @@ items where the condition holds (nested lists too: `orders[*].lines`).
 `split: orders[*]`) to other integrations: `routes: [{to: shop-a, when: "{orders[0].channel} == 'a'"}, {to: wms}]`,
 `mode: all | first`, `on_no_route: reject | ignore`. Routed messages are linked to the original, keep its
 correlation id, and are delivered, retried and repaired on their own.
+
+**Merging many messages into one:** an integration with `merge:` checks and maps each message as usual, then
+answers 202 at once (`status: merging`, with the merge window) and keeps the mapped record(s) in its open merge
+window. When the window closes, one output is built from all of them, in arrival order, and delivered like any
+message (retries, repair and resend; correlation id `merge-<window>`). Every value below is the default and can be
+changed per integration:
+
+```yaml
+merge:
+  enabled: false
+  close:                     # the window closes at whichever comes first
+    every_minutes: 60        # from when it opened (null: not by time)
+    at: []                   # or at times of day, e.g. ["18:00", "23:30"]
+    timezone: Asia/Singapore
+    max_messages: 10000      # when full: closed to new messages at once, the next ones open a new window
+    max_mb: 50
+    idle_minutes: null       # or after this long without a message
+  items: null                # records within each mapped message, e.g. rows[*] (null: the message is one record)
+  output_items: rows         # where the records go in the output (dots for nesting, e.g. report.carriers)
+  group_by: []               # with fields: one summary row per group (no group_by: one row for the window)
+  fields: []                 # [{to, from | count: true | sum | avg | min | max | last, round}]; empty: list every record
+  sort_by: []                # paths, '-' in front for descending
+  header: {}                 # values at the top of the output: fixed, or $window.id / .opened_at / .closed_at / .count / .records
+  on_empty: skip             # a window with nothing in it sends nothing (send: an empty file)
+```
+
+A message that fails its checks never joins a window; once repaired it joins the window open at that point. A
+message that arrives while its window is closing goes to the next one. A window keeps the settings it opened with: a
+change to the integration closes it with those first. Waiting records are encrypted with `UT_DATA_KEY` and cleared
+once the output is built; the inputs show `merged` with a link to the output. Windows are closed by the
+background-jobs leader within seconds of being due, or by a person (**Quality › Merge windows**, Close now; or
+`POST /api/v1/merge/windows/{id}/close`). Resending the merged output delivers the same file again; it is not merged
+a second time. Not combined with `large_file` or `routing` (refused when proposed). Checked with two servers on
+PostgreSQL and 1,000 messages sent at once to both, `max_messages: 50`: 20 windows of exactly 50, every record in
+exactly one output.
 
 **Partner templates:** mark a base integration `template: true` and create partners with
 `extends: <template>`, their own `params` (used as `$params.name` in the mapping) and any overrides; rules

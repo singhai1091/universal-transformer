@@ -32,6 +32,7 @@ from __future__ import annotations
 import ast
 import functools
 import re
+from datetime import datetime, timezone
 from decimal import ROUND_CEILING, ROUND_FLOOR, ROUND_HALF_EVEN, ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any, Callable
 
@@ -162,7 +163,30 @@ def _ref_at(table: str, column: str, day: Any, *keys: Any) -> Any:
     return reference.get(str(table)).lookup(str(column), [plain(k) for k in keys], as_of=plain(day))
 
 
+def _moment(v: Any, expr: str = "") -> datetime | None:
+    """An ISO date or date-time (2026-12-10, 2026-12-10T17:05:00+08:00, …Z); a time without an offset is UTC."""
+    v = plain(v)
+    if v in (None, ""):
+        return None
+    try:
+        d = datetime.fromisoformat(str(v).strip().replace("Z", "+00:00"))
+    except ValueError:
+        raise MappingError(f"'{v}' is not a date or date-time" + (f" in calc '{expr}'" if expr else "")) from None
+    return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+
+
+def _between(unit_seconds: int) -> Callable:
+    def f(start: Any, end: Any) -> Decimal | None:
+        a, b = _moment(start), _moment(end)
+        if a is None or b is None:
+            return None
+        return Decimal(str((b - a).total_seconds())) / Decimal(unit_seconds)
+    return f
+
+
 FUNCS: dict[str, Callable] = {
+    "hours_between": _between(3600),       # e.g. transit hours between pick-up and delivery
+    "days_between": _between(86400),
     "round": _rounder(ROUND_HALF_UP),
     "round_even": _rounder(ROUND_HALF_EVEN),
     "ceil": _rounder(ROUND_CEILING),

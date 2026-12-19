@@ -44,7 +44,7 @@ ASYNC = True                 # tests switch this off to run inline
 MAX_SAMPLE = 5000
 MAX_RESULTS = 200            # differing messages kept per run
 MAX_DIFFS = 20               # differences kept per message
-PASSED = ("delivered", "transformed", "routed", "reviewed")
+PASSED = ("delivered", "transformed", "routed", "reviewed", "merging", "merged")
 CATEGORIES = ("same", "layout", "different", "newly_failing", "newly_passing", "still_failing",
               "failing_differently")
 LABELS = {"same": "same", "layout": "same values, different layout", "different": "different values",

@@ -1,0 +1,82 @@
+{
+ "carrier": "DEMO-EXPRESS",
+ "feed_date": "2026-12-10",
+ "shipments": [
+  {
+   "tracking": "DX100001",
+   "promised_hours": 24,
+   "cost_sgd": "38.50",
+   "events": [
+    {
+     "code": "PU",
+     "time": "2026-12-10T08:00:00+08:00"
+    },
+    {
+     "code": "HUB",
+     "time": "2026-12-10T17:06:00+08:00"
+    },
+    {
+     "code": "OD",
+     "time": "2026-12-11T02:12:00+08:00"
+    }
+   ]
+  },
+  {
+   "tracking": "DX100002",
+   "promised_hours": 24,
+   "cost_sgd": "41.00",
+   "events": [
+    {
+     "code": "PU",
+     "time": "2026-12-10T11:00:00+08:00"
+    },
+    {
+     "code": "HUB",
+     "time": "2026-12-10T21:30:00+08:00"
+    },
+    {
+     "code": "OD",
+     "time": "2026-12-11T08:00:00+08:00"
+    }
+   ]
+  },
+  {
+   "tracking": "DX100003",
+   "promised_hours": 24,
+   "cost_sgd": "38.50",
+   "events": [
+    {
+     "code": "PU",
+     "time": "2026-12-10T14:00:00+08:00"
+    },
+    {
+     "code": "HUB",
+     "time": "2026-12-11T03:15:00+08:00"
+    },
+    {
+     "code": "OD",
+     "time": "2026-12-11T16:30:00+08:00"
+    }
+   ]
+  },
+  {
+   "tracking": "DX100004",
+   "promised_hours": 24,
+   "cost_sgd": "52.20",
+   "events": [
+    {
+     "code": "PU",
+     "time": "2026-12-10T17:00:00+08:00"
+    },
+    {
+     "code": "HUB",
+     "time": "2026-12-11T01:22:30+08:00"
+    },
+    {
+     "code": "OD",
+     "time": "2026-12-11T09:45:00+08:00"
+    }
+   ]
+  }
+ ]
+}
