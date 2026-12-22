@@ -23,7 +23,12 @@ def upgrade() -> None:
     locks = op.create_table('app_locks',
                             sa.Column('name', sa.String(length=64), nullable=False),
                             sa.PrimaryKeyConstraint('name'))
-    op.bulk_insert(locks, [{"name": "audit-chain"}] + [{"name": f"key-{i}"} for i in range(64)])
+    names = ["audit-chain"] + [f"key-{i}" for i in range(64)]
+    if op.get_bind().dialect.name == "mssql":   # Alembic's bulk insert adds SET IDENTITY_INSERT, which this table
+        op.execute("INSERT INTO app_locks (name) VALUES " +          # (no identity column) refuses
+                   ", ".join(f"('{n}')" for n in names))
+    else:
+        op.bulk_insert(locks, [{"name": n} for n in names])
 
 
 def downgrade() -> None:
