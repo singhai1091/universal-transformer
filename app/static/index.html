@@ -1626,6 +1626,7 @@ const rpDay=d=>d?new Date(d).toLocaleDateString(undefined,{day:"numeric",month:"
 const rpTo=d=>rpDay(new Date(new Date(d).getTime()-1));
 async function loadReplays(){
   clearTimeout(RP.timer);
+  if(qview!=="replay") return;            // a refresh due after the user moved to another view
   try{ const r=await api("/api/v1/replays"); const busy=r.items.filter(j=>["queued","running"].includes(j.status));
     $("#cnt-rp").textContent=busy.length; $("#cnt-rp").classList.toggle("hidden",!busy.length);
     $("#q-list").innerHTML=r.items.map(j=>`<div class="item ${RP.sel===j.id?"sel":""}" data-rp="${j.id}"><b>${esc(j.source_system||j.sources.join(", "))} → ${esc(j.targets.join(", "))}</b>
@@ -1709,6 +1710,7 @@ async function newReplay(pre){
 $("#rp-new").onclick=()=>newReplay();
 async function loadMerge(){
   clearTimeout(MG.timer);
+  if(qview!=="merge") return;             // a refresh due after the user moved to another view
   try{ const st=$("#mg-filter").value; const r=await api("/api/v1/merge/windows"+(st?`?status=${st}`:""));
     const open=r.items.filter(w=>w.status==="open"||w.status==="closing");
     $("#cnt-mg").textContent=open.length; $("#cnt-mg").classList.toggle("hidden",!open.length);
@@ -1755,6 +1757,7 @@ const lfBar=p=>p==null?"":`<div style="height:6px;background:var(--line,#e2ddd2)
 $("#lf-filter").onchange=()=>loadLarge();
 async function loadLarge(){
   clearTimeout(LF.timer);
+  if(qview!=="large") return;             // a refresh due after the user moved to another view
   try{ const st=$("#lf-filter").value; const r=await api("/api/v1/large-files"+(st?`?status=${st}`:""));
     const busy=r.items.filter(f=>!["completed","cancelled","failed","partly_delivered"].includes(f.status));
     $("#cnt-lf").textContent=busy.length; $("#cnt-lf").classList.toggle("hidden",!busy.length);
