@@ -42,6 +42,7 @@ from .routes_evidence import router as evidence_router
 from .routes_protect import router as protect_router
 from .routes_compliance import router as compliance_router
 from .routes_drift import router as drift_router
+from .routes_replay import router as replay_router
 from .routes_testdata import router as testdata_router  # noqa: E402
 from .routes_glossary import router as glossary_router  # noqa: E402
 from .routes_config_store import router as config_store_router  # noqa: E402
@@ -90,6 +91,8 @@ async def lifespan(_app):
     jobs.register("reply_deadlines", 60, _replies.tick)   # originals without a reply in time (item 18)
     from . import flows as _flows
     jobs.register("flow_dependencies", 5, _flows.tick)   # release messages whose steps are delivered (item 18)
+    from . import replay as _replay
+    jobs.register("replays", 5, _replay.tick)   # replays to other systems, batch by batch (item 34)
     jobs.start()
     from . import queue as _mq
     _mq.workers.start()                  # queue workers in every process (item 48); UT_QUEUE_WORKERS=0 for none
@@ -140,6 +143,7 @@ app.include_router(evidence_router)
 app.include_router(protect_router)
 app.include_router(compliance_router)
 app.include_router(drift_router)
+app.include_router(replay_router)
 app.include_router(testdata_router)
 app.include_router(glossary_router)
 app.include_router(config_store_router)

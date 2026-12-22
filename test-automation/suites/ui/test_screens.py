@@ -18,7 +18,7 @@ pw = pytest.importorskip("playwright.sync_api", reason="pip install playwright &
 SHOTS = Path(__file__).resolve().parents[2] / "reports" / "ui"
 TABS = ["dashboard", "messages", "integrations", "depmap", "formats", "reftables", "matching", "quality",
         "protection", "glossary", "users", "roles", "settings", "audit", "approvals", "about"]
-QUALITY_VIEWS = ["regression", "cases", "repairs", "compliance", "drift", "health", "large", "merge"]
+QUALITY_VIEWS = ["regression", "cases", "repairs", "compliance", "drift", "health", "large", "merge", "replay"]
 
 
 @pytest.fixture(scope="module")
@@ -294,3 +294,49 @@ mapping:
     assert page.locator(f"#q-detail [data-aw-acc='{iid}']").count() == 1
     page.screenshot(path=str(SHOTS / "quality-api-definitions.png"), full_page=True)
     _clean(page, "Quality › Schema drift › Partner API definitions")
+
+
+def test_a_replay_is_started_from_the_screen_and_shows_its_progress(page, parley):
+    """Replays (roadmap 34): a system's messages of today sent again to a new system, chosen on the screen."""
+    tag = secrets.token_hex(2)
+    system = f"UI order desk {tag}"
+    src = parley.deploy(f"""id: ta-ui-rp-a-{tag}
+name: Test automation - old system
+inbound: {{type: http, auth: {{type: none}}, system: '{system}'}}
+source: {{format: json}}
+target: {{format: json}}
+mapping:
+  fields: [{{from: id, to: ref}}]
+""")
+    new = parley.deploy(f"""id: ta-ui-rp-c-{tag}
+name: Test automation - new system
+source: {{format: json}}
+target: {{format: json}}
+mapping:
+  fields: [{{from: id, to: orderNumber}}]
+""")
+    for n in range(3):
+        assert parley.ingest(src, json.dumps({"id": f"UI-{tag}-{n}"})).status_code == 200
+    page.evaluate("goQuality('replay')")
+    page.wait_for_selector("#rp-new:not(.hidden)", timeout=10000)
+    page.click("#rp-new")
+    page.wait_for_selector("#rp-sys", timeout=10000)
+    page.select_option("#rp-sys", system)
+    page.check(f"#rp-tg input[value='{new}']")
+    page.wait_for_function("document.querySelector('#rp-prev') && document.querySelector('#rp-prev').innerText.includes('3 message')",
+                           timeout=10000)
+    page.screenshot(path=str(SHOTS / "quality-replay-new.png"), full_page=True)
+    page.once("dialog", lambda d: d.accept())                     # the reconfirmation
+    page.click("#rp-go")
+    item = page.locator("#q-list [data-rp]", has_text=system).first
+    item.wait_for(timeout=10000)
+    jid = item.get_attribute("data-rp")
+    parley.wait(lambda: parley.get(f"/api/v1/replays/{jid}").json()["status"] == "done", "replay done", 60)
+    page.click(f"#q-list [data-rp='{jid}']")
+    page.wait_for_function("document.querySelector('#q-detail').innerText.includes('done')", timeout=15000)
+    text = page.inner_text("#q-detail")
+    for words in (system, new, "3 of 3", "Sent"):
+        assert words in text, f"'{words}' not on the replay"
+    assert parley.get(f"/api/v1/messages?integration={new}").json()["total"] == 3
+    page.screenshot(path=str(SHOTS / "quality-replay.png"), full_page=True)
+    _clean(page, "Quality › Replays")

@@ -497,8 +497,8 @@ Agreed 11 Dec 2026. Built one at a time, **in this order** (tier 1 first). Where
 piece of an item, the item says so and builds on it.
 
 Order changed on 11 Dec 2026: after item 35, **28 (regression testing) → 26 (Git) → 27 (promotion)**,
-so that a merged pull request and a promotion can carry the regression result. Items 34 (replay), 26 (Git) and
-27 (promotion) are deferred until they have been designed together.
+so that a merged pull request and a promotion can carry the regression result. Items 26 (Git) and 27 (promotion)
+are deferred until they have been designed together; 34 (replay) was designed on 23 Dec 2026.
 
 ### Tier 1: visibility and developer trust
 
@@ -601,12 +601,29 @@ so that a merged pull request and a promotion can carry the regression result. I
 - [x] Admin › Settings › Secrets: where each needed name is found and which integrations use it, never the value; "Check again" after rotating (audited)
 - [ ] Later: CyberArk Conjur; per-tenant secret paths
 
-### 34. Replay environment ⬜ (deferred 11 Dec 2026: needs brainstorming)
-**Builds on:** resend and bulk resend.
-**Open question:** replaying a failed transaction with modified values belongs under resend / four-eyes repair,
-not a separate replay environment. To be designed together before building.
-- [ ] Replay all messages of a period (e.g. 5–8 Dec) through a new mapping in a sandbox, without delivering
-- [ ] Compare replay output with what was delivered
+### 34. Replay and system migration 🟡 (designed together 23 Dec 2026)
+**Why it matters:** when a vendor replaces system B with C (or a new system D joins), C needs the history. Parley
+already holds every message A sent, so the migration runs through Parley instead of by hand.
+Decisions (23 Dec 2026): replay first, then reconciliation (item 50) to prove C matches; no approval step, the
+person confirms on the screen; chosen by source system and date range, run in the background in batches; the
+targets are chosen for each replay, so a later system (D) can be given the same history.
+- [x] Replays (23 Dec 2026): Quality › Replays › New replay…: source system (or the integrations its messages came
+      in through), date range in the user's own days, one or more target integrations (each must read the
+      messages' format), messages that went through (optionally failed ones too), messages per batch and an
+      optional limit per second. **Check first** maps every message through every target without sending or storing
+      anything and groups the failures by cause; **Start replay…** asks to confirm, then the background job (once
+      across instances) sends them oldest first, batch by batch, carrying on from where it stopped after a restart;
+      pause, resume, cancel; progress, sent, failed (by cause), already sent, input not stored. Each replayed
+      message is a normal message of the target (channel `replay`, linked to its original) with its mapping,
+      checks, delivery, retries and repair; one already replayed to a target is not sent there again. Messages
+      Parley made itself (routed, resent, merged, undone) are not replayed, their originals are. Audited
+      (`replay.started`, `.paused`, `.resumed`, `.cancelled`, `.finished`). Table `replay_jobs` (upgrade 0012).
+      `/api/v1/replays`
+- [ ] Snapshot of B's current data (database or API source, item 15) before the delta replay, for changes made
+      inside B that A never sent
+- [ ] Parallel run: A to B and A to C side by side for a period, compared (with item 50), then cut over
+- [ ] Reconciliation of C against B (item 50)
+- [ ] Later: an idempotency key sent to the target with each replayed message; the latest state per record only
 
 ### Tier 3: AI assistance and evidence
 
@@ -711,7 +728,7 @@ streaming tools complain about most, checked against this roadmap. Already cover
 - Pricing by operation: flat price per environment (item 11; forecastable cost added there).
 - Upstream changes break flows: schema drift with Propose fix (39), impact analysis (25), regression on real
   messages (28), duplicate checks (7). Watching the partner's API definition is added to item 39.
-- Retries, dead letters, alerts done by hand: built in (6, 41); backfills are replay (34, to be designed).
+- Retries, dead letters, alerts done by hand: built in (6, 41); backfills are replays (34, built 23 Dec 2026).
 - Late schema-drift detection: item 39 (nightly and on demand).
 - Catalogs that go stale: Parley's specification, lineage, glossary and dependency map are built from the running
   configuration, so they can't drift from it (1, 23, 24, 44).

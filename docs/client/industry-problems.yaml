@@ -152,6 +152,20 @@ sections:
           delivered, and deals until both are, whatever order the files arrive in.
         roadmap: []
         proof: [RET-05, RET-19, MFG-13, BNK-07, SAS-10]
+      - id: P11
+        problem: Replacing a system
+        pain: When a vendor replaces one application with another, the new one needs years of history, usually moved by a one-off migration project and scripts.
+        status: partial
+        today: >-
+          Parley keeps every message each system sent. When a system is replaced, its successor's integration is
+          built in Parley and the messages of any period are replayed to it, as they were originally sent: checked
+          first without sending anything, then in the background batch by batch, with pause and resume. A system
+          that joins later gets the same history; nothing is sent twice to the same system.
+        gap: >-
+          Changes made directly inside the old system, which were never sent through Parley, need a one-time
+          extract from it; comparing the old and new systems record by record after the move is on the roadmap.
+        roadmap: [34, 50]
+        proof: []
 
   - name: Document problems
     problems:

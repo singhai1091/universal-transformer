@@ -508,3 +508,50 @@ mapping:
     ok = parley.post(f"/api/v1/api-watch/{iid}/accept", json={"note": "test automation: adapted"})
     assert ok.status_code == 200 and ok.json()["resolved"] == len(found)
     assert not [f for f in parley.get(f"/api/v1/drift?integration={iid}").json()["items"] if f["kind"] == "api"]
+
+
+# ------------------------------------------------------------------ replays (roadmap 34)
+def test_a_systems_messages_are_replayed_to_a_new_system_and_later_to_another(self_hosted):
+    """A sent to B; B is replaced by C: today's messages from A go to C in the background; D joins later and gets
+    them too, without C receiving them twice."""
+    system = f"TA order desk {secrets.token_hex(2)}"
+    src = self_hosted.deploy(f"""id: {uid('rpa')}
+name: Test automation - A to B
+inbound: {{type: http, auth: {{type: none}}, system: '{system}'}}
+source: {{format: json}}
+target: {{format: json}}
+mapping:
+  fields: [{{from: id, to: ref}}]
+""")
+    to_c = self_hosted.deploy(f"""id: {uid('rpc')}
+name: Test automation - A to C
+source: {{format: json}}
+target: {{format: json}}
+mapping:
+  fields: [{{from: id, to: orderNumber}}]
+""")
+    to_d = self_hosted.deploy(f"""id: {uid('rpd')}
+name: Test automation - A to D
+source: {{format: json}}
+target: {{format: xml}}
+mapping:
+  fields: [{{from: id, to: Order.Id}}]
+""")
+    for n in range(5):
+        assert self_hosted.ingest(src, json.dumps({"id": f"R-{n}"})).status_code == 200
+    today = time.strftime("%Y-%m-%d", time.gmtime())
+    body = {"source_system": system, "date_from": today, "date_to": today, "batch_size": 2}
+    p = self_hosted.post("/api/v1/replays/preview", json={**body, "targets": [to_c]}).json()
+    assert p["total"] == 5 and p["targets"][0]["ok"]
+    job = self_hosted.post("/api/v1/replays", json={**body, "targets": [to_c], "confirmed": True}).json()
+    self_hosted.wait(lambda: self_hosted.get(f"/api/v1/replays/{job['id']}").json()["status"] == "done",
+                     "replay to C", 60)
+    assert self_hosted.get(f"/api/v1/messages?integration={to_c}").json()["total"] == 5
+    later = self_hosted.post("/api/v1/replays", json={**body, "targets": [to_c, to_d], "confirmed": True}).json()
+    self_hosted.wait(lambda: self_hosted.get(f"/api/v1/replays/{later['id']}").json()["status"] == "done",
+                     "replay to C and D", 60)
+    done = self_hosted.get(f"/api/v1/replays/{later['id']}").json()
+    assert done["skipped"] == 5 and done["sent"] == 5
+    assert self_hosted.get(f"/api/v1/messages?integration={to_c}").json()["total"] == 5
+    m = self_hosted.get(f"/api/v1/messages?integration={to_d}").json()["items"][0]
+    assert m["channel"] == "replay" and m["parent_id"]

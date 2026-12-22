@@ -1054,5 +1054,40 @@ CREATE TABLE api_definitions (
 
 UPDATE alembic_version SET version_num='0011' WHERE alembic_version.version_num = '0010';
 
+-- Running upgrade 0011 -> 0012
+
+CREATE TABLE replay_jobs (
+    id SERIAL NOT NULL, 
+    mode VARCHAR(16) NOT NULL, 
+    source_system VARCHAR(200), 
+    sources JSON NOT NULL, 
+    targets JSON NOT NULL, 
+    date_from TIMESTAMP WITH TIME ZONE NOT NULL, 
+    date_to TIMESTAMP WITH TIME ZONE NOT NULL, 
+    statuses JSON NOT NULL, 
+    batch_size INTEGER NOT NULL, 
+    rate_per_second FLOAT, 
+    status VARCHAR(16) NOT NULL, 
+    total INTEGER NOT NULL, 
+    processed INTEGER NOT NULL, 
+    sent INTEGER NOT NULL, 
+    failed INTEGER NOT NULL, 
+    skipped INTEGER NOT NULL, 
+    no_payload INTEGER NOT NULL, 
+    cursor_at TIMESTAMP WITH TIME ZONE, 
+    cursor_id VARCHAR(36), 
+    summary JSON, 
+    note TEXT, 
+    created_by VARCHAR(128), 
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+    started_at TIMESTAMP WITH TIME ZONE, 
+    finished_at TIMESTAMP WITH TIME ZONE, 
+    PRIMARY KEY (id)
+);
+
+CREATE INDEX ix_replay_jobs_status ON replay_jobs (status);
+
+UPDATE alembic_version SET version_num='0012' WHERE alembic_version.version_num = '0011';
+
 COMMIT;
 
