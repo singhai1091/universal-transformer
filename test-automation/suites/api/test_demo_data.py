@@ -1,6 +1,7 @@
 """Demo data (test-automation/framework/seed.py): the full fictional data set loads into a fresh Parley through the
 public API, and every kind of message a demo needs is there afterwards. Runs on its own Parley, so the other api
 tests keep a clean one."""
+import os
 import time
 
 import pytest
@@ -10,10 +11,16 @@ from framework.seed import HOME, Seeder
 
 @pytest.fixture(scope="module")
 def seeded():
-    import os
     if os.getenv("PARLEY_ENV", "self") != "self":
         pytest.skip("loads demo data into a Parley started for the test only")
-    p, srv = start_self({}, {})
+    # its own SQLite file, even where the suite's Parley runs on PostgreSQL or SQL Server (PARLEY_SELF_DB),
+    # so the demo data never lands in the suite's database
+    saved = os.environ.pop("PARLEY_SELF_DB", None)
+    try:
+        p, srv = start_self({}, {})
+    finally:
+        if saved is not None:
+            os.environ["PARLEY_SELF_DB"] = saved
     try:
         summary = Seeder(p, "demo-", 1).run()
         # the feature report quotes what was loaded (python test-automation/run.py features)
