@@ -86,6 +86,9 @@ jobs:
               c.cursor().execute(f"CREATE DATABASE {db} COLLATE Latin1_General_100_CS_AS_SC_UTF8")
           c.cursor().execute("CREATE DATABASE wrong_collation COLLATE SQL_Latin1_General_CP1_CI_AS")
           PY
+      - name: Debug (temporary) XSD round trip
+        env: {UT_DATABASE_URL: "mssql+pymssql://sa:Parley-CI-only-2026@localhost:1433/mq", UT_INTEGRATIONS_DIR: /tmp/dbgint}
+        run: python tests/_sqlserver_debug.py 2>&1 | tail -20
       - name: Developer tests
         run: python -m pytest -q -p no:cacheprovider tests
       - name: Upgrade scripts carry the data across (0009 → 0010 → 0009)
