@@ -234,6 +234,18 @@ class DependsOn(BaseModel):
     on_timeout: Literal["fail", "release"] = "fail"
 
 
+class ApiDefinition(BaseModel):
+    """The partner's published definition of the API this integration calls or polls (roadmap item 39): OpenAPI
+    (2.0 or 3.x, JSON or YAML) or WSDL, fetched every night from an address approved with the integration, or
+    uploaded by hand in installations without internet access. Compared with the version the integration was built
+    on, so a change is found before a message fails."""
+    model_config = ConfigDict(extra="forbid")
+    url: Optional[str] = Field(default=None, pattern=r"^https?://\S+$")   # none: uploaded in Quality › Schema drift
+    operation: Optional[str] = None      # "POST /orders" (OpenAPI) or "CreateOrder" (WSDL); none: every operation
+    secret: Optional[str] = None         # name of the secret holding a token, sent as the header below
+    header: str = "Authorization"        # with Authorization the token is sent as "Bearer <token>"
+
+
 class Compensate(BaseModel):
     """The undo when a later step fails (roadmap item 18): this integration's delivered output goes through the
     named integration (e.g. a cancellation) when another route of the same message gives up (route_failed), or
@@ -492,6 +504,7 @@ class Integration(BaseModel):
     reply_for: Optional[ReplyFor] = None              # this integration receives replies to another's messages
     depends_on: list[DependsOn] = []                  # steps that must be delivered first (item 18)
     compensate: Optional[Compensate] = None           # the undo when another route gives up (item 18)
+    api_definition: Optional[ApiDefinition] = None    # the partner's OpenAPI / WSDL, watched for changes (item 39)
     validation: Validation = Validation()   # schemas and business rules
     duplicates: Duplicates = Duplicates()   # duplicate detection
     reference_tables: dict[str, Any] = {}   # small inline tables for lookup_table / ref(); big ones live in Parley

@@ -544,6 +544,21 @@ class DriftFinding(Base):
                 "decided_at": self.decided_at.isoformat() if self.decided_at else None}
 
 
+class ApiDefinitionCopy(Base):
+    """The partner's API definition for an integration (roadmap item 39): the version it was built on (baseline)
+    and the one last fetched or uploaded (latest)."""
+    __tablename__ = "api_definitions"
+
+    integration_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    role: Mapped[str] = mapped_column(String(16), primary_key=True)          # baseline | latest
+    content: Mapped[str] = mapped_column(Text)
+    sha256: Mapped[str] = mapped_column(String(64))
+    kind: Mapped[str] = mapped_column(String(16))                            # openapi | wsdl
+    source: Mapped[str] = mapped_column(String(16))                          # url | upload
+    fetched_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
+    fetched_by: Mapped[str | None] = mapped_column(String(128))
+
+
 class ComplianceRun(Base):
     """One continuous-compliance check: every running integration against what was approved and signed."""
     __tablename__ = "compliance_runs"

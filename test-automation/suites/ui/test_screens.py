@@ -260,3 +260,37 @@ mapping:
     assert page.locator("#d-undo.hidden").count() == 1
     page.screenshot(path=str(SHOTS / "message-undone.png"), full_page=True)
     _clean(page, "Messages › undo")
+
+
+def test_a_changed_partner_api_definition_shows_in_schema_drift(page, parley):
+    """Partner API definitions (roadmap 39): the watched list, and the finding for a removed field with its fix."""
+    v1 = {"openapi": "3.0.3", "paths": {"/orders": {"post": {"requestBody": {"content": {"application/json": {"schema": {
+        "type": "object", "properties": {"orderNo": {"type": "string"}, "customer": {"type": "string"}}}}}}}}}}
+    v2 = json.loads(json.dumps(v1).replace('"customer"', '"customerName"'))
+    iid = parley.deploy(f"""id: ta-ui-apiw-{secrets.token_hex(2)}
+name: Test automation - partner API on the screen
+source: {{format: json}}
+target: {{format: json}}
+api_definition: {{operation: POST /orders}}
+mapping:
+  fields: [{{from: id, to: orderNo}}, {{from: buyer, to: customer}}]
+""")
+    for doc in (v1, v2):
+        assert parley.post(f"/api/v1/api-watch/{iid}/definition", json={"content": json.dumps(doc)}).status_code == 200
+    fid = next(f["id"] for f in parley.get(f"/api/v1/drift?integration={iid}").json()["items"] if f["kind"] == "api")
+    page.evaluate("goQuality('drift')")
+    page.wait_for_selector(f"#q-list [data-dr='{fid}']", timeout=10000)
+    page.click(f"#q-list [data-dr='{fid}']")
+    page.wait_for_selector("#dr-fix", timeout=10000)
+    text = page.inner_text("#q-detail")
+    for words in ("The partner's API definition changed", "POST /orders", "what Parley sends", "high",
+                  "the mapping uses this field"):
+        assert words in text, f"'{words}' not on the finding"
+    assert page.input_value("#dr-new") == "customerName"
+    page.screenshot(path=str(SHOTS / "quality-api-definition-finding.png"), full_page=True)
+    page.click("#q-list [data-aw]")
+    page.wait_for_selector("#aw-check", timeout=10000)
+    assert iid in page.inner_text("#q-detail") and "uploaded by hand" in page.inner_text("#q-detail")
+    assert page.locator(f"#q-detail [data-aw-acc='{iid}']").count() == 1
+    page.screenshot(path=str(SHOTS / "quality-api-definitions.png"), full_page=True)
+    _clean(page, "Quality › Schema drift › Partner API definitions")

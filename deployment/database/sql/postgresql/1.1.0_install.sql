@@ -1038,5 +1038,21 @@ CREATE INDEX ix_flow_keys_integration_key ON flow_keys (integration_id, flow_key
 
 UPDATE alembic_version SET version_num='0010' WHERE alembic_version.version_num = '0009';
 
+-- Running upgrade 0010 -> 0011
+
+CREATE TABLE api_definitions (
+    integration_id VARCHAR(64) NOT NULL, 
+    role VARCHAR(16) NOT NULL, 
+    content TEXT NOT NULL, 
+    sha256 VARCHAR(64) NOT NULL, 
+    kind VARCHAR(16) NOT NULL, 
+    source VARCHAR(16) NOT NULL, 
+    fetched_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+    fetched_by VARCHAR(128), 
+    PRIMARY KEY (integration_id, role)
+);
+
+UPDATE alembic_version SET version_num='0011' WHERE alembic_version.version_num = '0010';
+
 COMMIT;
 

@@ -477,3 +477,34 @@ routing:
     assert again.status_code == 409
     steps = {s["key"]: s["status"] for s in self_hosted.message(undone)["flow_steps"]}
     assert steps["undo"] == "done"
+
+
+# ------------------------------------------------------------------ partner API definitions (roadmap 39)
+def test_a_changed_partner_api_definition_is_found_and_accepted_through_the_api(parley):
+    """Uploaded by hand (no internet needed): the first copy is the baseline, the partner's next release opens
+    findings, Accept new definition resolves them."""
+    v1 = {"openapi": "3.0.3", "paths": {"/orders": {"post": {"requestBody": {"content": {"application/json": {"schema": {
+        "type": "object", "required": ["orderNo"], "properties": {"orderNo": {"type": "string", "maxLength": 20},
+                                                                   "customer": {"type": "string"}}}}}}}}}}
+    v2 = json.loads(json.dumps(v1))
+    props = v2["paths"]["/orders"]["post"]["requestBody"]["content"]["application/json"]["schema"]["properties"]
+    props.pop("customer")
+    props["customerName"] = {"type": "string"}
+    iid = parley.deploy(f"""id: {uid('apiw')}
+name: Test automation - partner API watched
+source: {{format: json}}
+target: {{format: json}}
+api_definition: {{operation: POST /orders}}
+mapping:
+  fields: [{{from: id, to: orderNo}}, {{from: buyer, to: customer}}]
+""")
+    first = parley.post(f"/api/v1/api-watch/{iid}/definition", json={"content": json.dumps(v1)})
+    assert first.status_code == 200 and first.json()["baseline"] == "set now"
+    nxt = parley.post(f"/api/v1/api-watch/{iid}/definition", json={"content": json.dumps(v2)}).json()
+    assert nxt["new"] >= 1
+    found = [f for f in parley.get(f"/api/v1/drift?integration={iid}").json()["items"] if f["kind"] == "api"]
+    cust = next(f for f in found if f["detail"]["path"] == "customer")
+    assert cust["detail"]["risk"] == "high" and cust["detail"]["suggestion"]["path"] == "customerName"
+    ok = parley.post(f"/api/v1/api-watch/{iid}/accept", json={"note": "test automation: adapted"})
+    assert ok.status_code == 200 and ok.json()["resolved"] == len(found)
+    assert not [f for f in parley.get(f"/api/v1/drift?integration={iid}").json()["items"] if f["kind"] == "api"]

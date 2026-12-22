@@ -6,6 +6,7 @@ ACCEPT owner    CHAR DEFAULT 'PARLEY_OWNER' PROMPT 'Schema owner [PARLEY_OWNER]:
 ACCEPT app_user CHAR DEFAULT 'PARLEY_APP' PROMPT 'Application user [PARLEY_APP]: '
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..alert_rules TO &app_user;
+GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..api_definitions TO &app_user;
 GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..app_locks TO &app_user;
 GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..app_settings TO &app_user;
 GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..audit_events TO &app_user;

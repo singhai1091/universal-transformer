@@ -662,11 +662,15 @@ dependency map (23); replay (34), canonical models (29), Git (26) and promotion 
 - [x] Quality › Schema drift: open, dismissed and resolved findings; **Propose fix** turns the suggestion into a normal change request (maker-checker); **Dismiss as expected** with a reason; findings resolve themselves when the shape returns; alert rules of kind `schema_drift`; all audited (`/api/v1/drift`)
 - [x] A new version of a format in the directory shows what changed from the version before (added, removed, now mandatory, shorter, other type, codes no longer allowed) and the integrations that use it with a risk (high / check / low) and why, on the format and in its approval (`GET /api/v1/formats/{id}/version-impact`); integrations are linked by `directory: {source|target: family}`, set by accelerators, or by a comparison
 
-- [ ] Watch the partner's published definition, not only its messages (complaint scan, 23 Dec 2026: "a Salesforce
-      upgrade created duplicate orders"): for an outbound or polled API, fetch its OpenAPI / WSDL on a schedule
-      (from an address the customer approves, or a file they upload in air-gapped installs), compare it with the
-      version the integration was built on, and raise a finding before any message fails; Propose fix as today,
-      tested on recent messages (item 28) before anyone approves it; Envoy may draft the fix where it is switched on
+- [x] Watch the partner's published definition, not only its messages (23 Dec 2026; complaint scan: "a Salesforce
+      upgrade created duplicate orders"): `api_definition: {url, operation, secret}` on an integration that calls or
+      polls an API; its OpenAPI (2.0 / 3.x, JSON or YAML) or WSDL is fetched every night and on demand (or uploaded in
+      air-gapped installs, no url) and compared field by field with the version the integration was built on; each
+      change (field removed, now mandatory, shorter, other type, codes dropped, operation gone) opens a schema-drift
+      finding of kind `api` before any message fails, high risk when it hits what Parley sends or a mapped field;
+      Propose fix for a renamed field, with the regression test started on recent messages; Accept new definition
+      (reason required) resets the baseline; table `api_definitions` (upgrade 0011); all audited (`/api/v1/api-watch`)
+- [ ] Envoy drafts the fix for an API definition change where Envoy is switched on
 
 ### 40. Continuous compliance check ✅
 - [x] Every night (time and time zone in Quality › Compliance, default 02:00 Asia/Singapore) and on demand, each running integration is compared with its last approved version and its signed-off specification: compliant, no signed spec, or not as approved (changed after approval, never approved, can't be read, approved but not running)

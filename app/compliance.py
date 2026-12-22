@@ -231,6 +231,11 @@ def nightly() -> None:
             drift.scan()
         except Exception:  # noqa: BLE001
             log.exception("schema drift scan failed")
+        try:                                     # the partners' published API definitions (item 39)
+            from . import api_watch
+            api_watch.check_all()
+        except Exception:  # noqa: BLE001
+            log.exception("api definition check failed")
         try:                                     # monthly health report (item 42), first day of the month
             from . import health
             health.monthly()

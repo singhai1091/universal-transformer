@@ -63,7 +63,10 @@ sections:
           controlled and traceable.
           Parley notices when a sender's messages change shape (a field stops arriving, a new one appears),
           suggests the likely replacement field and turns it into a mapping change for a second person to
-          approve. A new version of a format shows what changed and which integrations it puts at risk.
+          approve. A new version of a format shows what changed and which integrations it puts at risk. The
+          partner's published API definition (OpenAPI or WSDL) is checked every night against the version each
+          integration was built on, so a removed, renamed or newly mandatory field is reported before any message
+          fails, with a suggested fix tested on recent messages.
         roadmap: []
         proof: [SAS-02, SAS-03, RET-19, AI-06, AI-07]
       - id: P05

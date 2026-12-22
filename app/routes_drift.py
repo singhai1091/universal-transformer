@@ -55,6 +55,40 @@ def propose_fix(finding_id: int, body: FixBody, p: Principal = Depends(require("
     return drift.propose_fix(finding_id, body.path, p.username)
 
 
+# ------------------------------------------------------------------ the partner's API definition (item 39)
+@router.get("/api/v1/api-watch")
+def api_watch_status(_: Principal = Depends(can_view)):
+    from . import api_watch
+    return {"items": api_watch.status()}
+
+
+@router.post("/api/v1/api-watch/check")
+def api_watch_check(integration: Optional[str] = None, p: Principal = Depends(can_view)):
+    from . import api_watch
+    return api_watch.check(integration, p.username) if integration else api_watch.check_all(p.username)
+
+
+class DefinitionBody(BaseModel):
+    content: str
+    name: Optional[str] = None
+
+
+@router.post("/api/v1/api-watch/{integration_id}/definition")
+def api_watch_upload(integration_id: str, body: DefinitionBody, p: Principal = Depends(require("integrations.edit"))):
+    from . import api_watch
+    return api_watch.upload(integration_id, body.content, p.username)
+
+
+class AcceptBody(BaseModel):
+    note: str
+
+
+@router.post("/api/v1/api-watch/{integration_id}/accept")
+def api_watch_accept(integration_id: str, body: AcceptBody, p: Principal = Depends(require("integrations.edit"))):
+    from . import api_watch
+    return api_watch.accept(integration_id, body.note, p.username, p.ip)
+
+
 @router.get("/api/v1/formats/{entry_id}/version-impact")
 def version_impact(entry_id: int, _: Principal = Depends(can_view)):
     return drift.version_impact(entry_id)
