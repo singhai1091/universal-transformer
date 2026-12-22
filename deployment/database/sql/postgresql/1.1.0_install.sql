@@ -937,5 +937,50 @@ ALTER TABLE poller_state ADD COLUMN missed_at TIMESTAMP WITH TIME ZONE;
 
 UPDATE alembic_version SET version_num='0008' WHERE alembic_version.version_num = '0007';
 
+-- Running upgrade 0008 -> 0009
+
+CREATE TABLE flow_keys (
+    id SERIAL NOT NULL, 
+    integration_id VARCHAR(64) NOT NULL, 
+    flow_key VARCHAR(256) NOT NULL, 
+    message_id VARCHAR(36) NOT NULL, 
+    done BOOLEAN NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+    PRIMARY KEY (id)
+);
+
+CREATE INDEX ix_flow_keys_integration_id ON flow_keys (integration_id);
+
+CREATE INDEX ix_flow_keys_flow_key ON flow_keys (flow_key);
+
+CREATE INDEX ix_flow_keys_message_id ON flow_keys (message_id);
+
+CREATE INDEX ix_flow_keys_done ON flow_keys (done);
+
+CREATE TABLE flow_waits (
+    id SERIAL NOT NULL, 
+    message_id VARCHAR(36) NOT NULL, 
+    integration_id VARCHAR(64) NOT NULL, 
+    payload TEXT NOT NULL, 
+    headers JSON, 
+    channel VARCHAR(16) NOT NULL, 
+    created_by VARCHAR(128), 
+    needs JSON, 
+    due_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+    checked_at TIMESTAMP WITH TIME ZONE, 
+    PRIMARY KEY (id)
+);
+
+CREATE INDEX ix_flow_waits_message_id ON flow_waits (message_id);
+
+CREATE INDEX ix_flow_waits_integration_id ON flow_waits (integration_id);
+
+CREATE INDEX ix_flow_waits_due_at ON flow_waits (due_at);
+
+CREATE INDEX ix_flow_waits_created_at ON flow_waits (created_at);
+
+UPDATE alembic_version SET version_num='0009' WHERE alembic_version.version_num = '0008';
+
 COMMIT;
 

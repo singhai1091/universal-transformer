@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import Query, APIRouter, Depends, Request
 from fastapi.responses import Response
 from pydantic import BaseModel
 
@@ -40,9 +40,9 @@ def list_terms(q: Optional[str] = None, _: Principal = Depends(can_view)):
 
 
 @router.get("/api/v1/glossary/coverage")
-def coverage(_: Principal = Depends(can_view)):
-    """Mapped fields with and without a business term."""
-    return glossary.coverage()
+def coverage(limit: int = Query(60, ge=1, le=1000), _: Principal = Depends(can_view)):
+    """Mapped fields with and without a business term (the most used first, up to limit)."""
+    return glossary.coverage(limit)
 
 
 @router.get("/api/v1/glossary/term-for")

@@ -116,7 +116,7 @@ class Message(Base):
 
 # A message is complete when it reaches a final status; waiting states (retry, review) reopen it.
 FINAL_STATUSES = ("delivered", "transformed", "routed", "failed", "dead", "reviewed", "merged")
-OPEN_STATUSES = ("received", "retry_scheduled", "retrying", "review", "merging")
+OPEN_STATUSES = ("received", "retry_scheduled", "retrying", "review", "merging", "waiting")
 
 
 @event.listens_for(Message.status, "set")
@@ -660,6 +660,37 @@ class AwaitedReply(Base):
     replied_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
     reply_message_id: Mapped[str | None] = mapped_column(String(36))
     reply_value: Mapped[str | None] = mapped_column(String(64))          # the status the reply gave, e.g. RJCT
+
+
+class FlowKey(Base):
+    """A record a message carried, on an integration other steps depend on (roadmap item 18): e.g. account A-17 in
+    message 42 of crm-accounts. The record counts as delivered while that message's status is a successful one."""
+    __tablename__ = "flow_keys"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    integration_id: Mapped[str] = mapped_column(String(64), index=True)
+    flow_key: Mapped[str] = mapped_column(String(256), index=True)
+    message_id: Mapped[str] = mapped_column(String(36), index=True)
+    done: Mapped[bool] = mapped_column(Boolean, default=False, index=True)   # its message was delivered
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
+
+
+class FlowWait(Base):
+    """A message waiting for the records it depends on (roadmap item 18). The payload is encrypted with the data key
+    and the row is deleted when the message is released or times out."""
+    __tablename__ = "flow_waits"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    message_id: Mapped[str] = mapped_column(String(36), index=True)
+    integration_id: Mapped[str] = mapped_column(String(64), index=True)
+    payload: Mapped[str] = mapped_column(Text)                     # encrypted, base64 inside
+    headers: Mapped[dict | None] = mapped_column(JSON)
+    channel: Mapped[str] = mapped_column(String(16), default="http")
+    created_by: Mapped[str | None] = mapped_column(String(128))
+    needs: Mapped[dict | None] = mapped_column(JSON)               # {integration: [keys]} still to be delivered
+    due_at: Mapped[datetime] = mapped_column(UTCDateTime(), index=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now, index=True)
+    checked_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
 
 
 class MergeWindow(Base):

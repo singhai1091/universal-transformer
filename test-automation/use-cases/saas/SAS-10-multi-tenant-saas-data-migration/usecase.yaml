@@ -2,8 +2,8 @@ id: SAS-10
 title: Multi-tenant SaaS data migration
 industry: SaaS & technology
 group: Data services
-status: partial
-summary: Customer records moved between tenants of a SaaS platform with tenant re-keying.
+status: ready
+summary: Accounts, contacts and opportunities moved between tenants of a SaaS platform with tenant re-keying, in dependency order.
 source:
   system: Source tenant export (JSON)
   format: json
@@ -14,10 +14,14 @@ shows:
 - tenant re-keying
 - owner mapping
 - owner ids re-keyed through a maintained reference table
-gaps:
-- "Today: large exports run in chunks with restart from the last good chunk (large_file, JSON lines), and the queue keeps order per key. Migrating objects in dependency order across several exports (accounts before contacts before deals) — orchestration, roadmap item 18"
+- "steps in dependency order (depends_on): the opportunities and contacts exports arrive first and wait; accounts go first, then contacts, then opportunities"
+gaps: []
 test:
-  kind: transform
-  input: input.json
-  integration: integration.yaml
-  expected: expected.json
+  kind: flow
+  steps: [integration.yaml, contacts.yaml, opportunities.yaml]
+  arrivals:                     # in the wrong order on purpose
+  - {file: opportunities.json, integration: uc-sas-10-opportunities}
+  - {file: contacts.json, integration: uc-sas-10-contacts}
+  - {file: input.json, integration: uc-sas-10}
+  order: [input.json, contacts.json, opportunities.json]
+  expected: expected.json       # the accounts step's output

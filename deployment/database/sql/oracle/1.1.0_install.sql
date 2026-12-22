@@ -1327,6 +1327,73 @@ UPDATE alembic_version SET version_num='0008' WHERE alembic_version.version_num 
 
 /
 
+-- Running upgrade 0008 -> 0009
+
+CREATE TABLE flow_keys (
+    id INTEGER NOT NULL, 
+    integration_id VARCHAR2(64 CHAR) NOT NULL, 
+    flow_key VARCHAR2(256 CHAR) NOT NULL, 
+    message_id VARCHAR2(36 CHAR) NOT NULL, 
+    done SMALLINT NOT NULL, 
+    created_at TIMESTAMP NOT NULL, 
+    PRIMARY KEY (id)
+)
+
+/
+
+CREATE INDEX ix_flow_keys_integration_id ON flow_keys (integration_id)
+
+/
+
+CREATE INDEX ix_flow_keys_flow_key ON flow_keys (flow_key)
+
+/
+
+CREATE INDEX ix_flow_keys_message_id ON flow_keys (message_id)
+
+/
+
+CREATE INDEX ix_flow_keys_done ON flow_keys (done)
+
+/
+
+CREATE TABLE flow_waits (
+    id INTEGER NOT NULL, 
+    message_id VARCHAR2(36 CHAR) NOT NULL, 
+    integration_id VARCHAR2(64 CHAR) NOT NULL, 
+    payload CLOB NOT NULL, 
+    headers CLOB, 
+    channel VARCHAR2(16 CHAR) NOT NULL, 
+    created_by VARCHAR2(128 CHAR), 
+    needs CLOB, 
+    due_at TIMESTAMP NOT NULL, 
+    created_at TIMESTAMP NOT NULL, 
+    checked_at TIMESTAMP, 
+    PRIMARY KEY (id)
+)
+
+/
+
+CREATE INDEX ix_flow_waits_message_id ON flow_waits (message_id)
+
+/
+
+CREATE INDEX ix_flow_waits_integration_id ON flow_waits (integration_id)
+
+/
+
+CREATE INDEX ix_flow_waits_due_at ON flow_waits (due_at)
+
+/
+
+CREATE INDEX ix_flow_waits_created_at ON flow_waits (created_at)
+
+/
+
+UPDATE alembic_version SET version_num='0009' WHERE alembic_version.version_num = '0008'
+
+/
+
 COMMIT
 
 /

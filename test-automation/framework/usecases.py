@@ -161,6 +161,57 @@ def _run_reply(uc: dict, test: dict, d: Path) -> Result:
                   json.dumps(got, indent=2) + "\n\n" + outputs[0])
 
 
+def _run_flow(uc: dict, test: dict, d: Path) -> Result:
+    """Steps in dependency order (roadmap item 18): the steps are installed as running integrations, the files
+    arrive in the order given (on purpose the wrong one), the background job releases what waits. Expected: the
+    order in which the files completed, every one transformed, and the first step's output."""
+    import shutil
+    import yaml
+    from app import flows
+    from app.db import Message, SessionLocal, init_db
+    from app.pipeline import process
+    from app.registry import registry
+    init_db()
+    for name in test["steps"]:
+        text = (d / name).read_text(encoding="utf-8")
+        iid = (yaml.safe_load(text) or {}).get("id")
+        if registry.store:
+            registry.store.put(f"{iid}.yaml", text, integration_id=iid, source="direct", user="use-cases")
+        else:
+            (registry.dir / f"{iid}.yaml").write_text(text, encoding="utf-8")
+    if (d / "reference").is_dir():
+        if registry.store:               # the first sync drops files the database doesn't hold: sync first
+            registry.store.sync(force=True)
+        shutil.copytree(d / "reference", registry.dir / "reference", dirs_exist_ok=True)
+    sent = {}
+    for a in test["arrivals"]:
+        integ = registry.get(a["integration"])
+        if integ is None:
+            return Result(uc, "fail", f"{a['integration']} is not installed")
+        out = process(integ, (d / a["file"]).read_bytes(), channel="test")
+        if not out.ok:
+            return Result(uc, "fail", f"{a['file']}: {out.body[:200]}")
+        sent[a["file"]] = out.message_id
+    for _ in range(len(sent) + 1):
+        if not flows.tick()["waiting"]:
+            break
+    with SessionLocal() as db:
+        msgs = {f: db.get(Message, mid) for f, mid in sent.items()}
+        bad = {f: m.status for f, m in msgs.items() if m.status != "transformed"}
+        order = [f for f, m in sorted(msgs.items(), key=lambda kv: (kv[1].completed_at is None, kv[1].completed_at))]
+        first = msgs[test["order"][0]].transformed_payload or ""
+        waited = sorted(f for f, m in msgs.items() if any(e.event == "waiting" for e in m.events))
+    if bad:
+        return Result(uc, "fail", f"not completed: {bad}")
+    if order != test["order"]:
+        return Result(uc, "fail", f"completed in the order {order}, expected {test['order']}")
+    exp = (d / test["expected"]).read_text(encoding="utf-8")
+    if not _same(first, exp, "json", {}):
+        return Result(uc, "fail", "the first step's output differs from the expected output", first)
+    return Result(uc, "pass", "", f"completed in order: {', '.join(order)}; waited first: {', '.join(waited)}"
+                                  f"\n\n{first}")
+
+
 def run_case(uc: dict) -> Result:
     test = uc.get("test") or {}
     kind = test.get("kind", "none")
@@ -197,6 +248,8 @@ def run_case(uc: dict) -> Result:
                           r.output, r.timings_ms)
         if kind == "merge":                # many messages into one output (roadmap item 18)
             return _run_merge(uc, test, d)
+        if kind == "flow":                 # steps in dependency order (roadmap item 18)
+            return _run_flow(uc, test, d)
         if kind == "reply":                # waiting for a reply, matched by key (roadmap item 18)
             return _run_reply(uc, test, d)
         if kind == "matching":

@@ -1,0 +1,36 @@
+# Use case SAS-10, third step: opportunities, which wait for their accounts and contacts. Fictional data.
+id: uc-sas-10-opportunities
+name: SAS-10 Opportunities (after accounts and contacts)
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: json
+target:
+  format: json
+depends_on:
+  - integration: uc-sas-10
+    key: records[*].AccountId
+    matches: records[*].Id
+  - integration: uc-sas-10-contacts
+    key: records[*].ContactId
+    matches: records[*].Id
+mapping:
+  mode: explicit
+  fields:
+  - value: tenant-b
+    to: tenant
+  - from: records[*].Id
+    to: items[*].legacyId
+  - from: records[*].AccountId
+    to: items[*].accountLegacyId
+  - from: records[*].ContactId
+    to: items[*].contactLegacyId
+  - from: records[*].Name
+    to: items[*].name
+  - from: records[*].Amount
+    to: items[*].amount

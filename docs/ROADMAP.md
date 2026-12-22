@@ -358,7 +358,16 @@ The use-case library (`test-automation/reports/COVERAGE.md`) shows which of the 
       resending the output delivers it again, not merged twice. Quality › Merge windows. `hours_between`,
       `days_between` and `[-1]` (last item) for transit and lead times. LOG-20 now ready. Checked with two servers
       on PostgreSQL, 1,000 messages at once: 20 windows of exactly 50, each record in exactly one output
-- [ ] Multi-step flows in dependency order across several inputs (e.g. accounts before contacts before deals)
+- [x] Steps in dependency order across several inputs (22 Dec 2026): `depends_on` per integration (the step that
+      goes first, `key` in this message, `matches` in the other step's messages, `within_minutes`, `on_timeout`
+      fail | release). A message whose records aren't all delivered yet waits (status `waiting`, payload encrypted
+      with the data key) and shows what it waits for and which failed message blocks it; a background job, once
+      across instances, releases it in arrival order as soon as nothing is missing, so chains (deals → contacts →
+      accounts) run step by step; at the deadline it fails with the missing keys (a resend waits again) or is
+      released anyway. Delivered records stay delivered after retention deletes their message. Refused with very
+      large files, or towards a step that merges. `GET /api/v1/flows/waiting`; Messages › status "waiting for a
+      dependency" (flow_keys, flow_waits, upgrade 0009). SAS-10 now ready: opportunities, contacts and accounts
+      arrive in the wrong order and complete in the right one
 - [x] Scheduled flows and waiting for a reply (20 Dec 2026): polled sources run at set times (`inbound.schedule`: times,
       days, time zone; a time missed while no instance ran is made up within `catch_up_minutes`, else recorded as
       missed). `expect_reply` on the sending integration and `reply_for` on the receiving one link a reply to its

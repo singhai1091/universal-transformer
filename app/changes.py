@@ -55,6 +55,14 @@ def propose(integration_id: str, action: str, content: str | None, maker: str, c
                 registry.get(integ.reply_for.integration) is None:
             raise HTTPException(422, f"reply_for.integration: there is no integration '{integ.reply_for.integration}' "
                                      "(create the sending integration first)")
+        for d in integ.depends_on:
+            first = registry.get(d.integration)
+            if first is None:
+                raise HTTPException(422, f"depends_on.integration: there is no integration '{d.integration}' "
+                                         "(create the step that goes first before the one that waits for it)")
+            if first.merge.enabled or first.large_file.enabled:
+                raise HTTPException(422, f"depends_on.integration: '{d.integration}' merges its messages or reads "
+                                         "very large files, so its records can't be followed one by one")
         action = "update" if live is not None else "create"
         if live is not None and live == content:
             raise HTTPException(400, "No changes compared to the live version")

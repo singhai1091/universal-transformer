@@ -370,3 +370,33 @@ mapping:
     assert st["schedule"]["at"] == ["18:00", "23:30"] and st["next_run_at"] and st["every_seconds"] is None
     r = self_hosted.post(f"/api/v1/pollers/{iid}/run")                 # Run now, whatever the schedule
     assert r.status_code == 200 and r.json()["messages"] == 1
+
+
+# ------------------------------------------------------------------ steps in dependency order (roadmap 18)
+def test_contacts_wait_for_their_accounts_and_are_released_by_the_background_job(self_hosted):
+    acc = self_hosted.deploy(f"""id: {uid('acc')}
+name: Test automation - accounts first
+source: {{format: json}}
+target: {{format: json}}
+mapping:
+  fields: [{{from: "accounts[*].id", to: "items[*].legacyId"}}]
+""")
+    con = self_hosted.deploy(f"""id: {uid('con')}
+name: Test automation - contacts after their accounts
+source: {{format: json}}
+target: {{format: json}}
+depends_on:
+  - {{integration: {acc}, key: "contacts[*].account_id", matches: "accounts[*].id"}}
+mapping:
+  fields: [{{from: "contacts[*].id", to: "items[*].legacyId"}}]
+""")
+    r = self_hosted.ingest(con, json.dumps({"contacts": [{"id": "C-1", "account_id": "A-1"}]}))
+    assert r.status_code == 202 and r.json()["status"] == "waiting", r.text
+    cid = r.json()["message_id"]
+    assert self_hosted.message(cid)["status"] == "waiting"
+    waiting = self_hosted.get("/api/v1/flows/waiting").json()
+    assert any(i["message_id"] == cid and i["needs"] == {acc: ["A-1"]} for i in waiting["items"])
+    assert self_hosted.ingest(acc, json.dumps({"accounts": [{"id": "A-1"}]})).status_code == 200
+    m = self_hosted.wait(lambda: (lambda x: x if x["status"] == "transformed" else None)(self_hosted.message(cid)),
+                         "the contacts released once their account was delivered", timeout=60)
+    assert any(e["event"] == "released" for e in m["events"])

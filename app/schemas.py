@@ -222,6 +222,18 @@ class ReplyFor(BaseModel):
     on_unmatched: Literal["keep", "reject"] = "keep"
 
 
+class DependsOn(BaseModel):
+    """A step that must go first (roadmap item 18): this integration's message waits until every record it refers
+    to (key) has been delivered by the other integration, found there by matches. E.g. contacts wait for their
+    accounts: key contacts[*].account_id, matches accounts[*].id on crm-accounts."""
+    model_config = ConfigDict(extra="forbid")
+    integration: str = Field(pattern=r"^[a-zA-Z0-9_\-]{2,64}$")     # the step that must go first
+    key: str = Field(min_length=1)            # path(s) in this message's input: what it refers to
+    matches: str = Field(min_length=1)        # path(s) in the other integration's input: the same value there
+    within_minutes: int = Field(default=1440, ge=1, le=43200)
+    on_timeout: Literal["fail", "release"] = "fail"
+
+
 class MergeClose(BaseModel):
     """When a merge window closes: whichever comes first."""
     model_config = ConfigDict(extra="forbid")
@@ -469,6 +481,7 @@ class Integration(BaseModel):
     merge: MergePolicy = MergePolicy()                # many messages into one output (item 18)
     expect_reply: Optional[ExpectReply] = None        # a reply will come later, on another integration (item 18)
     reply_for: Optional[ReplyFor] = None              # this integration receives replies to another's messages
+    depends_on: list[DependsOn] = []                  # steps that must be delivered first (item 18)
     validation: Validation = Validation()   # schemas and business rules
     duplicates: Duplicates = Duplicates()   # duplicate detection
     reference_tables: dict[str, Any] = {}   # small inline tables for lookup_table / ref(); big ones live in Parley

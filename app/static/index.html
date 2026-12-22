@@ -214,7 +214,7 @@
   .cal a.day.empty{background:#faf8f3}.cal a.day.empty .t{color:var(--muted)}
   @media (max-width:1000px){.pies{grid-template-columns:1fr}}
   #v-rules select{width:100%}
-  .s-retry_scheduled,.s-retrying{background:#fbf0dc;color:#8a5a00}.s-dead{background:#5c1a14;color:#fff}
+  .s-retry_scheduled,.s-retrying,.s-waiting{background:#fbf0dc;color:#8a5a00}.s-dead{background:#5c1a14;color:#fff}
   .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-bottom:16px}
   .chart{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:16px}
   .s-active{background:#e3f1e6;color:#1e6b34}.s-retired{background:#eeeae0;color:#4a5a5b}
@@ -323,7 +323,7 @@
       <select id="f-integration"><option value="">All integrations</option></select>
       <select id="f-status">
         <option value="">Any status</option><option>delivered</option><option>transformed</option>
-        <option>failed</option><option value="retry_scheduled">waiting for retry</option><option value="dead">dead letter</option><option>received</option><option value="merging">waiting to merge</option><option>merged</option>
+        <option>failed</option><option value="retry_scheduled">waiting for retry</option><option value="dead">dead letter</option><option>received</option><option value="merging">waiting to merge</option><option value="waiting">waiting for a dependency</option><option>merged</option>
       </select>
       <select id="f-reply" title="Replies (expect_reply / reply_for)">
         <option value="">Any reply</option><option value="awaiting,pending">Waiting for a reply</option><option value="overdue">Reply overdue</option>

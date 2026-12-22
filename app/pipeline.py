@@ -170,8 +170,10 @@ def _stage_totals(stages: dict, total: float | None) -> dict | None:
 
 def _process(integ: Integration, raw: str | bytes, *, headers: dict | None = None, channel: str = "http",
             parent_id: str | None = None, user: str | None = None, correlation_id: str | None = None,
-            _depth: int = 0, _reviewed: bool = False, queued_id: str | None = None) -> Outcome:
-    """queued_id: process the message the queue already recorded (roadmap item 48) instead of a new one."""
+            _depth: int = 0, _reviewed: bool = False, queued_id: str | None = None,
+            _resumed: bool = False) -> Outcome:
+    """queued_id: process the message the queue already recorded (roadmap item 48) instead of a new one.
+    _resumed: it waited for the steps it depends on (item 18), which are now delivered: don't wait again."""
     from .merge import MERGED_HEADER
     headers = headers or {}
     if channel not in ("merge", "resend"):          # only Parley marks a merged output (roadmap item 18)
@@ -213,7 +215,8 @@ def _process(integ: Integration, raw: str | bytes, *, headers: dict | None = Non
         if msg is not None:              # accepted earlier and waited in the queue: carry on with that message
             msg.status = "received"
             correlation_id = msg.correlation_id or correlation_id
-            _event(db, msg, "dequeued", "taken from the queue for processing")
+            if not _resumed:
+                _event(db, msg, "dequeued", "taken from the queue for processing")
         else:
             msg = Message(
                 tenant=integ.tenant, integration_id=integ.id, correlation_id=correlation_id, parent_id=parent_id,
@@ -375,6 +378,17 @@ def _process(integ: Integration, raw: str | bytes, *, headers: dict | None = Non
                             _event(db, msg, "duplicate_warning", info)
             db.commit()
 
+        if integ.depends_on and not _resumed:   # wait for the records it refers to (item 18)
+            from . import flows
+            w = flows.check(db, msg, integ, raw)
+            if w is not None:
+                msg.duration_ms = round((time.perf_counter() - started) * 1000, 2)
+                db.commit()
+                return Outcome(msg.id, True, 202, json.dumps({
+                    "message_id": msg.id, "status": "waiting", "waiting_for": w.needs,
+                    "until": flows._aware(w.due_at).isoformat()}), "application/json")
+            db.commit()
+
         if integ.reply_for is not None:      # a reply to another integration's message (item 18)
             from . import replies
             try:
@@ -477,6 +491,9 @@ def _process(integ: Integration, raw: str | bytes, *, headers: dict | None = Non
                 except Exception:  # noqa: BLE001
                     src_tree = None
             business.record(db, msg, integ, result.tree, src_tree)
+        from . import flows
+        if flows.dependents(integ.id):   # other steps wait for the records this message carries (item 18)
+            flows.record(db, msg, integ, validation.parse_input(integ, raw))
         db.commit()
 
         if integ.merge.enabled:          # wait in the merge window; one output is delivered when it closes (item 18)

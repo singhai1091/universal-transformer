@@ -143,6 +143,8 @@ sections:
           person to decide. Matched records become golden records by survivorship rules (which system wins,
           longest or newest value), and a cross-reference table (system id to golden id) is approved and then
           used by every mapping.
+          Data moved in several files is taken in dependency order: contacts wait until their accounts are
+          delivered, and deals until both are, whatever order the files arrive in.
         roadmap: []
         proof: [RET-05, RET-19, MFG-13, BNK-07, SAS-10]
 

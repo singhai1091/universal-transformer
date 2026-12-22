@@ -88,6 +88,8 @@ async def lifespan(_app):
     jobs.register("merge_windows", 5, _merge.tick)   # close merge windows that are due (item 18)
     from . import replies as _replies
     jobs.register("reply_deadlines", 60, _replies.tick)   # originals without a reply in time (item 18)
+    from . import flows as _flows
+    jobs.register("flow_dependencies", 5, _flows.tick)   # release messages whose steps are delivered (item 18)
     jobs.start()
     from . import queue as _mq
     _mq.workers.start()                  # queue workers in every process (item 48); UT_QUEUE_WORKERS=0 for none
@@ -264,6 +266,13 @@ def replies_summary(integration: Optional[str] = None, _: Principal = Depends(ca
     """Messages by reply status (item 18): awaiting, pending, accepted, rejected, received, overdue, unmatched."""
     from . import replies
     return replies.summary(integration)
+
+
+@app.get("/api/v1/flows/waiting")
+def flows_waiting(_: Principal = Depends(can_view_messages)):
+    """Messages waiting for the steps they depend on (item 18), with what each still needs."""
+    from . import flows
+    return flows.summary()
 
 
 @app.get("/api/v1/messages")

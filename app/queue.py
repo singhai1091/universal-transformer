@@ -35,7 +35,7 @@ from . import protect
 from .db import Message, QueueItem, QueueRate, SessionLocal
 
 log = logging.getLogger("ut.queue")
-FINAL = ("delivered", "transformed", "routed", "failed", "dead", "retry_scheduled", "awaiting_review", "merging",
+FINAL = ("delivered", "transformed", "routed", "failed", "dead", "retry_scheduled", "awaiting_review", "merging", "waiting",
          "merged")
 
 

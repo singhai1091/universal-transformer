@@ -90,7 +90,16 @@ class Registry:
         if integ.merge.enabled:
             from .merge import check_config as check_merge
             problems += [f"merge: {p}" for p in check_merge(integ)]
+        if integ.depends_on:
+            from .flows import check_config as check_flows
+            problems += check_flows(integ)
         from .transform.mapping import MappingError, tokenize
+        for d in integ.depends_on:
+            for label, path in (("key", d.key), ("matches", d.matches)):
+                try:
+                    tokenize(path)
+                except MappingError as e:
+                    problems.append(f"depends_on.{label}: {e}")
         for label, path in (("expect_reply.key", integ.expect_reply and integ.expect_reply.key),
                             ("reply_for.key", integ.reply_for and integ.reply_for.key),
                             ("reply_for.status", integ.reply_for and integ.reply_for.status)):

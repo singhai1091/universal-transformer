@@ -59,7 +59,7 @@ def test_glossary_everywhere(client):
     assert any(b.get("text") == "Business terms (from the glossary)" for b in blocks)
 
     # coverage, usage, adding a field
-    cov = client.get("/api/v1/glossary/coverage", headers=TOK).json()
+    cov = client.get("/api/v1/glossary/coverage?limit=1000", headers=TOK).json()
     assert any(x["path"] == "Doc.EndToEndId" for x in cov["without"])
     client.post(f"/api/v1/glossary/{tid}/fields", headers=TOK, json={"field": "legalName"})
     u = client.get(f"/api/v1/glossary/{tid}/usage", headers=TOK).json()

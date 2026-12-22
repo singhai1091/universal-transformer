@@ -128,6 +128,13 @@ releases:
               closes (hourly, at set times, when full or by Close now) one file is delivered: every record listed,
               or one summary row per group, e.g. shipments and on-time % per carrier. A message arriving during the
               close goes to the next window, and a window is never built twice. Every default can be changed.
+          - title: Steps in dependency order
+            area: Integration config (depends_on) · Messages
+            text: >-
+              A message can wait until the records it refers to have been delivered by another integration, e.g.
+              contacts wait for their accounts and deals for both. It is released by itself as soon as nothing is
+              missing, shows what it waits for and which failed message blocks it, and fails (or is processed
+              anyway) at its deadline.
           - title: Scheduled pick-ups and waiting for a reply
             area: Integration config (inbound.schedule, expect_reply, reply_for) · Messages
             text: >-
@@ -215,6 +222,9 @@ releases:
             text: >-
               Upgrade 0007 adds merge_windows and merge_items. Nothing changes until an integration sets
               merge.enabled; waiting records are encrypted with UT_DATA_KEY.
+          - title: Dependency tables
+            text: >-
+              Upgrade 0009 adds flow_keys and flow_waits. Nothing changes until an integration sets depends_on.
           - title: Reply and schedule columns
             text: >-
               Upgrade 0008 adds awaited_replies, messages.reply_status and messages.reply_link_id, and

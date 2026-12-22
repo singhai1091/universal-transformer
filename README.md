@@ -602,6 +602,27 @@ items where the condition holds (nested lists too: `orders[*].lines`).
 `mode: all | first`, `on_no_route: reject | ignore`. Routed messages are linked to the original, keep its
 correlation id, and are delivered, retried and repaired on their own.
 
+**Steps in dependency order:** a message can wait until the records it refers to have been delivered by another
+integration, e.g. contacts wait for their accounts and deals for both:
+
+```yaml
+depends_on:                          # on the contacts integration
+  - integration: crm-accounts        # the step that goes first
+    key: "contacts[*].account_id"    # what this message refers to
+    matches: "accounts[*].id"        # the same value in that step's messages
+    within_minutes: 1440             # default
+    on_timeout: fail                 # or release (process anyway)
+```
+
+If any referenced record hasn't been delivered yet, the message waits (status `waiting`, its payload encrypted with
+the data key; the caller gets 202 with what it waits for) and its timeline names the missing keys and any failed
+message that blocks it (repairing or resending that one releases it). A background job, run once across instances,
+releases waiting messages in arrival order as soon as nothing is missing, so a chain runs step by step. At the
+deadline the message fails at stage `dependency` with the missing keys (a resend waits again), or with
+`on_timeout: release` is processed anyway. A message that refers to nothing goes straight through.
+`GET /api/v1/flows/waiting` lists what waits. Not with `large_file`, and not towards an integration that merges
+its messages or reads very large files.
+
 **Waiting for a reply:** an integration whose messages are answered later on another integration (a pain.001
 answered by a pain.002, an order by its confirmation) says what the reply will quote; the receiving integration
 says where to find it:

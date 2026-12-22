@@ -160,3 +160,34 @@ mapping:
     page.screenshot(path=str(SHOTS / "message-reply.png"), full_page=True)
     page.select_option("#f-reply", "")
     _clean(page, "Messages › reply")
+
+
+def test_a_message_waiting_for_its_dependency_shows_what_it_waits_for(page, parley):
+    tag = secrets.token_hex(2)
+    acc = parley.deploy(f"""id: ta-ui-acc-{tag}
+name: Test automation - accounts first
+inbound: {{type: http, auth: {{type: none}}}}
+source: {{format: json}}
+target: {{format: json}}
+mapping:
+  fields: [{{from: "accounts[*].id", to: "items[*].id"}}]
+""")
+    con = parley.deploy(f"""id: ta-ui-con-{tag}
+name: Test automation - contacts after accounts
+inbound: {{type: http, auth: {{type: none}}}}
+source: {{format: json}}
+target: {{format: json}}
+depends_on: [{{integration: {acc}, key: "contacts[*].account_id", matches: "accounts[*].id", within_minutes: 5}}]
+mapping:
+  fields: [{{from: "contacts[*].id", to: "items[*].id"}}]
+""")
+    mid = parley.ingest(con, json.dumps({"contacts": [{"id": "C-1", "account_id": f"A-{tag}"}]})).json()["message_id"]
+    page.evaluate("showTab('messages')")
+    page.select_option("#f-status", "waiting")
+    page.wait_for_selector(f"#rows tr[data-id='{mid}']", timeout=10000)
+    page.evaluate(f"openMessage('{mid}')")
+    page.wait_for_function("document.querySelector('#d-body') && "
+                           f"document.querySelector('#d-body').innerText.includes('A-{tag}')", timeout=10000)
+    page.screenshot(path=str(SHOTS / "message-waiting.png"), full_page=True)
+    page.select_option("#f-status", "")
+    _clean(page, "Messages › waiting")

@@ -1,0 +1,33 @@
+# Use case SAS-10, second step: contacts, which wait for their accounts (depends_on). Fictional data.
+id: uc-sas-10-contacts
+name: SAS-10 Contacts (after accounts)
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: json
+target:
+  format: json
+depends_on:
+  - integration: uc-sas-10
+    key: records[*].AccountId
+    matches: records[*].Id
+mapping:
+  mode: explicit
+  fields:
+  - value: tenant-b
+    to: tenant
+  - from: records[*].Id
+    to: items[*].legacyId
+  - from: records[*].AccountId
+    to: items[*].accountLegacyId
+  - from: records[*].FirstName
+    to: items[*].firstName
+  - from: records[*].LastName
+    to: items[*].lastName
+  - from: records[*].Email
+    to: items[*].email

@@ -1,8 +1,8 @@
 # Parley use-case coverage
 
-Generated 2026-12-20 by `python test-automation/run.py report`. Do not edit by hand.
+Generated 2026-12-22 by `python test-automation/run.py report`. Do not edit by hand.
 
-**131 use cases** across 8 industries: ✅ 117 ready · 🟡 12 ready with gaps · ⬜ 2 on the roadmap. Automated checks: **128 passed**, 0 failed.
+**131 use cases** across 8 industries: ✅ 118 ready · 🟡 11 ready with gaps · ⬜ 2 on the roadmap. Automated checks: **128 passed**, 0 failed.
 
 | Industry | Ready | Ready with gaps | Roadmap | Total |
 |---|---:|---:|---:|---:|
@@ -12,7 +12,7 @@ Generated 2026-12-20 by `python test-automation/run.py report`. Do not edit by h
 | Logistics & supply chain | 19 | 1 | 0 | 20 |
 | Manufacturing | 15 | 5 | 0 | 20 |
 | Government & public sector | 10 | 0 | 0 | 10 |
-| SaaS & technology | 9 | 1 | 0 | 10 |
+| SaaS & technology | 10 | 0 | 0 | 10 |
 | AI-assisted (cross-industry) | 4 | 4 | 2 | 10 |
 
 Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (the transformation runs today; something around it is on the roadmap) · ⬜ roadmap (sample data and target prepared; needs a capability that isn't built yet).
@@ -171,7 +171,7 @@ Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (t
 | [SAS-07](../use-cases/saas/SAS-07-database-to-rest-api/usecase.yaml) | Database → REST API | ✅ Ready | Database query result (CSV export) → REST API resource (JSON) | ✔ passed | — |
 | [SAS-08](../use-cases/saas/SAS-08-rest-api-to-graphql-api/usecase.yaml) | REST API → GraphQL API | ✅ Ready | REST order payload (JSON) → GraphQL mutation request (JSON) | ✔ passed | — |
 | [SAS-09](../use-cases/saas/SAS-09-csv-upload-to-saas-application/usecase.yaml) | CSV upload → SaaS application | ✅ Ready | HR upload (CSV) → SaaS bulk user create (JSON) | ✔ passed | — |
-| [SAS-10](../use-cases/saas/SAS-10-multi-tenant-saas-data-migration/usecase.yaml) | Multi-tenant SaaS data migration | 🟡 Ready with gaps | Source tenant export (JSON) → Target tenant import (JSON) | ✔ passed | Today: large exports run in chunks with restart from the last good chunk (large_file, JSON lines), and the queue keeps order per key. Migrating objects in dependency order across several exports (accounts before contacts before deals) — orchestration, roadmap item 18 |
+| [SAS-10](../use-cases/saas/SAS-10-multi-tenant-saas-data-migration/usecase.yaml) | Multi-tenant SaaS data migration | ✅ Ready | Source tenant export (JSON) → Target tenant import (JSON) | ✔ passed | — |
 
 ## AI-assisted (cross-industry)
 
@@ -195,4 +195,4 @@ Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (t
 | Roadmap 15 · Database, ERP, marketplace and IoT connectors | 7: HLT-20, LOG-13, MFG-16, MFG-17, MFG-18, MFG-19, MFG-20 |
 | Roadmap 16 · Enrichment (reference tables, live lookups) | 1: MFG-06 |
 | Roadmap 17 · AI-assisted mapping and document understanding | 4: AI-06, AI-08, AI-09, AI-10 |
-| Roadmap 18 · Orchestration (filtering, routing, merging, batching) | 2: SAS-10, AI-09 |
+| Roadmap 18 · Orchestration (filtering, routing, merging, batching) | 1: AI-09 |
