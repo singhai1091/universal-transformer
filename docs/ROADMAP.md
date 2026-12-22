@@ -779,3 +779,6 @@ wedge (55 and 52) can follow, building on the glossary and Envoy.
 - Each item also runs the use-case library (`python test-automation/run.py run`), moves the use cases it unlocks to "ready" and regenerates the client report (`python test-automation/run.py report`).
 - Each item also adds its end-to-end check to the api suite (`test-automation/suites/api`, through the public API
   only) and, for a new screen, to the ui suite; GitHub Actions runs every suite on each push (`tests.yml`).
+- Each new feature gets a line in `test-automation/features/catalogue.yaml` (client wording, the tests that prove
+  it); `python test-automation/run.py features` runs everything and writes the client "Parley feature test report",
+  and lists any test no feature claims.

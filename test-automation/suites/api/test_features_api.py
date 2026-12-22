@@ -198,7 +198,7 @@ mapping:
         assert pb.post("/api/v1/protection/rekey").status_code == 200
         done = pb.wait(lambda: (x := pb.get("/api/v1/protection/keys").json())["rekey"]["status"] == "done" and x,
                        "re-encryption finished", 60)
-        assert done["older_keys_in_use"] == [] and done["removable_old_keys"] == ["k-old"]
+        assert done["older_keys_in_use"] == [] and done["removable_old_keys"] == ["k-old"], done
     finally:
         b.stop()
 

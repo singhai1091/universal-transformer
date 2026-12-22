@@ -1,0 +1,273 @@
+# Every Parley feature, in the words a client reads, with the automated tests that prove it.
+# `python test-automation/run.py features` runs every suite, maps the results to these features and writes
+# reports/FEATURES.md and the client report (reports/client/Parley feature test report.pdf / .docx / .html).
+#
+# tests: test files, or file::test names (a test name also matches its parameterised runs), relative to the
+# repository. Paths under suites/ are in test-automation/suites. Add a feature here when it is built.
+
+areas:
+  - name: Transformation and formats
+    features:
+      - id: TR-01
+        name: 'Any format to any format, without code'
+        client: 'JSON, XML, CSV, YAML, fixed width, key=value, SWIFT MT, Excel and more, mapped field by field'
+        tests: [tests/test_transform.py, tests/test_api.py::test_payment_json_to_pain001_xml_and_store,
+                suites/engine/test_format_catalogue.py]
+      - id: TR-02
+        name: 'EDI and HL7'
+        client: 'ANSI X12, UN/EDIFACT, TRADACOMS and HL7 v2 read and written, with envelopes and control counts'
+        tests: [tests/test_items_edi.py]
+      - id: TR-03
+        name: 'Mainframe files and XBRL'
+        client: 'EBCDIC files laid out by COBOL copybooks, and XBRL instances'
+        tests: [tests/test_items_mainframe_xbrl.py]
+      - id: TR-04
+        name: 'PDF and scanned documents'
+        client: 'Fields and line tables read from PDFs (OCR for scans), checked by a person when uncertain'
+        tests: [tests/test_items_pdf.py]
+      - id: TR-05
+        name: 'Calculations and reference tables'
+        client: 'Exact decimal calculations, rounding rules, dated FX and tax rates, maintained code tables'
+        tests: [tests/test_items_calc_reference.py]
+      - id: TR-06
+        name: 'Live lookups'
+        client: 'Enrich a message from your APIs and databases while it is transformed'
+        tests: [tests/test_items_enrich_conn.py]
+      - id: TR-07
+        name: 'Character sets'
+        client: 'Any input character set; output in the character set the receiver needs'
+        tests: [tests/test_items_output_encodings.py, suites/api/test_features_api.py::test_reply_in_the_receivers_character_set]
+      - id: TR-08
+        name: 'Validation and business rules'
+        client: 'Input and output checked against XSD / JSON Schema and business rules (amounts, IBAN, BIC, IFSC...)'
+        tests: [tests/test_items_validation.py]
+      - id: TR-09
+        name: 'Duplicate and near-duplicate detection'
+        client: 'The same payment or order is never processed twice; similar names and addresses are caught'
+        tests: [tests/test_items_matching_records.py]
+
+  - name: Building integrations
+    features:
+      - id: BU-01
+        name: 'Wizard, mapping sheets and smart mapping'
+        client: 'Start from sample files, XSDs or the mapping spreadsheet; suggestions with a reason for each match'
+        tests: [tests/test_build.py, tests/test_api.py::test_preview_csv_and_response_mapping]
+      - id: BU-02
+        name: 'Ready-made accelerators'
+        client: 'pain.001, pain.002, camt.053, MT103 and pacs.008 flows checked against your own definitions'
+        tests: [tests/test_items_accelerators.py]
+      - id: BU-03
+        name: 'Format directory and gap analysis'
+        client: 'Your own library of formats, compared with your files, with a gap specification'
+        tests: [tests/test_items_directory.py]
+      - id: BU-04
+        name: 'Envoy assistant'
+        client: 'Optional assistant that drafts mappings and does work from plain words; never approves'
+        tests: [tests/test_items_assist.py, tests/test_items_envoy_chat.py]
+      - id: BU-05
+        name: 'Partner templates and bulk onboarding'
+        client: 'Hundreds of partners from one template and a spreadsheet, each approved'
+        tests: [tests/test_items_routing_partners.py]
+      - id: BU-06
+        name: 'Test data generator'
+        client: 'Valid messages and messages that each break one rule, from a format definition'
+        tests: [tests/test_items_testdata.py, tests/test_testdata.py]
+      - id: BU-07
+        name: 'Business glossary'
+        client: 'One business term for the field names every system uses'
+        tests: [tests/test_items_glossary.py]
+
+  - name: Governance and audit
+    features:
+      - id: GO-01
+        name: 'Maker-checker and signed specifications'
+        client: 'Every change approved by a second person; what is signed is what runs'
+        tests: [tests/test_items_governance.py, tests/test_api.py::test_edit_config_renames_tag_without_code_change]
+      - id: GO-02
+        name: 'Four-eyes repair of failed messages'
+        client: 'An edited payment can''t leave Parley without a second person''s approval'
+        tests: [tests/test_items_repair.py]
+      - id: GO-03
+        name: 'Tamper-evident audit log and retention'
+        client: 'Hash-chained audit log; payloads and messages removed on your schedule'
+        tests: [tests/test_items_compliance.py, tests/test_items_retention_review.py]
+      - id: GO-04
+        name: 'Impact analysis'
+        client: 'Before approving a change, the approver sees what it breaks'
+        tests: [tests/test_items_impact.py]
+      - id: GO-05
+        name: 'Regression testing on real messages'
+        client: 'Every change rerun on recent real messages before approval'
+        tests: [tests/test_items_regression.py]
+      - id: GO-06
+        name: 'Continuous compliance check'
+        client: 'Every night, running configurations compared with what was approved and signed'
+        tests: [tests/test_items_continuous_compliance.py]
+      - id: GO-07
+        name: 'Regulatory evidence pack'
+        client: 'One signed ZIP for MAS TRM, RBI or ISO 27001 audits'
+        tests: [tests/test_items_evidence.py]
+      - id: GO-08
+        name: 'Data lineage'
+        client: 'How every output value was produced, for each message and across integrations'
+        tests: [tests/test_items_lineage.py]
+
+  - name: Orchestration
+    features:
+      - id: OR-01
+        name: 'Routing, splitting and filtering'
+        client: 'One message to many targets by content, item by item'
+        tests: [tests/test_items_routing_partners.py]
+      - id: OR-02
+        name: 'Merging many messages into one'
+        client: 'A day''s orders in one file, or one summary row per carrier'
+        tests: [tests/test_items_merge.py, suites/api/test_features_api.py::test_merge_window_closes_when_full_and_delivers_one_file,
+                suites/api/test_use_cases_api.py::test_merge_use_case_over_the_api,
+                suites/ui/test_screens.py::test_merge_window_screen_shows_a_window_and_closes_it]
+      - id: OR-03
+        name: 'Scheduled pick-ups and waiting for a reply'
+        client: 'Files collected at set times; replies matched to the messages they answer, with alerts'
+        tests: [tests/test_items_replies.py, suites/api/test_use_cases_api.py::test_reply_use_case_over_the_api,
+                suites/api/test_features_api.py::test_scheduled_sftp_pick_up_shows_its_next_run_and_runs_on_demand,
+                suites/ui/test_screens.py::test_a_replied_message_shows_its_reply_and_the_filter_finds_it]
+      - id: OR-04
+        name: 'Steps in dependency order'
+        client: 'Contacts wait for their accounts, deals for both, whatever order the files arrive in'
+        tests: [tests/test_items_flows.py,
+                suites/api/test_features_api.py::test_contacts_wait_for_their_accounts_and_are_released_by_the_background_job,
+                suites/ui/test_screens.py::test_a_message_waiting_for_its_dependency_shows_what_it_waits_for]
+      - id: OR-05
+        name: 'Flow view'
+        client: 'Each integration and each message drawn step by step'
+        tests: [tests/test_items_flowview.py, suites/api/test_features_api.py::test_an_integrations_flow_and_a_messages_steps_through_the_api,
+                suites/ui/test_screens.py::test_the_flow_view_draws_an_integration_and_links_to_the_next_one]
+      - id: OR-06
+        name: 'Undo when a later step fails'
+        client: 'The ERP order is cancelled when the warehouse refuses it; operators can undo by hand'
+        tests: [tests/test_items_compensation.py,
+                suites/api/test_features_api.py::test_a_refused_route_undoes_the_delivered_one_through_the_api,
+                suites/ui/test_screens.py::test_an_operator_undoes_a_delivered_message_from_its_drawer]
+
+  - name: Connectors
+    features:
+      - id: CO-01
+        name: 'APIs, queues, databases, folders and e-mail'
+        client: 'HTTPS with OAuth2/JWT, Kafka, RabbitMQ, database tables, file folders, e-mail attachments'
+        tests: [tests/test_items_connectors.py, tests/test_items_sources.py]
+      - id: CO-02
+        name: 'SFTP'
+        client: 'Files picked up and delivered over SFTP, with the server''s identity checked'
+        tests: [tests/test_items_sftp.py, suites/api/test_features_api.py::test_sftp_pick_up_and_deliver_with_checksum]
+      - id: CO-03
+        name: 'Client certificates (mutual TLS)'
+        client: 'Calls to partners that require a client certificate, from a private CA'
+        tests: [tests/test_items_mtls.py, suites/api/test_features_api.py::test_delivery_with_a_client_certificate_and_a_private_ca]
+      - id: CO-04
+        name: 'Dependency map'
+        client: 'What breaks if a system goes down, in one click'
+        tests: [tests/test_items_dependencies.py]
+
+  - name: Operations
+    features:
+      - id: OP-01
+        name: 'Retries, dead letters, alerts and dashboards'
+        client: 'Automatic retries, dead-letter queue, bulk resend, alerts by e-mail, Teams or Slack'
+        tests: [tests/test_items_ops.py, tests/test_api.py::test_failed_message_then_edit_and_resend,
+                tests/test_api.py::test_outbound_http_oauth2_retry_and_response]
+      - id: OP-02
+        name: 'SLA monitoring'
+        client: 'Service levels such as "delivered within 10 minutes" or "the morning file by 10:00", shown green, amber or red, with alerts'
+        tests: [tests/test_items_sla.py]
+      - id: OP-03
+        name: 'Business dashboard'
+        client: 'Value and count of payments, invoices and orders, in your reporting currency'
+        tests: [tests/test_items_business.py]
+      - id: OP-04
+        name: 'Step trace and failure clusters'
+        client: 'Where a failed message stopped, and failures grouped by cause with a likely fix'
+        tests: [tests/test_items_step_trace.py, tests/test_items_failure_clusters.py]
+      - id: OP-05
+        name: 'Schema drift detection'
+        client: 'A sender''s messages change shape: noticed, with a suggested fix for approval'
+        tests: [tests/test_items_drift.py]
+      - id: OP-06
+        name: 'Health report and stage timings'
+        client: 'Idle integrations, unused tables, slow stages, month by month'
+        tests: [tests/test_items_health_report.py, tests/test_items_stage_timings.py]
+      - id: OP-07
+        name: 'Record matching and golden records'
+        client: 'Two lists matched by similarity, with a review queue and a cross-reference'
+        tests: [tests/test_items_matching.py]
+      - id: OP-08
+        name: 'Monitoring tools you already run'
+        client: 'Prometheus metrics, JSON logs and OpenTelemetry traces'
+        tests: [tests/test_items_observability.py,
+                suites/api/test_features_api.py::test_prometheus_metrics_need_the_token_and_count_messages]
+
+  - name: Security
+    features:
+      - id: SE-01
+        name: 'Sign-in, roles and two-factor'
+        client: 'Roles and permissions, two-factor sign-in, single sign-on with your directory'
+        tests: [tests/test_auth.py, tests/test_security.py, tests/test_api.py::test_api_key_and_xslt_statement,
+                tests/test_api.py::test_ingest_requires_valid_jwt_and_scope,
+                tests/test_api.py::test_management_api_needs_admin_token]
+      - id: SE-02
+        name: 'Protected fields'
+        client: 'Account, NRIC and passport numbers encrypted in every stored copy, shown masked'
+        tests: [tests/test_items_protect.py, tests/test_items_protect_rules.py, tests/test_items_protect_rekey.py,
+                suites/api/test_features_api.py::test_protected_field_is_masked_when_shown_and_the_key_inventory_knows_it,
+                suites/api/test_features_api.py::test_key_rotation_restart_with_a_new_key_then_re_encrypt]
+      - id: SE-03
+        name: 'Secrets managers'
+        client: 'Passwords and keys from HashiCorp Vault, AWS Secrets Manager or Azure Key Vault'
+        tests: [tests/test_items_secrets.py]
+      - id: SE-04
+        name: 'Software bill of materials and offline install'
+        client: 'An SBOM in every release; installs with no internet access'
+        tests: [tests/test_items_sbom.py, tests/test_items_offline.py]
+
+  - name: Scale and deployment
+    features:
+      - id: SC-01
+        name: 'Several instances on one database'
+        client: 'Behind your load balancer; configurations shared, background jobs run once'
+        tests: [tests/test_items_config_store.py, tests/test_items_one_scheduler.py,
+                suites/api/test_features_api.py::test_background_jobs_run_once_under_a_lease]
+      - id: SC-02
+        name: 'Queue for peaks'
+        client: 'Bursts accepted at once, processed in priority order with per-partner rate limits'
+        tests: [tests/test_items_queue.py,
+                suites/api/test_features_api.py::test_queue_accepts_at_once_keeps_order_per_account_and_reports_depth]
+      - id: SC-03
+        name: 'Very large files'
+        client: 'Files read chunk by chunk with flat memory; restart from the last good chunk'
+        tests: [tests/test_items_large_files.py, suites/performance,
+                suites/api/test_features_api.py::test_large_file_upload_chunks_bad_records_totals_download_and_duplicate,
+                suites/api/test_features_api.py::test_large_file_picked_up_from_sftp_once_its_size_is_stable,
+                suites/ui/test_screens.py::test_large_files_screen_shows_a_processed_file]
+      - id: SC-04
+        name: 'PostgreSQL, Oracle and SQL Server'
+        client: 'Versioned database upgrades and ready-made SQL for your DBAs, on the database you run'
+        tests: [tests/test_items_db_upgrades.py, tests/test_items_oracle_support.py, tests/test_items_sqlserver.py,
+                tests/test_live_databases.py]
+
+  - name: Use cases and screens
+    features:
+      - id: UC-01
+        name: 'The use-case library, end to end'
+        client: 'Every ready use case in the library run through the engine and through the API'
+        tests: [suites/engine/test_engine_usecases.py, suites/api/test_use_cases_api.py::test_use_case_over_the_api]
+      - id: UC-02
+        name: 'Every screen'
+        client: 'Every screen and every quality view opens without errors'
+        tests: [suites/ui/test_screens.py::test_every_screen_opens_without_errors,
+                suites/ui/test_screens.py::test_every_quality_view_opens]
+      - id: UC-03
+        name: 'Demo data'
+        client: 'A full set of fictional data (every kind of message, approvals, specifications) loads into a test environment'
+        tests: [suites/api/test_demo_data.py]
+      - id: UC-04
+        name: 'About, release notes and branding'
+        client: 'Version, database version and release notes in the product; branded documents'
+        tests: [tests/test_about.py, tests/test_brand.py]

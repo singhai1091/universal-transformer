@@ -6,6 +6,8 @@
     python test-automation/run.py report                 regenerate reports/COVERAGE.md and the client PDF / Word
     python test-automation/run.py test [pytest args]     run every automated suite with pytest
     python test-automation/run.py formats run|update|report   the format catalogue (one folder per format)
+    python test-automation/run.py seed --env NAME | --self   load fictional demo data into a Parley (API only)
+    python test-automation/run.py features [--skip-ui]       run every suite and write the feature test report
 """
 import subprocess
 import sys
@@ -21,6 +23,12 @@ def main(argv: list[str]) -> int:
         named = [a for a in args if not a.startswith("-") and Path(a).exists()]
         return subprocess.call([sys.executable, "-m", "pytest", *([] if named else [str(HOME / "suites")]), *args],
                                cwd=HOME.parent)
+    if argv and argv[0] == "seed":
+        from framework.seed import main as seed_main
+        return seed_main(argv[1:])
+    if argv and argv[0] == "features":
+        from framework.features import main as features_main
+        return features_main(argv[1:])
     if argv and argv[0] == "formats":
         from framework.formats import main as formats_main
         return formats_main(argv[1:])

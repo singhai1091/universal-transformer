@@ -14,3 +14,4 @@ deployment/offline/dist/
 
 # default large-file store of a local run (UT_LARGE_FILE_STORE unset)
 /data/
+test-automation/reports/junit/

@@ -26,7 +26,10 @@ test-automation/
     x12/  edifact/  hl7/  cobol/  csv/  xml/ …
       format.yaml          what the format is, read / write, options, notes (client wording)
       examples/01-…/       a worked example: usecase.yaml, input.*, integration.yaml, expected.*
-  framework/           the runner and shared helpers (live.py: a running Parley; partners.py: test SFTP / HTTPS partners)
+  features/
+    catalogue.yaml     every Parley feature (54, in client wording) and the tests that prove it
+  framework/           the runner and shared helpers (live.py: a running Parley; partners.py: test SFTP / HTTPS partners;
+                       seed.py: demo data; features.py: the feature test report)
   suites/
     engine/            ✅ in-process transformation checks (fast; run with every pytest run)
     api/               ✅ the use cases and the features, against a running Parley over its public API
@@ -35,7 +38,10 @@ test-automation/
   reports/
     COVERAGE.md        generated coverage table
     FORMATS.md         generated format catalogue
-    client/            generated client documents (PDF and Word): use-case library, format catalogue
+    FEATURES.md        generated feature report (internal: failed tests, tests no feature claims yet)
+    DEMO_DATA.md       what the last demo-data load put in
+    client/            generated client documents (PDF and Word): use-case library, format catalogue,
+                       "Parley feature test report" (PDF, Word and HTML with the screens tested)
 ```
 
 ## Commands (from the repository root)
@@ -51,9 +57,40 @@ python test-automation/run.py formats update      # refresh expected outputs of 
 python test-automation/run.py formats report      # reports/FORMATS.md and reports/client/Parley format catalogue.pdf|docx
 python test-automation/run.py test                # every automated suite with pytest
 python test-automation/run.py test test-automation/suites/api      # one suite (api, ui, performance, engine)
+python test-automation/run.py features            # EVERY suite, then the feature test report for the client
+python test-automation/run.py features --skip-ui  #   (also --skip-performance; --report-only rebuilds from the last run)
+python test-automation/run.py seed --self         # demo data: start a Parley, fill it, keep it running for a demo
+python test-automation/run.py seed --env test --yes   # demo data in a test environment (environments.yaml)
 pytest                                            # developer tests + the engine suite (see pytest.ini)
 python test-automation/suites/performance/large_files.py --size 5GB   # large-file benchmark on this machine
 ```
+
+## Demo data
+
+`run.py seed` fills a Parley with fictional data through the public API, the way a project team would: every
+change is proposed by one person and approved by a second. It loads every reference table of the use-case library,
+deploys each ready transformation use case as `demo-<id>` and sends its sample (twice by default, `--copies N`)
+plus one broken message, so the Messages, Repair and failure-cluster screens have content. It also leaves a merge
+window open and one closed, replies accepted, rejected and still awaited, a flow whose steps arrived out of order, an
+undone order, glossary terms, specifications, a change waiting for approval with its regression run, a matching job
+and a switched-off alert rule. Names start with `demo-` (`--prefix`), nothing is sent outside, and a second run adds
+messages without duplicating integrations. A non-local environment needs `--yes`. The result is in
+`reports/DEMO_DATA.md`.
+
+## Feature test report
+
+`run.py features` runs the developer tests and every suite (engine, api, ui, performance) with JUnit results,
+matches each test to the features in `features/catalogue.yaml`, and writes:
+
+- `reports/FEATURES.md`: every feature with its passed and failed tests, the failed tests by name, and any test no
+  feature claims yet (add it to the catalogue);
+- `reports/client/Parley feature test report.pdf` / `.docx` / `.html`: for the client: date, Parley version, where it
+  ran, totals by area, each feature in client wording with its result, the use-case library totals, the demo data
+  loaded, and (HTML) the screens the browser suite captured.
+
+A feature passes when all its tests pass; it fails when any fails; "not run" means none of its tests ran (a skipped
+suite). The command exits non-zero when a feature fails. Point it at a client test environment with
+`PARLEY_ENV=<name>` (environments.yaml), the same as the api and ui suites.
 
 ## Where the api and ui suites run
 

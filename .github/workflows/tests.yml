@@ -122,8 +122,17 @@ jobs:
         run: python test-automation/run.py run
       - name: Format catalogue
         run: python test-automation/run.py formats run
-      - name: api, ui and performance suites (Parley started for the run)
-        run: python test-automation/run.py test test-automation/suites/api test-automation/suites/ui test-automation/suites/performance -q
+      - name: Every suite, then the feature test report (Parley started for the run)
+        run: python test-automation/run.py features
+      - name: Feature test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: feature-test-report
+          path: |
+            test-automation/reports/FEATURES.md
+            test-automation/reports/client/Parley feature test report.*
+          if-no-files-found: ignore
       - name: Screenshots of the UI checks
         if: always()
         uses: actions/upload-artifact@v4
