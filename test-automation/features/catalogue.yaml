@@ -190,6 +190,12 @@ areas:
         name: 'Schema drift detection'
         client: 'A sender''s messages change shape: noticed, with a suggested fix for approval'
         tests: [tests/test_items_drift.py]
+      - id: OP-05c
+        name: 'Replays to a new system'
+        client: 'A replaced or new system gets the history: a system''s messages of any period sent again, checked first, in the background'
+        tests: [tests/test_items_replay.py,
+                suites/api/test_features_api.py::test_a_systems_messages_are_replayed_to_a_new_system_and_later_to_another,
+                suites/ui/test_screens.py::test_a_replay_is_started_from_the_screen_and_shows_its_progress]
       - id: OP-05b
         name: 'Partner API definitions watched'
         client: 'A change in the partner''s OpenAPI or WSDL is reported before any message fails, with a tested fix'
