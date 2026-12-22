@@ -1,0 +1,30 @@
+{
+  "contract": {
+    "number": "HE-FC-2026-118",
+    "supplier": "Lim Supplies Pte Ltd",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-12-31",
+    "paymentTerms": "30 days from invoice",
+    "currency": "SGD",
+    "prices": [
+      {
+        "material": "BRG-6204",
+        "description": "Ball bearing 6204-2RS",
+        "unit": "EA",
+        "unitPrice": 3.2
+      },
+      {
+        "material": "SEAL-4052",
+        "description": "Oil seal 40x52x7",
+        "unit": "EA",
+        "unitPrice": 0.45
+      },
+      {
+        "material": "GRS-EP2",
+        "description": "Grease EP2, 400 g cartridge",
+        "unit": "CTN",
+        "unitPrice": 86.0
+      }
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+id: FMT-DOCX-01
+title: Purchase contract to JSON
+format: docx
+direction: read
+summary: 'A framework purchase contract written in Word: header fields from paragraphs
+  and the price list from a Word table.'
+source:
+  format: docx
+target:
+  format: json
+shows:
+- paragraphs and a table read exactly
+- a table row as one line, cells joined by " | "
+- dates turned into ISO dates
+test:
+  kind: transform
+  input: input.docx
+  integration: integration.yaml
+  expected: expected.json

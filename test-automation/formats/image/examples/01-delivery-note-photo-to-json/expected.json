@@ -1,0 +1,20 @@
+{
+  "proofOfDelivery": {
+    "deliveryNote": "DN-77310",
+    "order": "SO-2026-4471",
+    "deliveredOn": "2026-12-22",
+    "receivedBy": "M. Lim",
+    "lines": [
+      {
+        "material": "BRG-6204",
+        "quantity": 200,
+        "unit": "EA"
+      },
+      {
+        "material": "SEAL-4052",
+        "quantity": 500,
+        "unit": "EA"
+      }
+    ]
+  }
+}

@@ -1,0 +1,22 @@
+id: FMT-IMAGE
+name: Images (PNG, JPEG, TIFF)
+family: Documents
+reads: true
+writes: false
+content_type: image/png, image/jpeg, image/tiff
+summary: 'Photos and scans of documents (delivery notes, receipts, forms) read by OCR, every page of a multi-page TIFF.
+  Fields and line tables are taken by the same rules as PDF documents, and always checked by a person.'
+options:
+- name: fields
+  meaning: 'rules: after a label (same or next line), or a pattern (find); type text, number, amount, integer, date;
+    required; default; page'
+- name: tables
+  meaning: 'repeating lines: a row pattern with named parts, optional start and stop lines, types'
+- name: ocr_language
+  meaning: Tesseract languages, e.g. eng+chi_sim
+notes:
+- The message is {fields, tables, text, pages, extraction, document, image}; image gives the type and the number of pages.
+- Every page is marked as OCR, so document_review (uncertain) shows each image to a person, the picture beside the fields.
+- OCR may space out punctuation (BRG- 6204); allow for it in row patterns, as the example does.
+- OCR needs the tesseract program on the server (included in the Docker image).
+format: image

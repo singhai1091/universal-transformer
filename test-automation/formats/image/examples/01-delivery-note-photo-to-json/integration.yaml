@@ -1,0 +1,57 @@
+# Format catalogue FMT-IMAGE-01: Delivery note photo to JSON
+# Fictional data. Run: python test-automation/run.py formats run FMT-IMAGE-01
+id: fmt-fmt-image-01
+name: FMT-IMAGE-01 Delivery note photo to JSON
+tenant: format-catalogue
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: image
+  options:
+    ocr_language: eng
+    fields:
+    - name: note_no
+      after: Delivery Note
+      required: true
+    - name: order_no
+      after: Order
+      required: true
+    - name: delivered_on
+      after: Delivered
+      type: date
+    - name: received_by
+      after: Received by
+    tables:
+    - name: lines
+      start: ^Item
+      stop: ^Received
+      row: ^(?P<family>[A-Z]+)\s*-\s*(?P<code>[0-9A-Z]+)\s+(?P<qty>\d+)\s+(?P<unit>[A-Z]+)$   # OCR may space out the dash
+      types:
+        qty: integer
+target:
+  format: json
+document_review:
+  when: uncertain
+mapping:
+  mode: explicit
+  fields:
+  - from: fields.note_no
+    to: proofOfDelivery.deliveryNote
+    required: true
+  - from: fields.order_no
+    to: proofOfDelivery.order
+  - from: fields.delivered_on
+    to: proofOfDelivery.deliveredOn
+  - from: fields.received_by
+    to: proofOfDelivery.receivedBy
+  - from: ['tables.lines[*].family', 'tables.lines[*].code']
+    join: '-'
+    to: proofOfDelivery.lines[*].material
+  - from: tables.lines[*].qty
+    to: proofOfDelivery.lines[*].quantity
+  - from: tables.lines[*].unit
+    to: proofOfDelivery.lines[*].unit
