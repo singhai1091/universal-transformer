@@ -128,6 +128,12 @@ releases:
               closes (hourly, at set times, when full or by Close now) one file is delivered: every record listed,
               or one summary row per group, e.g. shipments and on-time % per carrier. A message arriving during the
               close goes to the next window, and a window is never built twice. Every default can be changed.
+          - title: Flow view
+            area: Integrations › Flow · Messages › message detail
+            text: >-
+              Each integration's flow is drawn from its running configuration, step by step, with the
+              integrations before and after it one click away. Each message shows the same steps with what
+              happened at each: done, failed, waiting (and for what), skipped or not reached.
           - title: Steps in dependency order
             area: Integration config (depends_on) · Messages
             text: >-

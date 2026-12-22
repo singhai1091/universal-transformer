@@ -377,7 +377,15 @@ The use-case library (`test-automation/reports/COVERAGE.md`) shows which of the 
       reply status (awaited_replies, upgrade 0008). BNK-21 (payment files out, status reports back) is a new ready
       use case. Found on the way: a misspelt key in a mapping rule (e.g. `tranform:`) was ignored without a word;
       it is now refused when proposed
-- [ ] Visual flow view built from the configuration, with each step's status in the message timeline
+- [x] Visual flow view (22 Dec 2026): integration › Flow draws each integration's flow from its running
+      configuration: receive (source, schedule, format), queue, wait for the steps before (depends_on), document
+      review, input checks, link to the original (reply_for), mapping (fields, tables, live lookups,
+      calculations, filter, XSLT), output checks, merge, routing (each route with its condition), delivery and
+      retries, the reply mapping and the reply expected; with the integrations before it (routers, the steps it
+      waits for, the sender of the originals) and after it (route targets, steps that wait for it, where its
+      replies come), each one click away. Each message shows the same steps with what happened at each: done,
+      failed (with the error), waiting (with what it waits for), skipped or not reached.
+      `GET /api/v1/integrations/{id}/flow`; `flow_steps` on `GET /api/v1/messages/{id}`. Nothing is stored
 - [ ] Compensation when a later step fails (e.g. send a cancellation)
 
 ### 19. More formats and calculations 🟡

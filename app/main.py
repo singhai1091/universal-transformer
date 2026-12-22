@@ -347,6 +347,12 @@ def get_message(message_id: str, p: Principal = Depends(can_view_messages)):
         d["children"] = [c.summary() for c in db.scalars(
             select(Message).where(Message.parent_id == message_id).order_by(Message.created_at)).all()]
         d["flow"] = _flow_time(db, m)
+        from .flowview import message_steps          # the integration's flow, step by step (item 18)
+        try:
+            d["flow_steps"] = message_steps(m)
+        except Exception:  # noqa: BLE001 - a view only: never stop the message from opening
+            logging.getLogger("parley.flowview").exception("flow steps for message %s", message_id)
+            d["flow_steps"] = None
         d["repairs"] = [r.public() for r in db.scalars(
             select(RepairRequest).where(RepairRequest.message_id == message_id).order_by(RepairRequest.id)).all()]
     d["repair_approval_required"] = repairs_mod.required_for(d["integration_id"])
@@ -537,6 +543,16 @@ def test_connection(integration_id: str, p: Principal = Depends(require("integra
     audit.record(p.username, "integration.connection_tested", integration_id,
                  {"ok": out["ok"], "headline": out["headline"]}, p.ip)
     return out
+
+
+@app.get("/api/v1/integrations/{integration_id}/flow")
+def integration_flow(integration_id: str, _: Principal = Depends(can_view_integrations)):
+    """The integration's flow drawn from its running configuration, with the integrations before and after (item 18)."""
+    from . import flowview
+    try:
+        return flowview.flow(integration_id)
+    except KeyError:
+        raise HTTPException(404, "Integration not found") from None
 
 
 @app.get("/api/v1/integrations/{integration_id}/audit-pack")

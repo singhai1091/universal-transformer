@@ -602,6 +602,13 @@ items where the condition holds (nested lists too: `orders[*].lines`).
 `mode: all | first`, `on_no_route: reject | ignore`. Routed messages are linked to the original, keep its
 correlation id, and are delivered, retried and repaired on their own.
 
+**Flow view:** integration › **Flow** draws how a message goes through an integration, from its running
+configuration: where it comes from, the queue, the steps it waits for, document review, input checks, mapping,
+output checks, merging, routing (each route with its condition), delivery and the reply expected, with the
+integrations before and after it one click away. Each message shows the same steps with what happened at each:
+done, failed, waiting (with what for), skipped or not reached. `GET /api/v1/integrations/{id}/flow`; `flow_steps`
+on `GET /api/v1/messages/{id}`.
+
 **Steps in dependency order:** a message can wait until the records it refers to have been delivered by another
 integration, e.g. contacts wait for their accounts and deals for both:
 

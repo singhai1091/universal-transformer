@@ -191,3 +191,41 @@ mapping:
     page.screenshot(path=str(SHOTS / "message-waiting.png"), full_page=True)
     page.select_option("#f-status", "")
     _clean(page, "Messages › waiting")
+
+
+def test_the_flow_view_draws_an_integration_and_links_to_the_next_one(page, parley):
+    tag = secrets.token_hex(2)
+    target = parley.deploy(f"""id: ta-ui-fvt-{tag}
+name: Test automation - flow target
+inbound: {{type: http, auth: {{type: none}}}}
+source: {{format: json}}
+target: {{format: json}}
+mapping:
+  fields: [{{from: id, to: id}}]
+""")
+    router = parley.deploy(f"""id: ta-ui-fvr-{tag}
+name: Test automation - flow router
+inbound: {{type: http, auth: {{type: none}}}}
+source: {{format: json}}
+target: {{format: json}}
+mapping:
+  fields: [{{from: id, to: id}}]
+routing:
+  routes: [{{to: {target}}}]
+""")
+    mid = parley.ingest(router, json.dumps({"id": "UI-1"})).headers["X-Message-Id"]
+    page.evaluate("showTab('integrations')")
+    page.evaluate(f"openIntegration('{router}').then(()=>setIView('flow'))")
+    page.wait_for_selector("#i-flow .flowstep[data-step='routing']", timeout=10000)
+    assert page.locator("#i-flow .flowstep").count() == 3
+    page.screenshot(path=str(SHOTS / "integration-flow.png"), full_page=True)
+    page.evaluate(f"document.querySelector(\"#i-flow a[data-flow-int='{target}']\").click()")   # on to the next one
+    page.wait_for_function(f"document.querySelector('#i-flow') && "
+                           f"document.querySelector('#i-flow').innerText.includes('{target}')", timeout=10000)
+    page.evaluate("setIView('config')")
+    page.evaluate("showTab('messages')")
+    page.evaluate(f"openMessage('{mid}')")
+    page.wait_for_selector("#d-flow .flowstep[data-status='done']", timeout=10000)
+    assert page.locator("#d-flow .flowstep[data-status='done']").count() == 3
+    page.screenshot(path=str(SHOTS / "message-flow.png"), full_page=True)
+    _clean(page, "Integrations › flow")

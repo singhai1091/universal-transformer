@@ -400,3 +400,35 @@ mapping:
     m = self_hosted.wait(lambda: (lambda x: x if x["status"] == "transformed" else None)(self_hosted.message(cid)),
                          "the contacts released once their account was delivered", timeout=60)
     assert any(e["event"] == "released" for e in m["events"])
+
+
+# ------------------------------------------------------------------ visual flow view (roadmap 18)
+def test_an_integrations_flow_and_a_messages_steps_through_the_api(self_hosted):
+    target = self_hosted.deploy(f"""id: {uid('fvt')}
+name: Test automation - flow target
+source: {{format: json}}
+target: {{format: xml}}
+mapping:
+  fields: [{{from: id, to: Order.Id}}]
+""")
+    router = self_hosted.deploy(f"""id: {uid('fvr')}
+name: Test automation - flow router
+source: {{format: json}}
+target: {{format: json}}
+validation: {{mode: reject, rules: [{{field: amount, check: min, value: 0}}]}}
+mapping:
+  fields: [{{from: id, to: id}}, {{from: amount, to: amount}}]
+routing:
+  routes: [{{to: {target}}}]
+""")
+    f = self_hosted.get(f"/api/v1/integrations/{router}/flow").json()
+    assert [s["key"] for s in f["steps"]] == ["receive", "checks", "mapping", "routing"]
+    assert f["after"] == [{"integration": target, "relation": "receives the routed messages", "when": "always"}]
+    assert {"integration": router, "relation": "routes here"} in self_hosted.get(
+        f"/api/v1/integrations/{target}/flow").json()["before"]
+    ok = self_hosted.ingest(router, json.dumps({"id": "F-1", "amount": 5}))
+    steps = {s["key"]: s["status"] for s in self_hosted.message(ok.headers["X-Message-Id"])["flow_steps"]}
+    assert steps == {"receive": "done", "checks": "done", "mapping": "done", "routing": "done"}
+    bad = self_hosted.ingest(router, json.dumps({"id": "F-2", "amount": -1}))
+    steps = {s["key"]: s["status"] for s in self_hosted.message(bad.headers["X-Message-Id"])["flow_steps"]}
+    assert steps["checks"] == "failed" and steps["routing"] == "not reached"

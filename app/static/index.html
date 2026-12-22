@@ -363,7 +363,7 @@
       <div class="panel" style="padding:16px">
         <div class="toolbar">
           <b id="i-title" style="font-size:15px">Select an integration</b>
-          <span class="seg" id="i-views"><button data-v="config" class="on">Configuration</button><button data-v="validation">Validation</button><button data-v="spec">Specification</button><button data-v="timings" data-perm="messages.view">Timings</button></span>
+          <span class="seg" id="i-views"><button data-v="config" class="on">Configuration</button><button data-v="validation">Validation</button><button data-v="spec">Specification</button><button data-v="timings" data-perm="messages.view">Timings</button><button data-v="flow">Flow</button></span>
           <span style="margin-left:auto"></span>
           <button class="btn" id="i-tests" title="Saved test messages and regression tests">Tests</button>
           <button class="btn" id="i-conn" title="Check the connectors without sending anything">Test connection</button>
@@ -380,6 +380,7 @@
         <div id="i-spec" class="hidden"></div>
         <div id="i-valid" class="hidden"></div>
         <div id="i-timings" class="hidden"></div>
+        <div id="i-flow" class="hidden"></div>
         <div id="i-config">
         <p class="muted" style="margin-top:0" id="i-help">Edit the YAML to change source/target formats, field mapping, tag renames, auth or queues.
           Changes go live only after a second person approves them (maker–checker). Every approved version is kept in the history.</p>
@@ -854,6 +855,7 @@ async function openMessage(id){
     $("#d-envoy").classList.toggle("hidden",!(state.envoy&&state.envoy.can_use&&m.error));
     $("#d-body").innerHTML = `
       ${m.error?`<div class="alert"><b>${esc(m.error_stage||"error")}:</b> ${esc(m.error)}</div>`:""}
+      ${m.flow_steps?`<div class="panel" id="d-flow" style="padding:10px 14px;margin:8px 0"><b style="font-size:13px">Flow</b>${flowBoxes(m.flow_steps)}</div>`:""}
       ${m.step_trace?`<div class="panel" style="padding:10px 14px;margin:8px 0"><b style="font-size:13px">Where it stopped</b>
         <ol style="margin:6px 0 0;padding-left:0;list-style:none;font-size:13px">${m.step_trace.map(s=>`<li style="padding:4px 0;${s.status==="not reached"?"opacity:.5":""}">
           <span style="display:inline-block;width:22px;font-weight:700;color:${s.status==="done"?"#1f7a4d":s.status==="failed"?"#a3261c":"#888"}">${s.status==="done"?"✓":s.status==="failed"?"✗":"·"}</span>
@@ -896,6 +898,7 @@ async function openMessage(id){
     const dl=$("#d-lineage"); if(dl) dl.ontoggle=()=>{ if(dl.open && !dl.dataset.loaded){ dl.dataset.loaded=1; loadMessageLineage(m.id); } };
     const rb=$("#d-retry"); if(rb) rb.onclick=async()=>{ try{ const x=await api(`/api/v1/messages/${m.id}/retry-delivery`,{method:"POST"});
       toast(x.status==="delivered"?"Delivered":"Retry failed: "+(x.status==="dead"?"still in dead-letter queue":"rescheduled")); openMessage(m.id); loadMessages(); }catch(e){ toast(e.message); } };
+    wireFlowLinks($("#d-body"));
     $("#d-body").querySelectorAll("[data-open-repair]").forEach(a=>a.onclick=e=>{ e.preventDefault(); $("#drawer").classList.remove("open"); goQuality("repairs"); setTimeout(()=>openRepair(+a.dataset.openRepair),250); });
     $("#d-body").querySelectorAll("[data-open]").forEach(a=>a.onclick=e=>{e.preventDefault();openMessage(a.dataset.open);});
     $("#d-body").querySelectorAll("[data-copy]").forEach(a=>a.onclick=e=>{e.preventDefault();navigator.clipboard.writeText($("#"+a.dataset.copy).textContent).then(()=>toast("Copied"));});
@@ -1176,6 +1179,7 @@ async function openIntegration(id){
   catch(e){ $("#i-msg").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
   if(iview==="spec") loadSpecPanel();
   if(iview==="validation") loadValidationPanel();
+  if(iview==="flow") loadFlow();
 }
 function commentDialog(title, text, okLabel, onOk){
   const m=modal(`<h3>${esc(title)}</h3><p class="muted" style="margin:0">${esc(text)}</p><div id="cd-err"></div><div id="cd-impact"></div><div id="cd-reg"></div>
@@ -2001,11 +2005,44 @@ async function loadSpecPanel(specId){
 let iview="config";
 function setIView(v){
   iview=v; document.querySelectorAll("#i-views button").forEach(x=>x.classList.toggle("on",x.dataset.v===v));
-  $("#i-config").classList.toggle("hidden",v!=="config"); $("#i-spec").classList.toggle("hidden",v!=="spec"); $("#i-valid").classList.toggle("hidden",v!=="validation"); $("#i-timings").classList.toggle("hidden",v!=="timings");
+  $("#i-config").classList.toggle("hidden",v!=="config"); $("#i-spec").classList.toggle("hidden",v!=="spec"); $("#i-valid").classList.toggle("hidden",v!=="validation"); $("#i-timings").classList.toggle("hidden",v!=="timings"); $("#i-flow").classList.toggle("hidden",v!=="flow");
   ["#i-history","#i-test","#i-delete","#i-save","#i-pack","#i-sheet"].forEach(id=>$(id).style.display = v==="config"?"":"none");
   if(v==="spec") loadSpecPanel();
   if(v==="validation") loadValidationPanel();
   if(v==="timings") loadTimings();
+  if(v==="flow") loadFlow();
+}
+
+/* ---------- visual flow view (roadmap item 18) ---------- */
+const FLOW_ICON={source:"⇥",wait:"⏸",person:"👤",check:"✓",link:"⇄",transform:"⚙",route:"⑂",target:"⇤"};
+const FLOW_STATE={done:["#e3f3ea","#1f7a4d","done"],failed:["#f9e3e1","#a3261c","failed"],waiting:["#fbf0dc","#8a5a00","waiting"],
+  skipped:["#f1f3f4","#7a8a91","skipped"],"not reached":["#f6f7f8","#a0abb0","not reached"]};
+function flowLinks(links){ return links&&links.length?`<div style="margin-top:6px;font-size:12px">${links.map(l=>
+  `<div><span class="muted">${esc(l.relation)}</span> <a href="#" data-flow-int="${esc(l.integration)}">${esc(l.integration)}</a>${l.when&&l.when!=="always"?` <span class="muted">when ${esc(l.when)}</span>`:""}</div>`).join("")}</div>`:""; }
+function flowBoxes(steps){
+  return `<div class="flowrow" style="display:flex;flex-wrap:wrap;align-items:stretch;gap:0;margin:6px 0">${steps.map((s,i)=>{
+    const st=s.status?FLOW_STATE[s.status]||FLOW_STATE["not reached"]:null;
+    return `${i?'<div style="align-self:center;padding:0 6px;color:#9aa8ae;font-size:18px">→</div>':""}
+    <div class="flowstep" data-step="${esc(s.key)}" data-status="${esc(s.status||"")}" style="min-width:130px;max-width:220px;border:1px solid ${st?st[1]+"55":"#d7dee2"};border-radius:8px;padding:8px 10px;margin:4px 0;background:${st?st[0]:"#fff"}">
+      <div style="font-weight:600;font-size:13px">${FLOW_ICON[s.kind]||"•"} ${esc(s.label)}</div>
+      ${st?`<div style="font-size:11.5px;font-weight:600;color:${st[1]};text-transform:uppercase;letter-spacing:.03em;margin-top:2px">${st[2]}</div>`:""}
+      <div class="muted" style="font-size:12px;margin-top:3px">${esc(s.detail||"")}</div>
+      ${s.now?`<div style="font-size:12px;margin-top:4px;color:#8a5a00">${esc(s.now)}</div>`:""}
+      ${s.error?`<div style="font-size:12px;margin-top:4px;color:#a3261c">${esc(s.error)}</div>`:""}
+      ${flowLinks(s.links)}</div>`;}).join("")}</div>`;
+}
+function wireFlowLinks(box){ box.querySelectorAll("[data-flow-int]").forEach(a=>a.onclick=e=>{ e.preventDefault();
+  const id=a.dataset.flowInt; $("#drawer").classList.remove("open");
+  showTab("integrations"); setTimeout(async()=>{ await openIntegration(id); setIView("flow"); },150); }); }
+async function loadFlow(){
+  const box=$("#i-flow"); box.innerHTML='<p class="muted">Loading…</p>';
+  try{ const f=await api(`/api/v1/integrations/${encodeURIComponent(selectedInt)}/flow`);
+    const side=(title,list)=>list.length?`<div style="margin:10px 0 4px"><b style="font-size:13px">${title}</b>${list.map(x=>
+      `<div style="font-size:13px;margin:3px 0"><a href="#" data-flow-int="${esc(x.integration)}">${esc(x.integration)}</a> <span class="muted">${esc(x.relation)}${x.when&&x.when!=="always"?`, when ${esc(x.when)}`:""}</span></div>`).join("")}</div>`:"";
+    box.innerHTML=`<p class="muted" style="margin:4px 0 8px">How a message goes through <b>${esc(f.name||f.integration)}</b>, drawn from the running configuration.</p>
+      ${side("Before this integration",f.before)}${flowBoxes(f.steps)}${side("After this integration",f.after)}`;
+    wireFlowLinks(box);
+  }catch(e){ box.innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
 }
 
 /* ---------- stage timings (roadmap item 45) ---------- */
