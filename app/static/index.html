@@ -539,7 +539,7 @@
   </section>
 
   <section id="tab-quality" class="hidden">
-    <div class="toolbar"><span class="seg" id="q-views"><button data-v="regression" class="on">Regression tests <span class="count hidden" id="cnt-reg"></span></button><button data-v="cases">Test cases <span class="count hidden" id="cnt-cases"></span></button><button data-v="repairs">Message repairs <span class="count hidden" id="cnt-repairs"></span></button><button data-v="compliance" data-perm="audit.view">Compliance <span class="count hidden" id="cnt-cc"></span></button><button data-v="drift">Schema drift <span class="count hidden" id="cnt-dr"></span></button><button data-v="health">Health report</button><button data-v="large">Large files <span class="count hidden" id="cnt-lf"></span></button><button data-v="merge">Merge windows <span class="count hidden" id="cnt-mg"></span></button><button data-v="replay">Replays <span class="count hidden" id="cnt-rp"></span></button></span>
+    <div class="toolbar"><span class="seg" id="q-views"><button data-v="regression" class="on">Regression tests <span class="count hidden" id="cnt-reg"></span></button><button data-v="cases">Test cases <span class="count hidden" id="cnt-cases"></span></button><button data-v="repairs">Message repairs <span class="count hidden" id="cnt-repairs"></span></button><button data-v="compliance" data-perm="audit.view">Compliance <span class="count hidden" id="cnt-cc"></span></button><button data-v="drift">Schema drift <span class="count hidden" id="cnt-dr"></span></button><button data-v="health">Health report</button><button data-v="large">Large files <span class="count hidden" id="cnt-lf"></span></button><button data-v="merge">Merge windows <span class="count hidden" id="cnt-mg"></span></button><button data-v="replay">Replays <span class="count hidden" id="cnt-rp"></span></button><button data-v="recon">Reconciliation <span class="count hidden" id="cnt-rc"></span></button></span>
       <button class="btn envoy-btn envoy-only hidden" data-envoy-open title="Ask Envoy, e.g. is change 12 safe?"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="3.6" cy="16" r="2.4"/><circle cx="20.4" cy="16" r="2.4"/><path d="M5.6 14C8.4 5 15.6 5 18.4 14"/></g><circle cx="12" cy="7.3" r="2.3" fill="currentColor"/></svg> Ask Envoy</button></div>
     <div class="toolbar subbar">
       <select id="rg-filter"><option value="">All test runs</option><option value="running">Running or queued</option><option value="breaking">Breaking</option><option value="check">Values differ</option><option value="safe">No differences</option><option value="failed">Could not run</option></select>
@@ -556,6 +556,7 @@
       <span class="muted hidden" id="cc-sched" style="font-size:12.5px"></span>
       <select id="mg-filter" class="hidden"><option value="">All windows</option><option value="open">Open</option><option value="closed">Closed</option><option value="failed">Failed</option><option value="empty">Empty</option></select>
       <button class="btn primary hidden" id="rp-new" data-perm="messages.resend">New replay…</button>
+      <button class="btn primary hidden" id="rc-new" data-perm="integrations.edit">New reconciliation…</button>
       <select id="lf-filter" class="hidden"><option value="">All files</option><option value="running">Running</option><option value="paused">Paused</option><option value="failed">Failed</option><option value="partly_delivered">Partly delivered</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select>
       <span class="muted" id="q-help"></span></div>
     <div class="split">
@@ -1514,6 +1515,7 @@ function setQView(v){
   $("#lf-filter").classList.toggle("hidden",v!=="large");
   $("#mg-filter").classList.toggle("hidden",v!=="merge");
   $("#rp-new").classList.toggle("hidden",v!=="replay"||!can("messages.resend"));
+  $("#rc-new").classList.toggle("hidden",v!=="recon"||!can("integrations.edit"));
   $("#q-help").textContent={regression:"Each change to an integration is rerun on its recent real messages, without delivering, and compared with what the live configuration produces. Open a run to see every difference.",
     cases:"Saved test messages: every change to their integration must keep producing the same output. Save one from a message with Save as test case.",
     repairs:"An operator's edited message is resent only after a different person approves the change.",
@@ -1522,9 +1524,10 @@ function setQView(v){
     health:"Housekeeping across all integrations. Nothing is changed here; each finding says what to do. On the 1st of each month it is sent to alert rules of kind \"Health report\".",
     large:"Very large files, read record by record in chunks. A stopped file carries on from its last chunk; bad records are set aside in an error report; nothing is delivered until the counts and control totals reconcile.",
     merge:"Messages of an integration with merge on are mapped as they arrive and wait in its open window. When the window closes (on schedule, when full, or by Close now), one file is built from them and delivered like any message.",
-    replay:"Send a system's stored messages from a date range again, as it sent them, through the integrations for other systems: when a system is replaced, or a new one joins. Runs in the background, batch by batch; nothing is sent twice to the same integration."}[v];
-  $("#q-detail").innerHTML=`<p class="muted">Select ${{regression:"a test run to see its results",cases:"a test case",repairs:"a repair to review it",compliance:"a check to see its results",drift:"a finding",health:"a section",large:"a file to see its progress",merge:"a window",replay:"a replay to see its progress"}[v]}.</p>`;
-  ({regression:loadRegRuns,cases:loadCases,repairs:loadRepairs,compliance:loadCompliance,drift:loadDrift,health:loadHealth,large:loadLarge,merge:loadMerge,replay:loadReplays})[v]();
+    replay:"Send a system's stored messages from a date range again, as it sent them, through the integrations for other systems: when a system is replaced, or a new one joins. Runs in the background, batch by batch; nothing is sent twice to the same integration.",
+    recon:"Compare two systems' records (database, API, Parley's own messages or an uploaded file), matched by key and field by field with tolerances: records only in one, and records that differ. Decide who wins, then send the fixes as normal messages."}[v];
+  $("#q-detail").innerHTML=`<p class="muted">Select ${{regression:"a test run to see its results",cases:"a test case",repairs:"a repair to review it",compliance:"a check to see its results",drift:"a finding",health:"a section",large:"a file to see its progress",merge:"a window",replay:"a replay to see its progress",recon:"a reconciliation"}[v]}.</p>`;
+  ({regression:loadRegRuns,cases:loadCases,repairs:loadRepairs,compliance:loadCompliance,drift:loadDrift,health:loadHealth,large:loadLarge,merge:loadMerge,replay:loadReplays,recon:loadRecons})[v]();
 }
 document.querySelectorAll("#q-views button").forEach(b=>b.onclick=()=>{ if(b.dataset.v==="regression"){ RG.batch=RG.change=RG.sel=null; } setQView(b.dataset.v); });
 $("#tc-int").onchange=()=>loadCases();
@@ -1534,6 +1537,88 @@ const MG={sel:null,timer:null};
 const MG_BADGE={open:"s-pending",closing:"s-retrying",closed:"s-delivered",empty:"s-withdrawn",failed:"s-failed"};
 const mgWhen=t=>t?fmtTime(t):"–";
 $("#mg-filter").onchange=()=>loadMerge();
+/* Reconciliation (roadmap item 50) */
+const RC={sel:null,run:null,filter:"",example:""};
+const RC_KIND={only_left:"only in {L}",only_right:"only in {R}",differs:"differs"};
+const RC_ST={open:["s-retrying","to send"],decide:["s-failed","decide"],reported:["","reported"],sent:["s-delivered","sent"],ignored:["","ignored"],failed:["s-failed","send failed"]};
+async function loadRecons(){
+  try{ const r=await api("/api/v1/reconciliations"); RC.example=r.example;
+    const waiting=r.items.reduce((n,d)=>n+((d.last_run&&d.last_run.summary.decide)||0),0);
+    $("#cnt-rc").textContent=waiting; $("#cnt-rc").classList.toggle("hidden",!waiting);
+    $("#q-list").innerHTML=r.items.map(d=>{ const s=(d.last_run||{}).summary||{}, bad=(s.differs||0)+(s.only_left||0)+(s.only_right||0);
+      return `<div class="item ${RC.sel===d.id?"sel":""}" data-rc="${d.id}"><b>${esc(d.name)}</b> ${d.last_run?`<span class="badge ${d.last_run.status==="failed"?"s-failed":bad?"s-retrying":"s-delivered"}">${d.last_run.status==="failed"?"failed":bad?lfNum(bad)+" to look at":"in step"}</span>`:'<span class="badge">not run</span>'}${d.enabled?"":' <span class="badge">off</span>'}
+      <div class="muted" style="font-size:12px">${esc(d.left||"?")} ↔ ${esc(d.right||"?")}${d.schedule?` · ${esc(d.schedule.at.join(", "))} ${esc(d.schedule.timezone)}`:" · on demand"}${d.last_run_at?" · last "+fmtTime(d.last_run_at):""}</div></div>`; }).join("")
+      ||`<p class="muted" style="padding:14px">No reconciliations yet. Use <b>New reconciliation…</b> to compare two systems.</p>`;
+    document.querySelectorAll("#q-list [data-rc]").forEach(el=>el.onclick=()=>openRecon(+el.dataset.rc));
+    const pick=RC.sel&&r.items.find(d=>d.id===RC.sel)?RC.sel:(r.items[0]&&r.items[0].id); if(pick) openRecon(pick,RC.run);
+  }catch(e){ $("#q-list").innerHTML=`<div class="alert" style="margin:10px">${esc(e.message)}</div>`; }
+}
+async function openRecon(id,runId){
+  RC.sel=id; document.querySelectorAll("#q-list [data-rc]").forEach(el=>el.classList.toggle("sel",+el.dataset.rc===id));
+  let defs, runs; try{ defs=(await api("/api/v1/reconciliations")).items; runs=(await api(`/api/v1/reconciliations/${id}/runs`)).items; }catch(e){ $("#q-detail").innerHTML=`<div class="alert">${esc(e.message)}</div>`; return; }
+  const d=defs.find(x=>x.id===id); if(!d) return;
+  const sides=["left","right"].filter(k=>d[k+"_type"]==="upload");
+  $("#q-detail").innerHTML=`<div class="toolbar"><b style="font-size:15px">${esc(d.name)}</b><span class="muted">${esc(d.left||"")} ↔ ${esc(d.right||"")}</span><span style="flex:1"></span>
+      ${can("messages.resend")?`<button class="btn primary" id="rc-run">Run now</button>`:""} ${can("integrations.edit")?`<button class="btn" id="rc-edit">Edit…</button>`:""}</div>
+    ${sides.length?`<div class="toolbar" style="margin:4px 0 8px">${sides.map(k=>`<label style="margin:0;font-weight:400">${k==="left"?esc(d.left):esc(d.right)} file <input type="file" data-rc-file="${k}" accept=".csv,.json,.xlsx,.xml,.txt"></label>`).join(" ")}</div>`:""}
+    <div id="rc-err"></div>
+    <div class="toolbar" style="margin:6px 0">${runs.length?`<label style="margin:0">Run</label><select id="rc-runs">${runs.map(r=>`<option value="${r.id}">${fmtTime(r.started_at)} · ${r.trigger==="schedule"?"scheduled":"by "+esc(r.started_by||"")} · ${esc(r.status)}</option>`).join("")}</select>`:'<span class="muted">Not run yet.</span>'}</div>
+    <div id="rc-run-box"></div>`;
+  const rb=$("#rc-run"); if(rb) rb.onclick=async()=>{ const body={};
+    for(const k of sides){ const f=document.querySelector(`[data-rc-file="${k}"]`).files[0]; if(!f){ $("#rc-err").innerHTML=`<div class="alert">Choose the file for ${esc(k==="left"?d.left:d.right)}.</div>`; return; } body[k]={name:f.name,content:await f.text()}; }
+    rb.disabled=true; rb.textContent="Comparing…";
+    try{ const r=await api(`/api/v1/reconciliations/${id}/run`,{method:"POST",body:JSON.stringify(body)}); RC.run=r.id; toast(r.status==="done"?`Compared: ${r.summary.differs} differ, ${r.summary.only_left} only in ${d.left}, ${r.summary.only_right} only in ${d.right}`:"Run failed: "+r.error); loadRecons(); }
+    catch(e){ $("#rc-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; rb.disabled=false; rb.textContent="Run now"; } };
+  const eb=$("#rc-edit"); if(eb) eb.onclick=()=>editRecon(d);
+  const sel=$("#rc-runs"); if(sel){ if(runId&&runs.some(r=>r.id===runId)) sel.value=runId; sel.onchange=()=>showReconRun(+sel.value,d); showReconRun(+sel.value,d); }
+}
+async function showReconRun(rid,d){
+  RC.run=rid; let r; try{ r=await api(`/api/v1/reconciliation-runs/${rid}`); }catch(e){ $("#rc-run-box").innerHTML=`<div class="alert">${esc(e.message)}</div>`; return; }
+  const s=r.summary||{}, L=s.left_name||d.left, R=s.right_name||d.right, act=can("messages.resend");
+  if(r.status==="failed"){ $("#rc-run-box").innerHTML=`<div class="alert">${esc(r.error||"failed")}</div>`; return; }
+  const rows=r.differences.filter(x=>!RC.filter||(RC.filter==="decide"?x.status==="decide":RC.filter==="open"?x.status==="open":x.kind===RC.filter));
+  const kind=x=>RC_KIND[x.kind].replace("{L}",L).replace("{R}",R);
+  $("#rc-run-box").innerHTML=`<div class="meta"><div><span>${esc(L)}</span>${lfNum(s.left)} records</div><div><span>${esc(R)}</span>${lfNum(s.right)} records</div>
+      <div><span>Matched</span>${lfNum(s.matched)} (${lfNum(s.same)} the same)</div><div><span>Differ</span>${lfNum(s.differs)}</div>
+      <div><span>Only in ${esc(L)}</span>${lfNum(s.only_left)}</div><div><span>Only in ${esc(R)}</span>${lfNum(s.only_right)}</div>
+      <div><span>Waiting for a decision</span>${lfNum(s.decide)}</div><div><span>Fixes to send</span>${lfNum(s.to_send)}${s.sent?` · ${lfNum(s.sent)} sent`:""}${s.send_failed?` · ${lfNum(s.send_failed)} failed`:""}</div>
+      ${s.left_duplicates||s.right_duplicates?`<div><span>Repeated keys</span>${lfNum(s.left_duplicates)} in ${esc(L)}, ${lfNum(s.right_duplicates)} in ${esc(R)} (the last one counts)</div>`:""}
+      ${s.left_without_key||s.right_without_key?`<div><span>Without a key</span>${lfNum(s.left_without_key)} / ${lfNum(s.right_without_key)}</div>`:""}</div>
+    ${s.listed<(s.differs+s.only_left+s.only_right)?`<p class="muted">Only the first ${lfNum(s.listed)} are listed (max_differences).</p>`:""}
+    <div class="toolbar" style="margin:10px 0 6px"><select id="rc-filter"><option value="">All (${r.differences.length})</option><option value="decide">Waiting for a decision</option><option value="open">Fixes to send</option><option value="differs">Differ</option><option value="only_left">Only in ${esc(L)}</option><option value="only_right">Only in ${esc(R)}</option></select>
+      <span style="flex:1"></span>${act?`<span class="muted" style="font-size:12px">Ticked:</span> <button class="btn sm" data-rc-win="left">${esc(L)} wins</button> <button class="btn sm" data-rc-win="right">${esc(R)} wins</button> <button class="btn sm" data-rc-win="ignore">Ignore</button>
+      <button class="btn primary" id="rc-send" ${s.to_send?"":"disabled"}>Send fixes (${lfNum(s.to_send)})…</button>`:""}</div>
+    <div style="overflow:auto;max-height:520px"><table style="font-size:13px"><thead><tr>${act?'<th><input type="checkbox" id="rc-all"></th>':""}<th>Key</th><th>What</th><th>Field</th><th>${esc(L)}</th><th>${esc(R)}</th><th>Winner</th><th>Status</th></tr></thead><tbody>
+    ${rows.slice(0,1000).map(x=>{ const f=x.fields.length?x.fields:[{left_field:"",right_field:"",left:"",right:""}], st=RC_ST[x.status]||["",x.status];
+      return f.map((y,i)=>`<tr style="cursor:default">${i===0?`${act?`<td rowspan="${f.length}"><input type="checkbox" data-rc-n="${x.n}"></td>`:""}<td rowspan="${f.length}" class="mono">${esc(x.key)}</td><td rowspan="${f.length}">${esc(kind(x))}</td>`:""}
+        <td class="mono">${esc(!y.left_field?"":y.left_field===y.right_field?y.left_field:`${y.left_field} / ${y.right_field}`)}</td><td>${esc(y.left==null?"":String(y.left))}</td><td>${esc(y.right==null?"":String(y.right))}</td>
+        ${i===0?`<td rowspan="${f.length}">${x.winner==="left"?esc(L):x.winner==="right"?esc(R):x.winner==="ask"?"?":x.winner==="report"?"—":esc(x.winner)}${y.rule&&x.kind==="differs"?` <span class="muted" style="font-size:11px">(${esc(x.fields.map(z=>z.rule).filter((v,j,a)=>a.indexOf(v)===j).join(", "))})</span>`:""}</td>
+        <td rowspan="${f.length}"><span class="badge ${st[0]}">${esc(st[1])}</span>${x.message_id?` <a href="#" data-open="${x.message_id}">message</a>`:""}${x.error?`<div class="muted" style="font-size:11px">${esc(x.error)}</div>`:""}${x.note?`<div class="muted" style="font-size:11px">${esc(x.note)}</div>`:""}</td>`:""}</tr>`).join(""); }).join("")}
+    </tbody></table></div>${rows.length>1000?`<p class="muted">First 1,000 of ${lfNum(rows.length)} shown.</p>`:""}`;
+  $("#rc-filter").value=RC.filter; $("#rc-filter").onchange=()=>{ RC.filter=$("#rc-filter").value; showReconRun(rid,d); };
+  const all=$("#rc-all"); if(all) all.onchange=()=>document.querySelectorAll("[data-rc-n]").forEach(c=>c.checked=all.checked);
+  document.querySelectorAll("[data-rc-win]").forEach(b=>b.onclick=async()=>{ const ns=[...document.querySelectorAll("[data-rc-n]:checked")].map(c=>+c.dataset.rcN);
+    if(!ns.length){ toast("Tick the differences first"); return; }
+    try{ await api(`/api/v1/reconciliation-runs/${rid}/decide`,{method:"POST",body:JSON.stringify({differences:ns,winner:b.dataset.rcWin})}); showReconRun(rid,d); }catch(e){ toast(e.message); } });
+  const sb=$("#rc-send"); if(sb) sb.onclick=async()=>{ const ns=[...document.querySelectorAll("[data-rc-n]:checked")].map(c=>+c.dataset.rcN);
+    const n=ns.length?ns.length:s.to_send;
+    if(!confirm(`Send ${n} fix(es)? Each winning record is sent as a message to update the other system (${L} / ${R}).`)) return;
+    try{ const o=await api(`/api/v1/reconciliation-runs/${rid}/send`,{method:"POST",body:JSON.stringify({differences:ns.length?ns:null,confirmed:true})}); toast(`${o.sent_now} fix(es) sent${o.failed_now?`, ${o.failed_now} failed`:""}`); showReconRun(rid,d); }
+    catch(e){ toast(e.message); } };
+  document.querySelectorAll("#rc-run-box [data-open]").forEach(a=>a.onclick=e=>{ e.preventDefault(); openMessage(a.dataset.open); });
+}
+function editRecon(d){
+  const m=modal(`<h3 style="margin-top:0">${d?"Edit reconciliation":"New reconciliation"}</h3>
+    <p class="muted">Two systems (each a database query, an API, Parley's own messages of an integration, or a file uploaded for each run), the key that matches their records, the fields to compare with their tolerance and who wins, and the integrations that send the fixes.</p>
+    <textarea id="rc-yaml" spellcheck="false" style="width:100%;min-height:380px;box-sizing:border-box;font-family:var(--mono,monospace);font-size:12.5px">${esc(d?d.content:RC.example)}</textarea>
+    <label style="font-weight:400;display:block;margin-top:8px"><input type="checkbox" id="rc-on" ${!d||d.enabled?"checked":""}> Switched on (runs on its schedule, if it has one)</label>
+    <div id="rc-eerr"></div><div class="actions">${d?'<button class="btn danger" id="rc-del" style="margin-right:auto">Delete</button>':""}<button class="btn" id="rc-x">Close</button><button class="btn primary" id="rc-save">Save</button></div>`);
+  m.querySelector("#rc-x").onclick=closeModal;
+  m.querySelector("#rc-save").onclick=async()=>{ try{ const r=await api(d?`/api/v1/reconciliations/${d.id}`:"/api/v1/reconciliations",{method:d?"PUT":"POST",body:JSON.stringify({content:$("#rc-yaml").value,enabled:$("#rc-on").checked})}); closeModal(); toast("Saved"); RC.sel=r.id; loadRecons(); }
+    catch(e){ $("#rc-eerr").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
+  const del=m.querySelector("#rc-del"); if(del) del.onclick=async()=>{ if(!confirm(`Delete "${d.name}" and its runs' links?`)) return; try{ await api(`/api/v1/reconciliations/${d.id}`,{method:"DELETE"}); closeModal(); RC.sel=null; loadRecons(); }catch(e){ toast(e.message); } };
+}
+$("#rc-new").onclick=()=>editRecon(null);
 /* Replays (roadmap item 34) */
 const RP={sel:null,timer:null};
 const RP_BADGE={queued:"s-retrying",running:"s-retrying",paused:"",done:"s-delivered",cancelled:"",failed:"s-failed"};
@@ -3759,7 +3844,7 @@ async function goPending(l){
 /* ---------- alerts ---------- */
 const REPLY_BADGE={awaiting:"s-pending",pending:"s-pending",accepted:"s-delivered",received:"s-delivered",rejected:"s-failed",overdue:"s-dead",unmatched:"s-retrying",reply:"s-routed",superseded:"s-withdrawn"};
 const REPLY_WORDS={awaiting:"waiting for a reply",pending:"pending (interim reply)",accepted:"accepted",received:"reply received",rejected:"rejected by the partner",overdue:"no reply in time",unmatched:"matched no message",reply:"reply",superseded:"replaced by a resend"};
-const ALERT_KINDS={failures:"Failed messages ≥ threshold",failure_rate:"Failure rate ≥ threshold %",dead_letters:"Messages in dead-letter queue",no_traffic:"No traffic",sla:"SLA at risk or breached (threshold 2 = breaches only)",compliance:"Compliance drift (threshold 2 = new drift only)",schema_drift:"Schema drift (a field stopped arriving or a new one appeared)",health_report:"Monthly health report (sent on the 1st)",reply_overdue:"No reply in time (integrations with expect_reply)",reply_rejected:"Partner rejected a message (reply status)"};
+const ALERT_KINDS={failures:"Failed messages ≥ threshold",failure_rate:"Failure rate ≥ threshold %",dead_letters:"Messages in dead-letter queue",no_traffic:"No traffic",sla:"SLA at risk or breached (threshold 2 = breaches only)",compliance:"Compliance drift (threshold 2 = new drift only)",schema_drift:"Schema drift (a field stopped arriving or a new one appeared)",health_report:"Monthly health report (sent on the 1st)",reply_overdue:"No reply in time (integrations with expect_reply)",reply_rejected:"Partner rejected a message (reply status)",reconciliation:"Reconciliation found differences (threshold = how many)"};
 async function loadAlerts(){
   try{ const rules=await api("/api/v1/alerts");
     $("#al-table").innerHTML=`<thead><tr><th>Name</th><th>Scope</th><th>Condition</th><th>Channels</th><th>Last fired</th><th></th></tr></thead><tbody>`+

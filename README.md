@@ -204,6 +204,23 @@ and new fields, with a suggested replacement ("customerName stopped arriving; fu
 turns into a change request. A new version of a format in the directory shows what changed and which
 integrations it puts at risk (link an integration with `directory: {target: <family>}`).
 
+**Reconciliation** (Quality › Reconciliation) compares two systems' records on demand or on a schedule. Each side
+is a read-only database query, an API (JSON, page by page), Parley's own messages of an integration (what it
+received or delivered in the last N days) or a file uploaded for the run. Records are matched by key and compared
+field by field (`compare: number | date | text`, `tolerance`, `ignore_case`); a run lists the records only in one
+system and the ones that differ. Who wins a differing field is set per field: `left`, `right`, `newest` (by each
+side's `updated` field), `ask` (a person decides on the screen) or `report`. Fixes go out as normal messages: the
+winning record, as read in the run, through the integration that updates the other system (`resync: {to_right,
+to_left, auto}`), after you confirm (or right after each run with `auto: true`). Records kept with a run are
+encrypted with the data key, and protected fields are shown masked. Alert rules of kind `reconciliation` are told
+when a run finds differences. To check a migration (item 34), compare an extract of the old system with what
+Parley delivered to the new one.
+
+**Two-way sync without echoes:** on the integration that carries B's changes back to A, `echo_of: {integration:
+a-to-b, key: customer.id, fields: [customer.name, customer.email], within_minutes: 60}`. A record from B that is
+exactly what `a-to-b` delivered within the window is Parley's own change coming back: it is kept with status `echo`
+and not sent to A again; a real change made in B goes through.
+
 **Partner API definitions:** an integration that calls or polls an API can name the partner's OpenAPI (2.0 or 3.x,
 JSON or YAML) or WSDL: `api_definition: {url: https://…/openapi.json, operation: "POST /orders", secret: NAME}`. Every
 night and on demand (Quality › Schema drift › Partner API definitions › Check now) Parley fetches it and compares it,
@@ -821,6 +838,9 @@ beside the fields. Both use the same field, table and AI rules as PDF documents.
 | GET | `/api/v1/drift?status=open` · POST `/api/v1/drift/scan` · GET `/api/v1/drift/analyse/{id}` | integrations.view |
 | POST | `/api/v1/drift/{id}` `{status: dismissed\|open, note}` · POST `/api/v1/drift/{id}/propose-fix` `{path?}` | integrations.edit |
 | GET | `/api/v1/api-watch` · POST `/api/v1/api-watch/check?integration=` | integrations.view |
+| GET | `/api/v1/reconciliations` · `/api/v1/reconciliations/{id}/runs` · `/api/v1/reconciliation-runs/{id}` | messages.view |
+| POST, PUT, DELETE | `/api/v1/reconciliations[/{id}]` `{content: YAML, enabled}` | integrations.edit |
+| POST | `/api/v1/reconciliations/{id}/run` `{left?: file, right?: file}` · `/api/v1/reconciliation-runs/{id}/decide` `{differences, winner}` · `/send` `{confirmed: true}` | messages.resend |
 | GET | `/api/v1/replays[/{id}]` · `/api/v1/replays/sources` · POST `/api/v1/replays/preview` | messages.view |
 | POST | `/api/v1/replays` `{source_system \| sources, date_from, date_to, targets, mode, batch_size, rate_per_second, confirmed: true}` · POST `/api/v1/replays/{id}/pause\|resume\|cancel` | messages.resend |
 | POST | `/api/v1/api-watch/{id}/definition` `{content}` · POST `/api/v1/api-watch/{id}/accept` `{note}` | integrations.edit |

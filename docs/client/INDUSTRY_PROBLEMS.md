@@ -16,7 +16,7 @@ Assessed 2026-12-18. Source: `docs/client/industry-problems.yaml`; regenerate wi
 | P08 | Retail partner onboarding (one format, many retailers) | ✅ Solved today | — | RET-02, RET-03, RET-04, RET-11, RET-17 |
 | P09 | Supplier integration at scale | ✅ Solved today | — | MFG-06, MFG-07, LOG-16, RET-10 |
 | P10 | Master data synchronisation | ✅ Solved today | — | RET-05, RET-19, MFG-13, BNK-07, SAS-10 |
-| P11 | Replacing a system | 🟡 Partly solved | 34, 50 | — |
+| P11 | Replacing a system | 🟡 Partly solved | 34 | — |
 | D01 | Contract conversion | ➖ Out of scope | 17 | AI-03 |
 | D02 | Invoice processing | ✅ Solved today | — | MFG-06, AI-01 |
 | D03 | Purchase order processing | ✅ Solved today | — | RET-15, RET-17, SAS-05, RET-18, AI-02 |
@@ -113,7 +113,7 @@ Assessed 2026-12-18. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **The problem:** Product catalogues, customer records, inventory and prices drift apart across systems, causing duplicates, wrong prices and stock mismatches.
 
-**Parley today:** Consistent transformation of master data between systems with validation and duplicate detection on key fields, so the same record is not sent twice. Records from two systems are matched by similarity (names, addresses, phones, e-mails, dates; typos, word order, accents and company suffixes tolerated), with uncertain pairs in a review queue for a person to decide. Matched records become golden records by survivorship rules (which system wins, longest or newest value), and a cross-reference table (system id to golden id) is approved and then used by every mapping. Data moved in several files is taken in dependency order: contacts wait until their accounts are delivered, and deals until both are, whatever order the files arrive in.
+**Parley today:** Consistent transformation of master data between systems with validation and duplicate detection on key fields, so the same record is not sent twice. Records from two systems are matched by similarity (names, addresses, phones, e-mails, dates; typos, word order, accents and company suffixes tolerated), with uncertain pairs in a review queue for a person to decide. Matched records become golden records by survivorship rules (which system wins, longest or newest value), and a cross-reference table (system id to golden id) is approved and then used by every mapping. Data moved in several files is taken in dependency order: contacts wait until their accounts are delivered, and deals until both are, whatever order the files arrive in. Two systems are reconciled on a schedule: records only one has and fields that differ (with a tolerance for amounts and dates), who wins per field, and the fixes sent as normal messages. In a two-way sync, a change Parley delivered isn't sent back again when the other system echoes it.
 
 **Shown in use cases:** RET-05, RET-19, MFG-13, BNK-07, SAS-10
 
@@ -121,9 +121,9 @@ Assessed 2026-12-18. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **The problem:** When a vendor replaces one application with another, the new one needs years of history, usually moved by a one-off migration project and scripts.
 
-**Parley today:** Parley keeps every message each system sent. When a system is replaced, its successor's integration is built in Parley and the messages of any period are replayed to it, as they were originally sent: checked first without sending anything, then in the background batch by batch, with pause and resume. A system that joins later gets the same history; nothing is sent twice to the same system.
+**Parley today:** Parley keeps every message each system sent. When a system is replaced, its successor's integration is built in Parley and the messages of any period are replayed to it, as they were originally sent: checked first without sending anything, then in the background batch by batch, with pause and resume. A system that joins later gets the same history; nothing is sent twice to the same system. After the move, an extract of the old system is reconciled with what Parley delivered to the new one, record by record, and the differences are fixed as normal messages.
 
-**Still missing:** Changes made directly inside the old system, which were never sent through Parley, need a one-time extract from it; comparing the old and new systems record by record after the move is on the roadmap. → roadmap item 34, 50
+**Still missing:** Changes made directly inside the old system, which were never sent through Parley, need a one-time extract from it; a guided side-by-side run of the old and new systems before switching over is on the roadmap. → roadmap item 34
 
 ## Document problems
 
@@ -291,4 +291,3 @@ Assessed 2026-12-18. Source: `docs/client/industry-problems.yaml`; regenerate wi
 | 17 | D01 |
 | 20 | T05 |
 | 34 | P11 |
-| 50 | P11 |

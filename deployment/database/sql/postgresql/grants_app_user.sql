@@ -29,6 +29,8 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON :"owner".merge_windows TO :"app_user";
 GRANT SELECT, INSERT, UPDATE, DELETE ON :"owner".messages TO :"app_user";
 GRANT SELECT, INSERT, UPDATE, DELETE ON :"owner".protection_rules TO :"app_user";
 GRANT SELECT, INSERT, UPDATE, DELETE ON :"owner".queue_items TO :"app_user";
+GRANT SELECT, INSERT, UPDATE, DELETE ON :"owner".reconciliation_runs TO :"app_user";
+GRANT SELECT, INSERT, UPDATE, DELETE ON :"owner".reconciliations TO :"app_user";
 GRANT SELECT, INSERT, UPDATE, DELETE ON :"owner".reference_tables TO :"app_user";
 GRANT SELECT, INSERT, UPDATE, DELETE ON :"owner".regression_cases TO :"app_user";
 GRANT SELECT, INSERT, UPDATE, DELETE ON :"owner".regression_runs TO :"app_user";

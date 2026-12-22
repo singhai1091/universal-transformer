@@ -29,6 +29,8 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON [$(schema)].[merge_windows] TO [$(app_us
 GRANT SELECT, INSERT, UPDATE, DELETE ON [$(schema)].[messages] TO [$(app_user)];
 GRANT SELECT, INSERT, UPDATE, DELETE ON [$(schema)].[protection_rules] TO [$(app_user)];
 GRANT SELECT, INSERT, UPDATE, DELETE ON [$(schema)].[queue_items] TO [$(app_user)];
+GRANT SELECT, INSERT, UPDATE, DELETE ON [$(schema)].[reconciliation_runs] TO [$(app_user)];
+GRANT SELECT, INSERT, UPDATE, DELETE ON [$(schema)].[reconciliations] TO [$(app_user)];
 GRANT SELECT, INSERT, UPDATE, DELETE ON [$(schema)].[reference_tables] TO [$(app_user)];
 GRANT SELECT, INSERT, UPDATE, DELETE ON [$(schema)].[regression_cases] TO [$(app_user)];
 GRANT SELECT, INSERT, UPDATE, DELETE ON [$(schema)].[regression_runs] TO [$(app_user)];

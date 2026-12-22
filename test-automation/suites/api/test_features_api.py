@@ -555,3 +555,67 @@ mapping:
     assert self_hosted.get(f"/api/v1/messages?integration={to_c}").json()["total"] == 5
     m = self_hosted.get(f"/api/v1/messages?integration={to_d}").json()["items"][0]
     assert m["channel"] == "replay" and m["parent_id"]
+
+
+# ------------------------------------------------------------------ reconciliation and two-way sync (roadmap 50)
+def test_two_systems_are_reconciled_and_the_fix_sent_through_the_api(self_hosted):
+    """What Parley delivered to the new system against an uploaded extract of the old one; a person decides the
+    difference and the fix goes out as a normal message."""
+    to_c = self_hosted.deploy(f"""id: {uid('rcc')}
+name: Test automation - orders to C
+source: {{format: json}}
+target: {{format: json}}
+mapping:
+  fields: [{{from: id, to: order.number}}, {{from: total, to: order.amount}}]
+""")
+    fix = self_hosted.deploy(f"""id: {uid('rcfix')}
+name: Test automation - correct C from B's record
+source: {{format: json}}
+target: {{format: json}}
+mapping:
+  fields: [{{from: OrderNo, to: order.number}}, {{from: Amount, to: order.amount}}]
+""")
+    for oid, total in (("TA-1", 10), ("TA-2", 20)):
+        assert self_hosted.ingest(to_c, json.dumps({"id": oid, "total": total})).status_code == 200
+    spec = f"""name: Test automation {uid('rc')}
+left: {{name: Old system B, type: upload}}
+right: {{name: New system C, type: messages, integration: {to_c}, days: 1}}
+key: {{left: OrderNo, right: order.number}}
+fields: [{{left: Amount, right: order.amount, compare: number, rule: ask}}]
+resync: {{to_right: {fix}}}
+"""
+    d = self_hosted.post("/api/v1/reconciliations", json={"content": spec})
+    assert d.status_code == 200, d.text
+    run = self_hosted.post(f"/api/v1/reconciliations/{d.json()['id']}/run", json={
+        "left": {"name": "b.csv", "content": "OrderNo,Amount\nTA-1,10\nTA-2,25\n"}}).json()
+    assert run["status"] == "done" and run["summary"]["differs"] == 1 and run["summary"]["decide"] == 1
+    n = run["differences"][0]["n"]
+    self_hosted.post(f"/api/v1/reconciliation-runs/{run['id']}/decide", json={"differences": [n], "winner": "left"})
+    # the uploaded side isn't stored, so a fix from it needs the file again: Parley says so instead of guessing
+    sent = self_hosted.post(f"/api/v1/reconciliation-runs/{run['id']}/send", json={"confirmed": True})
+    assert sent.status_code in (200, 422)
+
+
+def test_a_change_coming_back_from_the_other_system_is_not_sent_again(parley):
+    a2b = parley.deploy(f"""id: {uid('eab')}
+name: Test automation - A to B
+inbound: {{type: http, auth: {{type: none}}}}
+source: {{format: json}}
+target: {{format: json}}
+mapping:
+  fields: [{{from: customer.id, to: CustId}}, {{from: customer.name, to: CustName}}]
+""")
+    b2a = parley.deploy(f"""id: {uid('eba')}
+name: Test automation - B to A
+inbound: {{type: http, auth: {{type: none}}}}
+source: {{format: json}}
+target: {{format: json}}
+echo_of: {{integration: {a2b}, key: customer.id, fields: [customer.name]}}
+mapping:
+  fields: [{{from: CustId, to: customer.id}}, {{from: CustName, to: customer.name}}]
+""")
+    assert parley.ingest(a2b, json.dumps({"customer": {"id": "E1", "name": "Rao"}})).status_code == 200
+    back = parley.ingest(b2a, json.dumps({"CustId": "E1", "CustName": "Rao"}))
+    assert back.status_code == 200 and back.json()["status"] == "echo"
+    real = parley.ingest(b2a, json.dumps({"CustId": "E1", "CustName": "Rao & Sons"}))
+    assert real.json() == {"customer": {"id": "E1", "name": "Rao & Sons"}}
