@@ -22,7 +22,7 @@ Read `docs/INSTALLATION_GUIDE.md` first. It says what to prepare and points to t
 
 | Folder | What is in it | Status |
 |---|---|---|
-| `database/` | Upgrade scripts, ready-to-run SQL for PostgreSQL and Oracle, tools | ✅ ready |
+| `database/` | Upgrade scripts, ready-to-run SQL for PostgreSQL, Oracle and SQL Server, tools | ✅ ready |
 | `docker/` | Container image and single-server Docker Compose | ✅ ready |
 | `kubernetes/` | Helm chart for Kubernetes and OpenShift, with examples | ✅ ready |
 | `vm/` | Install, upgrade, rollback and systemd services for plain servers | ✅ ready |

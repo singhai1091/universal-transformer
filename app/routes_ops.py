@@ -341,7 +341,7 @@ def pending_work(p: Principal = Depends(require("integrations.view"))):
                                   status="to retry", count=dead, link={"tab": "messages", "status": "dead"}))
         # administration
         if p.can("users.manage"):
-            users = db.scalars(select(User).where(User.active.is_(True))).all()
+            users = db.scalars(select(User).where(User.active == True)).all()
             temp = [u.username for u in users if u.must_change_password]
             if temp:
                 others.append(_item("Users", f"{len(temp)} user{'s' if len(temp) > 1 else ''} still on a temporary password",

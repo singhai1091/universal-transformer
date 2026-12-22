@@ -193,7 +193,7 @@ class Store:
 
     def side_files(self) -> list[dict]:
         with SessionLocal() as db:
-            rows = db.scalars(select(ConfigFile).where(ConfigFile.kind == "side", ConfigFile.deleted.is_(False))
+            rows = db.scalars(select(ConfigFile).where(ConfigFile.kind == "side", ConfigFile.deleted == False)
                               .order_by(ConfigFile.path)).all()
             return [{"path": r.path, "sha": r.sha, "size": len(r.content or ""), "source": r.source,
                      "updated_by": r.updated_by, "updated_at": r.updated_at.isoformat() if r.updated_at else None}
@@ -202,7 +202,7 @@ class Store:
     def status(self) -> dict:
         with SessionLocal() as db:
             top = self._db_generation(db)
-            n = db.scalar(select(func.count()).select_from(ConfigFile).where(ConfigFile.deleted.is_(False))) or 0
+            n = db.scalar(select(func.count()).select_from(ConfigFile).where(ConfigFile.deleted == False)) or 0
         return {"mode": "database", "generation": top, "local_generation": self.generation,
                 "files": int(n), "refresh_seconds": refresh_seconds(), "cache_dir": str(self.dir)}
 

@@ -100,7 +100,7 @@ def delivered(db, integration_id: str, keys: list[str]) -> set[str]:
         part = keys[i:i + CHUNK]
         q = (select(FlowKey.flow_key).outerjoin(Message, Message.id == FlowKey.message_id)
              .where(FlowKey.integration_id == integration_id, FlowKey.flow_key.in_(part),
-                    or_(FlowKey.done.is_(True), Message.status.in_(ok))))
+                    or_(FlowKey.done == True, Message.status.in_(ok))))
         found.update(db.scalars(q))
     return found
 
@@ -185,11 +185,11 @@ def tick(limit: int = 200) -> dict:
     released = timed_out = still = 0
     now = _now()
     with SessionLocal() as db:            # records whose message has been delivered stay delivered (retention)
-        for dep in {k for (k,) in db.execute(select(FlowKey.integration_id).where(FlowKey.done.is_(False))
+        for dep in {k for (k,) in db.execute(select(FlowKey.integration_id).where(FlowKey.done == False)
                                              .distinct())}:
             ok = _ok_statuses(dep)
             ids = select(Message.id).where(Message.status.in_(ok))
-            db.execute(update(FlowKey).where(FlowKey.integration_id == dep, FlowKey.done.is_(False),
+            db.execute(update(FlowKey).where(FlowKey.integration_id == dep, FlowKey.done == False,
                                              FlowKey.message_id.in_(ids)).values(done=True)
                        .execution_options(synchronize_session=False))
         db.commit()

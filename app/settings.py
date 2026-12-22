@@ -17,6 +17,10 @@ for _prefix in ("postgres://", "postgresql://"):
 # no Oracle client to install).
 if DATABASE_URL.startswith("oracle://"):
     DATABASE_URL = "oracle+oracledb://" + DATABASE_URL[len("oracle://"):]
+# SQL Server 2019+ (item 46): sqlserver://user:password@host:1433/parley?encryption=require uses pymssql (no ODBC
+# driver to install). mssql+pyodbc://… also works where the bank installs Microsoft's ODBC Driver 18 and pyodbc.
+if DATABASE_URL.startswith(("sqlserver://", "mssql://")):
+    DATABASE_URL = "mssql+pymssql://" + DATABASE_URL.split("://", 1)[1]
 # Schema that holds Parley's tables when the application signs in as a different (least-privilege) user, e.g.
 # PARLEY_OWNER on Oracle or parley on PostgreSQL (item 10.2). Empty: the signed-in user's own schema.
 DB_SCHEMA = os.getenv("UT_DB_SCHEMA", "").strip() or None

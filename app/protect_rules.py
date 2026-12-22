@@ -46,7 +46,7 @@ def _active() -> list[dict]:
     rules = _cache["rules"]
     if rules is None or time.monotonic() - _cache["at"] > TTL:
         with SessionLocal() as db:
-            rules = [r.public() for r in db.scalars(select(ProtectionRule).where(ProtectionRule.active.is_(True))).all()]
+            rules = [r.public() for r in db.scalars(select(ProtectionRule).where(ProtectionRule.active == True)).all()]
         _cache["rules"], _cache["at"] = rules, time.monotonic()
     return rules
 
@@ -78,7 +78,7 @@ def rules(include_removed: bool = False) -> list[dict]:
     with SessionLocal() as db:
         q = select(ProtectionRule).order_by(ProtectionRule.id.desc())
         if not include_removed:
-            q = q.where(ProtectionRule.active.is_(True))
+            q = q.where(ProtectionRule.active == True)
         return [r.public() for r in db.scalars(q).all()]
 
 
@@ -102,7 +102,7 @@ def add(field: str, scope: str, integrations: list[str] | None, message_id: str 
                 raise HTTPException(404, "Message not found")
         apply_stored = True                           # a one-message rule is about that stored message
     with SessionLocal() as db:
-        dup = db.scalar(select(ProtectionRule).where(ProtectionRule.active.is_(True), ProtectionRule.field == field,
+        dup = db.scalar(select(ProtectionRule).where(ProtectionRule.active == True, ProtectionRule.field == field,
                                                      ProtectionRule.scope == scope,
                                                      ProtectionRule.message_id == (message_id if scope == "message" else None)))
         if dup and (scope != "integrations" or sorted(dup.integrations or []) == integrations):

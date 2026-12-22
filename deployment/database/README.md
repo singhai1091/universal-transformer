@@ -2,7 +2,8 @@
 
 Everything about Parley's database: the upgrade scripts, the ready-to-run SQL for DBAs, and the tools.
 
-Supported databases: **PostgreSQL 13 or later** (recommended) and **Oracle Database 19c or later**.
+Supported databases: **PostgreSQL 13 or later** (recommended), **Oracle Database 19c or later** and
+**Microsoft SQL Server 2019 or later** (also Azure SQL Database and Azure SQL Managed Instance).
 SQLite is used for tests and local trials only.
 
 ## What is in this folder
@@ -39,6 +40,7 @@ python -m app.dbmigrate upgrade    # upgrade to it
 3. Run the file for your database and release, as the schema owner:
    - PostgreSQL: `psql -v ON_ERROR_STOP=1 -f sql/postgresql/1.1.0_install.sql`
    - Oracle: run `sql/oracle/1.1.0_install.sql` in SQL*Plus or SQLcl (statements end with `/`).
+   - SQL Server: `sqlcmd -b -d parley -i sql/sqlserver/1.1.0_install.sql` (or open it in SSMS; batches end with `GO`).
 4. Start Parley. `python -m app.dbmigrate status` reports **up to date**.
 
 If the database is older than the release and automatic upgrades are off, Parley refuses to start and
@@ -53,18 +55,23 @@ To see the SQL for one step without a database: `python -m app.dbmigrate sql --d
 |---|---|
 | PostgreSQL | `postgresql://user:password@host:5432/parley` |
 | Oracle | `oracle://user:password@host:1521/?service_name=PARLEY` |
+| SQL Server | `sqlserver://user:password@host:1433/parley?encryption=require` |
 
 Put the password in a secret manager or an environment variable, never in a file in this folder
-(see Admin › Settings › Secrets). The Oracle driver runs in thin mode, so no Oracle client has to be installed.
+(see Admin › Settings › Secrets). The Oracle driver runs in thin mode, so no Oracle client has to be installed,
+and the SQL Server driver (pymssql) needs no ODBC driver either. Where the bank standardises on Microsoft's ODBC
+Driver 18, `mssql+pyodbc://…?driver=ODBC+Driver+18+for+SQL+Server` works too (install the driver and `pyodbc`).
 
 ## Least privilege: a schema owner and an application user
 
 Banks usually keep the right to change tables away from the application:
 
-1. A DBA runs `setup/postgresql_create_users.sql` or `setup/oracle_create_users.sql` once. These create
+1. A DBA runs `setup/postgresql_create_users.sql`, `setup/oracle_create_users.sql` or
+   `setup/sqlserver_create_users.sql` once. These create
    `parley_owner` (owns the tables) and `parley_app` (Parley signs in as this user).
 2. As `parley_owner`, run the install SQL, then `sql/<database>/grants_app_user.sql`.
-3. Start Parley as `parley_app` with `UT_DB_SCHEMA=parley_owner` and `UT_DB_AUTO_UPGRADE=off`.
+3. Start Parley as `parley_app` with `UT_DB_SCHEMA=parley_owner` (PostgreSQL, Oracle) and `UT_DB_AUTO_UPGRADE=off`.
+   On SQL Server the users' default schema is `parley`, set by the setup script, so `UT_DB_SCHEMA` stays empty.
    `parley_app` can read and write data but can't create, change or drop tables.
 4. For each upgrade: run the upgrade SQL as `parley_owner`, run the grants file again (new tables need
    rights), then start the new release.
@@ -79,6 +86,24 @@ Tested end to end on PostgreSQL 16, including that the application user is refus
 - Parley locks a row of `app_locks` (`SELECT … FOR UPDATE`) where PostgreSQL uses advisory locks, so no
   `DBMS_LOCK` grant is needed.
 - An empty text is stored by Oracle as NULL. Parley never writes an empty text into a required column.
+
+## SQL Server notes
+
+- SQL Server 2019 or later, Azure SQL Database or Azure SQL Managed Instance.
+- The database needs a **UTF-8, case-sensitive collation**, e.g. `Latin1_General_100_CS_AS_SC_UTF8`
+  (`setup/sqlserver_create_users.sql` creates it so). Text columns are `VARCHAR`, which holds any script in a UTF-8
+  database, and keys must compare case-sensitively as on PostgreSQL and Oracle. Parley refuses to start on a
+  database with another collation and says what to do.
+- JSON is kept in `NVARCHAR(max)`, long text in `VARCHAR(max)`, true/false as `BIT`, and times as `DATETIME2(6)`
+  in UTC.
+- Parley takes named locks with `sp_getapplock` where PostgreSQL uses advisory locks; every database user may
+  call it, so nothing extra is granted. The queue takes work with `UPDLOCK, READPAST`, so several instances never
+  take the same message.
+- One merge window per integration is kept by a filtered unique index (`WHERE open_key IS NOT NULL`), as SQL Server
+  allows only one NULL in a plain unique constraint.
+- Encrypt the connection with `?encryption=require`.
+- Tested on every change in GitHub Actions against SQL Server 2022: the developer tests, the upgrade scripts with
+  data (0009 → 0010 → 0009), the DBA's install SQL, the collation check and the API suite.
 
 ## Testing against Oracle
 
