@@ -874,6 +874,13 @@ elif settings.DATABASE_URL.startswith("mssql"):
         _kwargs["connect_args"] = {"use_datetime2": True}
 engine = create_engine(settings.DATABASE_URL, **_kwargs)
 
+if "+pymssql" in settings.DATABASE_URL:
+    from .dbtypes import keep_backslash_line_ends as _keep
+
+    @event.listens_for(engine, "before_cursor_execute", retval=True)
+    def _sqlserver_literals(conn, cursor, statement, parameters, context, executemany):  # pragma: no cover
+        return statement, _keep(parameters)
+
 if settings.DATABASE_URL.startswith("sqlite"):
     @event.listens_for(engine, "connect")
     def _sqlite_pragmas(conn, _):  # pragma: no cover

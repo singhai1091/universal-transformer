@@ -66,6 +66,25 @@ class UTCDateTime(TypeDecorator):
         return value
 
 
+# ------------------------------------------------------------------ SQL Server: text kept exactly
+import re as _re  # noqa: E402
+
+_BACKSLASH_EOL = _re.compile(r"\\(\r?\n)")
+
+
+def keep_backslash_line_ends(value):
+    """pymssql puts values into the statement as literals, and SQL Server reads a backslash at the end of a line
+    in a literal as "continue on the next line": it drops the backslash and the line break. Doubling the pair
+    (backslash, backslash, line break, line break) leaves exactly the original after SQL Server drops one."""
+    if isinstance(value, str):
+        return _BACKSLASH_EOL.sub(lambda m: "\\\\" + m.group(1) * 2, value) if "\\" in value else value
+    if isinstance(value, dict):
+        return {k: keep_backslash_line_ends(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return type(value)(keep_backslash_line_ends(v) for v in value)
+    return value
+
+
 # ------------------------------------------------------------------ portable SQL functions
 from sqlalchemy.ext.compiler import compiles  # noqa: E402
 from sqlalchemy.sql.functions import FunctionElement  # noqa: E402
