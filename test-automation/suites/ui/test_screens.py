@@ -362,10 +362,16 @@ key: {{left: OrderNo, right: order.number}}
 fields: [{{left: Amount, right: order.amount, compare: number, rule: ask}}]
 """
     did = parley.post("/api/v1/reconciliations", json={"content": spec}).json()["id"]
+    page.keyboard.press("Escape")                               # a message drawer left open by an earlier test
     page.evaluate("goQuality('recon')")
     page.wait_for_selector(f"#q-list [data-rc='{did}']", timeout=10000)
     page.click(f"#q-list [data-rc='{did}']")
-    page.wait_for_selector("[data-rc-file='left']", timeout=10000)
+    page.wait_for_selector(f"#q-list [data-rc='{did}'].sel", timeout=10000)
+    page.wait_for_timeout(800)                                  # the list's own first pick has finished drawing
+    try:
+        page.wait_for_selector("[data-rc-file='left']", timeout=10000)
+    except Exception:
+        raise AssertionError("no file picker; the screen shows: " + page.inner_text("#q-detail")[:600])
     page.set_input_files("[data-rc-file='left']", files=[{"name": "old.csv", "mimeType": "text/csv",
                                                         "buffer": b"OrderNo,Amount\nUI-1,10\nUI-2,25\nUI-3,30\n"}])
     page.click("#rc-run")
