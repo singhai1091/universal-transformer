@@ -3,6 +3,11 @@
 -- Do not edit by hand. Review, then run as the schema owner with sqlcmd or SSMS (batches end with GO).
 -- Afterwards `python -m app.dbmigrate status` reports "up to date".
 
+SET QUOTED_IDENTIFIER ON;
+SET ANSI_NULLS ON;
+SET ANSI_PADDING ON;
+GO
+
 BEGIN TRANSACTION;
 
 CREATE TABLE alembic_version (

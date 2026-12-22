@@ -35,6 +35,8 @@ HEADER = """-- Parley {release}: {what} ({dialect})
 
 def _finish(dialect: str, body: str) -> str:
     """Oracle runs DDL without a transaction, so Alembic writes no COMMIT: the data rows (version, seeds) need one."""
+    if dialect == "sqlserver":      # sqlcmd starts with QUOTED_IDENTIFIER OFF; filtered indexes need it on
+        body = "SET QUOTED_IDENTIFIER ON;\nSET ANSI_NULLS ON;\nSET ANSI_PADDING ON;\nGO\n\n" + body
     if dialect == "oracle":
         import re
         body = re.sub(r"(\n/\n)(\s*/\n)+", r"\1", body.rstrip() + "\n")     # a lone / would rerun the last statement
