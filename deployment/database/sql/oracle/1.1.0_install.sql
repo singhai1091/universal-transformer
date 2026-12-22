@@ -1558,6 +1558,26 @@ UPDATE alembic_version SET version_num='0010' WHERE alembic_version.version_num 
 
 /
 
+-- Running upgrade 0010 -> 0011
+
+CREATE TABLE api_definitions (
+    integration_id VARCHAR2(64 CHAR) NOT NULL, 
+    role VARCHAR2(16 CHAR) NOT NULL, 
+    content CLOB NOT NULL, 
+    sha256 VARCHAR2(64 CHAR) NOT NULL, 
+    kind VARCHAR2(16 CHAR) NOT NULL, 
+    source VARCHAR2(16 CHAR) NOT NULL, 
+    fetched_at TIMESTAMP NOT NULL, 
+    fetched_by VARCHAR2(128 CHAR), 
+    PRIMARY KEY (integration_id, role)
+)
+
+/
+
+UPDATE alembic_version SET version_num='0011' WHERE alembic_version.version_num = '0010'
+
+/
+
 COMMIT
 
 /

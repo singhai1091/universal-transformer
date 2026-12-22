@@ -172,7 +172,8 @@ def scan(user: str | None = None, now: datetime | None = None) -> dict:
             log.warning("drift: %s could not be analysed: %s", integ.id, e)
     with SessionLocal() as db:
         open_rows = {(f.integration_id, f.kind, f.path): f for f in db.scalars(
-            select(DriftFinding).where(DriftFinding.status.in_(["open", "dismissed"]))).all()}
+            select(DriftFinding).where(DriftFinding.status.in_(["open", "dismissed"]),
+                                       DriftFinding.kind.in_(["missing", "new"]))).all()}   # api: api_watch.py
         found = set()
         for r in results:
             for f in r["findings"]:
@@ -267,9 +268,13 @@ def propose_fix(finding_id: int, new_path: str | None, user: str) -> dict:
     from . import changes
     with SessionLocal() as db:
         f = db.get(DriftFinding, finding_id)
-        if not f or f.kind != "missing":
-            raise HTTPException(404, "No missing-field finding with that number")
-        iid, old = f.integration_id, f.path
+        api = f is not None and f.kind == "api" and (f.detail or {}).get("change") == "removed" \
+            and (f.detail or {}).get("path")
+        if not f or (f.kind != "missing" and not api):
+            raise HTTPException(404, "No missing-field or removed-field finding with that number")
+        iid = f.integration_id
+        old = f.detail["path"] if api else f.path
+        side = "to" if api and f.detail.get("side") == "request" else "from"   # what we send is written with to:
         sugg = ((f.detail or {}).get("suggestion") or {}).get("path")
     new = (new_path or sugg or "").strip()
     if not new:
@@ -278,12 +283,21 @@ def propose_fix(finding_id: int, new_path: str | None, user: str) -> dict:
     if text is None:
         raise HTTPException(404, "Integration not found")
     variants = {old, old.replace("[*]", "[]")}
-    pattern = re.compile(r"(\bfrom:\s*[\"']?)(" + "|".join(re.escape(v) for v in variants) + r")([\"']?)(?=[\s,}\]])")
+    pattern = re.compile(r"(\b" + side + r":\s*[\"']?)(" + "|".join(re.escape(v) for v in variants) +
+                         r")([\"']?)(?=[\s,}\]])")
     updated, n = pattern.subn(lambda m: m.group(1) + new + m.group(3), text)
     if not n:
-        raise HTTPException(409, f"'{old}' isn't written as a simple 'from:' in the configuration; edit it by hand")
-    cr = changes.propose(iid, "update", updated, user,
-                         f"Schema drift #{finding_id}: '{old}' stopped arriving; read '{new}' instead")
+        raise HTTPException(409, f"'{old}' isn't written as a simple '{side}:' in the configuration; edit it by hand")
+    why = (f"API definition changed (finding #{finding_id}): '{old}' was removed; use '{new}' instead" if api else
+           f"Schema drift #{finding_id}: '{old}' stopped arriving; read '{new}' instead")
+    cr = changes.propose(iid, "update", updated, user, why)
+    if api:                                       # tested on recent messages before anyone approves it
+        from . import regression
+        if not regression.config()["on_submit"]:
+            try:
+                regression.start_for_change(cr.id, iid, updated, user)
+            except Exception:  # noqa: BLE001 - a test that can't start never blocks the proposal
+                log.exception("regression run for change %s", cr.id)
     audit.record(user, "drift.fix_proposed", iid, {"finding": finding_id, "from": old, "to": new, "change": cr.id})
     return {"change_id": cr.id, "replaced": n, "from": old, "to": new}
 

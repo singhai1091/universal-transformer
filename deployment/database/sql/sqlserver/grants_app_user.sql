@@ -3,6 +3,7 @@
 -- as the schema owner:  sqlcmd -v schema=parley app_user=parley_app -i this-file
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON [$(schema)].[alert_rules] TO [$(app_user)];
+GRANT SELECT, INSERT, UPDATE, DELETE ON [$(schema)].[api_definitions] TO [$(app_user)];
 GRANT SELECT, INSERT, UPDATE, DELETE ON [$(schema)].[app_locks] TO [$(app_user)];
 GRANT SELECT, INSERT, UPDATE, DELETE ON [$(schema)].[app_settings] TO [$(app_user)];
 GRANT SELECT, INSERT, UPDATE, DELETE ON [$(schema)].[audit_events] TO [$(app_user)];

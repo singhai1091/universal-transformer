@@ -3,6 +3,7 @@
 -- as the schema owner:  psql -v owner=parley_owner -v app_user=parley_app -f this-file
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON :"owner".alert_rules TO :"app_user";
+GRANT SELECT, INSERT, UPDATE, DELETE ON :"owner".api_definitions TO :"app_user";
 GRANT SELECT, INSERT, UPDATE, DELETE ON :"owner".app_locks TO :"app_user";
 GRANT SELECT, INSERT, UPDATE, DELETE ON :"owner".app_settings TO :"app_user";
 GRANT SELECT, INSERT, UPDATE, DELETE ON :"owner".audit_events TO :"app_user";

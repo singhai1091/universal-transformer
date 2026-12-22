@@ -10,7 +10,7 @@ Assessed 2026-12-18. Source: `docs/client/industry-problems.yaml`; regenerate wi
 | P02 | Legacy systems cannot talk to modern systems | ✅ Solved today | — | BNK-16, GOV-09, BNK-01, SAS-01, SAS-07 |
 | P03 | EDI integration | ✅ Solved today | — | RET-17, MFG-05, LOG-09, LOG-19 |
 | P04 | API incompatibility | ✅ Solved today | — | SAS-02, SAS-03, RET-19, AI-06, AI-07 |
-| P05 | Data trapped in PDFs | ✅ Solved today | — | AI-01, AI-02, RET-18, BNK-09, GOV-02, HLT-07, AI-05 |
+| P05 | Data trapped in PDFs, Word files and photos | ✅ Solved today | — | AI-01, AI-02, RET-18, BNK-09, GOV-02, HLT-07, AI-05, AI-11, AI-12 |
 | P06 | ERP integration challenges | ✅ Solved today | — | RET-15, LOG-05, LOG-06, MFG-01, MFG-11, BNK-13 |
 | P07 | Multi-country standards | ✅ Solved today | — | RET-12, RET-13, BNK-11, RET-08, MFG-07, BNK-04 |
 | P08 | Retail partner onboarding (one format, many retailers) | ✅ Solved today | — | RET-02, RET-03, RET-04, RET-11, RET-17 |
@@ -40,7 +40,7 @@ Assessed 2026-12-18. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **The problem:** Teams convert CSV, Excel, XML, JSON, EDI, flat files, PDF and proprietary formats by hand, which is slow and error-prone.
 
-**Parley today:** Parley converts between JSON, XML, CSV (any delimiter), YAML, EDI (X12, EDIFACT, TRADACOMS), HL7 v2, fixed-width flat files, key=value text, SWIFT MT and mainframe (EBCDIC) files, with XSLT for complex XML. Any source can become any target through one configurable mapping, without code. Excel workbooks are read directly, both as messages and as mapping sheets. PDF documents, including scanned ones, are read into fields and line tables, with a person checking anything uncertain.
+**Parley today:** Parley converts between JSON, XML, CSV (any delimiter), YAML, EDI (X12, EDIFACT, TRADACOMS), HL7 v2, fixed-width flat files, key=value text, SWIFT MT and mainframe (EBCDIC) files, with XSLT for complex XML. Any source can become any target through one configurable mapping, without code. Excel workbooks are read directly, both as messages and as mapping sheets. PDF and Word documents and photos or scans (PNG, JPEG, TIFF) are read into fields and line tables, with a person checking anything uncertain.
 
 **Shown in use cases:** RET-01, RET-06, RET-10, BNK-02, BNK-17, MFG-09, AI-01
 
@@ -64,17 +64,17 @@ Assessed 2026-12-18. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **The problem:** Every system names and shapes fields differently ("customerName" vs "full_name"), so each connection needs costly mapping work and breaks when an API changes.
 
-**Parley today:** No-code field mapping with renames, value transforms, lookups and defaults; smart mapping suggestions with the reason for each match; Envoy, an optional assistant switched on by your administrator, drafts whole mappings with a confidence per rule and writes rules from plain words, on its built-in engine or on a model your bank runs inside its own network; schema validation of input and output; every configuration versioned with maker-checker approval and a signed specification, so API changes are controlled and traceable. Parley notices when a sender's messages change shape (a field stops arriving, a new one appears), suggests the likely replacement field and turns it into a mapping change for a second person to approve. A new version of a format shows what changed and which integrations it puts at risk.
+**Parley today:** No-code field mapping with renames, value transforms, lookups and defaults; smart mapping suggestions with the reason for each match; Envoy, an optional assistant switched on by your administrator, drafts whole mappings with a confidence per rule and writes rules from plain words, on its built-in engine or on a model your bank runs inside its own network; schema validation of input and output; every configuration versioned with maker-checker approval and a signed specification, so API changes are controlled and traceable. Parley notices when a sender's messages change shape (a field stops arriving, a new one appears), suggests the likely replacement field and turns it into a mapping change for a second person to approve. A new version of a format shows what changed and which integrations it puts at risk. The partner's published API definition (OpenAPI or WSDL) is checked every night against the version each integration was built on, so a removed, renamed or newly mandatory field is reported before any message fails, with a suggested fix tested on recent messages.
 
 **Shown in use cases:** SAS-02, SAS-03, RET-19, AI-06, AI-07
 
-### P05 · Data trapped in PDFs — ✅ Solved today
+### P05 · Data trapped in PDFs, Word files and photos — ✅ Solved today
 
-**The problem:** Invoices, purchase orders, contracts and shipping documents arrive as PDFs and are keyed in by hand.
+**The problem:** Invoices, purchase orders, contracts and shipping documents arrive as PDFs, Word files or photos and are keyed in by hand.
 
-**Parley today:** PDF documents are read directly: text PDFs exactly, and scanned pages through OCR. Extraction rules take the fields (after a label, or by pattern) and the repeating lines (invoice and order lines), turning amounts and dates into proper values. Where the layout differs by sender, an optional AI model you approve (on your own servers if needed) fills the remaining fields. Every field records where it came from, and documents with a missing field, an unread line, OCR text or AI values wait for a person to check them against the original PDF before the message continues. Then Parley validates, maps and delivers the data like any other message, keeping the original PDF with the message for audit.
+**Parley today:** PDF documents are read directly: text PDFs exactly, and scanned pages through OCR. Extraction rules take the fields (after a label, or by pattern) and the repeating lines (invoice and order lines), turning amounts and dates into proper values. Where the layout differs by sender, an optional AI model you approve (on your own servers if needed) fills the remaining fields. Every field records where it came from, and documents with a missing field, an unread line, OCR text or AI values wait for a person to check them against the original PDF before the message continues. Word documents (contracts, forms) are read the same way, tables included, and photos or scans of a document (PNG, JPEG, TIFF) through OCR, always checked by a person who sees the picture beside the fields. Then Parley validates, maps and delivers the data like any other message, keeping the original file with the message for audit.
 
-**Shown in use cases:** AI-01, AI-02, RET-18, BNK-09, GOV-02, HLT-07, AI-05
+**Shown in use cases:** AI-01, AI-02, RET-18, BNK-09, GOV-02, HLT-07, AI-05, AI-11, AI-12
 
 ### P06 · ERP integration challenges — ✅ Solved today
 
@@ -122,7 +122,7 @@ Assessed 2026-12-18. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **The problem:** Legal teams convert contracts between PDF and Word and need key terms as structured data.
 
-**Parley today:** Converting documents between PDF and Word is a job for document-management tools; Parley does not aim to replace them. Key terms (parties, dates, term, renewal and notice periods, liability cap) are read from contract PDFs into structured data and checked by a person.
+**Parley today:** Converting documents between PDF and Word is a job for document-management tools; Parley does not aim to replace them. Key terms (parties, dates, term, renewal and notice periods, liability cap) are read from contract PDFs and Word documents into structured data and checked by a person.
 
 **Still missing:** Key terms are extracted from contracts that follow a known template today. Contracts in other parties' own wording need the optional AI extraction with a model endpoint you provide, checked by a person. → roadmap item 17
 

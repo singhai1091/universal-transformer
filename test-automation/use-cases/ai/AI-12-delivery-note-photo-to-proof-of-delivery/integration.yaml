@@ -1,0 +1,58 @@
+# Use case AI-12: Delivery note photo → proof of delivery
+# Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run AI-12
+id: uc-ai-12
+name: AI-12 Delivery note photo → proof of delivery
+description: 'Parley use-case library: A driver photographs the signed delivery note; Parley reads it by OCR and sends the proof of delivery to the order system.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: image
+  options:
+    ocr_language: eng
+    fields:
+    - name: note_no
+      after: Delivery Note
+      required: true
+    - name: order_no
+      after: Order
+      required: true
+    - name: delivered_on
+      after: Delivered
+      type: date
+    - name: received_by
+      after: Received by
+    tables:
+    - name: lines
+      start: ^Item
+      stop: ^Received
+      row: ^(?P<family>[A-Z]+)\s*-\s*(?P<code>[0-9A-Z]+)\s+(?P<qty>\d+)\s+(?P<unit>[A-Z]+)$   # OCR may space out the dash
+      types:
+        qty: integer
+target:
+  format: json
+document_review:
+  when: uncertain
+mapping:
+  mode: explicit
+  fields:
+  - from: fields.note_no
+    to: proofOfDelivery.deliveryNote
+    required: true
+  - from: fields.order_no
+    to: proofOfDelivery.order
+  - from: fields.delivered_on
+    to: proofOfDelivery.deliveredOn
+  - from: fields.received_by
+    to: proofOfDelivery.receivedBy
+  - from: ['tables.lines[*].family', 'tables.lines[*].code']
+    join: '-'
+    to: proofOfDelivery.lines[*].material
+  - from: tables.lines[*].qty
+    to: proofOfDelivery.lines[*].quantity
+  - from: tables.lines[*].unit
+    to: proofOfDelivery.lines[*].unit

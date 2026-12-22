@@ -204,6 +204,17 @@ and new fields, with a suggested replacement ("customerName stopped arriving; fu
 turns into a change request. A new version of a format in the directory shows what changed and which
 integrations it puts at risk (link an integration with `directory: {target: <family>}`).
 
+**Partner API definitions:** an integration that calls or polls an API can name the partner's OpenAPI (2.0 or 3.x,
+JSON or YAML) or WSDL: `api_definition: {url: https://…/openapi.json, operation: "POST /orders", secret: NAME}`. Every
+night and on demand (Quality › Schema drift › Partner API definitions › Check now) Parley fetches it and compares it,
+field by field, with the version the integration was built on (the first one read, or the one accepted last): a field
+removed, now mandatory, shorter, another type, codes no longer allowed, or the operation gone. Each change opens a
+finding before any message fails, marked high risk when it hits what Parley sends or a field the mapping uses. A removed
+field with a look-alike added one gets a suggested replacement; **Propose fix** makes the change request and runs the
+regression test on recent messages. **Accept new definition** (with a reason) makes the latest one the baseline once
+the integration is adapted. Without internet access, leave out `url` and upload the file instead. Parley never follows
+a `$ref` outside the file.
+
 **Timings** (integration page) shows where each integration's time goes, stage by stage (mapping, live lookups,
 partner response, retries…), per day, and what changed against the period before.
 
@@ -756,6 +767,13 @@ fields the rules can't find. `document_review: {when: uncertain}` (default) hold
 missing field, an unread table line, OCR pages or AI values in Admin › Approvals › Documents, where a
 person checks them against the original PDF, corrects and approves (processing continues) or rejects.
 
+**Word documents and images:** `format: docx` reads a Word document's paragraphs, tables, headers and footers exactly
+(no OCR); a table row becomes one line with its cells joined by ` | `, so `after:` and `row:` rules work on it, and
+every table is also in the message as `grids` (`[[cell, …], …]`) for mappings that read cells directly. Old `.doc`
+files must be saved as `.docx`. `format: image` reads PNG, JPEG and TIFF (every page of a multi-page TIFF) by OCR;
+image pages are marked as OCR, so `document_review: uncertain` always shows them to a person, with the picture
+beside the fields. Both use the same field, table and AI rules as PDF documents.
+
 ## API
 
 | Method | Path | Auth |
@@ -794,6 +812,8 @@ person checks them against the original PDF, corrects and approves (processing c
 | POST | `/api/v1/compliance/baseline` `{integrations?, comment}` — propose running configs as approved | integrations.edit |
 | GET | `/api/v1/drift?status=open` · POST `/api/v1/drift/scan` · GET `/api/v1/drift/analyse/{id}` | integrations.view |
 | POST | `/api/v1/drift/{id}` `{status: dismissed\|open, note}` · POST `/api/v1/drift/{id}/propose-fix` `{path?}` | integrations.edit |
+| GET | `/api/v1/api-watch` · POST `/api/v1/api-watch/check?integration=` | integrations.view |
+| POST | `/api/v1/api-watch/{id}/definition` `{content}` · POST `/api/v1/api-watch/{id}/accept` `{note}` | integrations.edit |
 | GET | `/api/v1/formats/{id}/version-impact` — changes from the previous version and integrations at risk | integrations.view |
 | GET | `/api/v1/failures/clusters?hours=168` · `/api/v1/failures/clusters/{key}/messages` | messages.view |
 | POST | `/api/v1/failures/clusters/{key}/resend` — resend a group that failed at delivery | messages.resend |

@@ -23,7 +23,8 @@ from .transform import formats
 
 
 def extract(integ, raw) -> dict:
-    return formats.parse(raw, "pdf", integ.source.options)
+    return formats.parse(raw, integ.source.format if integ.source.format in formats.DOCUMENTS else "pdf",
+                         integ.source.options)
 
 
 def reasons(integ, tree: dict) -> list[str]:

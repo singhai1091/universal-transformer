@@ -1416,16 +1416,53 @@ $("#hr-days").onchange=()=>loadHealth();
 $("#hr-csv").onclick=()=>{ window.location="/api/v1/health-report.csv?days="+$("#hr-days").value; };
 async function loadDrift(selectId){
   try{ const r=await api("/api/v1/drift?status="+$("#dr-filter").value); const c=$("#cnt-dr"); if(c){ c.textContent=r.open; c.classList.toggle("hidden",!r.open); }
-    $("#q-list").innerHTML=r.items.length?r.items.map(f=>`<div class="item" data-dr="${f.id}"><b class="mono" style="font-size:13px">${esc(f.path)}</b>
-      <span class="badge ${f.kind==="missing"?"s-failed":"s-retrying"}">${f.kind==="missing"?"stopped arriving":"new field"}</span>${f.status!=="open"?` <span class="badge">${esc(f.status)}</span>`:""}
-      <div class="muted" style="font-size:12px">${esc(f.integration)} · ${f.kind==="missing"?`was in ${pct(f.baseline_rate)}, now ${pct(f.recent_rate)}`:`in ${pct(f.recent_rate)} of recent messages`} · since ${fmtTime(f.first_seen)}</div></div>`).join("")
-      :`<p class="muted" style="padding:12px">${$("#dr-filter").value==="open"?"No open findings. Messages are arriving in the shape the mappings expect.":"Nothing here."}</p>`;
+    let aw={items:[]}; try{ aw=await api("/api/v1/api-watch"); }catch(e){}
+    const awRow=aw.items.length?`<div class="item" data-aw="1"><b>Partner API definitions</b> <span class="badge ${aw.items.some(x=>x.differs)?"s-retrying":"s-delivered"}">${aw.items.length} watched</span><div class="muted" style="font-size:12px">OpenAPI / WSDL the integrations were built on, checked every night</div></div>`:"";
+    $("#q-list").innerHTML=awRow+(r.items.length?r.items.map(f=>`<div class="item" data-dr="${f.id}"><b class="mono" style="font-size:13px">${esc(f.path)}</b>
+      ${f.kind==="api"?`<span class="badge ${(f.detail||{}).risk==="high"?"s-failed":"s-retrying"}">API ${esc((f.detail||{}).change||"changed")}${(f.detail||{}).risk==="high"?" · high":""}</span>`:`<span class="badge ${f.kind==="missing"?"s-failed":"s-retrying"}">${f.kind==="missing"?"stopped arriving":"new field"}</span>`}${f.status!=="open"?` <span class="badge">${esc(f.status)}</span>`:""}
+      <div class="muted" style="font-size:12px">${esc(f.integration)} · ${f.kind==="api"?esc((f.detail||{}).detail||""):f.kind==="missing"?`was in ${pct(f.baseline_rate)}, now ${pct(f.recent_rate)}`:`in ${pct(f.recent_rate)} of recent messages`} · since ${fmtTime(f.first_seen)}</div></div>`).join("")
+      :`<p class="muted" style="padding:12px">${$("#dr-filter").value==="open"?"No open findings. Messages are arriving in the shape the mappings expect.":"Nothing here."}</p>`);
+    const awEl=$("#q-list [data-aw]"); if(awEl) awEl.onclick=()=>openApiWatch(aw.items);
     $("#q-list").querySelectorAll("[data-dr]").forEach(el=>el.onclick=()=>openDrift(r.items.find(x=>x.id===+el.dataset.dr)));
     const pick=r.items.find(x=>x.id===selectId)||r.items[0]; if(pick) openDrift(pick); else $("#q-detail").innerHTML='<p class="muted">Select a finding.</p>';
   }catch(e){ $("#q-list").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
 }
+function openApiWatch(items){
+  document.querySelectorAll("#q-list [data-dr],#q-list [data-aw]").forEach(el=>el.classList.toggle("on",!!el.dataset.aw));
+  const edit=can("integrations.edit"), sha=x=>x?`<span class="mono">${esc(x.sha256.slice(0,10))}</span> · ${fmtTime(x.at)}`:'<span class="muted">not yet</span>';
+  $("#q-detail").innerHTML=`<div class="toolbar" style="margin:0 0 8px"><b style="font-size:15px">Partner API definitions</b><span style="margin-left:auto"></span><button class="btn" id="aw-check">Check now</button></div>
+    <p class="muted">The OpenAPI or WSDL each integration was built on (baseline), compared every night with the partner's current one. A change opens a finding before any message fails. Definitions without an address are uploaded here (installations without internet access).</p>
+    <table style="font-size:13px"><thead><tr><th>Integration</th><th>Where from</th><th>Built on</th><th>Latest</th><th></th></tr></thead><tbody>${items.map(x=>`<tr style="cursor:default">
+      <td><b class="mono">${esc(x.integration)}</b>${x.operation?`<div class="muted" style="font-size:12px">${esc(x.operation)}</div>`:""}</td>
+      <td style="max-width:220px;overflow-wrap:anywhere">${x.url?esc(x.url):'<span class="muted">uploaded by hand</span>'}</td>
+      <td>${sha(x.baseline)}</td><td>${sha(x.latest)}${x.differs?' <span class="badge s-retrying">differs</span>':""}${x.open_findings?` <span class="badge s-failed">${x.open_findings} open</span>`:""}</td>
+      <td style="white-space:nowrap;text-align:right">${edit?`<button class="btn sm" data-aw-up="${esc(x.integration)}">Upload…</button>${x.differs?` <button class="btn sm" data-aw-acc="${esc(x.integration)}">Accept new definition…</button>`:""}`:""}</td></tr>`).join("")}</tbody></table>
+    <input type="file" id="aw-file" accept=".json,.yaml,.yml,.wsdl,.xml" class="hidden"><div id="aw-err"></div>`;
+  $("#aw-check").onclick=async()=>{ try{ const r=await api("/api/v1/api-watch/check",{method:"POST"}); toast(`Checked ${r.checked}: ${r.new} new finding(s), ${r.resolved} resolved${r.failed.length?`, ${r.failed.length} could not be read`:""}`); if(r.failed.length) $("#aw-err").innerHTML=`<div class="alert">${r.failed.map(f=>`${esc(f.integration)}: ${esc(f.error)}`).join("<br>")}</div>`; else loadDrift(); }catch(e){ $("#aw-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
+  let target=null; const fi=$("#aw-file");
+  fi.onchange=async()=>{ const f=fi.files[0]; if(!f||!target) return; try{ const r=await api(`/api/v1/api-watch/${encodeURIComponent(target)}/definition`,{method:"POST",body:JSON.stringify({name:f.name,content:await f.text()})});
+      toast(`${r.operations} operation(s) read; ${r.baseline==="set now"?"set as the version the integration is built on":`${r.changes} change(s), ${r.new} new finding(s)`}`); loadDrift(); }catch(e){ $("#aw-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } fi.value=""; };
+  $("#q-detail").querySelectorAll("[data-aw-up]").forEach(b=>b.onclick=()=>{ target=b.dataset.awUp; fi.click(); });
+  $("#q-detail").querySelectorAll("[data-aw-acc]").forEach(b=>b.onclick=async()=>{ const note=prompt("Why is the new definition accepted? (e.g. the fix was approved; recorded in the audit log)"); if(!note) return;
+      try{ const r=await api(`/api/v1/api-watch/${encodeURIComponent(b.dataset.awAcc)}/accept`,{method:"POST",body:JSON.stringify({note})}); toast(`Accepted: ${r.resolved} finding(s) resolved`); loadDrift(); }catch(e){ $("#aw-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } });
+}
+function openApiFinding(f){
+  const d=f.detail||{}, s=d.suggestion, edit=can("integrations.edit");
+  $("#q-detail").innerHTML=`<div class="toolbar" style="margin:0 0 8px"><b style="font-size:15px">The partner's API definition changed</b><span class="muted">${esc(f.integration)}</span></div>
+    <div class="meta"><div><span>Operation</span><span class="mono">${esc(d.operation||"")}</span></div>${d.path?`<div><span>Field</span><span class="mono">${esc(d.path)}</span> (${d.side==="request"?"what Parley sends":"what the partner returns"})</div>`:""}
+      <div><span>Change</span>${esc(d.detail||d.change||"")}</div><div><span>Risk</span><span class="badge ${d.risk==="high"?"s-failed":"s-retrying"}">${esc(d.risk||"check")}</span>${d.read_by_mapping?" · the mapping uses this field":""}</div>
+      <div><span>First seen</span>${fmtTime(f.first_seen)}</div><div><span>Status</span>${esc(f.status)}${f.decided_by?` by ${esc(f.decided_by)}`:""}</div></div>
+    ${f.note?`<p><b>Note:</b> ${esc(f.note)}</p>`:""}
+    <p>${d.change==="removed"&&d.path?(s?`<b>${esc(s.path)}</b> was added at the same time and may be the same field under a new name (${Math.round(s.score*100)}% match). Propose fix changes the mapping and tests it on recent messages before anyone approves it.`:"No added field looks like a replacement: change the mapping by hand, or accept the new definition if this field isn't needed."):"When the integration has been adapted (or the change doesn't matter to it), accept the new definition in Partner API definitions."}</p>
+    <div id="dr-err"></div>
+    ${edit&&f.status!=="resolved"?`<div class="toolbar" style="margin-top:10px">
+      ${d.change==="removed"&&d.path&&f.status==="open"?`<label style="margin:0;font-weight:400">Use instead</label><input id="dr-new" value="${esc(s?s.path:"")}" placeholder="new field path" style="width:240px"><button class="btn primary" id="dr-fix">Propose fix</button>`:""}
+      ${f.status==="open"?'<button class="btn" id="dr-dis">Dismiss as expected…</button>':'<button class="btn" id="dr-re">Reopen</button>'}</div>`:""}`;
+}
 function openDrift(f){
   document.querySelectorAll("#q-list [data-dr]").forEach(el=>el.classList.toggle("on",+el.dataset.dr===f.id));
+  document.querySelectorAll("#q-list [data-aw]").forEach(el=>el.classList.remove("on"));
+  if(f.kind==="api"){ openApiFinding(f); return bindDrift(f); }
   const d=f.detail||{}, s=d.suggestion, edit=can("integrations.edit");
   $("#q-detail").innerHTML=`<div class="toolbar" style="margin:0 0 8px"><b style="font-size:15px">${f.kind==="missing"?"A field stopped arriving":"A new field is arriving"}</b><span class="muted">${esc(f.integration)}</span></div>
     <div class="meta"><div><span>Field</span><span class="mono">${esc(f.path)}</span></div>
@@ -1439,15 +1476,19 @@ function openDrift(f){
     ${edit&&f.status!=="resolved"?`<div class="toolbar" style="margin-top:10px">
       ${f.kind==="missing"&&f.status==="open"?`<label style="margin:0;font-weight:400">Read instead</label><input id="dr-new" value="${esc(s?s.path:"")}" placeholder="new field path" style="width:240px"><button class="btn primary" id="dr-fix">Propose fix</button>`:""}
       ${f.status==="open"?'<button class="btn" id="dr-dis">Dismiss as expected…</button>':'<button class="btn" id="dr-re">Reopen</button>'}</div>`:""}`;
+  bindDrift(f);
+}
+function bindDrift(f){
   const fx=$("#dr-fix"); if(fx) fx.onclick=async()=>{ try{ const r=await api(`/api/v1/drift/${f.id}/propose-fix`,{method:"POST",body:JSON.stringify({path:$("#dr-new").value.trim()||null})});
-      toast(`Change #${r.change_id} sent for approval: read ${r.to} instead of ${r.from}`,"Open Approvals",()=>showTab("approvals")); }catch(e){ $("#dr-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
+      toast(`Change #${r.change_id} sent for approval: ${r.to} instead of ${r.from}`,"Open Approvals",()=>showTab("approvals")); }catch(e){ $("#dr-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
   const ds=$("#dr-dis"); if(ds) ds.onclick=async()=>{ const note=prompt("Why is this expected? (recorded in the audit log)"); if(note===null) return;
       try{ await api(`/api/v1/drift/${f.id}`,{method:"POST",body:JSON.stringify({status:"dismissed",note})}); toast("Dismissed"); loadDrift(); }catch(e){ $("#dr-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
   const re=$("#dr-re"); if(re) re.onclick=async()=>{ try{ await api(`/api/v1/drift/${f.id}`,{method:"POST",body:JSON.stringify({status:"open"})}); toast("Reopened"); loadDrift(f.id); }catch(e){ toast(e.message); } };
 }
 $("#dr-filter").onchange=()=>loadDrift();
 $("#dr-scan").onclick=async()=>{ const b=$("#dr-scan"); b.disabled=true; b.textContent="Scanning…";
-  try{ const r=await api("/api/v1/drift/scan",{method:"POST"}); toast(`Compared ${r.compared} of ${r.integrations} integrations: ${r.new} new, ${r.resolved} resolved, ${r.open} open`); loadDrift(); }
+  try{ const r=await api("/api/v1/drift/scan",{method:"POST"}); let extra=""; try{ const a=await api("/api/v1/api-watch/check",{method:"POST"}); if(a.checked||a.failed.length) extra=` · API definitions: ${a.checked} checked, ${a.new} new`; }catch(e){}
+    toast(`Compared ${r.compared} of ${r.integrations} integrations: ${r.new} new, ${r.resolved} resolved, ${r.open} open${extra}`); loadDrift(); }
   catch(e){ toast(e.message); } b.disabled=false; b.textContent="Scan now"; };
 function ccSettings(st){
   const m=modal(`<h3>Nightly compliance check</h3><div id="cs-err"></div>
@@ -1475,7 +1516,7 @@ function setQView(v){
     cases:"Saved test messages: every change to their integration must keep producing the same output. Save one from a message with Save as test case.",
     repairs:"An operator's edited message is resent only after a different person approves the change.",
     compliance:"Every night each running integration is checked against the version that was approved and the specification that was signed off.",
-    drift:"Every night the fields in each integration's recent messages (7 days) are compared with the 30 days before: fields the mapping reads that stopped arriving, and new fields.",
+    drift:"Every night the fields in each integration's recent messages (7 days) are compared with the 30 days before: fields the mapping reads that stopped arriving, and new fields. Partners' published API definitions (OpenAPI / WSDL) are compared with the version each integration was built on.",
     health:"Housekeeping across all integrations. Nothing is changed here; each finding says what to do. On the 1st of each month it is sent to alert rules of kind \"Health report\".",
     large:"Very large files, read record by record in chunks. A stopped file carries on from its last chunk; bad records are set aside in an error report; nothing is delivered until the counts and control totals reconcile.",
     merge:"Messages of an integration with merge on are mapped as they arrive and wait in its open window. When the window closes (on schedule, when full, or by Close now), one file is built from them and delivered like any message."}[v];
@@ -1860,7 +1901,7 @@ function draftDialog(r){
     <p class="muted" style="margin-top:0">Parley builds the integration from the proposed mapping and sends it for approval (maker–checker).
     Mandatory fields without a source get a <b>TODO</b> value to resolve. A specification is created with this gap analysis and the open points, ready for sign-off.</p>
     <label>Integration ID</label><input id="dd-id" value="${esc(slugBase)}"><label>Name</label><input id="dd-n" value="${esc(r.your_format.name+" → "+r.format.message_type+" "+r.format.version)}">
-    ${needFmt?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px" class="vstack"><div><label>Source syntax</label>${fmtSel("dd-sf",src||"json").replace("</select>","<option>xlsx</option><option>cobol</option><option>pdf</option></select>")}</div><div><label>Target syntax</label>${fmtSel("dd-tf",tgt||"xml")}</div></div>`:""}
+    ${needFmt?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px" class="vstack"><div><label>Source syntax</label>${fmtSel("dd-sf",src||"json").replace("</select>","<option>xlsx</option><option>cobol</option><option>pdf</option><option>docx</option><option>image</option></select>")}</div><div><label>Target syntax</label>${fmtSel("dd-tf",tgt||"xml")}</div></div>`:""}
     <div class="actions"><button class="btn" id="dd-x">Cancel</button><button class="btn primary" id="dd-ok">Create and send for approval</button></div>`);
   m.querySelector("#dd-x").onclick=closeModal;
   m.querySelector("#dd-ok").onclick=async()=>{
@@ -2271,7 +2312,7 @@ async function openDocReview(id){
     const names=[...new Set([...Object.keys(d.fields),...(d.missing||[]).filter(n=>!(n in (d.tables||{})))])];
     const tables=d.tables||{};
     box.innerHTML=`<div class="toolbar"><b style="font-size:15px">${esc(d.integration_id)}</b> <span class="muted mono" style="font-size:12px">${esc(id)}</span>
-        <span style="margin-left:auto"></span><a class="btn" href="/api/v1/messages/${encodeURIComponent(id)}/original" target="_blank" rel="noopener">Open PDF</a></div>
+        <span style="margin-left:auto"></span><a class="btn" href="/api/v1/messages/${encodeURIComponent(id)}/original" target="_blank" rel="noopener">Open original</a></div>
       <div class="banner" style="display:block">Check these fields against the document: ${esc(d.reasons)}.</div>
       <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:10px">
         <div>
@@ -2290,7 +2331,7 @@ async function openDocReview(id){
           <div id="dr-res"></div>
         </div>
         <div><h4 class="muted" style="margin:4px 0 6px">DOCUMENT</h4>
-          <iframe src="/api/v1/messages/${encodeURIComponent(id)}/original" style="width:100%;height:520px;border:1px solid var(--line);border-radius:8px;background:#fff" title="Original document"></iframe>
+          <iframe src="/api/v1/messages/${encodeURIComponent(id)}/original?preview=true" style="width:100%;height:520px;border:1px solid var(--line);border-radius:8px;background:#fff" title="Original document"></iframe>
           <details style="margin-top:8px"><summary class="muted">Text read from the document${(d.document.ocr_pages||[]).length?" (OCR)":""}</summary><pre style="white-space:pre-wrap;font-size:12px;max-height:300px;overflow:auto">${esc(d.text)}</pre></details></div>
       </div>`;
     box.querySelectorAll("[data-delrow]").forEach(b=>b.onclick=()=>b.closest("tr").remove());
@@ -3231,7 +3272,7 @@ function wizardSheet(){
   const m=modal(`<h3>New integration from a mapping spreadsheet</h3>
     <p class="muted" style="margin:0">For workbooks with several sheets you pick the sheet (one message type per sheet). It needs a header row with at least a <b>Target field</b> column; <b>Source field</b>, <b>Rule</b>, <b>Default</b>, <b>Mandatory</b> and <b>Description</b> are used when present.</p>
     <div id="wz-err"></div><label>Spreadsheet (.xlsx or .csv)</label><input type="file" id="wz-sheet" accept=".xlsx,.xlsm,.csv">
-    <div class="grid-form"><div><label>Source format</label><select id="wz-sf">${FMT_OPTS("json")}<option>xlsx</option><option>cobol</option><option>pdf</option></select></div><div><label>Target format</label><select id="wz-tf">${FMT_OPTS("xml")}</select></div></div>
+    <div class="grid-form"><div><label>Source format</label><select id="wz-sf">${FMT_OPTS("json")}<option>xlsx</option><option>cobol</option><option>pdf</option><option>docx</option><option>image</option></select></div><div><label>Target format</label><select id="wz-tf">${FMT_OPTS("xml")}</select></div></div>
     <div id="wz-rows"></div>
     <div class="actions"><button class="btn" id="wz-x">Cancel</button><button class="btn primary" id="wz-go">Read spreadsheet</button></div>`);
   m.classList.add("wide"); m.querySelector("#wz-x").onclick=closeModal;

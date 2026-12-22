@@ -57,6 +57,18 @@ releases:
               Fields the mapping reads that stopped arriving, and new fields, found every night with a suggested
               replacement and a one-click change request; a new format version shows what changed and which
               integrations it puts at risk.
+          - title: Word documents and images as input
+            area: Integration source (format docx, image) · Approvals › Documents
+            text: >-
+              Word (.docx) contracts and forms, and photos or scans (PNG, JPEG, TIFF), are read with the same rules
+              as PDF documents. Images are read by OCR and always checked by a person, who sees the picture beside
+              the fields.
+          - title: Partner API definitions watched
+            area: Integration config (api_definition) · Data maintenance › Quality › Schema drift
+            text: >-
+              The partner's OpenAPI or WSDL is checked every night against the version the integration was built
+              on. A removed, renamed, shortened or newly mandatory field is reported before any message fails, with
+              a suggested fix tested on recent messages. Without internet access, upload the definition instead.
           - title: Deployment options for banks
             area: deployment/
             text: >-

@@ -1,0 +1,22 @@
+id: AI-11
+title: Purchase contract (Word) → ERP JSON
+industry: AI-assisted (cross-industry)
+group: Document understanding
+status: ready
+summary: Framework purchase contracts drafted in Word read into the ERP as contracts with their price lines.
+source:
+  system: Purchase contract (Word .docx)
+  format: docx
+target:
+  system: ERP purchase contract (JSON)
+  format: json
+shows:
+- Word paragraphs, tables, header and footer read exactly (no OCR)
+- a Word table row as one line, cells joined by " | "
+- the raw table cells also in the tree (grids) for direct mappings
+- a contract without its number waits for a person in document review
+test:
+  kind: transform
+  input: input.docx
+  integration: integration.yaml
+  expected: expected.json

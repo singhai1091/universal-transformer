@@ -423,8 +423,9 @@ def _integ_of(message_id: str) -> str | None:
 
 
 @router.get("/api/v1/messages/{message_id}/original")
-def original_file(message_id: str, _: Principal = Depends(require("messages.view"))):
-    """The message as received, for binary sources (PDF, Excel, mainframe files)."""
+def original_file(message_id: str, preview: bool = False, _: Principal = Depends(require("messages.view"))):
+    """The message as received, for binary sources (PDF, Word, images, Excel, mainframe files). preview=true is for
+    the review screen: an image's first page as PNG (browsers don't show TIFF), a Word document's text as a page."""
     import base64
     from .db import Message, SessionLocal
     from .registry import registry
@@ -445,11 +446,32 @@ def original_file(message_id: str, _: Principal = Depends(require("messages.view
         integ = registry.get(m_integration) if (m_integration := _integ_of(message_id)) else None
         raw = protect.reveal(data, "mask", integ.protect_show if integ else "last4").encode("utf-8")
     ctype = formats.CONTENT_TYPES.get(fmt, "application/octet-stream").split(";")[0]
-    return Response(raw, media_type=ctype, headers={"Content-Disposition": f'inline; filename="{message_id}.{fmt}"',
+    ext = fmt
+    if fmt == "image":
+        from .transform import docread
+        kind = docread.image_kind(raw) or "png"
+        ctype, ext = docread.MIME[kind], {"jpeg": "jpg", "tiff": "tif"}.get(kind, kind)
+        if preview and kind == "tiff":
+            raw, ctype, ext = docread.preview_png(raw), "image/png", "png"
+    elif fmt == "docx" and preview:
+        import html as _html
+        from .transform import formats as _f
+        try:
+            tree = _f.parse(raw, "docx", {})
+            body = "".join(f"<p>{_html.escape(ln)}</p>" for ln in tree["text"].splitlines())
+        except _f.FormatError as e:
+            body = f"<p>{_html.escape(str(e))}</p>"
+        raw = (f"<!DOCTYPE html><meta charset='utf-8'><body style='font:14px/1.5 system-ui,sans-serif;margin:16px'>"
+               f"{body}</body>").encode("utf-8")
+        ctype, ext = "text/html", "html"
+    return Response(raw, media_type=ctype, headers={"Content-Disposition": f'inline; filename="{message_id}.{ext}"',
                                                      "X-Content-Type-Options": "nosniff",
                                                      # shown beside the fields in the review screen (same site only)
                                                      "X-Frame-Options": "SAMEORIGIN",
-                                                     "Content-Security-Policy": "frame-ancestors 'self'"})
+                                                     "Content-Security-Policy":
+                                                         "default-src 'none'; style-src 'unsafe-inline'; "
+                                                         "img-src 'self' data:; frame-ancestors 'self'"
+                                                         if ctype == "text/html" else "frame-ancestors 'self'"})
 
 
 # ------------------------------------------------------------------ dependency map (roadmap item 23)
