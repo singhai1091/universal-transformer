@@ -22,9 +22,9 @@ areas:
         client: 'EBCDIC files laid out by COBOL copybooks, and XBRL instances'
         tests: [tests/test_items_mainframe_xbrl.py]
       - id: TR-04
-        name: 'PDF and scanned documents'
-        client: 'Fields and line tables read from PDFs (OCR for scans), checked by a person when uncertain'
-        tests: [tests/test_items_pdf.py]
+        name: 'PDF, Word and image documents'
+        client: 'Fields and line tables read from PDFs, Word files and photos or scans (OCR), checked by a person when uncertain'
+        tests: [tests/test_items_pdf.py, tests/test_items_documents.py]
       - id: TR-05
         name: 'Calculations and reference tables'
         client: 'Exact decimal calculations, rounding rules, dated FX and tax rates, maintained code tables'
@@ -190,6 +190,12 @@ areas:
         name: 'Schema drift detection'
         client: 'A sender''s messages change shape: noticed, with a suggested fix for approval'
         tests: [tests/test_items_drift.py]
+      - id: OP-05b
+        name: 'Partner API definitions watched'
+        client: 'A change in the partner''s OpenAPI or WSDL is reported before any message fails, with a tested fix'
+        tests: [tests/test_items_api_watch.py,
+                suites/api/test_features_api.py::test_a_changed_partner_api_definition_is_found_and_accepted_through_the_api,
+                suites/ui/test_screens.py::test_a_changed_partner_api_definition_shows_in_schema_drift]
       - id: OP-06
         name: 'Health report and stage timings'
         client: 'Idle integrations, unused tables, slow stages, month by month'
