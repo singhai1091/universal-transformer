@@ -126,11 +126,36 @@ class Parley:
         assert r.status_code == 200, r.text
         return r.json()
 
+    def backdate(self, message_ids: list[str], by) -> None:
+        """Move messages back in time, straight in the database: only on the Parley started by the suite (a use case
+        that compares periods, such as schema drift, needs earlier traffic than a test run has)."""
+        from sqlalchemy import create_engine, text
+        assert self.self_hosted and "server" in self.extras, "only on the Parley started by the suite"
+        url = self.extras["server"].env["UT_DATABASE_URL"]
+        for old, new in (("postgres://", "postgresql+psycopg://"), ("postgresql://", "postgresql+psycopg://"),
+                         ("sqlserver://", "mssql+pymssql://"), ("mssql://", "mssql+pymssql://"),
+                         ("oracle://", "oracle+oracledb://")):
+            if url.startswith(old):
+                url = new + url[len(old):]
+        eng = create_engine(url)
+        try:
+            with eng.begin() as c:
+                for mid in message_ids:
+                    when = c.execute(text("SELECT created_at FROM messages WHERE id = :i"), {"i": mid}).scalar_one()
+                    if isinstance(when, str):        # SQLite keeps the text form
+                        import datetime as dt
+                        when = (dt.datetime.fromisoformat(when) - by).isoformat(sep=" ")
+                    else:
+                        when = when - by
+                    c.execute(text("UPDATE messages SET created_at = :w WHERE id = :i"), {"w": when, "i": mid})
+        finally:
+            eng.dispose()
+
     def close(self) -> None:
         for iid in list(self.created):
             try:
                 self.remove(iid)
-            except Exception:  # noqa: BLE001 - best effort clean-up
+            except Exception:
                 pass
         self.maker.close()
         self.checker.close()
@@ -195,7 +220,7 @@ class LocalServer:
                     "UT_LARGE_FILE_WORKERS": "1",
                     "UT_QUEUE_WORKERS": "2",
                     **(env or {})}
-        self.log = open(folder / f"server-{self.port}.log", "w")  # noqa: SIM115 - closed in stop()
+        self.log = open(folder / f"server-{self.port}.log", "w")
         self.proc = subprocess.Popen([sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1",
                                       "--port", str(self.port)], cwd=REPO, env=self.env,
                                      stdout=self.log, stderr=subprocess.STDOUT)

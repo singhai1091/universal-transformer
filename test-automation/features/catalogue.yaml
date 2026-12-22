@@ -257,7 +257,7 @@ areas:
       - id: UC-01
         name: 'The use-case library, end to end'
         client: 'Every ready use case in the library run through the engine and through the API'
-        tests: [suites/engine/test_engine_usecases.py, suites/api/test_use_cases_api.py::test_use_case_over_the_api]
+        tests: [suites/engine/test_engine_usecases.py, suites/api/test_use_cases_api.py]
       - id: UC-02
         name: 'Every screen'
         client: 'Every screen and every quality view opens without errors'

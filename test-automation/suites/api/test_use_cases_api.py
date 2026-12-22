@@ -11,7 +11,6 @@ import re
 
 import pytest
 import yaml
-
 from framework.usecases import _same, load_all
 
 NEEDS_SERVER_FILES = re.compile(r"xslt|extends:|template:|lookup_api|lookup_db")
@@ -151,3 +150,127 @@ def test_reply_use_case_over_the_api(parley, uc):
     finally:
         for iid in reversed(deployed):
             parley.remove(iid)
+
+
+def _steps(uc: dict, files: list[str]) -> tuple[dict[str, str], list[str]]:
+    """The use case's integrations under 'ta-' ids, with the ids they name in each other (routes, undo, steps)
+    renamed too; received over HTTP and delivered nowhere."""
+    d = uc["_dir"]
+    ids = [yaml.safe_load((d / f).read_text(encoding="utf-8"))["id"] for f in files]
+    rename = {i: "ta-" + i for i in ids}
+    word = re.compile(r"(?<![\w-])(" + "|".join(re.escape(i) for i in sorted(ids, key=len, reverse=True)) + r")(?![\w-])")
+    contents = []
+    for f in files:
+        conf = yaml.safe_load(word.sub(lambda m: rename[m.group(1)], (d / f).read_text(encoding="utf-8")))
+        conf["inbound"] = {"type": "http", "auth": {"type": "none"}}
+        if (conf.get("outbound") or {}).get("type") not in (None, "none"):
+            conf["outbound"] = {"type": "none"}
+        contents.append(yaml.safe_dump(conf, sort_keys=False, allow_unicode=True))
+    return rename, contents
+
+
+@pytest.mark.parametrize("uc", _cases("flow"))
+def test_flow_use_case_over_the_api(parley, uc):
+    """Steps that depend on each other: the files arrive in the wrong order, the later steps wait, and Parley's
+    background job releases them in dependency order."""
+    import time
+    t = uc["test"]
+    refs = sorted((uc["_dir"] / "reference").glob("*.csv"))
+    if refs and not parley.self_hosted:
+        pytest.skip("loads reference tables: only on the Parley started by the suite")
+    for f in refs:
+        parley.load_reference(f.stem, f.read_text(encoding="utf-8"))
+    rename, contents = _steps(uc, t["steps"])
+    deployed = []
+    try:
+        for c in contents:
+            deployed.append(parley.deploy(c))
+        sent = {}
+        for a in t["arrivals"]:
+            r = parley.ingest(rename[a["integration"]], (uc["_dir"] / a["file"]).read_bytes(), "application/json")
+            assert r.status_code in (200, 202), f"{a['file']}: {r.status_code} {r.text[:300]}"
+            sent[a["file"]] = r.headers.get("X-Message-Id") or r.json()["message_id"]
+        for _ in range(80):                           # the dependency job runs every few seconds
+            msgs = {f: parley.message(mid) for f, mid in sent.items()}
+            if all(m["status"] == "transformed" for m in msgs.values()):
+                break
+            time.sleep(0.5)
+        assert {f: m["status"] for f, m in msgs.items()} == {f: "transformed" for f in sent}
+        order = [f for f, m in sorted(msgs.items(), key=lambda kv: kv[1]["completed_at"])]
+        assert order == t["order"], f"completed in the order {order}"
+        first = msgs[t["order"][0]]["transformed_payload"]
+        assert _same(first, (uc["_dir"] / t["expected"]).read_text(encoding="utf-8"), "json", {})
+    finally:
+        for iid in reversed(deployed):
+            parley.remove(iid)
+
+
+@pytest.mark.parametrize("uc", _cases("compensation"))
+def test_compensation_use_case_over_the_api(parley, uc):
+    """One message routed to several systems; one refuses it, and the one that already took it gets the undo."""
+    t = uc["test"]
+    rename, contents = _steps(uc, t["steps"])
+    deployed = []
+    try:
+        for c in contents:
+            deployed.append(parley.deploy(c))
+        r = parley.ingest(rename[t["integration"]], (uc["_dir"] / t["input"]).read_bytes(), "application/json")
+        mid = r.headers.get("X-Message-Id") or r.json().get("message_id")
+        assert mid, f"{r.status_code} {r.text[:300]}"
+        kids = {c["integration_id"]: c for c in parley.message(mid)["children"]}
+        assert kids[rename[t["refused"]]]["status"] in ("failed", "dead")
+        undone = kids[rename[t["undone"]]]
+        assert undone["status"] in ("delivered", "transformed")
+        undo = [c for c in parley.message(undone["id"])["children"]]
+        assert undo and undo[-1]["status"] in ("delivered", "transformed"), undo
+        got = parley.message(undo[-1]["id"])["transformed_payload"]
+        assert _same(got, (uc["_dir"] / t["expected"]).read_text(encoding="utf-8"), "json", {}), got
+    finally:
+        for iid in reversed(deployed):
+            parley.remove(iid)
+
+
+@pytest.mark.parametrize("uc", _cases("matching"))
+def test_matching_use_case_over_the_api(parley, uc):
+    """The builder's field matching: a source and a target sample in, the expected field pairs suggested."""
+    t = uc["test"]
+    body = {"source": {"name": t["source"], "content": (uc["_dir"] / t["source"]).read_text(encoding="utf-8")},
+            "target": {"name": t["target"], "content": (uc["_dir"] / t["target"]).read_text(encoding="utf-8")}}
+    r = parley.post("/api/v1/wizard/analyze", json=body)
+    assert r.status_code == 200, r.text[:300]
+    got = {m["to"]: m["from"] for m in r.json()["mapping"] if m.get("from")}
+    assert {k: got.get(k) for k in t["expect"]} == t["expect"]
+
+
+@pytest.mark.parametrize("uc", _cases("drift"))
+def test_drift_use_case_over_the_api(parley, uc):
+    """Schema drift: the partner's version-1 messages arrive, then version-2 ones; the analysis over the API names
+    the fields that stopped arriving with their likely replacement, and the new ones. Only on the suite's own
+    Parley: it needs the earlier messages to be older than the recent window, so their dates are moved back."""
+    import datetime as dt
+    if not parley.self_hosted:
+        pytest.skip("moves message dates in the database: only on the Parley started by the suite")
+    t = uc["test"]
+    content, _ = _api_config(uc)
+    iid = parley.deploy(content)
+    try:
+        def send(files):                              # enough of each version for Parley to compare periods
+            ids = []
+            for _ in range(10):
+                for f in files:
+                    r = parley.ingest(iid, (uc["_dir"] / f).read_bytes(), "application/json")
+                    assert r.status_code == 200, r.text[:300]
+                    ids.append(r.headers["X-Message-Id"])
+            return ids
+        parley.backdate(send(t["before"]), dt.timedelta(days=10))
+        send(t["after"])
+        a = parley.get(f"/api/v1/drift/analyse/{iid}?recent_days=1&baseline_days=30").json()
+        found = a.get("findings", [])
+        missing = {f["path"]: (f.get("detail", {}).get("suggestion") or {}).get("path")
+                   for f in found if f["kind"] == "missing"}
+        new = {f["path"] for f in found if f["kind"] == "new"}
+        exp = t["expect"]
+        assert {k: missing.get(k) for k in exp.get("missing") or {}} == (exp.get("missing") or {}), a
+        assert set(exp.get("new") or []) <= new, a
+    finally:
+        parley.remove(iid)

@@ -2,7 +2,7 @@
 
 Generated 23 Dec 2026 by `python test-automation/run.py features`. Parley 1.1.0; a Parley started for the run (fresh database); developer tests on SQLite.
 
-**54 features:** ✅ 54 passed · ❌ 0 failed · ⬜ 0 not run. Tests: 926 passed, 0 failed, 3 skipped.
+**54 features:** ✅ 54 passed · ❌ 0 failed · ⬜ 0 not run. Tests: 931 passed, 0 failed, 3 skipped.
 
 | ID | Area | Feature | Tests passed | Failed | Result |
 |---|---|---|---:|---:|---|
@@ -56,10 +56,149 @@ Generated 23 Dec 2026 by `python test-automation/run.py features`. Parley 1.1.0;
 | SC-02 | Scale and deployment | Queue for peaks | 11 | 0 | Passed |
 | SC-03 | Scale and deployment | Very large files | 23 | 0 | Passed |
 | SC-04 | Scale and deployment | PostgreSQL, Oracle and SQL Server | 27 | 0 | Passed |
-| UC-01 | Use cases and screens | The use-case library, end to end | 4 | 0 | Passed |
+| UC-01 | Use cases and screens | The use-case library, end to end | 10 | 0 | Passed |
 | UC-02 | Use cases and screens | Every screen | 2 | 0 | Passed |
 | UC-03 | Use cases and screens | Demo data | 2 | 0 | Passed |
 | UC-04 | Use cases and screens | About, release notes and branding | 6 | 0 | Passed |
+
+## Use-case library (132)
+
+129 passed, 0 failed, 2 on the roadmap, 1 nothing to run, 0 not automated.
+
+| ID | Use case | Engine | API | Result |
+|---|---|---|---|---|
+| RET-01 | Excel product catalogue → Shopify | passed | passed | passed |
+| RET-02 | ERP product data → Amazon marketplace | passed | passed | passed |
+| RET-03 | ERP product data → Lazada | passed | passed | passed |
+| RET-04 | ERP product data → Shopee | passed | passed | passed |
+| RET-05 | PIM → e-commerce platform | passed | passed | passed |
+| RET-06 | CSV product feed → JSON product feed | passed | passed | passed |
+| RET-07 | Warehouse inventory → marketplace stock update | passed | passed | passed |
+| RET-08 | POS inventory → ERP inventory | passed | passed | passed |
+| RET-09 | ERP inventory → Shopify | passed | passed | passed |
+| RET-10 | Supplier stock feed → internal inventory | passed | passed | passed |
+| RET-11 | ERP pricing → marketplace pricing | passed | passed | passed |
+| RET-12 | Multi-currency price conversion | passed | passed | passed |
+| RET-13 | Tax-inclusive → tax-exclusive price format | passed | passed | passed |
+| RET-14 | Promotional pricing synchronisation | passed | passed | passed |
+| RET-15 | Marketplace order → ERP sales order | passed | passed | passed |
+| RET-16 | Website order → warehouse system | passed | passed | passed |
+| RET-17 | EDI purchase order → internal ERP | passed | passed | passed |
+| RET-18 | PDF purchase order → structured JSON | passed | passed | passed |
+| RET-19 | CRM customer data → loyalty platform | passed | passed | passed |
+| RET-20 | Retail customer data → marketing platform | passed | passed | passed |
+| RET-21 | Order to ERP and warehouse, undone when the warehouse refuses | passed | passed | passed |
+| BNK-01 | SWIFT MT103 → ISO 20022 pacs.008 | passed | passed | passed |
+| BNK-02 | ISO 20022 pacs.008 → legacy banking format | passed | passed | passed |
+| BNK-03 | Bank payment file → core banking system | passed | passed | passed |
+| BNK-04 | Internal transaction data → regulatory XML | passed | passed | passed |
+| BNK-05 | CSV reports → XBRL reporting | passed | passed | passed |
+| BNK-06 | Excel financial reports → regulator format | passed | passed | passed |
+| BNK-07 | CRM customer data → core banking | passed | passed | passed |
+| BNK-08 | KYC forms → structured compliance data | passed | passed | passed |
+| BNK-09 | PDF onboarding forms → compliance platform | passed | passed | passed |
+| BNK-10 | Transaction logs → risk engine | passed | passed | passed |
+| BNK-11 | Card system data → fraud system | passed | passed | passed |
+| BNK-12 | AML alerts → investigation platform | passed | passed | passed |
+| BNK-13 | Treasury data → ERP | passed | passed | passed |
+| BNK-14 | FX data → risk system | passed | passed | passed |
+| BNK-15 | Trade settlement messages → back office | passed | passed | passed |
+| BNK-16 | Legacy mainframe → REST API | passed | passed | passed |
+| BNK-17 | XML ↔ JSON banking systems | passed | passed | passed |
+| BNK-18 | CSV ↔ core banking platform | passed | passed | passed |
+| BNK-19 | Loan system ↔ CRM | passed | passed | passed |
+| BNK-20 | Credit scoring system ↔ ERP | passed | passed | passed |
+| BNK-21 | Payment status reports → matched to payment files | passed | passed | passed |
+| HLT-01 | HL7 v2 → FHIR | passed | passed | passed |
+| HLT-02 | FHIR → HL7 v2 | passed | passed | passed |
+| HLT-03 | EMR → hospital information system | passed | passed | passed |
+| HLT-04 | Laboratory results → EMR | passed | passed | passed |
+| HLT-05 | Radiology reports → EMR | passed | passed | passed |
+| HLT-06 | Registration forms → patient record | passed | passed | passed |
+| HLT-07 | PDF medical record → structured data | passed | passed | passed |
+| HLT-08 | Insurance claim form → hospital billing | passed | passed | passed |
+| HLT-09 | Hospital A → Hospital B data exchange | passed | passed | passed |
+| HLT-10 | Specialist clinic → hospital | passed | passed | passed |
+| HLT-11 | Healthcare provider → insurer | passed | passed | passed |
+| HLT-12 | Treatment records → insurance claims | passed | passed | passed |
+| HLT-13 | Billing system → government submission | passed | passed | passed |
+| HLT-14 | Insurance claims → ERP | passed | passed | passed |
+| HLT-15 | HL7 validation | passed | passed | passed |
+| HLT-16 | ICD coding conversion | passed | passed | passed |
+| HLT-17 | SNOMED mapping | passed | passed | passed |
+| HLT-18 | Clinical audit reports | passed | passed | passed |
+| HLT-19 | Medical device data → EMR | passed | passed | passed |
+| HLT-20 | IoT monitoring device → hospital dashboard | passed | passed | passed |
+| LOG-01 | Transport order → carrier format | passed | passed | passed |
+| LOG-02 | Shipment data → DHL | passed | passed | passed |
+| LOG-03 | Shipment data → FedEx | passed | passed | passed |
+| LOG-04 | Shipment data → UPS | passed | passed | passed |
+| LOG-05 | WMS → ERP | passed | passed | passed |
+| LOG-06 | ERP → WMS | passed | passed | passed |
+| LOG-07 | Inventory feed → logistics partner | passed | passed | passed |
+| LOG-08 | Barcode data → inventory database | passed | passed | passed |
+| LOG-09 | ASN → customer format | passed | passed | passed |
+| LOG-10 | Bill of lading → ERP | passed | passed | passed |
+| LOG-11 | Customs documents → government format | passed | passed | passed |
+| LOG-12 | Shipping manifest → carrier format | passed | passed | passed |
+| LOG-13 | GPS data → logistics dashboard | passed | passed | passed |
+| LOG-14 | Multiple carrier tracking → unified format | passed | passed | passed |
+| LOG-15 | Delivery events → customer notifications | passed | passed | passed |
+| LOG-16 | Supplier shipment feed → ERP | passed | passed | passed |
+| LOG-17 | Procurement data → logistics provider | passed | passed | passed |
+| LOG-18 | Inventory forecast → warehouse system | passed | passed | passed |
+| LOG-19 | Purchase orders → supplier portal | passed | passed | passed |
+| LOG-20 | Multi-carrier data aggregation | passed | passed | passed |
+| MFG-01 | MES → ERP | passed | passed | passed |
+| MFG-02 | ERP → MES | passed | passed | passed |
+| MFG-03 | Production schedule → plant system | passed | passed | passed |
+| MFG-04 | Machine data → production dashboard | passed | passed | passed |
+| MFG-05 | Supplier EDI → ERP | passed | passed | passed |
+| MFG-06 | Supplier XML → ERP | passed | passed | passed |
+| MFG-07 | Supplier CSV → ERP | passed | passed | passed |
+| MFG-08 | Inspection report → quality system | passed | passed | passed |
+| MFG-09 | Machine logs → quality dashboard | passed | passed | passed |
+| MFG-10 | Compliance reports → regulatory format | passed | passed | passed |
+| MFG-11 | PLM → ERP | passed | passed | passed |
+| MFG-12 | PLM → manufacturing systems | passed | passed | passed |
+| MFG-13 | CAD metadata → ERP | passed | passed | passed |
+| MFG-14 | Raw material inventory → ERP | passed | passed | passed |
+| MFG-15 | Production output → warehouse | passed | passed | passed |
+| MFG-16 | IoT sensors → production dashboard | passed | passed | passed |
+| MFG-17 | IoT sensors → predictive maintenance platform | passed | passed | passed |
+| MFG-18 | SCADA → ERP | passed | passed | passed |
+| MFG-19 | PLC data → analytics platform | passed | passed | passed |
+| MFG-20 | Machine telemetry → cloud platform | passed | passed | passed |
+| GOV-01 | Citizen forms → government database | passed | passed | passed |
+| GOV-02 | PDF applications → structured records | passed | passed | passed |
+| GOV-03 | Tax reports → government XML | passed | passed | passed |
+| GOV-04 | Healthcare data → national registry | passed | passed | passed |
+| GOV-05 | Education data → ministry reporting | passed | passed | passed |
+| GOV-06 | Land registry → public databases | passed | passed | passed |
+| GOV-07 | Procurement data → audit platform | passed | passed | passed |
+| GOV-08 | Government ERP → regulatory system | passed | passed | passed |
+| GOV-09 | Legacy mainframe → API gateway | passed | passed | passed |
+| GOV-10 | Public service portal → back office | passed | passed | passed |
+| SAS-01 | Salesforce → Dynamics 365 | passed | passed | passed |
+| SAS-02 | HubSpot → Salesforce | passed | passed | passed |
+| SAS-03 | Zendesk → ServiceNow | passed | passed | passed |
+| SAS-04 | Jira → Azure DevOps | passed | passed | passed |
+| SAS-05 | CRM → ERP | passed | passed | passed |
+| SAS-06 | CRM → marketing automation | passed | passed | passed |
+| SAS-07 | Database → REST API | passed | passed | passed |
+| SAS-08 | REST API → GraphQL API | passed | passed | passed |
+| SAS-09 | CSV upload → SaaS application | passed | passed | passed |
+| SAS-10 | Multi-tenant SaaS data migration | passed | passed | passed |
+| AI-01 | Invoice PDF → ERP JSON | passed | passed | passed |
+| AI-02 | Purchase order PDF → XML | passed | passed | passed |
+| AI-03 | Contract PDF → structured metadata | passed | passed | passed |
+| AI-04 | Resume PDF → HR system | passed | passed | passed |
+| AI-05 | Insurance claim PDF → claims platform | passed | passed | passed |
+| AI-06 | Auto-map source fields to target fields | passed | passed | passed |
+| AI-07 | Auto-detect schema changes | passed | passed | passed |
+| AI-08 | Auto-generate transformation rules | not automated | not automated | on the roadmap |
+| AI-09 | Auto-fix broken integrations | not automated | not automated | on the roadmap |
+| AI-10 | Auto-suggest data quality corrections | not automated | not automated | nothing to run |
 
 ## Tests no feature claims yet (0)
 

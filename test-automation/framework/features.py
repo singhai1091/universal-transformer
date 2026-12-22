@@ -77,6 +77,39 @@ def _matches(pattern: str, file: str, name: str) -> bool:
     return not test or test == name
 
 
+def usecase_results() -> list[dict]:
+    """Every use case of the library with its own results: the engine run (transform, merge, matching, reply, flow,
+    undo, and the configuration importing) and the run over a live Parley's API."""
+    from framework.usecases import load_all
+    seen: dict[tuple[str, str], list[str]] = {}
+    for f in sorted(JUNIT.glob("*.xml")):
+        for tc in ET.parse(f).getroot().iter("testcase"):
+            name = tc.get("name") or ""
+            if "[" not in name or "use_case" not in (tc.get("file") or "") + name:
+                continue
+            uid = name.split("[", 1)[1].rstrip("]")
+            where = "api" if "over_the_api" in name else "engine"
+            kids = {c.tag for c in tc}
+            seen.setdefault((uid, where), []).append(
+                "failed" if kids & {"failure", "error"} else "skipped" if "skipped" in kids else "passed")
+
+    def verdict(states):
+        if not states:
+            return "not automated"
+        return "failed" if "failed" in states else "passed" if "passed" in states else "skipped"
+
+    out = []
+    for uc in load_all():
+        e, a = verdict(seen.get((uc["id"], "engine"), [])), verdict(seen.get((uc["id"], "api"), []))
+        ran = [x for x in (e, a) if x in ("passed", "failed")]
+        overall = ("failed" if "failed" in ran else "passed" if ran else
+                   "on the roadmap" if uc.get("status") == "roadmap" else
+                   "nothing to run" if (uc.get("test") or {}).get("kind") in (None, "none") else "not automated")
+        out.append({"id": uc["id"], "title": uc.get("title", ""), "industry": uc.get("industry", ""),
+                    "status": uc.get("status", ""), "engine": e, "api": a, "overall": overall})
+    return out
+
+
 def evaluate(catalogue: dict, res: dict) -> tuple[list[dict], set]:
     claimed, rows = set(), []
     for area in catalogue["areas"]:
@@ -123,6 +156,12 @@ def write_reports(rows: list[dict], unclaimed: set, res: dict) -> int:
     fails = [r for r in rows if r["failures"]]
     if fails:
         md += ["", "## Failed tests", ""] + [f"- {r['id']}: `{t}`" for r in fails for t in r["failures"]]
+    ucs = usecase_results()
+    uc_n = {k: sum(u["overall"] == k for u in ucs) for k in ("passed", "failed", "on the roadmap", "nothing to run", "not automated")}
+    md += ["", f"## Use-case library ({len(ucs)})", "",
+           ", ".join(f"{v} {k}" for k, v in uc_n.items()) + ".", "",
+           "| ID | Use case | Engine | API | Result |", "|---|---|---|---|---|"]
+    md += [f"| {u['id']} | {u['title']} | {u['engine']} | {u['api']} | {u['overall']} |" for u in ucs]
     md += ["", f"## Tests no feature claims yet ({len(unclaimed)})", "",
            "Add them to a feature in `test-automation/features/catalogue.yaml`.", ""]
     md += [f"- `{f}::{t}`" for f, t in sorted(unclaimed)][:200]
@@ -159,6 +198,21 @@ def write_reports(rows: list[dict], unclaimed: set, res: dict) -> int:
     if fails:
         doc += [{"type": "h2", "text": "Open findings"},
                 {"type": "bullets", "items": [f"{r['name']}: {len(r['failures'])} test(s) failed" for r in fails]}]
+    word = {"passed": "Passed", "failed": "Failed", "skipped": "Skipped", "not automated": "Not automated",
+            "on the roadmap": "On the roadmap", "nothing to run": "Gap: nothing to run yet"}
+    doc += [{"type": "h2", "text": "Use-case library"},
+            {"type": "p", "text": f"Each of the {len(ucs)} use cases in the library (real integration problems by "
+                                  "industry, with fictional sample data) is run twice on every release: through the "
+                                  "engine, and deployed on a running Parley and called over its API the way a "
+                                  f"partner system would. Result: {uc_n['passed']} passed, {uc_n['failed']} failed, "
+                                  f"{uc_n['on the roadmap']} on the roadmap, {uc_n['nothing to run']} with a gap that leaves "
+                                  f"nothing to run yet" + (f", {uc_n['not automated']} not automated" if
+                                                           uc_n["not automated"] else "") + "."}]
+    for ind in dict.fromkeys(u["industry"] for u in ucs):
+        doc += [{"type": "h3", "text": ind},
+                {"type": "table", "header": ["ID", "Use case", "Engine", "Over the API", "Result"],
+                 "rows": [[u["id"], u["title"], word[u["engine"]], word[u["api"]], word[u["overall"]]]
+                          for u in ucs if u["industry"] == ind], "widths": [10, 48, 13, 14, 15]}]
     seeded = REPORTS / "DEMO_DATA.md"
     if seeded.exists():
         lines = seeded.read_text(encoding="utf-8").split("| Step |")[0].splitlines()
