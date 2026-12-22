@@ -205,6 +205,8 @@ def claim(worker: str, limit: int = 20) -> QueueItem | None:
              .order_by(QueueItem.priority, QueueItem.id).limit(limit))
         if dialect in ("postgresql", "oracle"):
             q = q.with_for_update(skip_locked=True)
+        elif dialect == "mssql":                # the same on SQL Server: lock the rows taken, skip locked ones
+            q = q.with_hint(QueueItem, "WITH (UPDLOCK, ROWLOCK, READPAST)", "mssql")
         cands = db.scalars(q).all()
         if not cands:
             db.rollback()

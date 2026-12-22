@@ -86,6 +86,9 @@ def _lock(conn) -> None:
     """Only one process upgrades at a time (several web workers start together)."""
     if conn.dialect.name == "postgresql":
         conn.execute(text("SELECT pg_advisory_xact_lock(hashtext('parley-db-upgrade'))"))
+    elif conn.dialect.name == "mssql":
+        conn.execute(text("EXEC sp_getapplock @Resource = 'parley:db-upgrade', @LockMode = 'Exclusive', "
+                          "@LockOwner = 'Transaction', @LockTimeout = -1"))
 
 
 def upgrade(engine, target: str = "heads") -> None:
@@ -162,8 +165,25 @@ def adopt_existing(engine) -> None:
     log.info("existing database marked as baseline %s", BASELINE)
 
 
+def check_collation(engine) -> None:
+    """SQL Server: text columns are VARCHAR, so the database must store UTF-8 (2019+), and compare case-sensitively
+    like PostgreSQL and Oracle (keys such as B-1 and b-1 differ)."""
+    if engine.dialect.name != "mssql":
+        return
+    with engine.connect() as conn:
+        name = conn.execute(text("SELECT CONVERT(varchar(128), DATABASEPROPERTYEX(DB_NAME(), 'Collation'))")).scalar()
+    name = name or ""
+    if not name.upper().endswith("_UTF8") or not ("_CS_" in name.upper() or "_BIN2" in name.upper()):
+        raise DatabaseVersionError(
+            f"The SQL Server database's collation is {name or 'unknown'}. Parley needs a UTF-8, case-sensitive "
+            "collation, e.g. Latin1_General_100_CS_AS_SC_UTF8: create the database with "
+            "'CREATE DATABASE parley COLLATE Latin1_General_100_CS_AS_SC_UTF8' "
+            "(deployment/database/setup/sqlserver_create_users.sql).")
+
+
 def ensure(engine) -> dict:
     """Bring the database to this release's version, or refuse to start with what to do."""
+    check_collation(engine)
     st = status(engine)
     if st["state"] == "up_to_date":
         return st
@@ -212,7 +232,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("upgrade", help="upgrade the database to the newest version")
     sub.add_parser("history", help="every upgrade script")
     s = sub.add_parser("sql", help="write the upgrade SQL instead of running it")
-    s.add_argument("--dialect", choices=["postgresql", "oracle"], required=True)
+    s.add_argument("--dialect", choices=["postgresql", "oracle", "mssql"], required=True)
     s.add_argument("--from", dest="start", help="the database's current version (default: an empty database)")
     s.add_argument("--to", dest="end", default="heads")
     a = p.parse_args(argv)
@@ -230,6 +250,11 @@ def main(argv: list[str] | None = None) -> int:
               f"state:    {st['state'].replace('_', ' ')}")
         return 0 if st["state"] == "up_to_date" else 1
     if a.cmd == "upgrade":
+        try:
+            check_collation(engine)
+        except DatabaseVersionError as e:
+            print(str(e), file=sys.stderr)
+            return 2
         st = status(engine)
         if st["state"] == "newer":
             print(f"The database ({st['current']}) is newer than this release ({st['head']}).", file=sys.stderr)

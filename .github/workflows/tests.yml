@@ -5,7 +5,7 @@ name: tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, "feature/**"]
   pull_request:
   workflow_dispatch:
 
@@ -56,6 +56,57 @@ jobs:
         run: |
           psql -h localhost -U postgres -c "CREATE DATABASE parley_live"
           python -m pytest -q -p no:cacheprovider test-automation/suites/api
+
+  sqlserver:
+    name: Developer tests and api suite (SQL Server 2022)
+    runs-on: ubuntu-latest
+    services:
+      mssql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        # a throwaway container for this run only; the password exists nowhere else
+        env: {ACCEPT_EULA: "Y", MSSQL_SA_PASSWORD: "Parley-CI-only-2026"}
+        ports: ["1433:1433"]
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P Parley-CI-only-2026 -Q 'SELECT 1' -b -o /dev/null"
+          --health-interval 10s --health-timeout 10s --health-retries 30
+    env:
+      UT_TEST_DB: mssql+pymssql://sa:Parley-CI-only-2026@localhost:1433/tq
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends tesseract-ocr
+      - run: pip install -q -r requirements-dev.txt
+      - name: Databases with the collation Parley needs (UTF-8, case-sensitive), and one without
+        run: |
+          python - <<'PY'
+          import pymssql
+          c = pymssql.connect("localhost", "sa", "Parley-CI-only-2026", autocommit=True)
+          for db in ("tq", "parley_live", "mq", "dba"):
+              c.cursor().execute(f"CREATE DATABASE {db} COLLATE Latin1_General_100_CS_AS_SC_UTF8")
+          c.cursor().execute("CREATE DATABASE wrong_collation COLLATE SQL_Latin1_General_CP1_CI_AS")
+          PY
+      - name: Developer tests
+        run: python -m pytest -q -p no:cacheprovider tests
+      - name: Upgrade scripts carry the data across (0009 → 0010 → 0009)
+        env: {UT_MIGRATION_TEST_URL: "mssql+pymssql://sa:Parley-CI-only-2026@localhost:1433/mq"}
+        run: python -m pytest -q -p no:cacheprovider tests/test_items_db_upgrades.py -k 0010
+      - name: The DBA's SQL file installs, and Parley finds the database up to date
+        env: {UT_DATABASE_URL: "mssql+pymssql://sa:Parley-CI-only-2026@localhost:1433/dba"}
+        run: |
+          docker cp deployment/database/sql/sqlserver/1.1.0_install.sql ${{ job.services.mssql.id }}:/tmp/install.sql
+          docker exec ${{ job.services.mssql.id }} /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa \
+            -P Parley-CI-only-2026 -d dba -b -i /tmp/install.sql
+          python -m app.dbmigrate status
+      - name: A database without a UTF-8, case-sensitive collation is refused
+        env: {UT_DATABASE_URL: "mssql+pymssql://sa:Parley-CI-only-2026@localhost:1433/wrong_collation"}
+        run: |
+          if python -m app.dbmigrate upgrade 2> /tmp/err.txt; then echo "should have been refused"; exit 1; fi
+          grep -q "Latin1_General_100_CS_AS_SC_UTF8" /tmp/err.txt
+      - name: API suite with Parley on SQL Server
+        env:
+          PARLEY_SELF_DB: mssql+pymssql://sa:Parley-CI-only-2026@localhost:1433/parley_live
+        run: python -m pytest -q -p no:cacheprovider test-automation/suites/api
 
   automation:
     name: Test automation (use cases, formats, api, ui, performance)

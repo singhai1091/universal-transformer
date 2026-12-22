@@ -28,10 +28,14 @@ def _render_item(type_, obj, autogen_context):
 
 
 def _oracle_19c(dialect) -> None:
-    """Offline SQL for Oracle targets 19c: no BOOLEAN type (true/false are SMALLINT 0/1)."""
+    """Offline SQL for Oracle targets 19c: no BOOLEAN type (true/false are SMALLINT 0/1). For SQL Server it
+    targets 2019: text columns as VARCHAR(max), not the deprecated TEXT type."""
     if dialect.name == "oracle":
         dialect.server_version_info = dialect.server_version_info or (19, 0)
         dialect.supports_native_boolean = False
+    if dialect.name == "mssql":
+        dialect.server_version_info = dialect.server_version_info or (15, 0)
+        dialect.deprecate_large_types = True
 
 
 def run_offline() -> None:

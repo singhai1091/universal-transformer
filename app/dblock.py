@@ -24,6 +24,9 @@ def lock(db, key: str, bucketed: bool = False) -> None:
     dialect = db.bind.dialect.name
     if dialect == "postgresql":
         db.execute(text("SELECT pg_advisory_xact_lock(hashtext(:k))"), {"k": key})
+    elif dialect == "mssql":                    # held until the transaction ends, like pg_advisory_xact_lock
+        db.execute(text("EXEC sp_getapplock @Resource = :k, @LockMode = 'Exclusive', @LockOwner = 'Transaction', "
+                        "@LockTimeout = -1"), {"k": "parley:" + name_for(key, bucketed)[:240]})
     elif dialect == "oracle":
         name = name_for(key, bucketed)
         got = db.execute(text("SELECT name FROM app_locks WHERE name = :n FOR UPDATE"), {"n": name}).first()
@@ -50,6 +53,16 @@ def startup_lock(engine):
                 yield
             finally:
                 conn.execute(text("SELECT pg_advisory_unlock(hashtext('parley-startup'))"))
+                conn.commit()
+    elif dialect == "mssql":
+        with engine.connect() as conn:
+            conn.execute(text("EXEC sp_getapplock @Resource = 'parley:startup', @LockMode = 'Exclusive', "
+                              "@LockOwner = 'Session', @LockTimeout = -1"))
+            conn.commit()
+            try:
+                yield
+            finally:
+                conn.execute(text("EXEC sp_releaseapplock @Resource = 'parley:startup', @LockOwner = 'Session'"))
                 conn.commit()
     elif dialect == "oracle":
         with engine.connect() as conn:

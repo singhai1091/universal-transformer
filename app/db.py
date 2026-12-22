@@ -867,6 +867,9 @@ if settings.DATABASE_URL.startswith("sqlite"):
 elif settings.DB_SCHEMA and settings.DATABASE_URL.startswith("postgresql"):
     # a connection option, not SET search_path: SET is transactional and the pool's rollback would undo it
     _kwargs["connect_args"] = {"options": f"-csearch_path={settings.DB_SCHEMA}"}
+elif settings.DATABASE_URL.startswith("mssql"):
+    # text columns as VARCHAR(max), not the deprecated TEXT type
+    _kwargs["deprecate_large_types"] = True
 engine = create_engine(settings.DATABASE_URL, **_kwargs)
 
 if settings.DATABASE_URL.startswith("sqlite"):

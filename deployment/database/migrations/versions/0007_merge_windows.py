@@ -39,7 +39,10 @@ def upgrade() -> None:
                     sa.Column('error', sa.Text(), nullable=True),
                     sa.Column('closed_by', sa.String(length=128), nullable=True),
                     sa.PrimaryKeyConstraint('id'),
-                    sa.UniqueConstraint('open_key'))
+                    *([] if op.get_bind().dialect.name == "mssql" else [sa.UniqueConstraint('open_key')]))
+    if op.get_bind().dialect.name == "mssql":   # SQL Server allows one NULL in a unique constraint: filter them out
+        op.create_index('ux_merge_windows_open_key', 'merge_windows', ['open_key'], unique=True,
+                        mssql_where=sa.text('open_key IS NOT NULL'))
     op.create_index('ix_merge_windows_integration_id', 'merge_windows', ['integration_id'])
     op.create_index('ix_merge_windows_status', 'merge_windows', ['status'])
     op.create_index('ix_merge_windows_opened_at', 'merge_windows', ['opened_at'])
