@@ -65,7 +65,7 @@ def steps(integ) -> list[dict]:
                          "; ".join(f"{d.key} delivered by {d.integration} (as {d.matches}), up to "
                                    f"{d.within_minutes} min" for d in integ.depends_on),
                          [{"integration": d.integration, "relation": "depends on"} for d in integ.depends_on]))
-    if integ.source.format == "pdf" and integ.document_review.when != "never":
+    if integ.source.format in ("pdf", "docx", "image") and integ.document_review.when != "never":
         out.append(_step("review", "person", "Document review",
                          "always" if integ.document_review.when == "always" else
                          "when a field is missing, a line unread, or OCR / AI was used"))

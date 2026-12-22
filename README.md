@@ -756,6 +756,13 @@ fields the rules can't find. `document_review: {when: uncertain}` (default) hold
 missing field, an unread table line, OCR pages or AI values in Admin › Approvals › Documents, where a
 person checks them against the original PDF, corrects and approves (processing continues) or rejects.
 
+**Word documents and images:** `format: docx` reads a Word document's paragraphs, tables, headers and footers exactly
+(no OCR); a table row becomes one line with its cells joined by ` | `, so `after:` and `row:` rules work on it, and
+every table is also in the message as `grids` (`[[cell, …], …]`) for mappings that read cells directly. Old `.doc`
+files must be saved as `.docx`. `format: image` reads PNG, JPEG and TIFF (every page of a multi-page TIFF) by OCR;
+image pages are marked as OCR, so `document_review: uncertain` always shows them to a person, with the picture
+beside the fields. Both use the same field, table and AI rules as PDF documents.
+
 ## API
 
 | Method | Path | Auth |

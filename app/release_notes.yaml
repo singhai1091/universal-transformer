@@ -57,6 +57,12 @@ releases:
               Fields the mapping reads that stopped arriving, and new fields, found every night with a suggested
               replacement and a one-click change request; a new format version shows what changed and which
               integrations it puts at risk.
+          - title: Word documents and images as input
+            area: Integration source (format docx, image) · Approvals › Documents
+            text: >-
+              Word (.docx) contracts and forms, and photos or scans (PNG, JPEG, TIFF), are read with the same rules
+              as PDF documents. Images are read by OCR and always checked by a person, who sees the picture beside
+              the fields.
           - title: Deployment options for banks
             area: deployment/
             text: >-

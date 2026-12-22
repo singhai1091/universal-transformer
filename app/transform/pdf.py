@@ -206,6 +206,11 @@ def parse_pdf(raw: str | bytes, options: dict) -> Any:
     if not raw.startswith(b"%PDF"):
         raise PdfError("Not a PDF file (it doesn't start with %PDF)")
     pages = read_pages(raw, options.get("ocr", "auto"), options.get("ocr_language", "eng"))
+    return extract(pages, options)
+
+
+def extract(pages: list[dict], options: dict, extra: dict | None = None) -> dict:
+    """The field and table rules over the pages of any document (PDF, Word, image): the message tree."""
     fields, info, missing = {}, {}, []
     for rule in options.get("fields") or []:
         name = rule.get("name")
@@ -236,6 +241,8 @@ def parse_pdf(raw: str | bytes, options: dict) -> Any:
             "extraction": {"missing": missing, "fields": info, "unread_lines": unread},
             "document": {"pages": len(pages), "ocr_pages": [p["number"] for p in pages if p["ocr"]],
                          "characters": len(text)}}
+    if extra:
+        tree.update(extra)
     if options.get("ai"):
         from . import ai_extract
         ai_extract.fill(tree, options["ai"])

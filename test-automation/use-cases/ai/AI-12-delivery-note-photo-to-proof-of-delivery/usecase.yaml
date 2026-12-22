@@ -1,0 +1,21 @@
+id: AI-12
+title: Delivery note photo → proof of delivery
+industry: AI-assisted (cross-industry)
+group: Document understanding
+status: ready
+summary: A driver photographs the signed delivery note; Parley reads it by OCR and, once a person has checked it, sends the proof of delivery to the order system.
+source:
+  system: Delivery note photo (PNG, JPEG or TIFF)
+  format: image
+target:
+  system: Proof of delivery (JSON)
+  format: json
+shows:
+- PNG, JPEG and TIFF photos and scans read by OCR (every page of a multi-page TIFF)
+- every image waits for a person in document review, the photo shown beside the fields
+- the same field and table rules as PDF documents
+test:
+  kind: transform
+  input: input.png
+  integration: integration.yaml
+  expected: expected.json

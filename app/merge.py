@@ -54,7 +54,7 @@ def check_config(integ) -> list[str]:
         errs.append("can't be combined with large_file (a large file is already one output)")
     if integ.routing and integ.routing.routes:
         errs.append("can't be combined with routing yet: deliver the merged output, or route before merging")
-    if integ.target.format in ("xlsx", "pdf"):
+    if integ.target.format in ("xlsx", "pdf", "docx", "image"):
         errs.append(f"target format {integ.target.format} can't be written")
     for path in ([p.items] if p.items else []) + p.group_by + p.sort_by:
         try:

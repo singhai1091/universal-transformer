@@ -1860,7 +1860,7 @@ function draftDialog(r){
     <p class="muted" style="margin-top:0">Parley builds the integration from the proposed mapping and sends it for approval (maker–checker).
     Mandatory fields without a source get a <b>TODO</b> value to resolve. A specification is created with this gap analysis and the open points, ready for sign-off.</p>
     <label>Integration ID</label><input id="dd-id" value="${esc(slugBase)}"><label>Name</label><input id="dd-n" value="${esc(r.your_format.name+" → "+r.format.message_type+" "+r.format.version)}">
-    ${needFmt?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px" class="vstack"><div><label>Source syntax</label>${fmtSel("dd-sf",src||"json").replace("</select>","<option>xlsx</option><option>cobol</option><option>pdf</option></select>")}</div><div><label>Target syntax</label>${fmtSel("dd-tf",tgt||"xml")}</div></div>`:""}
+    ${needFmt?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px" class="vstack"><div><label>Source syntax</label>${fmtSel("dd-sf",src||"json").replace("</select>","<option>xlsx</option><option>cobol</option><option>pdf</option><option>docx</option><option>image</option></select>")}</div><div><label>Target syntax</label>${fmtSel("dd-tf",tgt||"xml")}</div></div>`:""}
     <div class="actions"><button class="btn" id="dd-x">Cancel</button><button class="btn primary" id="dd-ok">Create and send for approval</button></div>`);
   m.querySelector("#dd-x").onclick=closeModal;
   m.querySelector("#dd-ok").onclick=async()=>{
@@ -2271,7 +2271,7 @@ async function openDocReview(id){
     const names=[...new Set([...Object.keys(d.fields),...(d.missing||[]).filter(n=>!(n in (d.tables||{})))])];
     const tables=d.tables||{};
     box.innerHTML=`<div class="toolbar"><b style="font-size:15px">${esc(d.integration_id)}</b> <span class="muted mono" style="font-size:12px">${esc(id)}</span>
-        <span style="margin-left:auto"></span><a class="btn" href="/api/v1/messages/${encodeURIComponent(id)}/original" target="_blank" rel="noopener">Open PDF</a></div>
+        <span style="margin-left:auto"></span><a class="btn" href="/api/v1/messages/${encodeURIComponent(id)}/original" target="_blank" rel="noopener">Open original</a></div>
       <div class="banner" style="display:block">Check these fields against the document: ${esc(d.reasons)}.</div>
       <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:10px">
         <div>
@@ -2290,7 +2290,7 @@ async function openDocReview(id){
           <div id="dr-res"></div>
         </div>
         <div><h4 class="muted" style="margin:4px 0 6px">DOCUMENT</h4>
-          <iframe src="/api/v1/messages/${encodeURIComponent(id)}/original" style="width:100%;height:520px;border:1px solid var(--line);border-radius:8px;background:#fff" title="Original document"></iframe>
+          <iframe src="/api/v1/messages/${encodeURIComponent(id)}/original?preview=true" style="width:100%;height:520px;border:1px solid var(--line);border-radius:8px;background:#fff" title="Original document"></iframe>
           <details style="margin-top:8px"><summary class="muted">Text read from the document${(d.document.ocr_pages||[]).length?" (OCR)":""}</summary><pre style="white-space:pre-wrap;font-size:12px;max-height:300px;overflow:auto">${esc(d.text)}</pre></details></div>
       </div>`;
     box.querySelectorAll("[data-delrow]").forEach(b=>b.onclick=()=>b.closest("tr").remove());
@@ -3231,7 +3231,7 @@ function wizardSheet(){
   const m=modal(`<h3>New integration from a mapping spreadsheet</h3>
     <p class="muted" style="margin:0">For workbooks with several sheets you pick the sheet (one message type per sheet). It needs a header row with at least a <b>Target field</b> column; <b>Source field</b>, <b>Rule</b>, <b>Default</b>, <b>Mandatory</b> and <b>Description</b> are used when present.</p>
     <div id="wz-err"></div><label>Spreadsheet (.xlsx or .csv)</label><input type="file" id="wz-sheet" accept=".xlsx,.xlsm,.csv">
-    <div class="grid-form"><div><label>Source format</label><select id="wz-sf">${FMT_OPTS("json")}<option>xlsx</option><option>cobol</option><option>pdf</option></select></div><div><label>Target format</label><select id="wz-tf">${FMT_OPTS("xml")}</select></div></div>
+    <div class="grid-form"><div><label>Source format</label><select id="wz-sf">${FMT_OPTS("json")}<option>xlsx</option><option>cobol</option><option>pdf</option><option>docx</option><option>image</option></select></div><div><label>Target format</label><select id="wz-tf">${FMT_OPTS("xml")}</select></div></div>
     <div id="wz-rows"></div>
     <div class="actions"><button class="btn" id="wz-x">Cancel</button><button class="btn primary" id="wz-go">Read spreadsheet</button></div>`);
   m.classList.add("wide"); m.querySelector("#wz-x").onclick=closeModal;

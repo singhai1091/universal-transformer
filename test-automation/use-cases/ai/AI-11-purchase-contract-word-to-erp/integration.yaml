@@ -1,0 +1,64 @@
+# Use case AI-11: Purchase contract (Word) → ERP JSON
+# Fictional data. Import with Integrations → + New → Import, or run: python test-automation/run.py run AI-11
+id: uc-ai-11
+name: AI-11 Purchase contract (Word) → ERP JSON
+description: 'Parley use-case library: Framework purchase contracts drafted in Word read into the ERP as contracts with their price lines.'
+tenant: use-cases
+inbound:
+  type: http
+  auth:
+    type: none
+outbound:
+  type: none
+source:
+  format: docx
+  options:
+    fields:
+    - name: contract_no
+      after: Contract No
+      required: true
+    - name: supplier
+      after: Supplier
+      required: true
+    - name: valid_from
+      after: Valid from
+      type: date
+    - name: valid_to
+      after: Valid to
+      type: date
+    - name: terms
+      after: Payment terms
+    tables:
+    - name: prices
+      required: true
+      row: ^(?P<sku>[A-Z]+-[0-9A-Z]+) \| (?P<item>.+?) \| (?P<unit>\w+) \| (?P<price>[\d.,]+)$
+      types:
+        price: amount
+target:
+  format: json
+document_review:
+  when: uncertain
+mapping:
+  mode: explicit
+  fields:
+  - from: fields.contract_no
+    to: contract.number
+    required: true
+  - from: fields.supplier
+    to: contract.supplier
+  - from: fields.valid_from
+    to: contract.validFrom
+  - from: fields.valid_to
+    to: contract.validTo
+  - from: fields.terms
+    to: contract.paymentTerms
+  - value: SGD
+    to: contract.currency
+  - from: tables.prices[*].sku
+    to: contract.prices[*].material
+  - from: tables.prices[*].item
+    to: contract.prices[*].description
+  - from: tables.prices[*].unit
+    to: contract.prices[*].unit
+  - from: tables.prices[*].price
+    to: contract.prices[*].unitPrice

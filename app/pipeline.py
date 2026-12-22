@@ -431,7 +431,8 @@ def _process(integ: Integration, raw: str | bytes, *, headers: dict | None = Non
                            if prefix_body is None else "text/plain")
 
         # PDF and scanned documents: hold for a person to check the fields when the integration asks for it
-        if integ.source.format == "pdf" and integ.document_review.when != "never":
+        from .transform.formats import DOCUMENTS
+        if integ.source.format in DOCUMENTS and integ.document_review.when != "never":
             from . import review
             try:
                 tree = review.extract(integ, raw)

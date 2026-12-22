@@ -2,7 +2,7 @@
 
 Generated 2026-12-23 by `python test-automation/run.py report`. Do not edit by hand.
 
-**132 use cases** across 8 industries: ✅ 119 ready · 🟡 11 ready with gaps · ⬜ 2 on the roadmap. Automated checks: **129 passed**, 0 failed.
+**134 use cases** across 8 industries: ✅ 121 ready · 🟡 11 ready with gaps · ⬜ 2 on the roadmap. Automated checks: **131 passed**, 0 failed.
 
 | Industry | Ready | Ready with gaps | Roadmap | Total |
 |---|---:|---:|---:|---:|
@@ -13,7 +13,7 @@ Generated 2026-12-23 by `python test-automation/run.py report`. Do not edit by h
 | Manufacturing | 15 | 5 | 0 | 20 |
 | Government & public sector | 10 | 0 | 0 | 10 |
 | SaaS & technology | 10 | 0 | 0 | 10 |
-| AI-assisted (cross-industry) | 4 | 4 | 2 | 10 |
+| AI-assisted (cross-industry) | 6 | 4 | 2 | 12 |
 
 Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (the transformation runs today; something around it is on the roadmap) · ⬜ roadmap (sample data and target prepared; needs a capability that isn't built yet).
 
@@ -188,6 +188,8 @@ Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (t
 | [AI-08](../use-cases/ai/AI-08-auto-generate-transformation-rules/usecase.yaml) | Auto-generate transformation rules | ⬜ Roadmap | Sample source and target → Proposed mapping rules (YAML) | — | Rule suggestions beyond today's upper-case and date hints — roadmap item 17 |
 | [AI-09](../use-cases/ai/AI-09-auto-fix-broken-integrations/usecase.yaml) | Auto-fix broken integrations | ⬜ Roadmap | Failed messages and their errors → Proposed config change (maker-checker) | — | Diagnosing failures and drafting a fix for approval — roadmap items 17 and 18 |
 | [AI-10](../use-cases/ai/AI-10-auto-suggest-data-quality-corrections/usecase.yaml) | Auto-suggest data quality corrections | 🟡 Ready with gaps | Your format (sample, XSD or mapping sheet) → Gap report with suggested fixes | — | Today: Format directory → Compare flags type, length, code and pattern problems and suggests fixes such as upper-casing; AI suggestions — roadmap item 17 |
+| [AI-11](../use-cases/ai/AI-11-purchase-contract-word-to-erp/usecase.yaml) | Purchase contract (Word) → ERP JSON | ✅ Ready | Purchase contract (Word .docx) → ERP purchase contract (JSON) | ✔ passed | — |
+| [AI-12](../use-cases/ai/AI-12-delivery-note-photo-to-proof-of-delivery/usecase.yaml) | Delivery note photo → proof of delivery | ✅ Ready | Delivery note photo (PNG, JPEG or TIFF) → Proof of delivery (JSON) | ✔ passed | — |
 
 ## What the roadmap unlocks
 

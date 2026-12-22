@@ -437,11 +437,22 @@ def _pdf(data, options):
         raise FormatError(str(e)) from e
 
 
-BINARY = {"xlsx", "cobol", "pdf"}     # formats read from bytes, never decoded as text
+def _doc(fn):
+    def run(data, options):
+        from . import docread, pdf
+        try:
+            return getattr(docread, fn)(data, options)
+        except pdf.PdfError as e:
+            raise FormatError(str(e)) from e
+    return run
+
+
+DOCUMENTS = {"pdf", "docx", "image"}  # read with extraction rules; can wait for document review
+BINARY = {"xlsx", "cobol", "pdf", "docx", "image"}     # formats read from bytes, never decoded as text
 PARSERS = {"json": parse_json, "xml": parse_xml, "csv": parse_csv, "txt": parse_txt, "yaml": parse_yaml,
            "xlsx": parse_xlsx, "x12": _edi("parse_x12"), "edifact": _edi("parse_edifact"),
            "tradacoms": _edi("parse_tradacoms"), "hl7": _edi("parse_hl7"), "cobol": _cobol("parse_cobol"),
-           "pdf": _pdf}
+           "pdf": _pdf, "docx": _doc("parse_docx"), "image": _doc("parse_image")}
 SERIALIZERS = {"json": serialize_json, "xml": serialize_xml, "csv": serialize_csv, "txt": serialize_txt,
                "yaml": serialize_yaml, "x12": _edi("serialize_x12"), "edifact": _edi("serialize_edifact"),
                "tradacoms": _edi("serialize_tradacoms"), "hl7": _edi("serialize_hl7"),
@@ -454,6 +465,8 @@ CONTENT_TYPES = {
     "hl7": "x-application/hl7-v2+er7",
     "cobol": "application/octet-stream;base64",
     "pdf": "application/pdf",   # body is base64 text; connectors send the bytes
+    "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "image": "image/png",       # the stored file says which: PNG, JPEG or TIFF
     "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     "json": "application/json",
     "xml": "application/xml",
