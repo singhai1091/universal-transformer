@@ -1,8 +1,8 @@
 # Parley format catalogue
 
-Generated 2026-12-19 by `python test-automation/run.py formats report`. Do not edit by hand.
+Generated 2026-12-23 by `python test-automation/run.py formats report`. Do not edit by hand.
 
-**14 formats**, **31 runnable examples**: 31 passed, 0 failed.
+**16 formats**, **33 runnable examples**: 33 passed, 0 failed.
 
 | Format | Family | Read | Write | Examples |
 |---|---|:-:|:-:|---|
@@ -19,6 +19,8 @@ Generated 2026-12-19 by `python test-automation/run.py formats report`. Do not e
 | TRADACOMS | EDI | ✔ | ✔ | [FMT-TRADACOMS-01](../formats/tradacoms/examples/01-tradacoms-orders-to-json/usecase.yaml), [FMT-TRADACOMS-02](../formats/tradacoms/examples/02-json-invoice-lines-to-tradacoms/usecase.yaml) |
 | HL7 v2 | Healthcare | ✔ | ✔ | [FMT-HL7-01](../formats/hl7/examples/01-hl7-oru-lab-results-to-fhir-observations/usecase.yaml), [FMT-HL7-02](../formats/hl7/examples/02-json-admission-to-hl7-adt-a01/usecase.yaml) |
 | Mainframe files (EBCDIC, COBOL copybook) | Mainframe | ✔ | ✔ | [FMT-COBOL-01](../formats/cobol/examples/01-ebcdic-account-file-to-json/usecase.yaml), [FMT-COBOL-02](../formats/cobol/examples/02-json-to-an-ascii-mainframe-file/usecase.yaml) |
+| Word documents (.docx) | Documents | ✔ | — | [FMT-DOCX-01](../formats/docx/examples/01-purchase-contract-to-json/usecase.yaml) |
+| Images (PNG, JPEG, TIFF) | Documents | ✔ | — | [FMT-IMAGE-01](../formats/image/examples/01-delivery-note-photo-to-json/usecase.yaml) |
 | PDF and scanned documents | Documents | ✔ | — | [FMT-PDF-01](../formats/pdf/examples/01-supplier-invoice-pdf-to-json/usecase.yaml), [FMT-PDF-02](../formats/pdf/examples/02-scanned-invoice-through-ocr/usecase.yaml), [FMT-PDF-03](../formats/pdf/examples/03-bank-statement-pdf-to-csv/usecase.yaml) |
 
 ## JSON
@@ -398,6 +400,52 @@ Account updates are written as line-sequential records in the copybook layout.
 Shows: written in the copybook layout; separate signs; line-sequential ASCII
 
 Files: `test-automation/formats/cobol/examples/02-json-to-an-ascii-mainframe-file/`
+
+## Word documents (.docx)
+
+Contracts, forms and letters written in Word: paragraphs, tables, headers and footers read exactly (no OCR). Fields and line tables are taken by the same rules as PDF documents.
+
+| Option | Meaning |
+|---|---|
+| `fields` | rules: after a label (same or next line), or a pattern (find); type text, number, amount, integer, date; required; default |
+| `tables` | repeating lines: a row pattern with named parts; a Word table row is one line, cells joined by " | " |
+| `ai` | optional: fields the rules can't find, from a model endpoint you name (env var); off unless set |
+
+- The message is {fields, tables, grids, text, pages, extraction, document}; grids holds every Word table as rows of cells.
+- Merged cells appear once. Headers come first and footers last in the text.
+- Old .doc files must be saved as .docx.
+- document_review in the integration holds uncertain documents for a person to check (Admin > Approvals > Documents).
+
+### FMT-DOCX-01 · Purchase contract to JSON (Read) ✔
+
+A framework purchase contract written in Word: header fields from paragraphs and the price list from a Word table.
+
+Shows: paragraphs and a table read exactly; a table row as one line, cells joined by " | "; dates turned into ISO dates
+
+Files: `test-automation/formats/docx/examples/01-purchase-contract-to-json/`
+
+## Images (PNG, JPEG, TIFF)
+
+Photos and scans of documents (delivery notes, receipts, forms) read by OCR, every page of a multi-page TIFF. Fields and line tables are taken by the same rules as PDF documents, and always checked by a person.
+
+| Option | Meaning |
+|---|---|
+| `fields` | rules: after a label (same or next line), or a pattern (find); type text, number, amount, integer, date; required; default; page |
+| `tables` | repeating lines: a row pattern with named parts, optional start and stop lines, types |
+| `ocr_language` | Tesseract languages, e.g. eng+chi_sim |
+
+- The message is {fields, tables, text, pages, extraction, document, image}; image gives the type and the number of pages.
+- Every page is marked as OCR, so document_review (uncertain) shows each image to a person, the picture beside the fields.
+- OCR may space out punctuation (BRG- 6204); allow for it in row patterns, as the example does.
+- OCR needs the tesseract program on the server (included in the Docker image).
+
+### FMT-IMAGE-01 · Delivery note photo to JSON (Read) ✔
+
+A photographed delivery note read by OCR: header fields and the delivered lines.
+
+Shows: PNG read by OCR; a row pattern that allows for OCR spacing; the image marked as OCR for review
+
+Files: `test-automation/formats/image/examples/01-delivery-note-photo-to-json/`
 
 ## PDF and scanned documents
 

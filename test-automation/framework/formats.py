@@ -85,6 +85,12 @@ def _show(path: Path, limit: int = 1400) -> str:
         ocr = " (scanned: text read by OCR)" if any(p["ocr"] for p in pages) else ""
         text = f"(PDF, {len(pages)} page{'s' if len(pages) != 1 else ''}{ocr}; the text Parley reads:)\n" + \
             "\n".join(p["text"] for p in pages)
+    elif path.suffix in (".docx", ".png", ".jpg", ".jpeg", ".tif", ".tiff"):
+        from app.transform import formats as f
+        kind = "docx" if path.suffix == ".docx" else "image"
+        tree = f.parse(data, kind, {})
+        what = "Word document" if kind == "docx" else f"{tree['image']['type'].upper()} image, read by OCR"
+        text = f"({what}; the text Parley reads:)\n" + tree["text"]
     elif path.suffix in (".xlsx", ".dat"):
         if path.suffix == ".xlsx":
             return f"(Excel workbook, {len(data)} bytes)"

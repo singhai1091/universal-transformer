@@ -1,0 +1,22 @@
+id: FMT-DOCX
+name: Word documents (.docx)
+family: Documents
+reads: true
+writes: false
+content_type: application/vnd.openxmlformats-officedocument.wordprocessingml.document
+summary: 'Contracts, forms and letters written in Word: paragraphs, tables, headers and footers read exactly (no OCR).
+  Fields and line tables are taken by the same rules as PDF documents.'
+options:
+- name: fields
+  meaning: 'rules: after a label (same or next line), or a pattern (find); type text, number, amount, integer, date;
+    required; default'
+- name: tables
+  meaning: 'repeating lines: a row pattern with named parts; a Word table row is one line, cells joined by " | "'
+- name: ai
+  meaning: 'optional: fields the rules can''t find, from a model endpoint you name (env var); off unless set'
+notes:
+- The message is {fields, tables, grids, text, pages, extraction, document}; grids holds every Word table as rows of cells.
+- Merged cells appear once. Headers come first and footers last in the text.
+- Old .doc files must be saved as .docx.
+- document_review in the integration holds uncertain documents for a person to check (Admin > Approvals > Documents).
+format: docx

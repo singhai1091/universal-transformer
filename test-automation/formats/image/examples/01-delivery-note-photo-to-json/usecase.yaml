@@ -1,0 +1,19 @@
+id: FMT-IMAGE-01
+title: Delivery note photo to JSON
+format: image
+direction: read
+summary: 'A photographed delivery note read by OCR: header fields and the delivered
+  lines.'
+source:
+  format: image
+target:
+  format: json
+shows:
+- PNG read by OCR
+- a row pattern that allows for OCR spacing
+- the image marked as OCR for review
+test:
+  kind: transform
+  input: input.png
+  integration: integration.yaml
+  expected: expected.json
