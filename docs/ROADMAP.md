@@ -621,8 +621,10 @@ targets are chosen for each replay, so a later system (D) can be given the same 
       `/api/v1/replays`
 - [ ] Snapshot of B's current data (database or API source, item 15) before the delta replay, for changes made
       inside B that A never sent
-- [ ] Parallel run: A to B and A to C side by side for a period, compared (with item 50), then cut over
-- [ ] Reconciliation of C against B (item 50)
+- [ ] Parallel run: A to B and A to C side by side for a period (routing to both works today), compared with a
+      reconciliation, then cut over: a guided screen for it
+- [x] Reconciliation of C against B (item 50, 23 Dec 2026): an extract of B (uploaded, or B's database) against
+      what Parley delivered to C (messages side), with fixes sent to C
 - [ ] Later: an idempotency key sent to the target with each replayed message; the latest state per record only
 
 ### Tier 3: AI assistance and evidence
@@ -736,15 +738,27 @@ streaming tools complain about most, checked against this roadmap. Already cover
   are enforced in the message path (2, 7, 32).
 - Legacy formats: COBOL copybooks and EBCDIC (19), SAP IDoc files (15); more legacy sources added to item 15.
 
-### 50. Reconciliation and two-way sync ⬜
+### 50. Reconciliation and two-way sync ✅ (23 Dec 2026)
 **Why it matters:** "tight two-way integration of two systems" is where iPaaS tools break down; most leave conflict
 resolution to the customer. Builds on record matching (22) and the dependency order (18).
-- [ ] Reconcile two systems on a schedule (ERP ↔ e-commerce, CRM ↔ warehouse, core banking ↔ payments hub):
-      records only in one, records that differ field by field, with a tolerance per field (amounts, dates)
-- [ ] Two-way sync without echoes: a change Parley delivered isn't sent back as a new change
-- [ ] Conflict rules per field (this system wins, newest wins, ask a person), with a review queue, maker-checker
-      and the full audit trail
-- [ ] Re-sync the differences found, as normal linked messages
+- [x] Reconcile two systems on demand or on a schedule (ERP ↔ e-commerce, CRM ↔ warehouse, core banking ↔ payments
+      hub): each side a read-only database query, an API (JSON, page by page, same host), Parley's own messages of an
+      integration (input or output, last N days, the latest per key) or a file uploaded for the run; matched by key
+      (one or more fields); compared field by field with a tolerance (number: amount; date: days; text: spaces,
+      case); records only in one, records that differ, repeated keys and records without a key counted
+- [x] Two-way sync without echoes (`echo_of` on the integration carrying B's changes back to A): a record B sends
+      back with the same key and values Parley delivered to it within the window is kept with status `echo` and not
+      sent again; a real change in B goes through
+- [x] Who wins per field: left, right, newest (each side's last-changed field), ask (decided on the screen: left
+      wins, right wins, ignore) or report; mixed winners wait for a person; missing records reported or copied;
+      all audited
+- [x] Fixes sent as normal linked messages (channel `reconcile`): the winning record as read in the run, through the
+      integration that updates the other system (`resync.to_right / to_left`), after confirming or automatically
+      after each run (`resync.auto`); nothing sent twice; records kept with a run encrypted with the data key,
+      protected fields shown masked; alert rules of kind `reconciliation`. Quality › Reconciliation;
+      `/api/v1/reconciliations`; tables `reconciliations`, `reconciliation_runs` (upgrade 0013)
+- [ ] Later: a person's edit of a single value before sending; deleting records Parley found only in one system
+      (today reported, to be deleted in the system itself)
 
 ### 51. Debug one step, change many integrations at once ⬜
 **Why it matters:** "select certain steps and just run those few steps instead of the whole recipe"; flows can't
@@ -794,7 +808,7 @@ is never linked across the estate. Builds on the glossary (44), record matching 
 - [ ] A test harness to prove a new connector before it is used
 
 **Suggested order (to decide together):** the scan's strongest wedge for Parley is "integrations that fix
-themselves and never lose a transaction": item 39's API watch, then 50 (reconciliation), then 51. The AI-readiness
+themselves and never lose a transaction": item 39's API watch, then 50 (reconciliation), both done 23 Dec 2026, then 51. The AI-readiness
 wedge (55 and 52) can follow, building on the glossary and Envoy.
 
 ### Working agreement

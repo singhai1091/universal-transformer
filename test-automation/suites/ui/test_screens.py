@@ -18,7 +18,7 @@ pw = pytest.importorskip("playwright.sync_api", reason="pip install playwright &
 SHOTS = Path(__file__).resolve().parents[2] / "reports" / "ui"
 TABS = ["dashboard", "messages", "integrations", "depmap", "formats", "reftables", "matching", "quality",
         "protection", "glossary", "users", "roles", "settings", "audit", "approvals", "about"]
-QUALITY_VIEWS = ["regression", "cases", "repairs", "compliance", "drift", "health", "large", "merge", "replay"]
+QUALITY_VIEWS = ["regression", "cases", "repairs", "compliance", "drift", "health", "large", "merge", "replay", "recon"]
 
 
 @pytest.fixture(scope="module")
@@ -340,3 +340,42 @@ mapping:
     assert parley.get(f"/api/v1/messages?integration={new}").json()["total"] == 3
     page.screenshot(path=str(SHOTS / "quality-replay.png"), full_page=True)
     _clean(page, "Quality › Replays")
+
+
+def test_a_reconciliation_is_run_decided_on_the_screen(page, parley):
+    """Reconciliation (roadmap 50): an uploaded extract against what Parley delivered; a person decides."""
+    tag = secrets.token_hex(2)
+    to_c = parley.deploy(f"""id: ta-ui-rc-{tag}
+name: Test automation - orders to the new system
+source: {{format: json}}
+target: {{format: json}}
+mapping:
+  fields: [{{from: id, to: order.number}}, {{from: total, to: order.amount}}]
+""")
+    for oid, total in (("UI-1", 10), ("UI-2", 20), ("UI-4", 40)):
+        assert parley.ingest(to_c, json.dumps({"id": oid, "total": total})).status_code == 200
+    name = f"UI reconciliation {tag}"
+    spec = f"""name: {name}
+left: {{name: Old system, type: upload}}
+right: {{name: New system, type: messages, integration: {to_c}, days: 1}}
+key: {{left: OrderNo, right: order.number}}
+fields: [{{left: Amount, right: order.amount, compare: number, rule: ask}}]
+"""
+    did = parley.post("/api/v1/reconciliations", json={"content": spec}).json()["id"]
+    page.evaluate("goQuality('recon')")
+    page.wait_for_selector(f"#q-list [data-rc='{did}']", timeout=10000)
+    page.click(f"#q-list [data-rc='{did}']")
+    page.wait_for_selector("[data-rc-file='left']", timeout=10000)
+    page.set_input_files("[data-rc-file='left']", files=[{"name": "old.csv", "mimeType": "text/csv",
+                                                        "buffer": b"OrderNo,Amount\nUI-1,10\nUI-2,25\nUI-3,30\n"}])
+    page.click("#rc-run")
+    page.wait_for_selector("#rc-filter", timeout=15000)
+    text = page.inner_text("#q-detail")
+    for words in ("Only in Old system", "Only in New system", "Waiting for a decision", "UI-2", "UI-3", "UI-4"):
+        assert words in text, f"'{words}' not on the run"
+    page.screenshot(path=str(SHOTS / "quality-reconciliation.png"), full_page=True)
+    row = page.locator("tr", has_text="UI-2").locator("[data-rc-n]")
+    row.check()
+    page.click("[data-rc-win='ignore']")
+    page.wait_for_function("document.querySelector('#rc-run-box').innerText.includes('ignored')", timeout=10000)
+    _clean(page, "Quality › Reconciliation")

@@ -75,6 +75,13 @@ releases:
               When a system is replaced or a new one joins, the messages another system sent in a period are sent
               again, as it sent them, through the new system's integration: checked first if you like, then in the
               background batch by batch, with pause, resume and cancel. Nothing is sent twice to the same integration.
+          - title: Reconciliation and two-way sync
+            area: Data maintenance › Quality › Reconciliation · Integration config (echo_of)
+            text: >-
+              Compare two systems' records on demand or every night (database, API, Parley's own messages or an
+              uploaded file), with a tolerance per field. See what only one system has and what differs, decide who
+              wins, and send the fixes as normal messages. A change Parley delivered is not sent back again when the
+              other system echoes it.
           - title: Deployment options for banks
             area: deployment/
             text: >-

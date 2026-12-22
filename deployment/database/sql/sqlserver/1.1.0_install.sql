@@ -1307,6 +1307,46 @@ UPDATE alembic_version SET version_num='0012' WHERE alembic_version.version_num 
 
 GO
 
+-- Running upgrade 0012 -> 0013
+
+CREATE TABLE reconciliations (
+    id INTEGER NOT NULL IDENTITY, 
+    name VARCHAR(120) NOT NULL, 
+    content VARCHAR(max) NOT NULL, 
+    enabled BIT NOT NULL, 
+    created_by VARCHAR(128) NULL, 
+    updated_by VARCHAR(128) NULL, 
+    updated_at DATETIME2(6) NOT NULL, 
+    last_run_at DATETIME2(6) NULL, 
+    PRIMARY KEY (id)
+);
+
+GO
+
+CREATE TABLE reconciliation_runs (
+    id INTEGER NOT NULL IDENTITY, 
+    recon_id INTEGER NOT NULL, 
+    [trigger] VARCHAR(16) NOT NULL, 
+    status VARCHAR(16) NOT NULL, 
+    started_by VARCHAR(128) NULL, 
+    started_at DATETIME2(6) NOT NULL, 
+    finished_at DATETIME2(6) NULL, 
+    summary NVARCHAR(max) NULL, 
+    differences NVARCHAR(max) NULL, 
+    error VARCHAR(max) NULL, 
+    PRIMARY KEY (id)
+);
+
+GO
+
+CREATE INDEX ix_reconciliation_runs_recon_id ON reconciliation_runs (recon_id);
+
+GO
+
+UPDATE alembic_version SET version_num='0013' WHERE alembic_version.version_num = '0012';
+
+GO
+
 COMMIT;
 
 GO

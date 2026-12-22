@@ -495,6 +495,18 @@ def _process(integ: Integration, raw: str | bytes, *, headers: dict | None = Non
         from . import flows
         if flows.dependents(integ.id):   # other steps wait for the records this message carries (item 18)
             flows.record(db, msg, integ, validation.parse_input(integ, raw))
+        from . import sync               # two-way sync without echoes (item 50)
+        if sync.watchers(integ.id):
+            sync.remember(db, msg, integ, validation.parse_input(integ, raw))
+        if integ.echo_of and sync.is_echo(db, integ, result.tree):
+            msg.status = "echo"
+            _event(db, msg, "echo", f"the same record {integ.echo_of.integration} delivered within "
+                                    f"{integ.echo_of.within_minutes} min: Parley's own change coming back, not sent again")
+            msg.duration_ms = round((time.perf_counter() - started) * 1000, 2)
+            msg.stage_ms = _stage_totals(stages, msg.duration_ms)
+            db.commit()
+            return Outcome(msg.id, True, 200, json.dumps({"message_id": msg.id, "status": "echo"}),
+                           "application/json")
         db.commit()
 
         if integ.merge.enabled:          # wait in the merge window; one output is delivered when it closes (item 18)

@@ -120,7 +120,7 @@ class Message(Base):
 
 
 # A message is complete when it reaches a final status; waiting states (retry, review) reopen it.
-FINAL_STATUSES = ("delivered", "transformed", "routed", "failed", "dead", "reviewed", "merged")
+FINAL_STATUSES = ("delivered", "transformed", "routed", "failed", "dead", "reviewed", "merged", "echo")
 OPEN_STATUSES = ("received", "retry_scheduled", "retrying", "review", "merging", "waiting")
 
 
@@ -542,6 +542,37 @@ class DriftFinding(Base):
                 "last_seen": self.last_seen.isoformat() if self.last_seen else None,
                 "decided_by": self.decided_by, "note": self.note,
                 "decided_at": self.decided_at.isoformat() if self.decided_at else None}
+
+
+class ReconDefinition(Base):
+    """A reconciliation of two systems (roadmap item 50): where each side's records come from, how they are matched
+    and compared, who wins, and how fixes are sent. The definition itself is the YAML in `content`."""
+    __tablename__ = "reconciliations"
+
+    id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
+    name: Mapped[str] = mapped_column(String(120))
+    content: Mapped[str] = mapped_column(Text)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_by: Mapped[str | None] = mapped_column(String(128))
+    updated_by: Mapped[str | None] = mapped_column(String(128))
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
+    last_run_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+
+
+class ReconRun(Base):
+    """One run of a reconciliation: counts, and the differences found with the decision and fix for each."""
+    __tablename__ = "reconciliation_runs"
+
+    id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
+    recon_id: Mapped[int] = mapped_column(Integer, index=True)
+    trigger: Mapped[str] = mapped_column(String(16), default="manual")      # manual | schedule
+    status: Mapped[str] = mapped_column(String(16), default="running")      # running | done | failed
+    started_by: Mapped[str | None] = mapped_column(String(128))
+    started_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
+    finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    summary: Mapped[dict | None] = mapped_column(JSON)
+    differences: Mapped[list | None] = mapped_column(JSON)
+    error: Mapped[str | None] = mapped_column(Text)
 
 
 class ReplayJob(Base):

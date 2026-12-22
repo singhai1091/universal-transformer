@@ -6,9 +6,9 @@ NAME of an environment variable (fields ending in `_env`).
 """
 from __future__ import annotations
 
-from typing import Any, Literal, Optional
+from typing import Any, Literal, Optional, Union
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 Format = Literal["json", "xml", "csv", "txt", "yaml", "xlsx", "x12", "edifact", "tradacoms", "hl7", "cobol", "pdf", "docx", "image"]
 
@@ -232,6 +232,19 @@ class DependsOn(BaseModel):
     matches: str = Field(min_length=1)        # path(s) in the other integration's input: the same value there
     within_minutes: int = Field(default=1440, ge=1, le=43200)
     on_timeout: Literal["fail", "release"] = "fail"
+
+
+class EchoOf(BaseModel):
+    """Two-way sync without echoes (roadmap item 50): this integration carries changes from system B back to A,
+    and `integration` carries A's changes to B. A record coming back from B with the same key and the same values
+    that integration delivered to B within the window is Parley's own change returning: it is recorded with status
+    `echo` and not delivered to A again. key and fields are paths in A's shape (the other integration's input and
+    this one's output)."""
+    model_config = ConfigDict(extra="forbid")
+    integration: str = Field(pattern=r"^[a-zA-Z0-9_\-]{2,64}$")
+    key: str
+    fields: list[str] = Field(min_length=1)
+    within_minutes: int = Field(default=60, ge=1, le=10080)
 
 
 class ApiDefinition(BaseModel):
@@ -505,6 +518,7 @@ class Integration(BaseModel):
     depends_on: list[DependsOn] = []                  # steps that must be delivered first (item 18)
     compensate: Optional[Compensate] = None           # the undo when another route gives up (item 18)
     api_definition: Optional[ApiDefinition] = None    # the partner's OpenAPI / WSDL, watched for changes (item 39)
+    echo_of: Optional[EchoOf] = None                  # two-way sync: don't send Parley's own change back (item 50)
     validation: Validation = Validation()   # schemas and business rules
     duplicates: Duplicates = Duplicates()   # duplicate detection
     reference_tables: dict[str, Any] = {}   # small inline tables for lookup_table / ref(); big ones live in Parley
@@ -550,3 +564,84 @@ class Integration(BaseModel):
         return {"source": r.source.model_dump(), "target": r.target.model_dump(),
                 "mapping": r.mapping, "xslt": r.xslt.model_dump(), "reference_tables": self.reference_tables,
                 "params": self.params}
+
+
+# ------------------------------------------------------------------ reconciliation (roadmap item 50)
+class ReconSide(BaseModel):
+    """Where one system's records come from."""
+    model_config = ConfigDict(extra="forbid")
+    name: str = Field(min_length=1, max_length=80)          # e.g. "Core banking"
+    type: Literal["database", "api", "messages", "upload"]
+    dsn_env: Optional[str] = None                           # database: secret with the SQLAlchemy URL
+    query: Optional[str] = None                             # database: one read-only SELECT
+    url: Optional[str] = Field(default=None, pattern=r"^https?://\S+$")   # api: GET, JSON
+    secret: Optional[str] = None                            # api: secret with a token
+    header: str = "Authorization"                           # api: "Bearer <token>" with Authorization
+    next: Optional[str] = None                              # api: path of the next-page link in the reply
+    integration: Optional[str] = None                       # messages: what Parley received or delivered
+    use: Literal["input", "output"] = "output"              # messages: the input or the transformed output
+    days: int = Field(default=30, ge=1, le=3650)            # messages: how far back
+    items: Optional[str] = None                             # where the records are (rows[*] / a list root by default)
+
+    @model_validator(mode="after")
+    def _needs(self):
+        need = {"database": ("dsn_env", "query"), "api": ("url",), "messages": ("integration",), "upload": ()}[self.type]
+        missing = [n for n in need if not getattr(self, n)]
+        if missing:
+            raise ValueError(f"a {self.type} side needs {', '.join(missing)}")
+        if self.type == "database" and not str(self.query).lstrip().lower().startswith(("select", "with")):
+            raise ValueError("the query must be a SELECT")
+        return self
+
+
+class ReconField(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    left: str
+    right: Optional[str] = None                             # default: same name as left
+    compare: Literal["auto", "text", "number", "date"] = "auto"
+    tolerance: float = Field(default=0, ge=0)               # number: absolute difference; date: days
+    ignore_case: bool = False
+    rule: Literal["report", "left", "right", "newest", "ask"] = "ask"   # who wins when they differ
+
+
+class ReconMissing(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    only_left: Literal["report", "copy"] = "report"         # copy: create it in the right system
+    only_right: Literal["report", "copy"] = "report"
+
+
+class ReconResync(BaseModel):
+    """Fixes go out as normal messages: the winning system's record (as JSON) through an integration that updates
+    the other system."""
+    model_config = ConfigDict(extra="forbid")
+    to_right: Optional[str] = None
+    to_left: Optional[str] = None
+    auto: bool = False                                      # send decided fixes right after each run
+
+
+class Reconciliation(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str = Field(min_length=1, max_length=120)
+    left: ReconSide
+    right: ReconSide
+    key: dict[Literal["left", "right"], Union[str, list[str]]]
+    fields: list[ReconField] = []
+    updated: Optional[dict[Literal["left", "right"], str]] = None   # newest-wins: the "last changed" field per side
+    missing: ReconMissing = ReconMissing()
+    resync: ReconResync = ReconResync()
+    schedule: Optional[PollSchedule] = None
+    max_differences: int = Field(default=5000, ge=10, le=50000)
+
+    @model_validator(mode="after")
+    def _check(self):
+        if set(self.key) != {"left", "right"}:
+            raise ValueError("key needs left and right")
+        kl = self.key["left"] if isinstance(self.key["left"], list) else [self.key["left"]]
+        kr = self.key["right"] if isinstance(self.key["right"], list) else [self.key["right"]]
+        if len(kl) != len(kr) or not kl:
+            raise ValueError("key: left and right need the same number of fields")
+        if any(f.rule == "newest" for f in self.fields) and not (self.updated and set(self.updated) == {"left", "right"}):
+            raise ValueError("rule newest needs updated: {left: <field>, right: <field>}")
+        if self.schedule and "upload" in (self.left.type, self.right.type):
+            raise ValueError("an uploaded side can't run on a schedule")
+        return self

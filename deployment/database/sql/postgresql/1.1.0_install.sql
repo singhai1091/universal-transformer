@@ -1089,5 +1089,37 @@ CREATE INDEX ix_replay_jobs_status ON replay_jobs (status);
 
 UPDATE alembic_version SET version_num='0012' WHERE alembic_version.version_num = '0011';
 
+-- Running upgrade 0012 -> 0013
+
+CREATE TABLE reconciliations (
+    id SERIAL NOT NULL, 
+    name VARCHAR(120) NOT NULL, 
+    content TEXT NOT NULL, 
+    enabled BOOLEAN NOT NULL, 
+    created_by VARCHAR(128), 
+    updated_by VARCHAR(128), 
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+    last_run_at TIMESTAMP WITH TIME ZONE, 
+    PRIMARY KEY (id)
+);
+
+CREATE TABLE reconciliation_runs (
+    id SERIAL NOT NULL, 
+    recon_id INTEGER NOT NULL, 
+    trigger VARCHAR(16) NOT NULL, 
+    status VARCHAR(16) NOT NULL, 
+    started_by VARCHAR(128), 
+    started_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+    finished_at TIMESTAMP WITH TIME ZONE, 
+    summary JSON, 
+    differences JSON, 
+    error TEXT, 
+    PRIMARY KEY (id)
+);
+
+CREATE INDEX ix_reconciliation_runs_recon_id ON reconciliation_runs (recon_id);
+
+UPDATE alembic_version SET version_num='0013' WHERE alembic_version.version_num = '0012';
+
 COMMIT;
 
