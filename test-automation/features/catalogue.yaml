@@ -196,6 +196,13 @@ areas:
         tests: [tests/test_items_replay.py,
                 suites/api/test_features_api.py::test_a_systems_messages_are_replayed_to_a_new_system_and_later_to_another,
                 suites/ui/test_screens.py::test_a_replay_is_started_from_the_screen_and_shows_its_progress]
+      - id: OP-05d
+        name: 'Reconciliation and two-way sync'
+        client: 'Two systems compared record by record with tolerances, who wins decided, fixes sent; changes are not echoed back'
+        tests: [tests/test_items_reconcile.py,
+                suites/api/test_features_api.py::test_two_systems_are_reconciled_and_the_fix_sent_through_the_api,
+                suites/api/test_features_api.py::test_a_change_coming_back_from_the_other_system_is_not_sent_again,
+                suites/ui/test_screens.py::test_a_reconciliation_is_run_decided_on_the_screen]
       - id: OP-05b
         name: 'Partner API definitions watched'
         client: 'A change in the partner''s OpenAPI or WSDL is reported before any message fails, with a tested fix'
