@@ -1,0 +1,17 @@
+# RET-21: the warehouse pick request; refuses lines above the stock on hand (rule). Fictional data.
+id: ret21-warehouse
+name: RET-21 Warehouse pick
+tenant: use-cases
+inbound: {type: http, auth: {type: none}}
+outbound: {type: none}
+source: {format: json}
+target: {format: json}
+validation:
+  mode: reject
+  rules:
+  - {field: "order.lines[*].qty", check: max, value: 24, message: not enough stock to pick}
+mapping:
+  fields:
+  - {from: order.id, to: pick.reference}
+  - {from: "order.lines[*].sku", to: "pick.lines[*].item"}
+  - {from: "order.lines[*].qty", to: "pick.lines[*].quantity"}

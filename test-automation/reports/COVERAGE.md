@@ -1,12 +1,12 @@
 # Parley use-case coverage
 
-Generated 2026-12-22 by `python test-automation/run.py report`. Do not edit by hand.
+Generated 2026-12-23 by `python test-automation/run.py report`. Do not edit by hand.
 
-**131 use cases** across 8 industries: ✅ 118 ready · 🟡 11 ready with gaps · ⬜ 2 on the roadmap. Automated checks: **128 passed**, 0 failed.
+**132 use cases** across 8 industries: ✅ 119 ready · 🟡 11 ready with gaps · ⬜ 2 on the roadmap. Automated checks: **129 passed**, 0 failed.
 
 | Industry | Ready | Ready with gaps | Roadmap | Total |
 |---|---:|---:|---:|---:|
-| Retail | 20 | 0 | 0 | 20 |
+| Retail | 21 | 0 | 0 | 21 |
 | Banking & financial services | 21 | 0 | 0 | 21 |
 | Healthcare | 19 | 1 | 0 | 20 |
 | Logistics & supply chain | 19 | 1 | 0 | 20 |
@@ -41,6 +41,7 @@ Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (t
 | [RET-18](../use-cases/retail/RET-18-pdf-purchase-order-to-structured-json/usecase.yaml) | PDF purchase order → structured JSON | ✅ Ready | PDF purchase order → Purchase order (JSON) | ✔ passed | — |
 | [RET-19](../use-cases/retail/RET-19-crm-customer-data-to-loyalty-platform/usecase.yaml) | CRM customer data → loyalty platform | ✅ Ready | CRM customers (JSON) → Loyalty platform members (JSON) | ✔ passed | — |
 | [RET-20](../use-cases/retail/RET-20-retail-customer-data-to-marketing-platform/usecase.yaml) | Retail customer data → marketing platform | ✅ Ready | CRM customers (JSON) → Marketing platform contact import (CSV) | ✔ passed | — |
+| [RET-21](../use-cases/retail/RET-21-order-undone-when-the-warehouse-refuses/usecase.yaml) | Order to ERP and warehouse, undone when the warehouse refuses | ✅ Ready | Web shop order (JSON) → ERP sales order cancellation (JSON) | ✔ passed | — |
 
 ## Banking & financial services
 

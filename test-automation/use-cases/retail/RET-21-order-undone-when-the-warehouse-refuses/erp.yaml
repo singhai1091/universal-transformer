@@ -1,0 +1,15 @@
+# RET-21: the ERP sales order; undone by ret21-erp-cancel if another route gives up. Fictional data.
+id: ret21-erp
+name: RET-21 ERP sales order
+tenant: use-cases
+inbound: {type: http, auth: {type: none}}
+outbound: {type: none}
+source: {format: json}
+target: {format: json}
+compensate: {integration: ret21-erp-cancel}
+mapping:
+  fields:
+  - {from: order.id, to: SalesOrder.ExternalId}
+  - {from: order.customer, to: SalesOrder.SoldTo}
+  - {from: order.total, to: SalesOrder.NetValue}
+  - {from: order.currency, to: SalesOrder.Currency}

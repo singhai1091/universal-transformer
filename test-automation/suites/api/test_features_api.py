@@ -432,3 +432,48 @@ routing:
     bad = self_hosted.ingest(router, json.dumps({"id": "F-2", "amount": -1}))
     steps = {s["key"]: s["status"] for s in self_hosted.message(bad.headers["X-Message-Id"])["flow_steps"]}
     assert steps["checks"] == "failed" and steps["routing"] == "not reached"
+
+
+# ------------------------------------------------------------------ compensation (roadmap 18)
+def test_a_refused_route_undoes_the_delivered_one_through_the_api(self_hosted):
+    cancel = self_hosted.deploy(f"""id: {uid('cxl')}
+name: Test automation - cancellation
+source: {{format: json}}
+target: {{format: json}}
+mapping:
+  fields: [{{from: Order.Id, to: Cancel.Id}}]
+""")
+    erp = self_hosted.deploy(f"""id: {uid('erp')}
+name: Test automation - ERP order
+source: {{format: json}}
+target: {{format: json}}
+compensate: {{integration: {cancel}}}
+mapping:
+  fields: [{{from: id, to: Order.Id}}]
+""")
+    wms = self_hosted.deploy(f"""id: {uid('wms')}
+name: Test automation - warehouse
+source: {{format: json}}
+target: {{format: json}}
+validation: {{mode: reject, rules: [{{field: qty, check: max, value: 10}}]}}
+mapping:
+  fields: [{{from: id, to: ref}}]
+""")
+    router = self_hosted.deploy(f"""id: {uid('ord')}
+name: Test automation - order fan-out
+source: {{format: json}}
+target: {{format: json}}
+routing:
+  mode: all
+  routes: [{{to: {erp}}}, {{to: {wms}}}]
+""")
+    self_hosted.ingest(router, json.dumps({"id": "CX-1", "qty": 99}))
+    undo = self_hosted.get(f"/api/v1/messages?integration={cancel}").json()
+    assert undo["total"] == 1 and undo["items"][0]["channel"] == "compensation"
+    m = self_hosted.message(undo["items"][0]["id"])
+    assert '"Id": "CX-1"' in m["transformed_payload"]
+    undone = m["parent_id"]
+    again = self_hosted.post(f"/api/v1/messages/{undone}/compensate", json={"reason": "test twice"})
+    assert again.status_code == 409
+    steps = {s["key"]: s["status"] for s in self_hosted.message(undone)["flow_steps"]}
+    assert steps["undo"] == "done"

@@ -1,0 +1,24 @@
+id: RET-21
+title: Order to ERP and warehouse, undone when the warehouse refuses
+industry: Retail
+group: Order processing
+status: ready
+summary: A web order goes to the ERP and the warehouse; the warehouse refuses it, so the ERP sales order already created is cancelled.
+source:
+  system: Web shop order (JSON)
+  format: json
+target:
+  system: ERP sales order cancellation (JSON)
+  format: json
+shows:
+- one order routed to two systems
+- "compensation: the warehouse refuses the order (no stock), so the ERP order already created is cancelled"
+- the cancellation linked to the order it undoes
+test:
+  kind: compensation
+  steps: [cancel.yaml, erp.yaml, warehouse.yaml, router.yaml]
+  input: input.json
+  integration: ret21-order
+  refused: ret21-warehouse
+  undone: ret21-erp
+  expected: expected.json        # the cancellation sent to the ERP

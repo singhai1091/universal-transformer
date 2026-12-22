@@ -126,6 +126,12 @@ def steps(integ) -> list[dict]:
             out.append(_step("response", "transform", "Map the reply", "the target's reply, back to the caller"))
     elif not routes and not integ.merge.enabled:
         out.append(_step("delivery", "target", "Return", "the output to the caller (delivered nowhere)"))
+    if integ.compensate:
+        c = integ.compensate
+        out.append(_step("undo", "undo", "Undo if needed",
+                         ("if another route of the same message gives up, " if c.when == "route_failed"
+                          else "only when an operator asks: ") + f"the delivered output goes to {c.integration}",
+                         [{"integration": c.integration, "relation": "undo sent by"}]))
     if integ.expect_reply:
         receivers = [i.id for i in _all() if i.reply_for and i.reply_for.integration == integ.id]
         out.append(_step("reply", "wait", "Wait for the reply",
@@ -148,9 +154,13 @@ def neighbours(integ) -> dict:
         before.append({"integration": integ.reply_for.integration, "relation": "sent the originals"})
     for x in (integ.routing.routes if integ.routing else []):
         after.append({"integration": x.to, "relation": "receives the routed messages", "when": x.when or "always"})
+    if integ.compensate:
+        after.append({"integration": integ.compensate.integration, "relation": "sends the undo"})
     for o in _all():
         if o.id == integ.id:
             continue
+        if o.compensate and o.compensate.integration == integ.id:
+            before.append({"integration": o.id, "relation": "is undone by this one"})
         if o.routing and any(x.to == integ.id for x in o.routing.routes):
             before.append({"integration": o.id, "relation": "routes here"})
         if any(d.integration == integ.id for d in o.depends_on):
@@ -203,6 +213,15 @@ def message_steps(m) -> list[dict] | None:
         if k == "review" and r["status"] == "done" and m.status != "reviewed" and \
                 not any(e.event.startswith("review") for e in (m.events or [])):
             r["status"] = "skipped"
+        if k == "undo" and r["status"] == "done":        # only when another route gave up
+            from sqlalchemy.orm import object_session
+            from .compensation import undone_by
+            s = object_session(m)
+            c = undone_by(s, m.id) if s is not None else None
+            r["status"] = "skipped" if c is None else ("done" if c.status in DONE else
+                                                       "failed" if c.status in ("failed", "dead") else "waiting")
+            if c is not None:
+                r["detail"] = f"{r['detail']}; undo message {c.id} {c.status}"
         if k == "reply" and r["status"] == "done":       # the reply comes later
             rs = m.reply_status
             r["status"] = {"accepted": "done", "received": "done", "rejected": "failed", "overdue": "failed",

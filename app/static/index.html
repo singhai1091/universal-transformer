@@ -706,6 +706,7 @@
     <span style="margin-left:auto"></span>
     <button class="btn envoy-btn envoy-only hidden" id="d-envoy" title="Envoy explains the failure and what to do"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="3.6" cy="16" r="2.4"/><circle cx="20.4" cy="16" r="2.4"/><path d="M5.6 14C8.4 5 15.6 5 18.4 14"/></g><circle cx="12" cy="7.3" r="2.3" fill="currentColor"/></svg> Why did it fail?</button>
     <button class="btn" id="d-case" data-perm="integrations.edit" title="Keep this message as a test case: every change must keep producing the same output">Save as test case</button>
+    <button class="btn hidden" id="d-undo" data-perm="messages.resend" title="Send the undo (e.g. a cancellation) set by this integration's compensate: setting">Undo…</button>
     <button class="btn" id="d-edit" data-perm="messages.resend">Edit &amp; resend</button>
     <button class="btn primary" id="d-resend" data-perm="messages.resend">Resend original</button>
     <button class="btn" id="d-close">✕</button>
@@ -853,6 +854,8 @@ async function openMessage(id){
     $("#d-status").innerHTML = badge(m.status);
     $("#d-edit").textContent = "Edit & resend";
     $("#d-envoy").classList.toggle("hidden",!(state.envoy&&state.envoy.can_use&&m.error));
+    const undo=(m.flow_steps||[]).find(s=>s.key==="undo");
+    $("#d-undo").classList.toggle("hidden",!(undo&&undo.status==="skipped"&&["delivered","transformed"].includes(m.status)));
     $("#d-body").innerHTML = `
       ${m.error?`<div class="alert"><b>${esc(m.error_stage||"error")}:</b> ${esc(m.error)}</div>`:""}
       ${m.flow_steps?`<div class="panel" id="d-flow" style="padding:10px 14px;margin:8px 0"><b style="font-size:13px">Flow</b>${flowBoxes(m.flow_steps)}</div>`:""}
@@ -1105,6 +1108,14 @@ $("#d-edit").onclick=()=>{
     <input id="edit-note" placeholder="Note for the audit trail (optional)" style="width:100%;margin-top:8px"></div>`;
 };
 $("#d-resend").onclick=()=>doResend(null);
+$("#d-undo").onclick=async()=>{
+  const m=state.current; if(!m) return;
+  const reason=prompt("Undo this delivered message: why? (recorded in the audit log)");
+  if(!reason||reason.trim().length<3) return;
+  try{ const r=await api(`/api/v1/messages/${m.id}/compensate`,{method:"POST",body:JSON.stringify({reason:reason.trim()})});
+    toast(`Undo sent as message ${r.message_id.slice(0,8)} (${r.status})`); openMessage(m.id); loadMessages();
+  }catch(e){ toast(e.message); }
+};
 async function doResend(payload){
   const m=state.current; if(!m) return;
   try{
@@ -2014,7 +2025,7 @@ function setIView(v){
 }
 
 /* ---------- visual flow view (roadmap item 18) ---------- */
-const FLOW_ICON={source:"⇥",wait:"⏸",person:"👤",check:"✓",link:"⇄",transform:"⚙",route:"⑂",target:"⇤"};
+const FLOW_ICON={source:"⇥",wait:"⏸",person:"👤",check:"✓",link:"⇄",transform:"⚙",route:"⑂",target:"⇤",undo:"↶"};
 const FLOW_STATE={done:["#e3f3ea","#1f7a4d","done"],failed:["#f9e3e1","#a3261c","failed"],waiting:["#fbf0dc","#8a5a00","waiting"],
   skipped:["#f1f3f4","#7a8a91","skipped"],"not reached":["#f6f7f8","#a0abb0","not reached"]};
 function flowLinks(links){ return links&&links.length?`<div style="margin-top:6px;font-size:12px">${links.map(l=>

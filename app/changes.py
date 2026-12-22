@@ -55,6 +55,13 @@ def propose(integration_id: str, action: str, content: str | None, maker: str, c
                 registry.get(integ.reply_for.integration) is None:
             raise HTTPException(422, f"reply_for.integration: there is no integration '{integ.reply_for.integration}' "
                                      "(create the sending integration first)")
+        if integ.compensate is not None:
+            if integ.compensate.integration == integ.id:
+                raise HTTPException(422, "compensate.integration: an integration can't undo itself; name the "
+                                         "integration that sends the cancellation")
+            if registry.get(integ.compensate.integration) is None:
+                raise HTTPException(422, f"compensate.integration: there is no integration "
+                                         f"'{integ.compensate.integration}' (create the undo integration first)")
         for d in integ.depends_on:
             first = registry.get(d.integration)
             if first is None:

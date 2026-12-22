@@ -125,4 +125,7 @@ def route(integ: Integration, raw: str | bytes, *, parent_id: str, correlation_i
             else:
                 res.detail = "no route matched"
             out.results.append(res)
+    if any(not x.ok for x in out.results):         # a route gave up: undo the delivered ones that ask (item 18)
+        from . import compensation
+        compensation.check_parent(parent_id)
     return out

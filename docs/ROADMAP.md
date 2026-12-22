@@ -266,7 +266,13 @@ Items already on the roadmap that large customers need: very large files (20), m
   - [x] Software bill of materials (18 Dec 2026): `SBOM.cdx.json` (CycloneDX 1.5, validated) in every offline bundle,
         built offline from the wheels shipped (`deployment/offline/sbom.py`); the image's SBOM from CI
   - [x] Vulnerability scanning in CI (`.github/workflows/security.yml`): pip-audit on the Python packages and Trivy
-        on the image, on every change and every Monday; critical or high vulnerabilities with a fix fail the build
+        on the image, on every change and every Monday. Agreed 23 Dec 2026: the check fails for every known
+        vulnerability; a fix is applied as soon as one exists, and one without a fix is listed below until it can be
+        applied
+  - [ ] **Open vulnerabilities waiting for a fix** (remove each line once upgraded and the check is green):
+    - [ ] Pillow 13.0.0, CVE-2026-137940 (found 22 Dec 2026, no fixed release yet): integer divide and modulo in
+          `ImageMath`. Pillow comes in through the PDF and OCR packages; Parley's code never calls `ImageMath`.
+          Action: upgrade Pillow in `requirements.txt` and the image as soon as a fixed release is published
   - [ ] Signed images: needs a decision on where images are published (e.g. GitHub Container Registry), then
         keyless signing with cosign and the signature check in the install guides
   - [ ] Penetration test, security whitepaper, support policy and a security contact (needs the company's details)
@@ -313,7 +319,7 @@ shared storage, and a bank's vendor-risk questionnaire can be answered from publ
 Our vision (`docs/BRAND.md`) promises "any application, API, file, message, database or partner",
 AI-assisted mapping, enrichment and orchestration. These items close the gap between what we say
 and what Parley does today. Until each one is done, sales material describes it as "on the roadmap".
-The use-case library (`test-automation/reports/COVERAGE.md`) shows which of the 131 use cases each item unlocks.
+The use-case library (`test-automation/reports/COVERAGE.md`) shows which of the 132 use cases each item unlocks.
 
 ### 15. Database and ERP connectors 🟡
 **Why it matters:** many integrations start or end in a database table or an ERP, not an API or a file.
@@ -394,7 +400,15 @@ The use-case library (`test-automation/reports/COVERAGE.md`) shows which of the 
       replies come), each one click away. Each message shows the same steps with what happened at each: done,
       failed (with the error), waiting (with what it waits for), skipped or not reached.
       `GET /api/v1/integrations/{id}/flow`; `flow_steps` on `GET /api/v1/messages/{id}`. Nothing is stored
-- [ ] Compensation when a later step fails (e.g. send a cancellation)
+- [x] Compensation when a later step fails (23 Dec 2026): `compensate: {integration, when}` per integration. When
+      another route of the same message gives up for good (failed, or dead after its retries, also when that
+      happens later), each delivered route with `compensate:` is undone: its delivered output goes through the
+      named integration (e.g. a cancellation) as a new message (channel `compensation`, linked to the message it
+      undoes) with that integration's own mapping, approval, delivery, retries and repair. Each message is undone
+      at most once; if its output is no longer stored, it says so on the message. `when: manual`: only when an
+      operator asks (message › Undo…, `POST /api/v1/messages/{id}/compensate` with a reason, audited). The flow
+      view shows the undo step and the undo integration. RET-21 (order to ERP and warehouse, cancelled in the ERP
+      when the warehouse refuses it) is a new ready use case. No new table or column
 
 ### 19. More formats and calculations 🟡
 **Why it matters:** found by the use-case library (`test-automation/use-cases/`): these gaps block or limit 30 of the 130 use cases.

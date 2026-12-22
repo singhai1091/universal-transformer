@@ -229,3 +229,34 @@ routing:
     assert page.locator("#d-flow .flowstep[data-status='done']").count() == 3
     page.screenshot(path=str(SHOTS / "message-flow.png"), full_page=True)
     _clean(page, "Integrations › flow")
+
+
+def test_an_operator_undoes_a_delivered_message_from_its_drawer(page, parley):
+    tag = secrets.token_hex(2)
+    cancel = parley.deploy(f"""id: ta-ui-cxl-{tag}
+name: Test automation - cancellation
+inbound: {{type: http, auth: {{type: none}}}}
+source: {{format: json}}
+target: {{format: json}}
+mapping:
+  fields: [{{from: Order.Id, to: Cancel.Id}}]
+""")
+    erp = parley.deploy(f"""id: ta-ui-erp-{tag}
+name: Test automation - ERP order (undo by hand)
+inbound: {{type: http, auth: {{type: none}}}}
+source: {{format: json}}
+target: {{format: json}}
+compensate: {{integration: {cancel}, when: manual}}
+mapping:
+  fields: [{{from: id, to: Order.Id}}]
+""")
+    mid = parley.ingest(erp, json.dumps({"id": f"UI-{tag}"})).headers["X-Message-Id"]
+    page.evaluate("showTab('messages')")
+    page.evaluate(f"openMessage('{mid}')")
+    page.wait_for_selector("#d-undo:not(.hidden)", timeout=10000)
+    page.evaluate("window.prompt = () => 'customer cancelled the order'")     # the reason asked for
+    page.click("#d-undo")
+    page.wait_for_selector("#d-flow .flowstep[data-step='undo'][data-status='done']", timeout=10000)
+    assert page.locator("#d-undo.hidden").count() == 1
+    page.screenshot(path=str(SHOTS / "message-undone.png"), full_page=True)
+    _clean(page, "Messages › undo")

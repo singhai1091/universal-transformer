@@ -409,6 +409,26 @@ class ResendBody(BaseModel):
     note: Optional[str] = None
 
 
+class CompensateBody(BaseModel):
+    reason: str = Field(min_length=3, max_length=500)
+
+
+@app.post("/api/v1/messages/{message_id}/compensate")
+def compensate_message(message_id: str, body: CompensateBody, p: Principal = Depends(can_resend)):
+    """Undo one delivered message by hand (item 18): its output goes through the integration named by its
+    integration's compensate: setting, as a new linked message."""
+    from . import compensation
+    try:
+        mid = compensation.send(message_id, f"by hand: {body.reason}", p.username)
+    except compensation.CannotCompensate as e:
+        raise HTTPException(e.status, str(e)) from None
+    audit.record(p.username, "message.compensated", message_id, {"undo_message": mid, "reason": body.reason},
+                 ip=p.ip)
+    with SessionLocal() as db:
+        c = db.get(Message, mid)
+        return {"message_id": mid, "status": c.status if c else None}
+
+
 @app.post("/api/v1/messages/{message_id}/resend")
 def resend(message_id: str, body: ResendBody, p: Principal = Depends(can_resend)):
     user = p.username

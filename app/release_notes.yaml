@@ -128,6 +128,13 @@ releases:
               closes (hourly, at set times, when full or by Close now) one file is delivered: every record listed,
               or one summary row per group, e.g. shipments and on-time % per carrier. A message arriving during the
               close goes to the next window, and a window is never built twice. Every default can be changed.
+          - title: Undo when a later step fails
+            area: Integration config (compensate) · Messages › Undo…
+            text: >-
+              When one message is routed to several systems and one refuses it for good, the routes already
+              delivered can be undone automatically through an integration you name (e.g. a cancellation), once
+              each, linked to the message they undo. Operators can also undo a delivered message by hand, with a
+              reason that is audited.
           - title: Flow view
             area: Integrations › Flow · Messages › message detail
             text: >-

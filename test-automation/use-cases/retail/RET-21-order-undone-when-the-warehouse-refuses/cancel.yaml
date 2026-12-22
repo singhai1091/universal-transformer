@@ -1,0 +1,13 @@
+# RET-21: the undo: cancels the ERP sales order the warehouse couldn't fulfil. Fictional data.
+id: ret21-erp-cancel
+name: RET-21 ERP sales order cancellation
+tenant: use-cases
+inbound: {type: http, auth: {type: none}}
+outbound: {type: none}
+source: {format: json}
+target: {format: json}
+mapping:
+  fields:
+  - {from: SalesOrder.ExternalId, to: Cancellation.ExternalId}
+  - {from: SalesOrder.SoldTo, to: Cancellation.SoldTo}
+  - {value: "Z1", to: Cancellation.ReasonCode, note: "Z1 = not deliverable (fictional reason code)"}

@@ -211,6 +211,44 @@ def _run_flow(uc: dict, test: dict, d: Path) -> Result:
                                   f"\n\n{first}")
 
 
+def _run_compensation(uc: dict, test: dict, d: Path) -> Result:
+    """Compensation (roadmap item 18): one message is routed to several steps, one of them refuses it, and the
+    step already delivered is undone. Expected: the refused step failed, and the undo's output."""
+    import yaml
+    from app import compensation
+    from app.db import Message, SessionLocal, init_db
+    from app.pipeline import process
+    from app.registry import registry
+    init_db()
+    for name in test["steps"]:
+        text = (d / name).read_text(encoding="utf-8")
+        iid = (yaml.safe_load(text) or {}).get("id")
+        if registry.store:
+            registry.store.put(f"{iid}.yaml", text, integration_id=iid, source="direct", user="use-cases")
+        else:
+            (registry.dir / f"{iid}.yaml").write_text(text, encoding="utf-8")
+    integ = registry.get(test["integration"])
+    if integ is None:
+        return Result(uc, "fail", f"{test['integration']} is not installed")
+    out = process(integ, (d / test["input"]).read_bytes(), channel="test")
+    with SessionLocal() as db:
+        kids = {m.integration_id: m for m in db.query(Message).filter_by(parent_id=out.message_id)}
+        refused, undone = kids.get(test["refused"]), kids.get(test["undone"])
+        if refused is None or refused.status not in ("failed", "dead"):
+            return Result(uc, "fail", f"{test['refused']} was expected to refuse the message: "
+                                      f"{refused.status if refused else 'not reached'}")
+        if undone is None or undone.status not in ("delivered", "transformed"):
+            return Result(uc, "fail", f"{test['undone']} was not delivered")
+        c = compensation.undone_by(db, undone.id)
+        if c is None or c.status not in ("delivered", "transformed"):
+            return Result(uc, "fail", f"{test['undone']} was not undone: {c.status if c else 'no undo message'}")
+        got, why = c.transformed_payload or "", refused.error
+    exp = (d / test["expected"]).read_text(encoding="utf-8")
+    if not _same(got, exp, "json", {}):
+        return Result(uc, "fail", "the undo differs from the expected output", got)
+    return Result(uc, "pass", "", f"{test['refused']} refused the message ({why}); {test['undone']} undone:\n\n{got}")
+
+
 def run_case(uc: dict) -> Result:
     test = uc.get("test") or {}
     kind = test.get("kind", "none")
@@ -247,6 +285,8 @@ def run_case(uc: dict) -> Result:
                           r.output, r.timings_ms)
         if kind == "merge":                # many messages into one output (roadmap item 18)
             return _run_merge(uc, test, d)
+        if kind == "compensation":         # undo when a later step fails (roadmap item 18)
+            return _run_compensation(uc, test, d)
         if kind == "flow":                 # steps in dependency order (roadmap item 18)
             return _run_flow(uc, test, d)
         if kind == "reply":                # waiting for a reply, matched by key (roadmap item 18)

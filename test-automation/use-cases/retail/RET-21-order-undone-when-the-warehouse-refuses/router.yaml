@@ -1,0 +1,12 @@
+# RET-21: the web order goes to the ERP and the warehouse. Fictional data.
+id: ret21-order
+name: RET-21 Web order fan-out
+tenant: use-cases
+inbound: {type: http, auth: {type: none}}
+source: {format: json}
+target: {format: json}
+routing:
+  mode: all
+  routes:
+  - {to: ret21-erp, name: erp}
+  - {to: ret21-warehouse, name: warehouse}

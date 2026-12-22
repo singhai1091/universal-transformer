@@ -234,6 +234,15 @@ class DependsOn(BaseModel):
     on_timeout: Literal["fail", "release"] = "fail"
 
 
+class Compensate(BaseModel):
+    """The undo when a later step fails (roadmap item 18): this integration's delivered output goes through the
+    named integration (e.g. a cancellation) when another route of the same message gives up (route_failed), or
+    only when an operator asks for it (manual)."""
+    model_config = ConfigDict(extra="forbid")
+    integration: str = Field(pattern=r"^[a-zA-Z0-9_\-]{2,64}$")
+    when: Literal["route_failed", "manual"] = "route_failed"
+
+
 class MergeClose(BaseModel):
     """When a merge window closes: whichever comes first."""
     model_config = ConfigDict(extra="forbid")
@@ -482,6 +491,7 @@ class Integration(BaseModel):
     expect_reply: Optional[ExpectReply] = None        # a reply will come later, on another integration (item 18)
     reply_for: Optional[ReplyFor] = None              # this integration receives replies to another's messages
     depends_on: list[DependsOn] = []                  # steps that must be delivered first (item 18)
+    compensate: Optional[Compensate] = None           # the undo when another route gives up (item 18)
     validation: Validation = Validation()   # schemas and business rules
     duplicates: Duplicates = Duplicates()   # duplicate detection
     reference_tables: dict[str, Any] = {}   # small inline tables for lookup_table / ref(); big ones live in Parley

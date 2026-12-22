@@ -10,7 +10,7 @@ import yaml
 from framework.usecases import STATUS_LABEL, load_all, run_case
 
 CASES = load_all()
-RUNNABLE = [c for c in CASES if (c.get("test") or {}).get("kind") in ("transform", "merge", "matching", "reply", "flow")]
+RUNNABLE = [c for c in CASES if (c.get("test") or {}).get("kind") in ("transform", "merge", "matching", "reply", "flow", "compensation")]
 
 
 def test_library_is_complete():

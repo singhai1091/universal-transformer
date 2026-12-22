@@ -336,7 +336,7 @@ A transform that finds nothing (for example, a regex with no match) leaves the f
 
 ## Test automation and use-case library
 
-[`test-automation/`](test-automation/README.md) is the test-automation project: 131 business use cases
+[`test-automation/`](test-automation/README.md) is the test-automation project: 132 business use cases
 across retail, banking, healthcare, logistics, manufacturing, government, SaaS and AI, each with
 fictional sample data and, where Parley runs it today, an importable integration config and the exact
 expected output, plus the framework that runs them. The engine suite runs with `pytest`; the client
@@ -601,6 +601,19 @@ items where the condition holds (nested lists too: `orders[*].lines`).
 `split: orders[*]`) to other integrations: `routes: [{to: shop-a, when: "{orders[0].channel} == 'a'"}, {to: wms}]`,
 `mode: all | first`, `on_no_route: reject | ignore`. Routed messages are linked to the original, keep its
 correlation id, and are delivered, retried and repaired on their own.
+
+**Undo when a later step fails (compensation):** when one message is routed to several systems and one of them
+refuses it for good, the systems already updated can be undone:
+
+```yaml
+compensate: {integration: erp-order-cancel}     # on the ERP integration; when: route_failed (default) or manual
+```
+
+When another route of the same message gives up (failed, or dead after its retries), each delivered route with
+`compensate:` sends its delivered output through the named integration, e.g. a cancellation, as a new message
+linked to the one it undoes, with that integration's own mapping, approval, delivery, retries and repair. Each
+message is undone at most once. With `when: manual` only an operator does it: message › **Undo…**, or
+`POST /api/v1/messages/{id}/compensate` with a reason (audited).
 
 **Flow view:** integration › **Flow** draws how a message goes through an integration, from its running
 configuration: where it comes from, the queue, the steps it waits for, document review, input checks, mapping,

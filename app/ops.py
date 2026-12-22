@@ -119,7 +119,11 @@ def run_retries(limit: int = 50) -> dict:
                     db.add(MessageEvent(message_id=mid, event="dead_letter",
                                         detail=f"gave up after {m.retry_count} scheduled retries: {e}"))
                     done["dead"] += 1
+            parent = m.parent_id if m.channel == "route" and m.status in ("dead", "delivered") else None
             db.commit()
+            if parent:                       # a route finished late: undo what another route's failure needs
+                from . import compensation
+                compensation.check_parent(parent)
     return done
 
 

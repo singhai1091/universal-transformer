@@ -375,5 +375,7 @@ sections:
           Messages that expect a reply (a payment file and its status report, an order and its confirmation) are
           linked to it when it comes; a reply that doesn't come in time, or a rejection, raises an alert instead
           of going unnoticed.
+          When one message updates several systems and one of them refuses it, the systems already updated
+          are undone (e.g. the ERP order is cancelled when the warehouse can't fulfil it).
         roadmap: []
-        proof: [BNK-21]
+        proof: [BNK-21, RET-21]
