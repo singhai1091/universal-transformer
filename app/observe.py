@@ -137,6 +137,7 @@ class _DbCollector:
             with SessionLocal() as db2:
                 db_rows = db2.execute(select(QueueItem.integration_id, QueueItem.status, func.count(),
                                              func.min(QueueItem.enqueued_at))
+                                      .where(QueueItem.status != "waiting")      # dependency waits: flows
                                       .group_by(QueueItem.integration_id, QueueItem.status)).all()
             qw = GaugeMetricFamily("parley_queue_messages", "Messages in the queue, by integration and state "
                                    "(waiting, in_progress)", labels=["integration", "state"])

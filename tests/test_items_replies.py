@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from app import ops, pollers, replies, settings
-from app.db import AlertRule, AwaitedReply, Message, PollerState, SessionLocal
+from app.db import AlertRule, Message, IntegrationState, SessionLocal
 from app.registry import ConfigError, registry
 from app.schemas import PollSchedule
 from tests.conftest import apply_change
@@ -129,7 +129,7 @@ def test_no_reply_in_time_is_overdue_and_a_late_reply_still_links(client, monkey
     _, mid = pay(client, out, "B-020")
     assert replies.tick()["overdue"] == 0
     with SessionLocal() as db:
-        db.query(AwaitedReply).filter_by(message_id=mid).one().due_at = datetime.now(timezone.utc) - timedelta(minutes=1)
+        db.get(Message, mid).reply_due_at = datetime.now(timezone.utc) - timedelta(minutes=1)
         db.commit()
     assert replies.tick()["overdue"] == 1 and replies.tick()["overdue"] == 0      # once
     assert msg(client, mid)["reply_status"] == "overdue"
@@ -162,7 +162,8 @@ def test_a_resent_original_takes_over_the_wait(client):
     status(client, inn, "B-030", "ACCP")
     assert msg(client, second)["reply_status"] == "accepted"
     with SessionLocal() as db:
-        assert db.query(AwaitedReply).filter_by(status="open").filter(AwaitedReply.reply_key == "B-030").count() == 0
+        assert db.query(Message).filter(Message.reply_key == "B-030",
+                                        Message.reply_status.in_(("awaiting", "pending", "overdue"))).count() == 0
 
 
 def test_delivered_by_a_scheduled_retry_also_waits(client, tmp_path, monkeypatch):
@@ -232,7 +233,7 @@ mapping:
     (tmp_path / "eod" / "s1.json").write_text('{"a": 1}')
     assert pollers.run_one(integ)["skipped"] == "not due"          # first look before any slot of today
     with SessionLocal() as db:                                     # as if it last ran yesterday evening
-        st = db.get(PollerState, "rp-eod") or PollerState(integration_id="rp-eod")
+        st = db.get(IntegrationState, "rp-eod") or IntegrationState(integration_id="rp-eod")
         st.last_run_at = datetime(2026, 12, 17, 18, 0, tzinfo=SG)
         db.merge(st)
         db.commit()

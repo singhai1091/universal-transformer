@@ -9,7 +9,7 @@ import httpx
 import pytest
 
 from app import queue as mq
-from app.db import Message, QueueItem, QueueRate, SessionLocal
+from app.db import IntegrationState, Message, QueueItem, SessionLocal
 from app.registry import registry
 from tests.conftest import apply_change
 
@@ -51,7 +51,7 @@ def target(monkeypatch, setup):
     monkeypatch.setattr(http_conn, "_client", httpx.Client(transport=httpx.MockTransport(handler)))
     with SessionLocal() as db:
         db.query(QueueItem).delete()
-        db.query(QueueRate).delete()
+        db.query(IntegrationState).update({IntegrationState.next_slot: None})
         db.commit()
     mq._depth_cache.clear()
     return hits

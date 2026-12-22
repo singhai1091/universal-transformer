@@ -2,8 +2,11 @@
 
 Per integration (`retention:` in the config) or the global defaults set by an
 admin. Payload purge keeps the message row (status, timings, errors, timeline)
-but removes request/transformed/response bodies and headers. Message purge
-deletes the whole message. Every run is written to the audit log.
+but removes request/transformed/response bodies and headers, and what was kept
+from them (PDF fields, the text kept for fuzzy duplicate checks, a dead message's
+retry copy). Message purge deletes the whole message. Messages still in progress
+(queued, waiting, merging, a retry scheduled, in review) are left alone until they
+finish, so nothing is lost half way. Every run is written to the audit log.
 """
 from __future__ import annotations
 
@@ -12,7 +15,10 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import delete, select, update
 
 from . import audit
-from .db import Message, MessageEvent, RepairRequest, SessionLocal
+from .db import OPEN_STATUSES, Message, MessageEvent, RepairRequest, SessionLocal
+
+# still in progress: left alone until they finish
+IN_PROGRESS = OPEN_STATUSES + ("queued", "awaiting_review")
 from .registry import registry
 
 
@@ -36,7 +42,8 @@ def run(actor: str = "system") -> dict:
             pdays, mdays = rules.get(iid, (gp, gm))
             if mdays:
                 cutoff = now - timedelta(days=mdays)
-                old = select(Message.id).where(Message.integration_id == iid, Message.created_at < cutoff)
+                old = select(Message.id).where(Message.integration_id == iid, Message.created_at < cutoff,
+                                               Message.status.not_in(IN_PROGRESS))
                 old_ids = [r[0] for r in db.execute(old).all()]
                 for chunk in (old_ids[i:i + 500] for i in range(0, len(old_ids), 500)):
                     db.execute(update(Message).where(Message.parent_id.in_(chunk)).values(parent_id=None))
@@ -47,9 +54,11 @@ def run(actor: str = "system") -> dict:
             if pdays:
                 cutoff = now - timedelta(days=pdays)
                 res = db.execute(update(Message).where(Message.integration_id == iid, Message.created_at < cutoff,
-                                                       Message.payload_purged_at.is_(None))
+                                                       Message.payload_purged_at.is_(None),
+                                                       Message.status.not_in(IN_PROGRESS))
                                  .values(request_payload=None, transformed_payload=None, target_response=None,
                                          response_payload=None, request_headers=None, lineage=None,
+                                         extracted_payload=None, dedup_text=None, retry_payload=None,
                                          payload_purged_at=now))
                 purged_payloads += res.rowcount or 0
         db.commit()

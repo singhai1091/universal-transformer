@@ -32,7 +32,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import and_, delete, func, or_, select, update
 
 from . import protect
-from .db import Message, QueueItem, QueueRate, SessionLocal
+from .db import IntegrationState, Message, QueueItem, SessionLocal
 
 log = logging.getLogger("ut.queue")
 FINAL = ("delivered", "transformed", "routed", "failed", "dead", "retry_scheduled", "awaiting_review", "merging", "waiting",
@@ -79,7 +79,7 @@ def _depth(integration_id: str | None = None) -> int:
     if hit and time.monotonic() - hit[0] < 1.0:
         return hit[1]
     with SessionLocal() as db:
-        q = select(func.count()).select_from(QueueItem)
+        q = select(func.count()).select_from(QueueItem).where(QueueItem.status != "waiting")  # not dependency waits
         if integration_id:
             q = q.where(QueueItem.integration_id == integration_id)
         n = int(db.scalar(q) or 0)
@@ -165,21 +165,23 @@ def _rate_ok(integration_id: str, rate: float | None) -> bool:
 
 def _take_slot(db, integration_id: str, rate: float) -> bool:
     now = _now()
-    row = db.get(QueueRate, integration_id)
+    row = db.get(IntegrationState, integration_id)
     if row is None:
-        db.add(QueueRate(integration_id=integration_id, next_slot=now + timedelta(seconds=1 / rate)))
+        db.add(IntegrationState(integration_id=integration_id, next_slot=now + timedelta(seconds=1 / rate)))
         try:
             db.commit()
             return True
         except Exception:  # noqa: BLE001 - another instance created it first
             db.rollback()
             return False
-    slot = _aware(row.next_slot)
+    slot = _aware(row.next_slot) or now - timedelta(seconds=1)
     if slot > now:
         return False
     nxt = max(slot, now - timedelta(seconds=1)) + timedelta(seconds=1 / rate)   # little burst credit after idling
-    got = db.execute(update(QueueRate).where(QueueRate.integration_id == integration_id,
-                                             QueueRate.next_slot == row.next_slot).values(next_slot=nxt)).rowcount
+    same = (IntegrationState.next_slot.is_(None) if row.next_slot is None
+            else IntegrationState.next_slot == row.next_slot)
+    got = db.execute(update(IntegrationState).where(IntegrationState.integration_id == integration_id, same)
+                     .values(next_slot=nxt)).rowcount
     db.commit()
     return got == 1
 
@@ -334,7 +336,7 @@ def status() -> dict:
     now = _now()
     with SessionLocal() as db:
         rows = db.execute(select(QueueItem.integration_id, QueueItem.priority, QueueItem.status, func.count(),
-                                 func.min(QueueItem.enqueued_at))
+                                 func.min(QueueItem.enqueued_at)).where(QueueItem.status != "waiting")
                           .group_by(QueueItem.integration_id, QueueItem.priority, QueueItem.status)).all()
     by: dict[str, dict] = {}
     for iid, prio, st, n, oldest in rows:

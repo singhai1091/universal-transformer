@@ -16,7 +16,7 @@ from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import or_, update
 
-from .db import PollerState, SessionLocal
+from .db import IntegrationState, SessionLocal
 
 log = logging.getLogger("ut.pollers")
 POLLED = {"database", "folder", "sftp", "email", "http_poll"}
@@ -40,16 +40,16 @@ def _module(kind: str):
 
 def _claim(integration_id: str) -> bool:
     with SessionLocal() as db:
-        if db.get(PollerState, integration_id) is None:
-            db.add(PollerState(integration_id=integration_id))
+        if db.get(IntegrationState, integration_id) is None:
+            db.add(IntegrationState(integration_id=integration_id))
             try:
                 db.commit()
             except Exception:  # noqa: BLE001  (another instance created it at the same moment)
                 db.rollback()
         now = _now()
-        res = db.execute(update(PollerState).where(
-            PollerState.integration_id == integration_id,
-            or_(PollerState.lease_until.is_(None), PollerState.lease_until < now, PollerState.lease_owner == OWNER))
+        res = db.execute(update(IntegrationState).where(
+            IntegrationState.integration_id == integration_id,
+            or_(IntegrationState.lease_until.is_(None), IntegrationState.lease_until < now, IntegrationState.lease_owner == OWNER))
             .values(lease_until=now + LEASE, lease_owner=OWNER))
         db.commit()
         return res.rowcount == 1
@@ -111,14 +111,14 @@ def run_one(integ, force: bool = False) -> dict:
     if kind not in POLLED:
         return {"integration": integ.id, "skipped": "not a polling source"}
     with SessionLocal() as db:
-        st = db.get(PollerState, integ.id)
+        st = db.get(IntegrationState, integ.id)
         last = _aware(st.last_run_at) if st else None
         scheduled = integ.inbound.schedule is not None
         if scheduled and not force:
             due, missed = _scheduled_due(integ, st, _now())
             if missed is not None:                # no server ran in time: say so once, wait for the next slot
                 if st is None:
-                    st = PollerState(integration_id=integ.id)
+                    st = IntegrationState(integration_id=integ.id)
                     db.add(st)
                 st.missed_at = missed
                 st.last_error = (f"missed the run at {missed:%Y-%m-%d %H:%M} UTC: no Parley instance was running "
@@ -133,7 +133,7 @@ def run_one(integ, force: bool = False) -> dict:
         return {"integration": integ.id, "skipped": "another instance is polling it"}
     results = []
     with SessionLocal() as db:
-        st = db.get(PollerState, integ.id)
+        st = db.get(IntegrationState, integ.id)
         st.last_run_at = _now()
         db.commit()
 
@@ -174,7 +174,7 @@ def run_due() -> list[dict]:
 def status() -> list[dict]:
     from .registry import registry
     with SessionLocal() as db:
-        states = {s.integration_id: s for s in db.query(PollerState).all()}
+        states = {s.integration_id: s for s in db.query(IntegrationState).all()}
     out = []
     for integ, _p, _err in registry.all():
         if integ and integ.inbound.type in POLLED:

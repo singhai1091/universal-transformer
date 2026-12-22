@@ -112,3 +112,58 @@ def test_production_refuses_sqlite(monkeypatch):
         return
     with pytest.raises(RuntimeError, match="PARLEY_ENV is production but the database is SQLite"):
         db.init_db()
+
+
+def _migration_engine(tmp_path):
+    """SQLite by default; UT_MIGRATION_TEST_URL runs the same checks on an empty PostgreSQL or Oracle database."""
+    import os
+    url = os.getenv("UT_MIGRATION_TEST_URL")
+    return create_engine(url) if url else _engine(tmp_path, "m.db")
+
+
+def test_0010_moves_the_data_of_the_merged_tables_and_back(tmp_path):
+    """The table review (0010): replies, dependency waits, poller state and rate slots keep their data."""
+    eng = _migration_engine(tmp_path)
+    dbmigrate.upgrade(eng, "0009")
+    with eng.begin() as c:
+        for mid in ("m1", "m2", "m3"):
+            c.execute(text("INSERT INTO messages (id, tenant, integration_id, correlation_id, channel, status, "
+                           "attempts, created_at, updated_at, retry_count) VALUES "
+                           f"('{mid}', 'default', 'pay', '{mid}', 'http', 'delivered', 0, "
+                           "CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0)"))
+        c.execute(text("UPDATE messages SET reply_status = 'awaiting' WHERE id = 'm1'"))
+        c.execute(text("INSERT INTO awaited_replies (message_id, integration_id, reply_key, status, reply_status, "
+                       "due_at, created_at) VALUES ('m1', 'pay', 'OLD', 'closed', 'superseded', "
+                       "CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"))
+        c.execute(text("INSERT INTO awaited_replies (message_id, integration_id, reply_key, status, reply_status, "
+                       "due_at, created_at) VALUES ('m1', 'pay', 'B-1', 'open', 'awaiting', "
+                       "CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"))
+        c.execute(text("INSERT INTO flow_waits (message_id, integration_id, payload, headers, channel, needs, due_at, "
+                       "created_at) VALUES ('m2', 'con', 'v1:abc', NULL, 'http', NULL, CURRENT_TIMESTAMP, "
+                       "CURRENT_TIMESTAMP)"))
+        c.execute(text("INSERT INTO poller_state (integration_id, watermark, last_count) VALUES ('db-in', '42', 3)"))
+        c.execute(text("INSERT INTO queue_rates (integration_id, next_slot) VALUES ('db-in', CURRENT_TIMESTAMP)"))
+        c.execute(text("INSERT INTO queue_rates (integration_id, next_slot) VALUES ('api', CURRENT_TIMESTAMP)"))
+    dbmigrate.upgrade(eng, "0010")
+    tables = set(inspect(eng).get_table_names())
+    assert not {"awaited_replies", "flow_waits", "poller_state", "queue_rates"} & tables
+    with eng.connect() as c:
+        assert c.execute(text("SELECT reply_key FROM messages WHERE id = 'm1'")).scalar() == "B-1"   # the latest
+        assert c.execute(text("SELECT reply_due_at FROM messages WHERE id = 'm1'")).scalar() is not None
+        assert c.execute(text("SELECT reply_key FROM messages WHERE id = 'm2'")).scalar() is None
+        row = c.execute(text("SELECT message_id, status, payload, priority FROM queue_items")).one()
+        assert tuple(row) == ("m2", "waiting", "v1:abc", 5)
+        st = {r[0]: (r[1], r[2], r[3] is not None) for r in
+              c.execute(text("SELECT integration_id, watermark, last_count, next_slot FROM integration_state"))}
+        assert st == {"db-in": ("42", 3, True), "api": (None, 0, True)}
+    cols = {x["name"] for x in inspect(eng).get_columns("large_files")}
+    assert "errors_ref" not in cols
+    dbmigrate.upgrade(eng)                              # on to the latest
+    from alembic import command
+    with eng.begin() as conn:
+        command.downgrade(dbmigrate.config(conn), "0009")
+    with eng.connect() as c:
+        assert c.execute(text("SELECT reply_key FROM awaited_replies WHERE message_id = 'm1'")).scalar() == "B-1"
+        assert c.execute(text("SELECT message_id FROM flow_waits")).scalar() == "m2"
+        assert c.execute(text("SELECT watermark FROM poller_state WHERE integration_id = 'db-in'")).scalar() == "42"
+        assert c.execute(text("SELECT COUNT(*) FROM queue_rates")).scalar() == 2

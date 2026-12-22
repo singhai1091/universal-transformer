@@ -15,6 +15,7 @@ SQLite is used for tests and local trials only.
 | `sql/<database>/grants_app_user.sql` | Read and write rights on every Parley table for a least-privilege application user. |
 | `setup/` | Run once by a DBA: creates the database users (schema owner and application user). |
 | `scripts/generate_sql.py` | Writes the files in `sql/`. `--check` fails if they are out of date. |
+| `docs/TABLE_REVIEW.md` | What every table holds and why it is needed; the table review of 22 Dec 2026 (upgrade 0010). |
 | `alembic.ini`, `migrations/env.py` | Settings for Alembic, the upgrade tool. You don't normally touch these. |
 
 ## Two ways to set up or upgrade the database

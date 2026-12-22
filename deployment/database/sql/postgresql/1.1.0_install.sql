@@ -982,5 +982,61 @@ CREATE INDEX ix_flow_waits_created_at ON flow_waits (created_at);
 
 UPDATE alembic_version SET version_num='0009' WHERE alembic_version.version_num = '0008';
 
+-- Running upgrade 0009 -> 0010
+
+ALTER TABLE messages ADD COLUMN reply_key VARCHAR(256);
+
+ALTER TABLE messages ADD COLUMN reply_due_at TIMESTAMP WITH TIME ZONE;
+
+UPDATE messages SET reply_key = (SELECT a.reply_key FROM awaited_replies a WHERE a.id = (SELECT MAX(a2.id) FROM awaited_replies a2 WHERE a2.message_id = messages.id)), reply_due_at = (SELECT a.due_at FROM awaited_replies a WHERE a.id = (SELECT MAX(a2.id) FROM awaited_replies a2 WHERE a2.message_id = messages.id)) WHERE id IN (SELECT message_id FROM awaited_replies);
+
+CREATE INDEX ix_messages_integration_created ON messages (integration_id, created_at);
+
+CREATE INDEX ix_messages_integration_reply_key ON messages (integration_id, reply_key);
+
+DROP TABLE awaited_replies;
+
+ALTER TABLE queue_items ADD COLUMN needs JSON;
+
+ALTER TABLE queue_items ADD COLUMN due_at TIMESTAMP WITH TIME ZONE;
+
+INSERT INTO queue_items (message_id, integration_id, priority, order_key, payload, headers, channel, created_by, status, enqueued_at, attempts, needs, due_at) SELECT message_id, integration_id, 5, NULL, payload, headers, channel, created_by, 'waiting', created_at, 0, needs, due_at FROM flow_waits ORDER BY id;
+
+DROP TABLE flow_waits;
+
+CREATE TABLE integration_state (
+    integration_id VARCHAR(64) NOT NULL, 
+    watermark TEXT, 
+    last_run_at TIMESTAMP WITH TIME ZONE, 
+    last_ok_at TIMESTAMP WITH TIME ZONE, 
+    last_count INTEGER NOT NULL, 
+    last_error TEXT, 
+    lease_until TIMESTAMP WITH TIME ZONE, 
+    lease_owner VARCHAR(64), 
+    missed_at TIMESTAMP WITH TIME ZONE, 
+    next_slot TIMESTAMP WITH TIME ZONE, 
+    PRIMARY KEY (integration_id)
+);
+
+INSERT INTO integration_state (integration_id, watermark, last_run_at, last_ok_at, last_count, last_error, lease_until, lease_owner, missed_at, next_slot) SELECT p.integration_id, p.watermark, p.last_run_at, p.last_ok_at, p.last_count, p.last_error, p.lease_until, p.lease_owner, p.missed_at, (SELECT r.next_slot FROM queue_rates r WHERE r.integration_id = p.integration_id) FROM poller_state p;
+
+INSERT INTO integration_state (integration_id, last_count, next_slot) SELECT r.integration_id, 0, r.next_slot FROM queue_rates r WHERE r.integration_id NOT IN (SELECT integration_id FROM poller_state);
+
+DROP TABLE poller_state;
+
+DROP TABLE queue_rates;
+
+ALTER TABLE large_files DROP COLUMN errors_ref;
+
+DROP INDEX ix_flow_keys_integration_id;
+
+DROP INDEX ix_flow_keys_flow_key;
+
+DROP INDEX ix_flow_keys_done;
+
+CREATE INDEX ix_flow_keys_integration_key ON flow_keys (integration_id, flow_key);
+
+UPDATE alembic_version SET version_num='0010' WHERE alembic_version.version_num = '0009';
+
 COMMIT;
 

@@ -7,7 +7,7 @@ import pytest
 
 from app import flows, pipeline
 from app.connectors import DeliveryError, DeliveryResult
-from app.db import FlowKey, FlowWait, Message, SessionLocal
+from app.db import FlowKey, Message, QueueItem, SessionLocal
 from tests.conftest import apply_change
 
 TOK = {"X-Admin-Token": "admin-secret"}
@@ -99,7 +99,7 @@ def test_contacts_wait_for_their_accounts_and_are_released(client):
     flows.tick()
     assert msg(client, cid)["status"] == "waiting"
     with SessionLocal() as db:
-        assert db.query(FlowWait).filter_by(message_id=cid).one().needs == {acc: ["A-2"]}
+        assert db.query(QueueItem).filter_by(message_id=cid, status="waiting").one().needs == {acc: ["A-2"]}
 
     send(client, acc, accounts("A-2", "A-3"))
     assert flows.tick()["released"] >= 1
@@ -108,7 +108,7 @@ def test_contacts_wait_for_their_accounts_and_are_released(client):
     assert "released: every record it depends on is delivered" in events(m)
     assert "A-2" in m["transformed_payload"]
     with SessionLocal() as db:
-        assert db.query(FlowWait).filter_by(message_id=cid).count() == 0
+        assert db.query(QueueItem).filter_by(message_id=cid, status="waiting").count() == 0
 
 
 def test_a_message_whose_records_are_delivered_or_absent_goes_straight_through(client):
@@ -163,7 +163,7 @@ def test_a_failed_step_blocks_and_its_repair_releases(client, monkeypatch):
 
 def _expire(cid):
     with SessionLocal() as db:
-        w = db.query(FlowWait).filter_by(message_id=cid).one()
+        w = db.query(QueueItem).filter_by(message_id=cid, status="waiting").one()
         w.due_at = datetime.now(timezone.utc) - timedelta(minutes=1)
         db.commit()
 
@@ -194,7 +194,7 @@ def test_the_waiting_payload_is_encrypted_and_listed(client):
     acc, con, _ = setup(client, "fl7")
     _, cid = send(client, con, contacts(("C-SECRET-77", "A-1")))
     with SessionLocal() as db:
-        w = db.query(FlowWait).filter_by(message_id=cid).one()
+        w = db.query(QueueItem).filter_by(message_id=cid, status="waiting").one()
         assert "C-SECRET-77" not in w.payload
     s = client.get("/api/v1/flows/waiting", headers=TOK).json()
     assert s["by_integration"][con] >= 1

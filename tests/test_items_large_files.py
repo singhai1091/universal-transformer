@@ -11,7 +11,7 @@ import pytest
 
 from app import large_files as lf_mod
 from app import large_store, settings
-from app.db import LargeFile, LargeFileChunk, Message, PollerState, SessionLocal
+from app.db import LargeFile, LargeFileChunk, Message, IntegrationState, SessionLocal
 from app.registry import registry
 from app.schemas import LargeFilePolicy
 from tests.conftest import apply_change, write_running

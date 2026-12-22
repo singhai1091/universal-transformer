@@ -16,7 +16,9 @@ from typing import Any
 
 from sqlalchemy import select
 
-from .db import AlertRule, AwaitedReply, Message, MessageEvent, SessionLocal
+from .db import AlertRule, Message, MessageEvent, SessionLocal
+
+OPEN = ("awaiting", "pending", "overdue")    # still waiting for the final reply (a late one still links)
 
 log = logging.getLogger("parley.replies")
 FINAL = ("accepted", "rejected", "received")
@@ -61,17 +63,13 @@ def expect(db, msg: Message, integ, output: str) -> None:
                                        detail=f"expect_reply: {why}; no reply can be matched to this message"))
         return
     due = _now() + timedelta(minutes=spec.within_minutes)
-    for old in db.scalars(select(AwaitedReply).where(AwaitedReply.integration_id == integ.id,  # e.g. resent: the
-                                                     AwaitedReply.reply_key == key[:256],       # new copy waits
-                                                     AwaitedReply.status == "open")):
-        old.status, old.reply_status = "closed", "superseded"
-        prev = db.get(Message, old.message_id)
-        if prev is not None and prev.id != msg.id:
-            prev.reply_status = "superseded"
-            prev.events.append(MessageEvent(event="reply_superseded",
-                                            detail=f"message {msg.id} with the same {spec.key} now waits for the reply"))
-    db.add(AwaitedReply(message_id=msg.id, integration_id=integ.id, reply_key=key[:256], due_at=due))
-    msg.reply_status = "awaiting"
+    for prev in db.scalars(select(Message).where(Message.integration_id == integ.id,    # e.g. resent: the new
+                                                 Message.reply_key == key[:256],           # copy waits instead
+                                                 Message.reply_status.in_(OPEN), Message.id != msg.id)):
+        prev.reply_status = "superseded"
+        prev.events.append(MessageEvent(event="reply_superseded",
+                                        detail=f"message {msg.id} with the same {spec.key} now waits for the reply"))
+    msg.reply_key, msg.reply_due_at, msg.reply_status = key[:256], due, "awaiting"
     msg.events.append(MessageEvent(event="reply_expected",
                                    detail=f"waiting for a reply quoting {spec.key} = {key}, by {due:%Y-%m-%d %H:%M} UTC"))
 
@@ -88,17 +86,15 @@ def match(db, msg: Message, integ, tree: Any) -> tuple[str | None, list[tuple[st
     key = _value(tree, spec.key)
     if not key:
         return _unmatched(msg, spec, f"{spec.key} is not in the reply"), []
-    q = (select(AwaitedReply).where(AwaitedReply.integration_id == spec.integration, AwaitedReply.reply_key == key)
-         .order_by(AwaitedReply.id.desc()))
+    q = (select(Message).where(Message.integration_id == spec.integration, Message.reply_key == key[:256],
+                               Message.reply_status != "superseded")
+         .order_by(Message.created_at.desc(), Message.id.desc()))
     rows = db.scalars(q).all()
-    open_rows = [r for r in rows if r.status == "open"]
-    row = open_rows[0] if open_rows else (rows[0] if rows else None)
-    if row is None:
+    open_rows = [r for r in rows if r.reply_status in OPEN]
+    original = open_rows[0] if open_rows else (rows[0] if rows else None)
+    if original is None:
         return _unmatched(msg, spec, f"no message from {spec.integration} is waiting for a reply with "
                                      f"{spec.key} = {key}"), []
-    original = db.get(Message, row.message_id)
-    if original is None:
-        return _unmatched(msg, spec, f"the original message of {key} no longer exists"), []
     value = _value(tree, spec.status) if spec.status else None
     if value is not None and value in spec.accepted:
         outcome = "accepted"
@@ -108,18 +104,15 @@ def match(db, msg: Message, integ, tree: Any) -> tuple[str | None, list[tuple[st
         outcome = "pending"                   # an interim status: answered, the final one still to come
     else:
         outcome = "received"
-    late = row.reply_status == "overdue" or _aware(row.due_at) < _now()
-    again = row.status == "closed"
+    late = original.reply_status == "overdue" or (original.reply_due_at is not None and
+                                                  _aware(original.reply_due_at) < _now())
+    again = original.reply_status not in OPEN
     note = [f"{len(open_rows)} messages wait with this key; the newest was taken"] if len(open_rows) > 1 else []
     if late:
         note.append("late")
     if again:
         note.append("a final reply had already been recorded")
-    row.replied_at, row.reply_message_id, row.reply_value = _now(), msg.id, (value or None)
     if not again:
-        row.reply_status = outcome
-        if outcome != "pending":
-            row.status = "closed"
         original.reply_status = outcome
     original.reply_link_id = msg.id
     detail = (f"reply {msg.id} ({integ.id}): {outcome}" + (f", status {value}" if value else "") +
@@ -154,18 +147,14 @@ def tick() -> dict:
     now = _now()
     found = []
     with SessionLocal() as db:
-        rows = db.scalars(select(AwaitedReply).where(AwaitedReply.status == "open",
-                                                     AwaitedReply.reply_status == "awaiting",
-                                                     AwaitedReply.due_at < now).limit(1000)).all()
-        for r in rows:
-            r.reply_status = "overdue"
-            m = db.get(Message, r.message_id)
-            if m is not None:
-                m.reply_status = "overdue"
-                m.events.append(MessageEvent(event="reply_overdue",
-                                             detail=f"no reply quoting {r.reply_key} by {_aware(r.due_at):%Y-%m-%d %H:%M} UTC"))
-            found.append({"integration": r.integration_id, "message": r.message_id, "key": r.reply_key,
-                          "due_at": _aware(r.due_at).isoformat()})
+        rows = db.scalars(select(Message).where(Message.reply_status == "awaiting",
+                                                Message.reply_due_at < now).limit(1000)).all()
+        for m in rows:
+            m.reply_status = "overdue"
+            m.events.append(MessageEvent(event="reply_overdue", detail=f"no reply quoting {m.reply_key} by "
+                                                                      f"{_aware(m.reply_due_at):%Y-%m-%d %H:%M} UTC"))
+            found.append({"integration": m.integration_id, "message": m.id, "key": m.reply_key,
+                          "due_at": _aware(m.reply_due_at).isoformat()})
         db.commit()
     if found:
         _alert("reply_overdue", found)

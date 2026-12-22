@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 
 import logging
 
-from sqlalchemy import (BigInteger, Boolean, DateTime, Identity, Float, ForeignKey, Integer, Numeric, String, Text,
+from sqlalchemy import (BigInteger, Boolean, DateTime, Identity, Float, ForeignKey, Index, Integer, Numeric, String, Text,
                         create_engine, event, inspect, text)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
 
@@ -72,6 +72,11 @@ class Message(Base):
     # on a reply: reply | unmatched. reply_link_id: the latest reply (on an original) or the original (on a reply)
     reply_status: Mapped[str | None] = mapped_column(String(16), index=True)
     reply_link_id: Mapped[str | None] = mapped_column(String(36))
+    reply_key: Mapped[str | None] = mapped_column(String(256))        # what the reply will quote (on an original)
+    reply_due_at: Mapped[datetime | None] = mapped_column(UTCDateTime())   # overdue after this
+
+    __table_args__ = (Index("ix_messages_integration_created", "integration_id", "created_at"),
+                      Index("ix_messages_integration_reply_key", "integration_id", "reply_key"))
 
     events: Mapped[list["MessageEvent"]] = relationship(
         back_populates="message", cascade="all, delete-orphan", order_by="MessageEvent.id")
@@ -475,9 +480,11 @@ class MatchJob(Base):
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
 
 
-class PollerState(Base):
-    """Where a polling source (database, folder, e-mail, API) has got to, and who is polling it now."""
-    __tablename__ = "poller_state"
+class IntegrationState(Base):
+    """Runtime state per integration, shared by every instance: where its polling source (database, folder, e-mail,
+    API, SFTP) has got to and who is polling it now, and the earliest time its next queued message may start (the
+    rate limit, item 48)."""
+    __tablename__ = "integration_state"
 
     integration_id: Mapped[str] = mapped_column(String(64), primary_key=True)
     watermark: Mapped[str | None] = mapped_column(Text)
@@ -488,6 +495,8 @@ class PollerState(Base):
     lease_until: Mapped[datetime | None] = mapped_column(UTCDateTime())
     lease_owner: Mapped[str | None] = mapped_column(String(64))
     missed_at: Mapped[datetime | None] = mapped_column(UTCDateTime())   # a scheduled run no instance made in time
+    next_slot: Mapped[datetime | None] = mapped_column(UTCDateTime())   # rate limit: the next message's earliest start
+
 
 
 class FormatComparison(Base):
@@ -625,11 +634,12 @@ class ConfigFile(Base):
 
 
 class QueueItem(Base):
-    """A message accepted and waiting to be processed (roadmap item 48: absorb peaks). The payload is encrypted
-    with the data key and deleted once the message has been processed."""
+    """A message accepted now and processed later, its payload encrypted with the data key and deleted once the
+    message has been processed: in the queue (item 48: absorb peaks; status ready | claimed), or waiting for the
+    steps it depends on (item 18; status waiting, with what it still needs and its deadline)."""
     __tablename__ = "queue_items"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
     message_id: Mapped[str] = mapped_column(String(36), index=True)
     integration_id: Mapped[str] = mapped_column(String(64), index=True)
     priority: Mapped[int] = mapped_column(Integer, default=5)
@@ -638,28 +648,13 @@ class QueueItem(Base):
     headers: Mapped[dict | None] = mapped_column(JSON)
     channel: Mapped[str] = mapped_column(String(16), default="http")
     created_by: Mapped[str | None] = mapped_column(String(128))
-    status: Mapped[str] = mapped_column(String(16), default="ready", index=True)   # ready | claimed
+    status: Mapped[str] = mapped_column(String(16), default="ready", index=True)   # ready | claimed | waiting
     enqueued_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now, index=True)
     attempts: Mapped[int] = mapped_column(Integer, default=0)
     claimed_by: Mapped[str | None] = mapped_column(String(128))
     claimed_until: Mapped[datetime | None] = mapped_column(UTCDateTime())
-
-
-class AwaitedReply(Base):
-    """A delivered message that expects a reply later (roadmap item 18), found again by the key the reply quotes."""
-    __tablename__ = "awaited_replies"
-
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    message_id: Mapped[str] = mapped_column(String(36), index=True)
-    integration_id: Mapped[str] = mapped_column(String(64), index=True)
-    reply_key: Mapped[str] = mapped_column(String(256), index=True)
-    status: Mapped[str] = mapped_column(String(16), default="open", index=True)   # open | closed
-    reply_status: Mapped[str] = mapped_column(String(16), default="awaiting")      # awaiting | pending | overdue | …
-    due_at: Mapped[datetime] = mapped_column(UTCDateTime(), index=True)
-    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
-    replied_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
-    reply_message_id: Mapped[str | None] = mapped_column(String(36))
-    reply_value: Mapped[str | None] = mapped_column(String(64))          # the status the reply gave, e.g. RJCT
+    needs: Mapped[dict | None] = mapped_column(JSON)               # waiting: {integration: [keys]} not delivered yet
+    due_at: Mapped[datetime | None] = mapped_column(UTCDateTime())  # waiting: fails (or is released) after this
 
 
 class FlowKey(Base):
@@ -667,30 +662,14 @@ class FlowKey(Base):
     message 42 of crm-accounts. The record counts as delivered while that message's status is a successful one."""
     __tablename__ = "flow_keys"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    integration_id: Mapped[str] = mapped_column(String(64), index=True)
-    flow_key: Mapped[str] = mapped_column(String(256), index=True)
+    id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
+    integration_id: Mapped[str] = mapped_column(String(64))
+    flow_key: Mapped[str] = mapped_column(String(256))
     message_id: Mapped[str] = mapped_column(String(36), index=True)
-    done: Mapped[bool] = mapped_column(Boolean, default=False, index=True)   # its message was delivered
+    done: Mapped[bool] = mapped_column(Boolean, default=False)   # its message was delivered
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
 
-
-class FlowWait(Base):
-    """A message waiting for the records it depends on (roadmap item 18). The payload is encrypted with the data key
-    and the row is deleted when the message is released or times out."""
-    __tablename__ = "flow_waits"
-
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    message_id: Mapped[str] = mapped_column(String(36), index=True)
-    integration_id: Mapped[str] = mapped_column(String(64), index=True)
-    payload: Mapped[str] = mapped_column(Text)                     # encrypted, base64 inside
-    headers: Mapped[dict | None] = mapped_column(JSON)
-    channel: Mapped[str] = mapped_column(String(16), default="http")
-    created_by: Mapped[str | None] = mapped_column(String(128))
-    needs: Mapped[dict | None] = mapped_column(JSON)               # {integration: [keys]} still to be delivered
-    due_at: Mapped[datetime] = mapped_column(UTCDateTime(), index=True)
-    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now, index=True)
-    checked_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    __table_args__ = (Index("ix_flow_keys_integration_key", "integration_id", "flow_key"),)
 
 
 class MergeWindow(Base):
@@ -722,20 +701,12 @@ class MergeItem(Base):
     """One message's records in a window, encrypted with the data key; deleted once the output is built."""
     __tablename__ = "merge_items"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)   # arrival order
+    id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)   # arrival order
     window_id: Mapped[str] = mapped_column(String(36), index=True)
     message_id: Mapped[str] = mapped_column(String(36), index=True)
     records: Mapped[int] = mapped_column(Integer, default=1)
     payload: Mapped[str | None] = mapped_column(Text)              # encrypted JSON list of records; None once built
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
-
-
-class QueueRate(Base):
-    """Rate limit per integration, shared by every instance: the earliest time the next message may start."""
-    __tablename__ = "queue_rates"
-
-    integration_id: Mapped[str] = mapped_column(String(64), primary_key=True)
-    next_slot: Mapped[datetime] = mapped_column(UTCDateTime())
 
 
 class LargeFile(Base):
@@ -764,7 +735,6 @@ class LargeFile(Base):
     totals: Mapped[dict | None] = mapped_column(JSON)
     error: Mapped[str | None] = mapped_column(Text)
     output_ref: Mapped[str | None] = mapped_column(Text)
-    errors_ref: Mapped[str | None] = mapped_column(Text)
     claimed_by: Mapped[str | None] = mapped_column(String(128))
     claimed_until: Mapped[datetime | None] = mapped_column(UTCDateTime())
     retry_at: Mapped[datetime | None] = mapped_column(UTCDateTime())

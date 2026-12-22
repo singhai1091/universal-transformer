@@ -194,6 +194,14 @@ servers (systemd) and single-server Docker Compose; Alembic for database upgrade
 - [ ] Later: client certificates for OAuth2 token requests (`token_url`) and for Kafka / RabbitMQ (today their own
       TLS settings)
 
+### 49. Table review ✅ (22 Dec 2026, asked for after many items each added a table)
+- [x] Every table reviewed (`deployment/database/docs/TABLE_REVIEW.md`): 41 → 38. awaited_replies merged into
+      messages, flow_waits into queue_items, poller_state and queue_rates into integration_state; unused
+      large_files.errors_ref dropped; index on messages (integration_id, created_at); flow_keys indexed as queried;
+      on Oracle queue_items, merge_items and flow_keys get a generated id (rows could not be added there before).
+      Upgrade 0010 copies the data across and back. Retention now leaves messages in progress alone and clears
+      PDF fields, fuzzy-duplicate text and dead messages' retry copies with the other payloads
+
 ### 46. Microsoft SQL Server support ⬜ (agreed 12 Dec 2026: after Oracle)
 - [ ] SQL Server 2019+ as Parley's database: driver, upgrade scripts and generated SQL, tests (some banks in India and Southeast Asia run Microsoft)
 

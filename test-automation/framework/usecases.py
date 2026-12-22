@@ -130,7 +130,7 @@ def _run_reply(uc: dict, test: dict, d: Path) -> Result:
     then the deadline passes for whatever is still waiting. Expected: each original's reply status."""
     from datetime import datetime, timedelta, timezone
     from app import replies
-    from app.db import AwaitedReply, Message, SessionLocal, init_db
+    from app.db import Message, SessionLocal, init_db
     from app.pipeline import process
     from app.registry import Registry
     init_db()
@@ -148,9 +148,8 @@ def _run_reply(uc: dict, test: dict, d: Path) -> Result:
         if not out.ok:
             return Result(uc, "fail", f"{name}: {out.body[:200]}")
     with SessionLocal() as db:                       # the deadline passes for what still waits
-        for r in db.query(AwaitedReply).filter(AwaitedReply.message_id.in_(list(sent.values())),
-                                               AwaitedReply.reply_status == "awaiting"):
-            r.due_at = datetime.now(timezone.utc) - timedelta(seconds=1)
+        for m in db.query(Message).filter(Message.id.in_(list(sent.values())), Message.reply_status == "awaiting"):
+            m.reply_due_at = datetime.now(timezone.utc) - timedelta(seconds=1)
         db.commit()
     replies.tick()
     with SessionLocal() as db:

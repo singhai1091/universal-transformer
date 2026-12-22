@@ -125,6 +125,7 @@ def baseline_metadata():
 
     from . import db
     shape, md = baseline_shape(), MetaData()
+    _legacy_baseline_tables(md, shape)
     for t in db.Base.metadata.sorted_tables:
         if t.name not in shape:
             continue
@@ -135,6 +136,19 @@ def baseline_metadata():
             if ix.name not in have and all(c.name in cols for c in ix.columns):
                 Index(ix.name, *[nt.c[c.name] for c in ix.columns], unique=ix.unique)
     return md
+
+
+def _legacy_baseline_tables(md, shape) -> None:
+    """Baseline tables a later upgrade merged into another one, so no model describes them any more: 0010 moved
+    poller_state into integration_state. Defined here as they were at the baseline."""
+    from sqlalchemy import Column, Integer, String, Table, Text
+
+    from .dbtypes import UTCDateTime
+    if "poller_state" in shape:
+        Table("poller_state", md, Column("integration_id", String(64), primary_key=True),
+              Column("watermark", Text), Column("last_run_at", UTCDateTime()), Column("last_ok_at", UTCDateTime()),
+              Column("last_count", Integer, nullable=False, default=0), Column("last_error", Text),
+              Column("lease_until", UTCDateTime()), Column("lease_owner", String(64)))
 
 
 def adopt_existing(engine) -> None:

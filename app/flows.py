@@ -4,7 +4,7 @@ An integration with depends_on waits, message by message, until every record it 
 the integration that must go first: e.g. a contacts file waits until the accounts its contacts belong to have been
 delivered, and deals wait for both. Records of an integration other steps depend on are noted (flow_keys) when its
 message is mapped; they count once that message is delivered (or transformed, for an integration that delivers
-nowhere). A waiting message keeps its payload encrypted in flow_waits; a background job, run once across instances,
+nowhere). A waiting message keeps its payload encrypted in queue_items (status waiting); a background job, run once across instances,
 releases it as soon as nothing is missing, in arrival order, or fails it (or releases it anyway: on_timeout) once
 its deadline passes. A message that refers to nothing goes straight through.
 """
@@ -16,7 +16,7 @@ from typing import Any
 
 from sqlalchemy import delete, or_, select, update
 
-from .db import FlowKey, FlowWait, Message, MessageEvent, SessionLocal
+from .db import FlowKey, Message, MessageEvent, QueueItem, SessionLocal
 
 log = logging.getLogger("parley.flows")
 CHUNK = 500                 # keys per IN (...) list
@@ -123,7 +123,7 @@ def _describe(needs: dict[str, list[str]], total: dict[str, int] | None = None) 
 
 
 # ------------------------------------------------------------------ the step that waits
-def check(db, msg: Message, integ, raw: str | bytes) -> FlowWait | None:
+def check(db, msg: Message, integ, raw: str | bytes) -> QueueItem | None:
     """Before mapping: wait if any record this message refers to hasn't been delivered yet."""
     from . import protect, validation
     import base64
@@ -148,7 +148,7 @@ def check(db, msg: Message, integ, raw: str | bytes) -> FlowWait | None:
         return None
     data = raw if isinstance(raw, bytes) else raw.encode("utf-8")
     minutes = min(d.within_minutes for d in integ.depends_on if d.integration in needs)
-    w = FlowWait(message_id=msg.id, integration_id=integ.id,
+    w = QueueItem(message_id=msg.id, integration_id=integ.id, status="waiting",
                  payload=protect.encrypt_value(base64.b64encode(data).decode()),
                  headers=dict(msg.request_headers or {}), channel=msg.channel or "http", created_by=msg.created_by,
                  needs=needs, due_at=_now() + timedelta(minutes=minutes))
@@ -161,7 +161,7 @@ def check(db, msg: Message, integ, raw: str | bytes) -> FlowWait | None:
     return w
 
 
-def _payload(w: FlowWait) -> bytes:
+def _payload(w: QueueItem) -> bytes:
     import base64
     from . import protect
     m = protect.TOKEN.fullmatch(w.payload)
@@ -171,9 +171,9 @@ def _payload(w: FlowWait) -> bytes:
     return base64.b64decode(plain)
 
 
-def _take(db, w: FlowWait) -> bool:
+def _take(db, w: QueueItem) -> bool:
     """Claim a wait (delete its row) so it is released exactly once."""
-    n = db.execute(delete(FlowWait).where(FlowWait.id == w.id)).rowcount
+    n = db.execute(delete(QueueItem).where(QueueItem.id == w.id, QueueItem.status == "waiting")).rowcount
     db.commit()
     return n == 1
 
@@ -193,7 +193,8 @@ def tick(limit: int = 200) -> dict:
                                              FlowKey.message_id.in_(ids)).values(done=True)
                        .execution_options(synchronize_session=False))
         db.commit()
-        waits = db.scalars(select(FlowWait).order_by(FlowWait.created_at, FlowWait.id).limit(limit)).all()
+        waits = db.scalars(select(QueueItem).where(QueueItem.status == "waiting")
+                           .order_by(QueueItem.enqueued_at, QueueItem.id).limit(limit)).all()
         for w in waits:
             db.expunge(w)
     for w in waits:
@@ -216,7 +217,7 @@ def tick(limit: int = 200) -> dict:
             late = _aware(w.due_at) < now
             if needs and not late:
                 if needs != (w.needs or {}):
-                    db.execute(update(FlowWait).where(FlowWait.id == w.id).values(needs=needs, checked_at=now))
+                    db.execute(update(QueueItem).where(QueueItem.id == w.id).values(needs=needs))
                     db.commit()
                 still += 1
                 continue
@@ -257,12 +258,12 @@ def _fail(db, msg: Message, why: str) -> None:
 
 def summary() -> dict:
     with SessionLocal() as db:
-        rows = db.scalars(select(FlowWait).order_by(FlowWait.created_at)).all()
+        rows = db.scalars(select(QueueItem).where(QueueItem.status == "waiting").order_by(QueueItem.enqueued_at)).all()
         per: dict[str, int] = {}
         for w in rows:
             per[w.integration_id] = per.get(w.integration_id, 0) + 1
-        oldest = _aware(rows[0].created_at) if rows else None
+        oldest = _aware(rows[0].enqueued_at) if rows else None
         return {"waiting": len(rows), "by_integration": per, "oldest": oldest.isoformat() if oldest else None,
                 "items": [{"message_id": w.message_id, "integration": w.integration_id, "needs": w.needs,
-                           "due_at": _aware(w.due_at).isoformat(), "since": _aware(w.created_at).isoformat()}
+                           "due_at": _aware(w.due_at).isoformat(), "since": _aware(w.enqueued_at).isoformat()}
                           for w in rows[:200]]}
