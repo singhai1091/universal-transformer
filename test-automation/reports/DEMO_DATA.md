@@ -1,6 +1,6 @@
 # Demo data loaded into a Parley started for the test
 
-133 steps done, 0 skipped, 0 failed.
+135 steps done, 0 skipped, 0 failed.
 
 | What | Count |
 |---|---:|
@@ -8,15 +8,15 @@
 | broken messages taken in, failing at a later stage | 23 |
 | changes waiting for approval | 1 |
 | glossary terms | 5 |
-| integrations | 133 |
+| integrations | 135 |
 | matching jobs | 1 |
 | merge windows closed | 1 |
 | merge windows open | 1 |
-| messages sent | 237 |
-| messages transformed | 120 |
+| messages sent | 239 |
+| messages transformed | 121 |
 | messages undone | 1 |
 | messages waiting for a dependency (released by the background job) | 2 |
-| messages waiting for a person to review | 3 |
+| messages waiting for a person to review | 4 |
 | reference tables | 10 |
 | regression runs | 1 |
 | replies matched | 3 |
@@ -148,6 +148,8 @@
 | AI-03 | ok | demo-ai-03: 1 good + no broken |
 | AI-04 | ok | demo-ai-04: 1 good + no broken |
 | AI-05 | ok | demo-ai-05: 1 good + no broken |
+| AI-11 | ok | demo-ai-11: 1 good + no broken |
+| AI-12 | ok | demo-ai-12: 1 good + no broken |
 | LOG-20 | ok | demo-log-20: one window merged, one open |
 | BNK-21 | ok | demo-bnk-21-out and demo-bnk-21-in: accepted, rejected and still waiting |
 | SAS-10 | ok | steps arrive out of order and are released in order |
@@ -155,5 +157,5 @@
 | glossary | ok | 5 terms |
 | alert rule | ok | 201 |
 | specifications | ok | 3 drafted |
-| pending change | ok | change 134 on demo-ai-01 |
+| pending change | ok | change 136 on demo-ai-01 |
 | record matching job | ok | 200 {"id":1,"name":"demo-customers","left_name":"crm.csv","right_name":"erp.csv","left_rows":3,"right_rows":3,"matched":2,"a |

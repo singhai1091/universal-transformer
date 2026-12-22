@@ -2,14 +2,14 @@
 
 Generated 23 Dec 2026 by `python test-automation/run.py features`. Parley 1.1.0; a Parley started for the run (fresh database); developer tests on SQLite.
 
-**54 features:** ✅ 54 passed · ❌ 0 failed · ⬜ 0 not run. Tests: 931 passed, 0 failed, 3 skipped.
+**55 features:** ✅ 55 passed · ❌ 0 failed · ⬜ 0 not run. Tests: 959 passed, 0 failed, 3 skipped.
 
 | ID | Area | Feature | Tests passed | Failed | Result |
 |---|---|---|---:|---:|---|
 | TR-01 | Transformation and formats | Any format to any format, without code | 15 | 0 | Passed |
 | TR-02 | Transformation and formats | EDI and HL7 | 7 | 0 | Passed |
 | TR-03 | Transformation and formats | Mainframe files and XBRL | 7 | 0 | Passed |
-| TR-04 | Transformation and formats | PDF and scanned documents | 12 | 0 | Passed |
+| TR-04 | Transformation and formats | PDF, Word and image documents | 21 | 0 | Passed |
 | TR-05 | Transformation and formats | Calculations and reference tables | 13 | 0 | Passed |
 | TR-06 | Transformation and formats | Live lookups | 5 | 0 | Passed |
 | TR-07 | Transformation and formats | Character sets | 9 | 0 | Passed |
@@ -45,6 +45,7 @@ Generated 23 Dec 2026 by `python test-automation/run.py features`. Parley 1.1.0;
 | OP-03 | Operations | Business dashboard | 3 | 0 | Passed |
 | OP-04 | Operations | Step trace and failure clusters | 6 | 0 | Passed |
 | OP-05 | Operations | Schema drift detection | 3 | 0 | Passed |
+| OP-05b | Operations | Partner API definitions watched | 9 | 0 | Passed |
 | OP-06 | Operations | Health report and stage timings | 4 | 0 | Passed |
 | OP-07 | Operations | Record matching and golden records | 3 | 0 | Passed |
 | OP-08 | Operations | Monitoring tools you already run | 6 | 0 | Passed |
@@ -61,9 +62,9 @@ Generated 23 Dec 2026 by `python test-automation/run.py features`. Parley 1.1.0;
 | UC-03 | Use cases and screens | Demo data | 2 | 0 | Passed |
 | UC-04 | Use cases and screens | About, release notes and branding | 6 | 0 | Passed |
 
-## Use-case library (132)
+## Use-case library (134)
 
-129 passed, 0 failed, 2 on the roadmap, 1 nothing to run, 0 not automated.
+131 passed, 0 failed, 2 on the roadmap, 1 nothing to run, 0 not automated.
 
 | ID | Use case | Engine | API | Result |
 |---|---|---|---|---|
@@ -199,6 +200,8 @@ Generated 23 Dec 2026 by `python test-automation/run.py features`. Parley 1.1.0;
 | AI-08 | Auto-generate transformation rules | not automated | not automated | on the roadmap |
 | AI-09 | Auto-fix broken integrations | not automated | not automated | on the roadmap |
 | AI-10 | Auto-suggest data quality corrections | not automated | not automated | nothing to run |
+| AI-11 | Purchase contract (Word) → ERP JSON | passed | passed | passed |
+| AI-12 | Delivery note photo → proof of delivery | passed | passed | passed |
 
 ## Tests no feature claims yet (0)
 
