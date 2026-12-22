@@ -1266,6 +1266,47 @@ UPDATE alembic_version SET version_num='0011' WHERE alembic_version.version_num 
 
 GO
 
+-- Running upgrade 0011 -> 0012
+
+CREATE TABLE replay_jobs (
+    id INTEGER NOT NULL IDENTITY, 
+    mode VARCHAR(16) NOT NULL, 
+    source_system VARCHAR(200) NULL, 
+    sources NVARCHAR(max) NOT NULL, 
+    targets NVARCHAR(max) NOT NULL, 
+    date_from DATETIME2(6) NOT NULL, 
+    date_to DATETIME2(6) NOT NULL, 
+    statuses NVARCHAR(max) NOT NULL, 
+    batch_size INTEGER NOT NULL, 
+    rate_per_second FLOAT NULL, 
+    status VARCHAR(16) NOT NULL, 
+    total INTEGER NOT NULL, 
+    processed INTEGER NOT NULL, 
+    sent INTEGER NOT NULL, 
+    failed INTEGER NOT NULL, 
+    skipped INTEGER NOT NULL, 
+    no_payload INTEGER NOT NULL, 
+    cursor_at DATETIME2(6) NULL, 
+    cursor_id VARCHAR(36) NULL, 
+    summary NVARCHAR(max) NULL, 
+    note VARCHAR(max) NULL, 
+    created_by VARCHAR(128) NULL, 
+    created_at DATETIME2(6) NOT NULL, 
+    started_at DATETIME2(6) NULL, 
+    finished_at DATETIME2(6) NULL, 
+    PRIMARY KEY (id)
+);
+
+GO
+
+CREATE INDEX ix_replay_jobs_status ON replay_jobs (status);
+
+GO
+
+UPDATE alembic_version SET version_num='0012' WHERE alembic_version.version_num = '0011';
+
+GO
+
 COMMIT;
 
 GO

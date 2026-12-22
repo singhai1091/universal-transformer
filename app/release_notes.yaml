@@ -69,6 +69,12 @@ releases:
               The partner's OpenAPI or WSDL is checked every night against the version the integration was built
               on. A removed, renamed, shortened or newly mandatory field is reported before any message fails, with
               a suggested fix tested on recent messages. Without internet access, upload the definition instead.
+          - title: Replays to a new system
+            area: Data maintenance › Quality › Replays
+            text: >-
+              When a system is replaced or a new one joins, the messages another system sent in a period are sent
+              again, as it sent them, through the new system's integration: checked first if you like, then in the
+              background batch by batch, with pause, resume and cancel. Nothing is sent twice to the same integration.
           - title: Deployment options for banks
             area: deployment/
             text: >-

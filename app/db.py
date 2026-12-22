@@ -544,6 +544,50 @@ class DriftFinding(Base):
                 "decided_at": self.decided_at.isoformat() if self.decided_at else None}
 
 
+class ReplayJob(Base):
+    """A replay (roadmap item 34): stored messages from a source system in a date range, run again through one or
+    more target integrations (a new system C, later D) in the background, batch by batch. Each replayed message is a
+    normal message (channel 'replay') linked to its original."""
+    __tablename__ = "replay_jobs"
+
+    id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
+    mode: Mapped[str] = mapped_column(String(16), default="replay")          # replay | check (map only, deliver nothing)
+    source_system: Mapped[str | None] = mapped_column(String(200))
+    sources: Mapped[list] = mapped_column(JSON, default=list)                # integration ids
+    targets: Mapped[list] = mapped_column(JSON, default=list)                # integration ids
+    date_from: Mapped[datetime] = mapped_column(UTCDateTime())
+    date_to: Mapped[datetime] = mapped_column(UTCDateTime())
+    statuses: Mapped[list] = mapped_column(JSON, default=list)
+    batch_size: Mapped[int] = mapped_column(Integer, default=200)
+    rate_per_second: Mapped[float | None] = mapped_column(Float)
+    status: Mapped[str] = mapped_column(String(16), default="queued", index=True)  # queued|running|paused|done|cancelled|failed
+    total: Mapped[int] = mapped_column(Integer, default=0)
+    processed: Mapped[int] = mapped_column(Integer, default=0)               # originals looked at
+    sent: Mapped[int] = mapped_column(Integer, default=0)                    # replayed (or mapped, for a check) fine
+    failed: Mapped[int] = mapped_column(Integer, default=0)
+    skipped: Mapped[int] = mapped_column(Integer, default=0)                 # already replayed to that target
+    no_payload: Mapped[int] = mapped_column(Integer, default=0)              # input not stored or purged
+    cursor_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    cursor_id: Mapped[str | None] = mapped_column(String(36))
+    summary: Mapped[dict | None] = mapped_column(JSON)                       # failures by cause, per target
+    note: Mapped[str | None] = mapped_column(Text)
+    created_by: Mapped[str | None] = mapped_column(String(128))
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
+    started_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+
+    def public(self) -> dict:
+        iso = lambda d: d.isoformat() if d else None  # noqa: E731
+        return {"id": self.id, "mode": self.mode, "source_system": self.source_system, "sources": self.sources or [],
+                "targets": self.targets or [], "date_from": iso(self.date_from), "date_to": iso(self.date_to),
+                "statuses": self.statuses or [], "batch_size": self.batch_size, "rate_per_second": self.rate_per_second,
+                "status": self.status, "total": self.total, "processed": self.processed, "sent": self.sent,
+                "failed": self.failed, "skipped": self.skipped, "no_payload": self.no_payload,
+                "summary": self.summary or {}, "note": self.note, "created_by": self.created_by,
+                "created_at": iso(self.created_at), "started_at": iso(self.started_at),
+                "finished_at": iso(self.finished_at)}
+
+
 class ApiDefinitionCopy(Base):
     """The partner's API definition for an integration (roadmap item 39): the version it was built on (baseline)
     and the one last fetched or uploaded (latest)."""

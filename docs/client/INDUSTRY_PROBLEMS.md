@@ -2,7 +2,7 @@
 
 Assessed 2026-12-18. Source: `docs/client/industry-problems.yaml`; regenerate with `python docs/client/build.py`. The client version (PDF / Word) leaves out roadmap item numbers.
 
-**27 problems:** ✅ 25 solved today · 🟡 1 partly solved · ⬜ 0 planned · ➖ 1 out of scope
+**28 problems:** ✅ 25 solved today · 🟡 2 partly solved · ⬜ 0 planned · ➖ 1 out of scope
 
 | ID | Problem | Status | Roadmap | Proof (use cases) |
 |---|---|---|---|---|
@@ -16,6 +16,7 @@ Assessed 2026-12-18. Source: `docs/client/industry-problems.yaml`; regenerate wi
 | P08 | Retail partner onboarding (one format, many retailers) | ✅ Solved today | — | RET-02, RET-03, RET-04, RET-11, RET-17 |
 | P09 | Supplier integration at scale | ✅ Solved today | — | MFG-06, MFG-07, LOG-16, RET-10 |
 | P10 | Master data synchronisation | ✅ Solved today | — | RET-05, RET-19, MFG-13, BNK-07, SAS-10 |
+| P11 | Replacing a system | 🟡 Partly solved | 34, 50 | — |
 | D01 | Contract conversion | ➖ Out of scope | 17 | AI-03 |
 | D02 | Invoice processing | ✅ Solved today | — | MFG-06, AI-01 |
 | D03 | Purchase order processing | ✅ Solved today | — | RET-15, RET-17, SAS-05, RET-18, AI-02 |
@@ -115,6 +116,14 @@ Assessed 2026-12-18. Source: `docs/client/industry-problems.yaml`; regenerate wi
 **Parley today:** Consistent transformation of master data between systems with validation and duplicate detection on key fields, so the same record is not sent twice. Records from two systems are matched by similarity (names, addresses, phones, e-mails, dates; typos, word order, accents and company suffixes tolerated), with uncertain pairs in a review queue for a person to decide. Matched records become golden records by survivorship rules (which system wins, longest or newest value), and a cross-reference table (system id to golden id) is approved and then used by every mapping. Data moved in several files is taken in dependency order: contacts wait until their accounts are delivered, and deals until both are, whatever order the files arrive in.
 
 **Shown in use cases:** RET-05, RET-19, MFG-13, BNK-07, SAS-10
+
+### P11 · Replacing a system — 🟡 Partly solved
+
+**The problem:** When a vendor replaces one application with another, the new one needs years of history, usually moved by a one-off migration project and scripts.
+
+**Parley today:** Parley keeps every message each system sent. When a system is replaced, its successor's integration is built in Parley and the messages of any period are replayed to it, as they were originally sent: checked first without sending anything, then in the background batch by batch, with pause and resume. A system that joins later gets the same history; nothing is sent twice to the same system.
+
+**Still missing:** Changes made directly inside the old system, which were never sent through Parley, need a one-time extract from it; comparing the old and new systems record by record after the move is on the roadmap. → roadmap item 34, 50
 
 ## Document problems
 
@@ -281,3 +290,5 @@ Assessed 2026-12-18. Source: `docs/client/industry-problems.yaml`; regenerate wi
 | 8 | B01 |
 | 17 | D01 |
 | 20 | T05 |
+| 34 | P11 |
+| 50 | P11 |

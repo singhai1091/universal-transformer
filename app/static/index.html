@@ -539,7 +539,7 @@
   </section>
 
   <section id="tab-quality" class="hidden">
-    <div class="toolbar"><span class="seg" id="q-views"><button data-v="regression" class="on">Regression tests <span class="count hidden" id="cnt-reg"></span></button><button data-v="cases">Test cases <span class="count hidden" id="cnt-cases"></span></button><button data-v="repairs">Message repairs <span class="count hidden" id="cnt-repairs"></span></button><button data-v="compliance" data-perm="audit.view">Compliance <span class="count hidden" id="cnt-cc"></span></button><button data-v="drift">Schema drift <span class="count hidden" id="cnt-dr"></span></button><button data-v="health">Health report</button><button data-v="large">Large files <span class="count hidden" id="cnt-lf"></span></button><button data-v="merge">Merge windows <span class="count hidden" id="cnt-mg"></span></button></span>
+    <div class="toolbar"><span class="seg" id="q-views"><button data-v="regression" class="on">Regression tests <span class="count hidden" id="cnt-reg"></span></button><button data-v="cases">Test cases <span class="count hidden" id="cnt-cases"></span></button><button data-v="repairs">Message repairs <span class="count hidden" id="cnt-repairs"></span></button><button data-v="compliance" data-perm="audit.view">Compliance <span class="count hidden" id="cnt-cc"></span></button><button data-v="drift">Schema drift <span class="count hidden" id="cnt-dr"></span></button><button data-v="health">Health report</button><button data-v="large">Large files <span class="count hidden" id="cnt-lf"></span></button><button data-v="merge">Merge windows <span class="count hidden" id="cnt-mg"></span></button><button data-v="replay">Replays <span class="count hidden" id="cnt-rp"></span></button></span>
       <button class="btn envoy-btn envoy-only hidden" data-envoy-open title="Ask Envoy, e.g. is change 12 safe?"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="3.6" cy="16" r="2.4"/><circle cx="20.4" cy="16" r="2.4"/><path d="M5.6 14C8.4 5 15.6 5 18.4 14"/></g><circle cx="12" cy="7.3" r="2.3" fill="currentColor"/></svg> Ask Envoy</button></div>
     <div class="toolbar subbar">
       <select id="rg-filter"><option value="">All test runs</option><option value="running">Running or queued</option><option value="breaking">Breaking</option><option value="check">Values differ</option><option value="safe">No differences</option><option value="failed">Could not run</option></select>
@@ -555,6 +555,7 @@
       <button class="btn hidden" id="cc-base" data-perm="integrations.edit" title="Propose running configurations as their approved versions">Adopt as baseline…</button>
       <span class="muted hidden" id="cc-sched" style="font-size:12.5px"></span>
       <select id="mg-filter" class="hidden"><option value="">All windows</option><option value="open">Open</option><option value="closed">Closed</option><option value="failed">Failed</option><option value="empty">Empty</option></select>
+      <button class="btn primary hidden" id="rp-new" data-perm="messages.resend">New replay…</button>
       <select id="lf-filter" class="hidden"><option value="">All files</option><option value="running">Running</option><option value="paused">Paused</option><option value="failed">Failed</option><option value="partly_delivered">Partly delivered</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select>
       <span class="muted" id="q-help"></span></div>
     <div class="split">
@@ -1512,6 +1513,7 @@ function setQView(v){
   $("#hr-days").classList.toggle("hidden",v!=="health"); $("#hr-csv").classList.toggle("hidden",v!=="health");
   $("#lf-filter").classList.toggle("hidden",v!=="large");
   $("#mg-filter").classList.toggle("hidden",v!=="merge");
+  $("#rp-new").classList.toggle("hidden",v!=="replay"||!can("messages.resend"));
   $("#q-help").textContent={regression:"Each change to an integration is rerun on its recent real messages, without delivering, and compared with what the live configuration produces. Open a run to see every difference.",
     cases:"Saved test messages: every change to their integration must keep producing the same output. Save one from a message with Save as test case.",
     repairs:"An operator's edited message is resent only after a different person approves the change.",
@@ -1519,9 +1521,10 @@ function setQView(v){
     drift:"Every night the fields in each integration's recent messages (7 days) are compared with the 30 days before: fields the mapping reads that stopped arriving, and new fields. Partners' published API definitions (OpenAPI / WSDL) are compared with the version each integration was built on.",
     health:"Housekeeping across all integrations. Nothing is changed here; each finding says what to do. On the 1st of each month it is sent to alert rules of kind \"Health report\".",
     large:"Very large files, read record by record in chunks. A stopped file carries on from its last chunk; bad records are set aside in an error report; nothing is delivered until the counts and control totals reconcile.",
-    merge:"Messages of an integration with merge on are mapped as they arrive and wait in its open window. When the window closes (on schedule, when full, or by Close now), one file is built from them and delivered like any message."}[v];
-  $("#q-detail").innerHTML=`<p class="muted">Select ${{regression:"a test run to see its results",cases:"a test case",repairs:"a repair to review it",compliance:"a check to see its results",drift:"a finding",health:"a section",large:"a file to see its progress",merge:"a window"}[v]}.</p>`;
-  ({regression:loadRegRuns,cases:loadCases,repairs:loadRepairs,compliance:loadCompliance,drift:loadDrift,health:loadHealth,large:loadLarge,merge:loadMerge})[v]();
+    merge:"Messages of an integration with merge on are mapped as they arrive and wait in its open window. When the window closes (on schedule, when full, or by Close now), one file is built from them and delivered like any message.",
+    replay:"Send a system's stored messages from a date range again, as it sent them, through the integrations for other systems: when a system is replaced, or a new one joins. Runs in the background, batch by batch; nothing is sent twice to the same integration."}[v];
+  $("#q-detail").innerHTML=`<p class="muted">Select ${{regression:"a test run to see its results",cases:"a test case",repairs:"a repair to review it",compliance:"a check to see its results",drift:"a finding",health:"a section",large:"a file to see its progress",merge:"a window",replay:"a replay to see its progress"}[v]}.</p>`;
+  ({regression:loadRegRuns,cases:loadCases,repairs:loadRepairs,compliance:loadCompliance,drift:loadDrift,health:loadHealth,large:loadLarge,merge:loadMerge,replay:loadReplays})[v]();
 }
 document.querySelectorAll("#q-views button").forEach(b=>b.onclick=()=>{ if(b.dataset.v==="regression"){ RG.batch=RG.change=RG.sel=null; } setQView(b.dataset.v); });
 $("#tc-int").onchange=()=>loadCases();
@@ -1531,6 +1534,94 @@ const MG={sel:null,timer:null};
 const MG_BADGE={open:"s-pending",closing:"s-retrying",closed:"s-delivered",empty:"s-withdrawn",failed:"s-failed"};
 const mgWhen=t=>t?fmtTime(t):"–";
 $("#mg-filter").onchange=()=>loadMerge();
+/* Replays (roadmap item 34) */
+const RP={sel:null,timer:null};
+const RP_BADGE={queued:"s-retrying",running:"s-retrying",paused:"",done:"s-delivered",cancelled:"",failed:"s-failed"};
+const rpDay=d=>d?new Date(d).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"}):"";
+const rpTo=d=>rpDay(new Date(new Date(d).getTime()-1));
+async function loadReplays(){
+  clearTimeout(RP.timer);
+  try{ const r=await api("/api/v1/replays"); const busy=r.items.filter(j=>["queued","running"].includes(j.status));
+    $("#cnt-rp").textContent=busy.length; $("#cnt-rp").classList.toggle("hidden",!busy.length);
+    $("#q-list").innerHTML=r.items.map(j=>`<div class="item ${RP.sel===j.id?"sel":""}" data-rp="${j.id}"><b>${esc(j.source_system||j.sources.join(", "))} → ${esc(j.targets.join(", "))}</b>
+      <span class="badge ${RP_BADGE[j.status]||""}">${j.mode==="check"?"check · ":""}${esc(j.status)}</span>
+      <div class="muted" style="font-size:12px">${rpDay(j.date_from)} – ${rpTo(j.date_to)} · ${lfNum(j.processed)} of ${lfNum(j.total)} messages · by ${esc(j.created_by||"")}</div></div>`).join("")
+      ||`<p class="muted" style="padding:14px">No replays yet. Use <b>New replay…</b> to send a system's past messages to a new system.</p>`;
+    document.querySelectorAll("#q-list [data-rp]").forEach(el=>el.onclick=()=>openReplay(+el.dataset.rp));
+    if(RP.sel) openReplay(RP.sel,true);
+    if(busy.length && qview==="replay") RP.timer=setTimeout(loadReplays,3000);
+  }catch(e){ $("#q-list").innerHTML=`<div class="alert" style="margin:10px">${esc(e.message)}</div>`; }
+}
+async function openReplay(id,quiet){
+  RP.sel=id; document.querySelectorAll("#q-list [data-rp]").forEach(el=>el.classList.toggle("sel",+el.dataset.rp===id));
+  let j; try{ j=await api(`/api/v1/replays/${id}`); }catch(e){ if(!quiet) $("#q-detail").innerHTML=`<div class="alert">${esc(e.message)}</div>`; return; }
+  const li=document.querySelector(`#q-list [data-rp="${id}"]`);       // keep the list in step with the detail
+  if(li){ const b=li.querySelector(".badge"); if(b){ b.className=`badge ${RP_BADGE[j.status]||""}`; b.textContent=`${j.mode==="check"?"check · ":""}${j.status}`; }
+    const d=li.querySelector(".muted"); if(d) d.textContent=`${rpDay(j.date_from)} – ${rpTo(j.date_to)} · ${lfNum(j.processed)} of ${lfNum(j.total)} messages · by ${j.created_by||""}`; }
+  const act=can("messages.resend"), pct=j.total?Math.round(100*j.processed/j.total):0, chk=j.mode==="check";
+  const causes=Object.entries(j.summary||{}).map(([t,c])=>`<h4 class="muted" style="margin:14px 0 6px">${esc(t)}: ${chk?"would fail":"failed"}</h4><table style="font-size:13px">${Object.entries(c).map(([k,n])=>`<tr style="cursor:default"><td>${esc(k)}</td><td style="text-align:right;width:70px">${lfNum(n)}</td></tr>`).join("")}</table>`).join("");
+  $("#q-detail").innerHTML=`<div class="toolbar"><b style="font-size:15px">${chk?"Check: ":""}${esc(j.source_system||j.sources.join(", "))} → ${esc(j.targets.join(", "))}</b> <span class="badge ${RP_BADGE[j.status]||""}">${esc(j.status)}</span>
+      <span style="flex:1"></span>${act&&j.status==="running"||act&&j.status==="queued"?'<button class="btn" data-rp-act="pause">Pause</button>':""}${act&&j.status==="paused"?'<button class="btn primary" data-rp-act="resume">Resume</button>':""}${act&&["queued","running","paused"].includes(j.status)?' <button class="btn danger" data-rp-act="cancel">Cancel</button>':""}
+      ${act&&chk&&j.status==="done"?`<button class="btn primary" id="rp-again">Replay these now…</button>`:""}</div>
+    <div class="bar" style="height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:6px 0 12px"><div style="height:100%;width:${pct}%;background:var(--accent,#0f7b77)"></div></div>
+    <div class="meta"><div><span>Messages</span>${lfNum(j.processed)} of ${lfNum(j.total)} (${pct}%)</div>
+      <div><span>${chk?"Would go through":"Sent"}</span>${lfNum(j.sent)}</div><div><span>${chk?"Would fail":"Failed"}</span>${lfNum(j.failed)}</div>
+      <div><span>Already sent before</span>${lfNum(j.skipped)}</div><div><span>Input not stored</span>${lfNum(j.no_payload)}</div>
+      <div><span>From</span>${esc(j.source_system||"")} <span class="muted">(${j.sources.map(esc).join(", ")})</span></div>
+      <div><span>Period</span>${rpDay(j.date_from)} – ${rpTo(j.date_to)}</div><div><span>Messages taken</span>${j.statuses.map(esc).join(", ")}</div>
+      <div><span>Batches</span>${lfNum(j.batch_size)} messages${j.rate_per_second?`, at most ${j.rate_per_second}/s`:""}</div>
+      <div><span>Started</span>${j.started_at?fmtTime(j.started_at):"waiting for the background job"} by ${esc(j.created_by||"")}</div>${j.finished_at?`<div><span>Finished</span>${fmtTime(j.finished_at)}</div>`:""}</div>
+    ${j.note?`<p><b>Note:</b> ${esc(j.note)}</p>`:""}
+    ${j.no_payload?`<p class="muted">${lfNum(j.no_payload)} message(s) had no stored input (removed by the retention policy, or too large to keep) and could not be replayed.</p>`:""}
+    ${causes}${!chk&&j.sent?`<p><a href="#" id="rp-msgs">Open the replayed messages</a></p>`:""}`;
+  document.querySelectorAll("[data-rp-act]").forEach(b=>b.onclick=async()=>{ if(b.dataset.rpAct==="cancel"&&!confirm("Cancel this replay? Messages already sent stay sent.")) return;
+    try{ await api(`/api/v1/replays/${id}/${b.dataset.rpAct}`,{method:"POST",body:"{}"}); loadReplays(); }catch(e){ toast(e.message); } });
+  const ag=$("#rp-again"); if(ag) ag.onclick=()=>newReplay({source_system:j.source_system,sources:j.sources,targets:j.targets,date_from:rpIso(new Date(new Date(j.date_from).getTime()+1).toISOString()),date_to:rpIso(j.date_to),batch_size:j.batch_size,rate_per_second:j.rate_per_second,include_failed:j.statuses.includes("failed")});
+  const ms=$("#rp-msgs"); if(ms) ms.onclick=e=>{ e.preventDefault(); showTab("messages"); const f=$("#f-integration"); if(f){ f.value=j.targets[0]; f.dispatchEvent(new Event("change")); } };
+}
+const rpIso=d=>{ const x=new Date(new Date(d).getTime()-1); return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}-${String(x.getDate()).padStart(2,"0")}`; };
+async function newReplay(pre){
+  pre=pre||{};
+  let src; try{ src=await api("/api/v1/replays/sources"); }catch(e){ toast(e.message); return; }
+  const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+  const today=ymd(new Date()), monthAgo=ymd(new Date(Date.now()-30*864e5));
+  const dayStart=(v,plus)=>{ const [y,mo,d]=v.split("-").map(Number); return new Date(y,mo-1,d+(plus||0)).toISOString(); };   // the user's own days
+  const sysOpts=src.systems.map(x=>`<option value="${esc(x.label)}" ${pre.source_system===x.label?"selected":""}>${esc(x.label)} (${x.integrations.map(i=>esc(i.id)).join(", ")})</option>`).join("");
+  const m=modal(`<h3 style="margin-top:0">New replay</h3>
+    <p class="muted">Messages a system sent in a period are sent again, as it sent them, through the integrations you choose: for a system that replaces another one, or a new one that needs the history.</p>
+    <div class="grid-form"><div><label>From system</label><select id="rp-sys">${sysOpts}<option value="" ${pre.sources&&!pre.source_system?"selected":""}>Choose integrations instead…</option></select></div>
+      <div id="rp-ints-box" class="${pre.sources&&!pre.source_system||!src.systems.length?"":"hidden"}"><label>Integrations the messages came in through</label><select id="rp-ints" multiple size="4">${[...src.systems.flatMap(x=>x.integrations),...src.unnamed].map(i=>`<option value="${esc(i.id)}" ${(pre.sources||[]).includes(i.id)&&!pre.source_system?"selected":""}>${esc(i.id)} (${esc(i.format)})</option>`).join("")}</select></div>
+      <div><label>From date</label><input type="date" id="rp-from" value="${esc(pre.date_from||monthAgo)}"></div><div><label>To date (included)</label><input type="date" id="rp-to" value="${esc(pre.date_to||today)}"></div></div>
+    <label style="margin-top:10px;display:block">Send to (one or more integrations)</label>
+    <div id="rp-tg" style="max-height:170px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px 10px">${src.targets.map(t=>`<label style="display:block;font-weight:400;margin:3px 0"><input type="checkbox" value="${esc(t.id)}" ${(pre.targets||[]).includes(t.id)?"checked":""}> <span class="mono">${esc(t.id)}</span> <span class="muted">${esc(t.name)} · reads ${esc(t.format)}${t.delivers_to?` · delivers to ${esc(t.delivers_to)}`:""}</span></label>`).join("")}</div>
+    <div class="grid-form" style="margin-top:10px"><div><label>Messages per batch</label><input type="number" id="rp-batch" min="1" max="2000" value="${pre.batch_size||200}"></div>
+      <div><label>At most per second (optional)</label><input type="number" id="rp-rate" min="0" step="0.1" value="${pre.rate_per_second||""}" placeholder="no limit"></div></div>
+    <label style="font-weight:400;margin-top:8px;display:block"><input type="checkbox" id="rp-failed" ${pre.include_failed?"checked":""}> Also messages that failed at the time</label>
+    <label style="margin-top:8px;display:block">Note (optional)</label><input id="rp-note" placeholder="e.g. Go-live of the new order system" style="width:100%;box-sizing:border-box">
+    <div id="rp-prev" style="margin-top:12px"></div><div id="rp-err"></div>
+    <div class="actions"><button class="btn" id="rp-x">Close</button><button class="btn" id="rp-chk">Check first</button><button class="btn primary" id="rp-go">Start replay…</button></div>`);
+  const body=()=>{ const sys=$("#rp-sys").value; return {source_system:sys||null,sources:sys?null:[...$("#rp-ints").selectedOptions].map(o=>o.value),
+    date_from:$("#rp-from").value?dayStart($("#rp-from").value):"",date_to:$("#rp-to").value?dayStart($("#rp-to").value,1):"",targets:[...m.querySelectorAll("#rp-tg input:checked")].map(x=>x.value),
+    batch_size:+$("#rp-batch").value||200,rate_per_second:+$("#rp-rate").value||null,include_failed:$("#rp-failed").checked,note:$("#rp-note").value}; };
+  let last=null;
+  const prev=async()=>{ try{ const p=await api("/api/v1/replays/preview",{method:"POST",body:JSON.stringify(body())}); last=p;
+      $("#rp-prev").innerHTML=`<div class="banner" style="display:block"><b>${lfNum(p.total)}</b> message(s) from <b>${esc(p.source_system||p.sources.join(", "))}</b>${p.first?` (${fmtTime(p.first)} – ${fmtTime(p.last)})`:""}${p.no_payload?`; ${lfNum(p.no_payload)} without a stored input will be skipped`:""}.
+        ${p.targets.map(t=>`<div>${t.ok?"✔":"✖"} <span class="mono">${esc(t.target)}</span> ${t.ok?(t.delivers_to?`delivers to ${esc(t.delivers_to)}`:""):`<b>${esc(t.problem)}</b>`}</div>`).join("")}</div>`; $("#rp-err").innerHTML=""; return p; }
+    catch(e){ $("#rp-prev").innerHTML=""; $("#rp-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; return null; } };
+  ["#rp-sys","#rp-from","#rp-to","#rp-failed"].forEach(k=>$(k).onchange=()=>{ $("#rp-ints-box").classList.toggle("hidden",!!$("#rp-sys").value); prev(); });
+  $("#rp-ints").onchange=prev; m.querySelectorAll("#rp-tg input").forEach(x=>x.onchange=prev);
+  m.querySelector("#rp-x").onclick=closeModal;
+  const go=async mode=>{ const p=await prev(); if(!p) return;
+    if(!p.total){ $("#rp-err").innerHTML='<div class="alert">No messages in that period.</div>'; return; }
+    if(!p.targets.length){ $("#rp-err").innerHTML='<div class="alert">Choose at least one integration to send to.</div>'; return; }
+    if(mode==="replay"&&!confirm(`Send ${p.total} message(s) from ${p.source_system||p.sources.join(", ")} (${$("#rp-from").value} to ${$("#rp-to").value}) to ${p.targets.map(t=>t.target).join(", ")}?\n\nThey are delivered to the target systems. Messages already sent to an integration are not sent again.`)) return;
+    try{ const j=await api("/api/v1/replays",{method:"POST",body:JSON.stringify({...body(),mode,confirmed:true})}); closeModal();
+      toast(mode==="check"?`Check started: ${p.total} message(s)`:`Replay started: ${p.total} message(s), in the background`); RP.sel=j.id; loadReplays(); }
+    catch(e){ $("#rp-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
+  m.querySelector("#rp-chk").onclick=()=>go("check"); m.querySelector("#rp-go").onclick=()=>go("replay");
+  prev();
+}
+$("#rp-new").onclick=()=>newReplay();
 async function loadMerge(){
   clearTimeout(MG.timer);
   try{ const st=$("#mg-filter").value; const r=await api("/api/v1/merge/windows"+(st?`?status=${st}`:""));

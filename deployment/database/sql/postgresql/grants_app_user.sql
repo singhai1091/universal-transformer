@@ -32,6 +32,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON :"owner".queue_items TO :"app_user";
 GRANT SELECT, INSERT, UPDATE, DELETE ON :"owner".reference_tables TO :"app_user";
 GRANT SELECT, INSERT, UPDATE, DELETE ON :"owner".regression_cases TO :"app_user";
 GRANT SELECT, INSERT, UPDATE, DELETE ON :"owner".regression_runs TO :"app_user";
+GRANT SELECT, INSERT, UPDATE, DELETE ON :"owner".replay_jobs TO :"app_user";
 GRANT SELECT, INSERT, UPDATE, DELETE ON :"owner".roles TO :"app_user";
 GRANT SELECT, INSERT, UPDATE, DELETE ON :"owner".scheduler_lease TO :"app_user";
 GRANT SELECT, INSERT, UPDATE, DELETE ON :"owner".sla_events TO :"app_user";

@@ -265,7 +265,15 @@ integrations without a signed spec) and what you are waiting on others for (your
 users still on a temporary password or without 2FA). Each line opens the item. In **Messages** you can select
 failed messages and resend them in bulk (original payloads). Give an integration a retry policy
 and failed deliveries are retried automatically with back-off, then moved to the dead-letter
-queue, where an operator can **Retry delivery now**. **Alerts** (Admin › Settings) notify by e-mail
+queue, where an operator can **Retry delivery now**. **Replays** (Quality › Replays) send a system's stored messages from a
+date range again, as it sent them, through the integrations you choose: when a system is replaced (A sent to B,
+B becomes C) or a new one joins (D). Pick the source system (or the integrations its messages came in through),
+the dates and one or more target integrations; **Check first** maps every message without sending anything and
+groups the failures by cause; **Start replay…** asks you to confirm, then runs in the background batch by batch
+(messages per batch, optional limit per second), oldest first, with pause, resume and cancel, carrying on where it
+stopped after a restart. Each replayed message is an ordinary message of the target (channel `replay`, linked to
+its original); a message already replayed to a target isn't sent there again, so a later replay to C and D only
+fills in D. Messages whose input was removed by retention (or was too large to keep) are counted and skipped. **Alerts** (Admin › Settings) notify by e-mail
 (your SMTP relay: `UT_SMTP_HOST`, `UT_SMTP_PORT`, `UT_SMTP_USER`, `UT_SMTP_PASSWORD`, `UT_SMTP_FROM`)
 or by webhook to Microsoft Teams, Slack or any internal endpoint.
 
@@ -813,6 +821,8 @@ beside the fields. Both use the same field, table and AI rules as PDF documents.
 | GET | `/api/v1/drift?status=open` · POST `/api/v1/drift/scan` · GET `/api/v1/drift/analyse/{id}` | integrations.view |
 | POST | `/api/v1/drift/{id}` `{status: dismissed\|open, note}` · POST `/api/v1/drift/{id}/propose-fix` `{path?}` | integrations.edit |
 | GET | `/api/v1/api-watch` · POST `/api/v1/api-watch/check?integration=` | integrations.view |
+| GET | `/api/v1/replays[/{id}]` · `/api/v1/replays/sources` · POST `/api/v1/replays/preview` | messages.view |
+| POST | `/api/v1/replays` `{source_system \| sources, date_from, date_to, targets, mode, batch_size, rate_per_second, confirmed: true}` · POST `/api/v1/replays/{id}/pause\|resume\|cancel` | messages.resend |
 | POST | `/api/v1/api-watch/{id}/definition` `{content}` · POST `/api/v1/api-watch/{id}/accept` `{note}` | integrations.edit |
 | GET | `/api/v1/formats/{id}/version-impact` — changes from the previous version and integrations at risk | integrations.view |
 | GET | `/api/v1/failures/clusters?hours=168` · `/api/v1/failures/clusters/{key}/messages` | messages.view |

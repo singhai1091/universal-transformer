@@ -32,6 +32,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON [$(schema)].[queue_items] TO [$(app_user
 GRANT SELECT, INSERT, UPDATE, DELETE ON [$(schema)].[reference_tables] TO [$(app_user)];
 GRANT SELECT, INSERT, UPDATE, DELETE ON [$(schema)].[regression_cases] TO [$(app_user)];
 GRANT SELECT, INSERT, UPDATE, DELETE ON [$(schema)].[regression_runs] TO [$(app_user)];
+GRANT SELECT, INSERT, UPDATE, DELETE ON [$(schema)].[replay_jobs] TO [$(app_user)];
 GRANT SELECT, INSERT, UPDATE, DELETE ON [$(schema)].[roles] TO [$(app_user)];
 GRANT SELECT, INSERT, UPDATE, DELETE ON [$(schema)].[scheduler_lease] TO [$(app_user)];
 GRANT SELECT, INSERT, UPDATE, DELETE ON [$(schema)].[sla_events] TO [$(app_user)];
