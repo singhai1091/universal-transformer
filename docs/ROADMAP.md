@@ -293,6 +293,9 @@ shared storage, and a bank's vendor-risk questionnaire can be answered from publ
 ### 11. Packaging and licensing ⬜
 - [ ] Editions (e.g. Starter, Business, Enterprise) with a flat price per environment
 - [ ] Licence key and usage reporting
+- [ ] Cost a customer can forecast (complaint scan, 23 Dec 2026: per-task and per-operation metering is the most
+      common iPaaS complaint): no per-message, per-connector or per-operation charges; a price calculator on the
+      website from environments and instances only
 - [ ] Published benchmark: messages per second per instance (Python now, Java later)
 - [ ] Package matching, golden records, survivorship and cross-reference (item 22) as a light MDM offer ("Parley Reference Hub") for customers who want 20% of an MDM suite
 
@@ -344,6 +347,9 @@ The use-case library (`test-automation/reports/COVERAGE.md`) shows which of the 
       match `host_key` (no trust on first use); Test connection; dependency map. Tested against a real SFTP server
 - [ ] Native SAP RFC/IDoc and stored-procedure calls
 - [ ] Industrial and IoT streams: MQTT, OPC UA, Modbus
+- [ ] Legacy estates (complaint scan, 23 Dec 2026: "the long tail still lives there"): IBM i (AS/400) Db2 and
+      Db2 for z/OS tables, and IMS / VSAM data through the bank's existing extract or MQ route, each with Test
+      connection (COBOL copybook files work today, item 19)
 - [x] Each connector: part of the integration config, so every change is audited and goes through maker-checker; poller status and "run now" (`/api/v1/pollers`)
 - [x] Test connection (integration › Test connection, `POST /api/v1/integrations/{id}/test-connection`): secrets found, address answers (HEAD, nothing sent; OAuth2 token fetched for real), database connects and the outbound table exists, folder readable/writable, IMAP sign-in, Kafka topic and RabbitMQ queue exist (passive), and every live lookup in the mapping; audited
 
@@ -652,6 +658,12 @@ dependency map (23); replay (34), canonical models (29), Git (26) and promotion 
 - [x] Quality › Schema drift: open, dismissed and resolved findings; **Propose fix** turns the suggestion into a normal change request (maker-checker); **Dismiss as expected** with a reason; findings resolve themselves when the shape returns; alert rules of kind `schema_drift`; all audited (`/api/v1/drift`)
 - [x] A new version of a format in the directory shows what changed from the version before (added, removed, now mandatory, shorter, other type, codes no longer allowed) and the integrations that use it with a risk (high / check / low) and why, on the format and in its approval (`GET /api/v1/formats/{id}/version-impact`); integrations are linked by `directory: {source|target: family}`, set by accelerators, or by a comparison
 
+- [ ] Watch the partner's published definition, not only its messages (complaint scan, 23 Dec 2026: "a Salesforce
+      upgrade created duplicate orders"): for an outbound or polled API, fetch its OpenAPI / WSDL on a schedule
+      (from an address the customer approves, or a file they upload in air-gapped installs), compare it with the
+      version the integration was built on, and raise a finding before any message fails; Propose fix as today,
+      tested on recent messages (item 28) before anyone approves it; Envoy may draft the fix where it is switched on
+
 ### 40. Continuous compliance check ✅
 - [x] Every night (time and time zone in Quality › Compliance, default 02:00 Asia/Singapore) and on demand, each running integration is compared with its last approved version and its signed-off specification: compliant, no signed spec, or not as approved (changed after approval, never approved, can't be read, approved but not running)
 - [x] Evidence per integration: fingerprints, the approved version (change, maker, checker, when), the signed spec (version, signers, when) and the lines that differ; drift found for the first time is marked "new"
@@ -683,6 +695,82 @@ dependency map (23); replay (34), canonical models (29), Git (26) and promotion 
 - [x] Integration › Timings: average time per message by day (by hour for the last 24 hours) stacked by stage; average and 95% per stage against the period before, with what changed ("Slower by 95% than the period before, mostly partner response") and how many messages needed more than one delivery attempt (`GET /api/v1/timings/{integration}?days=7`)
 
 ---
+
+## K. From the customer-complaint scan (23 Dec 2026)
+
+What customers of iPaaS (MuleSoft, Boomi, Workato, Celigo, Zapier), catalogs and semantic layers, and ETL /
+streaming tools complain about most, checked against this roadmap. Already covered, so not repeated:
+- Pricing by operation: flat price per environment (item 11; forecastable cost added there).
+- Upstream changes break flows: schema drift with Propose fix (39), impact analysis (25), regression on real
+  messages (28), duplicate checks (7). Watching the partner's API definition is added to item 39.
+- Retries, dead letters, alerts done by hand: built in (6, 41); backfills are replay (34, to be designed).
+- Late schema-drift detection: item 39 (nightly and on demand).
+- Catalogs that go stale: Parley's specification, lineage, glossary and dependency map are built from the running
+  configuration, so they can't drift from it (1, 23, 24, 44).
+- Policies in the catalog that aren't enforced at runtime: maker-checker, protected fields, validation and rules
+  are enforced in the message path (2, 7, 32).
+- Legacy formats: COBOL copybooks and EBCDIC (19), SAP IDoc files (15); more legacy sources added to item 15.
+
+### 50. Reconciliation and two-way sync ⬜
+**Why it matters:** "tight two-way integration of two systems" is where iPaaS tools break down; most leave conflict
+resolution to the customer. Builds on record matching (22) and the dependency order (18).
+- [ ] Reconcile two systems on a schedule (ERP ↔ e-commerce, CRM ↔ warehouse, core banking ↔ payments hub):
+      records only in one, records that differ field by field, with a tolerance per field (amounts, dates)
+- [ ] Two-way sync without echoes: a change Parley delivered isn't sent back as a new change
+- [ ] Conflict rules per field (this system wins, newest wins, ask a person), with a review queue, maker-checker
+      and the full audit trail
+- [ ] Re-sync the differences found, as normal linked messages
+
+### 51. Debug one step, change many integrations at once ⬜
+**Why it matters:** "select certain steps and just run those few steps instead of the whole recipe"; flows can't
+be bulk-edited. Builds on preview, step trace (38), the flow view (18) and regression testing (28).
+- [ ] From the flow view, run one step (or from a step onwards) on a sample or a stored message and see its input
+      and output, without delivering anything
+- [ ] One change across many integrations (e.g. rename a field, change a base URL or a secret name in 40
+      integrations): a single reviewed change set, impact and regression per integration, approved once
+
+### 52. Agents as governed users (MCP) ⬜
+**Why it matters:** AI agents pick one of several conflicting definitions and give confident, wrong answers; the
+catalogs that survive "expose metadata as MCP tools, not just as a web UI". Builds on Envoy (35), lineage (24),
+the glossary (44) and roles.
+- [ ] Parley as an MCP server: integrations, flows, field lineage, glossary terms, message status and failures as
+      tools, with the caller's own permissions checked on every call
+- [ ] Off by default; actions that change anything go through maker-checker as for a person; payloads stay masked
+- [ ] Every agent call in the audit log, with the agent's identity
+
+### 53. Cost per integration ⬜
+**Why it matters:** per-volume pricing punishes the flows that succeed, and nobody shows unit economics a CFO can
+read. Builds on stage timings (45) and business metrics (31).
+- [ ] Cost per integration and per partner: processing time, outbound calls, bytes sent and stored, and the share of
+      the environment's cost, from rates the customer sets
+- [ ] "This integration costs X a month and serves N consumers": monthly report, and an alert when it jumps
+
+### 54. Data contracts ⬜
+**Why it matters:** data quality is found by alerts after the fact, not stopped before it reaches consumers.
+Builds on validation (7), SLAs (30), regression (28) and environment promotion (27).
+- [ ] Each consumer of an integration declares what it relies on: fields and types, freshness, volume range,
+      reconciliation tolerance
+- [ ] Checked on every message and continuously; a change that would break a contract is blocked at approval (and
+      at promotion, once item 27 exists)
+
+### 55. One meaning across systems ⬜
+**Why it matters:** "each system is internally consistent, but across systems, nothing agrees"; the same customer
+is never linked across the estate. Builds on the glossary (44), record matching (22) and canonical models (29).
+- [ ] Definition conflicts: the same business term mapped or calculated differently by different integrations
+      (e.g. "net amount" three ways), listed with the integrations involved and a proposed single definition, with
+      its impact (25)
+- [ ] Entity graph: the same customer, product or supplier linked across the systems Parley connects, from the
+      cross-reference (22), queryable by people and through item 52
+
+### 56. Connector kit ⬜
+**Why it matters:** the long tail of niche and legacy apps means waiting on a vendor's connector roadmap.
+- [ ] Customers add their own connector (a small, documented interface; packaged, signed and approved like a
+      configuration), with Test connection and the dependency map working for it
+- [ ] A test harness to prove a new connector before it is used
+
+**Suggested order (to decide together):** the scan's strongest wedge for Parley is "integrations that fix
+themselves and never lose a transaction": item 39's API watch, then 50 (reconciliation), then 51. The AI-readiness
+wedge (55 and 52) can follow, building on the glossary and Envoy.
 
 ### Working agreement
 - One item at a time, in the order we choose together.
