@@ -394,7 +394,7 @@ The image is built from `deployment/docker/Dockerfile`.
 **Installing at a customer** (Kubernetes, plain servers, Docker Compose, air-gapped): everything is in
 [`deployment/`](deployment/README.md).
 
-**Database:** PostgreSQL 13+ or Oracle 19c+. Parley upgrades its database at start-up
+**Database:** PostgreSQL 13+, Oracle 19c+ or Microsoft SQL Server 2019+ (also Azure SQL). Parley upgrades its database at start-up
 (`UT_DB_AUTO_UPGRADE=on`, the default). Set it to `off` to run upgrades as a separate step
 (`python -m app.dbmigrate upgrade`), or have the DBA run the generated SQL in `deployment/database/sql/`.
 `python -m app.dbmigrate status` shows the database's version. See

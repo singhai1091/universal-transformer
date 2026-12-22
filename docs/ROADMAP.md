@@ -202,13 +202,23 @@ servers (systemd) and single-server Docker Compose; Alembic for database upgrade
       Upgrade 0010 copies the data across and back. Retention now leaves messages in progress alone and clears
       PDF fields, fuzzy-duplicate text and dead messages' retry copies with the other payloads
 
-### 46. Microsoft SQL Server support ⬜ (agreed 12 Dec 2026: after Oracle)
-- [ ] SQL Server 2019+ as Parley's database: driver, upgrade scripts and generated SQL, tests (some banks in India and Southeast Asia run Microsoft)
+### 46. Microsoft SQL Server support ✅ (agreed 12 Dec 2026: after Oracle; built 23 Dec 2026)
+- [x] SQL Server 2019+ (and Azure SQL) as Parley's database: pymssql driver (no ODBC driver or client to install;
+      `sqlserver://user:pw@host:1433/parley?encryption=require`; `mssql+pyodbc` works too); times as DATETIME2(6) in
+      UTC, text as VARCHAR(max), JSON as NVARCHAR(max), true/false as BIT; named locks with `sp_getapplock`; the
+      queue takes work with UPDLOCK, READPAST; a filtered unique index for one open merge window per integration.
+      The database must use a UTF-8, case-sensitive collation (e.g. Latin1_General_100_CS_AS_SC_UTF8): Parley
+      refuses another one and says what to do. DBA files: `sql/sqlserver/` (install, grants) and
+      `setup/sqlserver_create_users.sql`. Found on the way: pymssql sends values as SQL literals and SQL Server
+      drops a backslash at a line end together with the line break, which corrupted a stored XSD; such pairs are now
+      doubled so text is stored exactly. Proven on every change in GitHub Actions against SQL Server 2022: 467
+      developer tests, the upgrade scripts with data, the DBA's install SQL, the collation check and the 140-test
+      API suite
 
 ### 48. Large-enterprise scale 🟡 (agreed 12 Dec 2026: Parley is for organisations of any size, in any industry)
 **Why it matters:** a global bank or retailer runs thousands of integrations and partners and millions of messages
 a day, across data centres, with its own monitoring, identity and vendor due diligence. Parley already scales out
-(several web instances, PostgreSQL or Oracle, Kubernetes), but these gaps stand between it and the largest estates.
+(several web instances, PostgreSQL, Oracle or SQL Server, Kubernetes), but these gaps stand between it and the largest estates.
 Items already on the roadmap that large customers need: very large files (20), multi-tenancy for business units
 (13), SAML (3), Git and promotion (26, 27), IBM MQ (12), SQL Server (46), mutual TLS (47), SFTP (15).
 - [ ] **Proven scale:** load and soak tests at enterprise volumes (e.g. 10 million messages a day, 5,000

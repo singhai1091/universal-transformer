@@ -26,7 +26,7 @@ Work through this before go-live. The Helm chart, Compose file and systemd servi
 - [ ] Parley signs in as a least-privilege application user with `UT_DB_SCHEMA`; the schema owner is used only
       for upgrades (`../database/README.md`).
 - [ ] `UT_DB_AUTO_UPGRADE=off` in production; upgrades run as a separate, reviewed step.
-- [ ] Connections to the database encrypted (PostgreSQL `sslmode=verify-full`; Oracle TLS / native encryption).
+- [ ] Connections to the database encrypted (PostgreSQL `sslmode=verify-full`; Oracle TLS / native encryption; SQL Server `encryption=require`).
 - [ ] Backups encrypted and tested (`BACKUP_AND_RESTORE.md`).
 
 ## Secrets and keys

@@ -38,7 +38,7 @@ One exception: if `UT_SECRET_KEY` is not set, Parley generates one and keeps it 
 warns, and production installations should always set it.
 
 **Encryption at rest** beyond protected fields relies on the bank's database and storage encryption (for
-example PostgreSQL on encrypted volumes, Oracle TDE), which we recommend.
+example PostgreSQL on encrypted volumes, Oracle or SQL Server TDE), which we recommend.
 
 ## What leaves the bank's network, and when
 
@@ -69,7 +69,7 @@ hard-coded in the application.
 ## In transit
 
 - **Users and senders to Parley:** HTTPS, terminated at the bank's proxy or ingress.
-- **Parley to the database:** TLS when configured (`sslmode` for PostgreSQL; TLS or native encryption for Oracle).
+- **Parley to the database:** TLS when configured (`sslmode` for PostgreSQL; TLS or native encryption for Oracle; `encryption=require` for SQL Server).
 - **Parley to targets:** the protocol in each integration: HTTPS with OAuth2 client credentials, signed JWT, bearer
   token, API key or basic authentication, or the queue's TLS settings; for HTTPS targets and polled APIs,
   optionally a client certificate (mutual TLS) and the partner's private CA, both from the secret store; SFTP

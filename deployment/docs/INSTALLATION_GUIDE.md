@@ -16,7 +16,7 @@ and what to check before go-live. Each route's step-by-step instructions are in 
 
 | Item | What is needed |
 |---|---|
-| Database | PostgreSQL 13+ or Oracle 19c+ (AL32UTF8). An empty schema; ideally a schema owner and a separate application user. See `../database/README.md`. |
+| Database | PostgreSQL 13+, Oracle 19c+ (AL32UTF8) or SQL Server 2019+ (a UTF-8, case-sensitive collation). An empty schema; ideally a schema owner and a separate application user. See `../database/README.md`. |
 | Compute | See `SIZING.md`. Start with 2 vCPU and 4 GB per web instance. |
 | Storage | A small persistent volume (5 GB to start) for integration configurations and file-exchange folders. |
 | TLS | A reverse proxy or ingress that terminates HTTPS. Parley listens on plain HTTP port 8000 inside your network. |

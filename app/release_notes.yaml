@@ -128,6 +128,12 @@ releases:
               closes (hourly, at set times, when full or by Close now) one file is delivered: every record listed,
               or one summary row per group, e.g. shipments and on-time % per carrier. A message arriving during the
               close goes to the next window, and a window is never built twice. Every default can be changed.
+          - title: Microsoft SQL Server as Parley's database
+            area: Deployment
+            text: >-
+              Parley runs on SQL Server 2019 or later and Azure SQL, as well as PostgreSQL and Oracle, with the same
+              upgrade scripts, ready-to-run SQL for the DBA and least-privilege users. The database needs a UTF-8,
+              case-sensitive collation; Parley checks it at start-up.
           - title: Undo when a later step fails
             area: Integration config (compensate) · Messages › Undo…
             text: >-

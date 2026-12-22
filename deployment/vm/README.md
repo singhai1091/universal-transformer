@@ -29,7 +29,7 @@ Parley runs as the system user `parley`, which can't log in and can't change its
   - Ubuntu 24.04: already there
   - Ubuntu 22.04: `python3.11` and `python3.11-venv` from your mirror
 - Optional: Tesseract, to read scanned PDFs. `install.sh` installs it with dnf or apt unless you pass `--skip-packages`.
-- A PostgreSQL 13+ or Oracle 19c+ database (see `../database/README.md`).
+- A PostgreSQL 13+, Oracle 19c+ or SQL Server 2019+ database (see `../database/README.md`).
 
 ## First install
 
