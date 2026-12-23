@@ -760,13 +760,20 @@ resolution to the customer. Builds on record matching (22) and the dependency or
 - [ ] Later: a person's edit of a single value before sending; deleting records Parley found only in one system
       (today reported, to be deleted in the system itself)
 
-### 51. Debug one step, change many integrations at once ⬜
-**Why it matters:** "select certain steps and just run those few steps instead of the whole recipe"; flows can't
-be bulk-edited. Builds on preview, step trace (38), the flow view (18) and regression testing (28).
-- [ ] From the flow view, run one step (or from a step onwards) on a sample or a stored message and see its input
-      and output, without delivering anything
-- [ ] One change across many integrations (e.g. rename a field, change a base URL or a secret name in 40
-      integrations): a single reviewed change set, impact and regression per integration, approved once
+### 51. Debug one step, change many integrations at once ✅ (23 Dec 2026)
+- [x] Run steps (integration › Flow › Run steps…): an integration's steps on one stored message or a pasted sample,
+      delivering nothing; each step done / failed (with the error) / skipped / not run, with the input read, the
+      check results (also in warn mode), the output and each field's value, the routes that would be taken and what
+      would be sent where; stop after any step; start at the mapping or at the output checks; optionally with the
+      configuration as edited and not yet saved. Nothing stored, routed, queued, merged; live lookups called (read
+      only); masked and protected values shown masked; audited (`integration.steps_run`)
+- [x] Change many (Integrations › Change many…): rename a field, replace text (e.g. a base URL) or rename a secret
+      in every integration that has it; preview with each changed line, places and risk; one change request per
+      integration linked as a change set (column `change_requests.change_set`, upgrade 0014), each tested on recent
+      messages; approved or rejected at once from Approvals with the usual checks (not the maker, regression gate,
+      signed spec); comments and layout kept, the id never changed; audited (`change_set.submitted / approved /
+      rejected`)
+- [ ] Later: run steps from a chosen step with an edited intermediate value; Envoy suggesting change sets
 
 ### 52. Agents as governed users (MCP) ⬜
 **Why it matters:** AI agents pick one of several conflicting definitions and give confident, wrong answers; the
@@ -808,7 +815,7 @@ is never linked across the estate. Builds on the glossary (44), record matching 
 - [ ] A test harness to prove a new connector before it is used
 
 **Suggested order (to decide together):** the scan's strongest wedge for Parley is "integrations that fix
-themselves and never lose a transaction": item 39's API watch, then 50 (reconciliation), both done 23 Dec 2026, then 51. The AI-readiness
+themselves and never lose a transaction": item 39's API watch, then 50 (reconciliation), then 51, all done 23 Dec 2026. The AI-readiness
 wedge (55 and 52) can follow, building on the glossary and Envoy.
 
 ### Working agreement

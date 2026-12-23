@@ -67,6 +67,9 @@ sections:
           partner's published API definition (OpenAPI or WSDL) is checked every night against the version each
           integration was built on, so a removed, renamed or newly mandatory field is reported before any message
           fails, with a suggested fix tested on recent messages.
+          When a field is renamed or an address moves, one change updates every integration that has it, tested on
+          recent messages and approved once; any message can be run step by step, delivering nothing, to see
+          exactly what each step does.
         roadmap: []
         proof: [SAS-02, SAS-03, RET-19, AI-06, AI-07]
       - id: P05

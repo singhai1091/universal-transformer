@@ -355,8 +355,8 @@
   <section id="tab-integrations" class="hidden">
     <div class="split">
       <div class="panel ilist">
-        <div style="padding:12px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center">
-          <b>Integrations</b><span><button class="btn envoy-btn envoy-only hidden" data-envoy-bench="map" title="Draft a mapping from two samples with Envoy"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="3.6" cy="16" r="2.4"/><circle cx="20.4" cy="16" r="2.4"/><path d="M5.6 14C8.4 5 15.6 5 18.4 14"/></g><circle cx="12" cy="7.3" r="2.3" fill="currentColor"/></svg> Draft</button> <button class="btn" id="bulk-int" data-perm="integrations.edit" title="Create many partner integrations from a template and a partner list">Partners…</button> <button class="btn" id="new-int" data-perm="integrations.edit">+ New</button></span>
+        <div style="padding:12px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <b>Integrations</b><span style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end"><button class="btn envoy-btn envoy-only hidden" data-envoy-bench="map" title="Draft a mapping from two samples with Envoy"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="3.6" cy="16" r="2.4"/><circle cx="20.4" cy="16" r="2.4"/><path d="M5.6 14C8.4 5 15.6 5 18.4 14"/></g><circle cx="12" cy="7.3" r="2.3" fill="currentColor"/></svg> Draft</button> <button class="btn sm" id="bulk-int" data-perm="integrations.edit" title="Create many partner integrations from a template and a partner list">Partners…</button> <button class="btn sm" id="cs-open" data-perm="integrations.edit" title="One change (field name, address, secret name) across many integrations, approved once">Change many…</button> <button class="btn sm" id="new-int" data-perm="integrations.edit">+ New</button></span>
         </div>
         <div id="ilist"></div>
       </div>
@@ -2247,7 +2247,7 @@ function setIView(v){
 /* ---------- visual flow view (roadmap item 18) ---------- */
 const FLOW_ICON={source:"⇥",wait:"⏸",person:"👤",check:"✓",link:"⇄",transform:"⚙",route:"⑂",target:"⇤",undo:"↶"};
 const FLOW_STATE={done:["#e3f3ea","#1f7a4d","done"],failed:["#f9e3e1","#a3261c","failed"],waiting:["#fbf0dc","#8a5a00","waiting"],
-  skipped:["#f1f3f4","#7a8a91","skipped"],"not reached":["#f6f7f8","#a0abb0","not reached"]};
+  skipped:["#f1f3f4","#7a8a91","skipped"],"not reached":["#f6f7f8","#a0abb0","not reached"],"not run":["#f6f7f8","#a0abb0","not run"]};
 function flowLinks(links){ return links&&links.length?`<div style="margin-top:6px;font-size:12px">${links.map(l=>
   `<div><span class="muted">${esc(l.relation)}</span> <a href="#" data-flow-int="${esc(l.integration)}">${esc(l.integration)}</a>${l.when&&l.when!=="always"?` <span class="muted">when ${esc(l.when)}</span>`:""}</div>`).join("")}</div>`:""; }
 function flowBoxes(steps){
@@ -2270,11 +2270,75 @@ async function loadFlow(){
   try{ const f=await api(`/api/v1/integrations/${encodeURIComponent(selectedInt)}/flow`);
     const side=(title,list)=>list.length?`<div style="margin:10px 0 4px"><b style="font-size:13px">${title}</b>${list.map(x=>
       `<div style="font-size:13px;margin:3px 0"><a href="#" data-flow-int="${esc(x.integration)}">${esc(x.integration)}</a> <span class="muted">${esc(x.relation)}${x.when&&x.when!=="always"?`, when ${esc(x.when)}`:""}</span></div>`).join("")}</div>`:"";
-    box.innerHTML=`<p class="muted" style="margin:4px 0 8px">How a message goes through <b>${esc(f.name||f.integration)}</b>, drawn from the running configuration.</p>
-      ${side("Before this integration",f.before)}${flowBoxes(f.steps)}${side("After this integration",f.after)}`;
+    box.innerHTML=`<div class="toolbar" style="margin:4px 0 8px"><p class="muted" style="margin:0">How a message goes through <b>${esc(f.name||f.integration)}</b>, drawn from the running configuration.</p><span style="flex:1"></span>${can("integrations.edit")?'<button class="btn" id="sr-open">Run steps…</button>':""}</div>
+      ${side("Before this integration",f.before)}${flowBoxes(f.steps)}${side("After this integration",f.after)}<div id="sr-box"></div>`;
     wireFlowLinks(box);
+    const so=$("#sr-open"); if(so) so.onclick=()=>stepRunner(f.steps);
   }catch(e){ box.innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
 }
+
+/* ---------- run steps on one message (roadmap item 51) ---------- */
+function stepRunner(flowSteps){
+  const box=$("#sr-box");
+  box.innerHTML=`<div class="card" style="margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:10px">
+    <b>Run steps on one message</b> <span class="muted">Nothing is stored or delivered; live lookups are called (they only read).</span>
+    <div class="grid-form" style="margin-top:8px"><div><label>Message</label><select id="sr-src"><option value="msg">A stored message (its id)</option><option value="sample">A sample I paste</option></select></div>
+      <div><label>Start at</label><select id="sr-start"><option value="receive">Receive (every step)</option><option value="mapping">The mapping (skip the input checks)</option><option value="out_checks">The output checks (paste an output)</option></select></div>
+      <div><label>Stop after</label><select id="sr-stop"><option value="">The last step</option>${flowSteps.map(s=>`<option value="${esc(s.key)}">${esc(s.label)}</option>`).join("")}</select></div></div>
+    <div id="sr-msg-box"><label>Message id</label><input id="sr-mid" placeholder="from Messages, e.g. 3f2c…" style="width:100%;box-sizing:border-box"></div>
+    <div id="sr-sample-box" class="hidden"><label>Sample</label><textarea id="sr-sample" spellcheck="false" style="width:100%;min-height:120px;box-sizing:border-box;font-family:var(--mono,monospace);font-size:12.5px"></textarea></div>
+    <label style="font-weight:400;display:block;margin-top:6px"><input type="checkbox" id="sr-edited"> Use the configuration in the Configuration tab as edited (not saved)</label>
+    <div class="toolbar" style="margin-top:8px"><button class="btn primary" id="sr-go">Run</button><span id="sr-note" class="muted"></span></div><div id="sr-out"></div></div>`;
+  $("#sr-src").onchange=()=>{ const m=$("#sr-src").value==="msg"; $("#sr-msg-box").classList.toggle("hidden",!m); $("#sr-sample-box").classList.toggle("hidden",m); };
+  $("#sr-start").onchange=()=>{ if($("#sr-start").value==="out_checks"){ $("#sr-src").value="sample"; $("#sr-src").onchange(); } };
+  $("#sr-go").onclick=async()=>{
+    const body={start_at:$("#sr-start").value,stop_after:$("#sr-stop").value||null};
+    if($("#sr-src").value==="msg") body.message_id=$("#sr-mid").value.trim(); else body.sample=$("#sr-sample").value;
+    if($("#sr-edited").checked){ const ed=$("#i-editor"); if(ed) body.content=ed.value; }
+    $("#sr-note").textContent="Running…";
+    try{ const r=await api(`/api/v1/integrations/${encodeURIComponent(selectedInt)}/run-steps`,{method:"POST",body:JSON.stringify(body)});
+      $("#sr-note").textContent=`${r.ok?"Ran without errors":"Stopped at an error"} · ${r.source}${r.edited_config?" · edited configuration":""}`;
+      const detail=r.steps.filter(s=>s.input||s.output||s.tree||s.errors&&s.errors.length||s.lineage&&s.lineage.length||s.would_send||s.routes);
+      $("#sr-out").innerHTML=flowBoxes(r.steps)+detail.map(s=>`<details style="margin:6px 0" ${s.status==="failed"?"open":""}><summary><b>${esc(s.label)}</b> <span class="muted">${esc(s.status)}${s.detail?" · "+esc(s.detail):""}</span></summary>
+        ${s.errors&&s.errors.length?`<ul style="margin:6px 0">${s.errors.map(e=>`<li>${esc(e)}</li>`).join("")}</ul>`:""}
+        ${s.input?`<div class="muted" style="font-size:12px;margin-top:6px">Input</div><pre class="code" style="max-height:220px;overflow:auto">${esc(s.input)}</pre>`:""}
+        ${s.output?`<div class="muted" style="font-size:12px;margin-top:6px">Output</div><pre class="code" style="max-height:260px;overflow:auto">${esc(s.output)}</pre>`:""}
+        ${s.lineage&&s.lineage.length?`<div class="muted" style="font-size:12px;margin-top:6px">Each field</div><table style="font-size:12.5px">${s.lineage.slice(0,200).map(e=>`<tr style="cursor:default"><td class="mono">${esc(e.target||e.to||"")}</td><td>${esc(e.value==null?"":String(e.value))}</td><td class="muted">${esc((e.sources||[]).map(x=>x.path||x).join(", ")||e.source||"")}</td></tr>`).join("")}</table>`:""}
+        ${s.routes?`<p>${s.routes.length?"Would go to "+s.routes.map(esc).join(", "):"No route matches"}</p>`:""}
+        ${s.would_send?`<p>Would send to <b>${esc(s.would_send.to||s.would_send.type)}</b> as ${esc(s.would_send.content_type)} (not sent).</p>${s.would_send.body?`<pre class="code" style="max-height:220px;overflow:auto">${esc(s.would_send.body)}</pre>`:""}`:""}</details>`).join("");
+    }catch(e){ $("#sr-note").textContent=""; $("#sr-out").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
+  };
+}
+
+/* ---------- one change across many integrations (roadmap item 51) ---------- */
+function changeMany(){
+  const m=modal(`<h3 style="margin-top:0">Change many integrations</h3>
+    <p class="muted">One change made in every integration that has it, proposed together and approved once by another person. Each integration is tested on its recent messages before the approval.</p>
+    <div class="grid-form"><div><label>Change</label><select id="cs-op"><option value="rename_field">Rename a field</option><option value="replace_text">Replace text (e.g. an address)</option><option value="rename_secret">Rename a secret</option></select></div>
+      <div><label>Find</label><input id="cs-find" placeholder="customer.name"></div><div><label>Put instead</label><input id="cs-rep" placeholder="customer.fullName"></div></div>
+    <label style="margin-top:8px;display:block">Why (shown to the approver)</label><input id="cs-why" style="width:100%;box-sizing:border-box" placeholder="e.g. the CRM renamed the field in its June release">
+    <div class="toolbar" style="margin-top:10px"><button class="btn" id="cs-prev">Preview</button><span id="cs-note" class="muted"></span></div>
+    <div id="cs-list" style="max-height:380px;overflow:auto"></div><div id="cs-err"></div>
+    <div class="actions"><button class="btn" id="cs-x">Close</button><button class="btn primary" id="cs-go" disabled>Submit for approval</button></div>`);
+  const body=()=>({operation:$("#cs-op").value,find:$("#cs-find").value,replace:$("#cs-rep").value});
+  m.querySelector("#cs-x").onclick=closeModal;
+  m.querySelector("#cs-prev").onclick=async()=>{ $("#cs-err").innerHTML="";
+    try{ const p=await api("/api/v1/change-sets/preview",{method:"POST",body:JSON.stringify(body())});
+      $("#cs-note").textContent=`${p.integrations.length} integration(s) have it, ${p.places} place(s); ${p.ready} can take the change`;
+      $("#cs-list").innerHTML=p.integrations.map(i=>`<div style="border:1px solid var(--line);border-radius:8px;padding:8px;margin:6px 0">
+        <label style="font-weight:400;margin:0"><input type="checkbox" data-cs="${esc(i.integration)}" ${i.ok?"checked":"disabled"}> <b class="mono">${esc(i.integration)}</b> <span class="muted">${esc(i.name||"")} · ${i.places} place(s)</span>
+        ${i.risk?` <span class="badge ${i.risk==="high"?"s-failed":i.risk==="medium"?"s-retrying":"s-delivered"}">risk ${esc(i.risk)}</span>`:""}</label>
+        ${i.problem?`<div style="color:#a3261c;font-size:12.5px">${esc(i.problem)}</div>`:""}${(i.impact||[]).map(t=>`<div class="muted" style="font-size:12px">${esc(t)}</div>`).join("")}
+        ${i.diff?`<pre class="code" style="max-height:160px;overflow:auto;font-size:11.5px">${esc(i.diff)}</pre>`:""}</div>`).join("")||'<p class="muted">No integration has it.</p>';
+      m.querySelector("#cs-go").disabled=!p.ready;
+    }catch(e){ $("#cs-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
+  m.querySelector("#cs-go").onclick=async()=>{ const ids=[...m.querySelectorAll("[data-cs]:checked")].map(x=>x.dataset.cs);
+    if(!ids.length){ $("#cs-err").innerHTML='<div class="alert">Tick at least one integration.</div>'; return; }
+    try{ const r=await api("/api/v1/change-sets",{method:"POST",body:JSON.stringify({...body(),integrations:ids,comment:$("#cs-why").value})});
+      closeModal(); toast(`Change set #${r.change_set} sent for approval: ${r.changes.length} integration(s)`); }
+    catch(e){ $("#cs-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
+}
+$("#cs-open").onclick=changeMany;
 
 /* ---------- stage timings (roadmap item 45) ---------- */
 const TM_COLORS={validation:"#8aa1b1",parse:"#5b8def",mapping:"#2f6f7e",lookups:"#9b6ad6",serialize:"#6cbfae",xslt:"#c9a227",delivery:"#e08a3c",retry_wait:"#c0392b",response:"#b5798f",other:"#c8cdd2"};
@@ -3506,6 +3570,7 @@ async function openChange(id){
         <div><span>Decided by (checker)</span>${esc(c.checker||"–")}</div><div><span>Decided</span>${c.decided_at?fmtTime(c.decided_at):"–"}</div>
       </div>
       ${c.action==="baseline"?`<div class="banner" style="display:block;margin:8px 0">The running configuration, unchanged, becomes the approved version of this integration. It was running before it went through maker-checker; approving records that you have reviewed it. The configuration is shown below.</div>`:""}
+      ${c.change_set?`<div class="banner" style="display:block;margin:8px 0">Part of <b>change set #${c.change_set}</b>: the same change in several integrations. <span id="cx-set">…</span></div>`:""}
       ${c.maker_comment?`<p><b>Maker's comment:</b> ${esc(c.maker_comment)}</p>`:""}
       ${c.checker_comment?`<p><b>Checker's comment:</b> ${esc(c.checker_comment)}</p>`:""}
       ${c.action!=="delete"?`<p style="margin:10px 0">${c.spec_signed?`<span class="badge s-approved">Specification signed off</span> <a href="#" data-spec-link="${c.spec_id}">Open it</a>`
@@ -3533,6 +3598,17 @@ async function openChange(id){
     if(c.can_approve){ $("#cx-ok").onclick=()=>act("approve",{comment:$("#cx-c").value,acknowledge_regression:!!($("#cx-ack")&&$("#cx-ack").checked)},"Approved and live");
                        $("#cx-rej").onclick=()=>act("reject",{comment:$("#cx-c").value},"Rejected"); }
     if(c.can_withdraw) $("#cx-wd").onclick=()=>act("withdraw",null,"Withdrawn");
+    if(c.change_set) api(`/api/v1/change-sets/${c.change_set}`).then(cs=>{ const pend=cs.changes.filter(x=>x.status==="pending");
+      $("#cx-set").innerHTML=`${cs.changes.map(x=>`<a href="#" data-cx-go="${x.id}">${esc(x.integration_id)}</a> <span class="muted">(${esc(x.status)})</span>`).join(", ")}.
+        ${c.can_approve&&pend.length>1?` <button class="btn primary sm" id="cx-setok">Approve all ${pend.length}</button> <button class="btn sm" id="cx-setrej">Reject all</button>`:""}`;
+      document.querySelectorAll("[data-cx-go]").forEach(a=>a.onclick=e=>{ e.preventDefault(); openChange(+a.dataset.cxGo); });
+      const so=$("#cx-setok"), sr=$("#cx-setrej");
+      const setAct=async(path,msg)=>{ try{ const r=await api(`/api/v1/change-sets/${c.change_set}/${path}`,{method:"POST",body:JSON.stringify({comment:$("#cx-c")?$("#cx-c").value:"",acknowledge_regression:!!($("#cx-ack")&&$("#cx-ack").checked)})});
+          toast(`${msg}: ${r.decided.length}${r.failed.length?`, ${r.failed.length} could not be (${r.failed.map(f=>f.integration+": "+f.error).join("; ")})`:""}`); loadChanges(); openChange(id); loadIntegrations(); }
+        catch(e){ $("#cx-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
+      if(so) so.onclick=()=>{ if(confirm(`Approve the same change in all ${pend.length} integrations?`)) setAct("approve","Approved"); };
+      if(sr) sr.onclick=()=>setAct("reject","Rejected");
+    }).catch(()=>{});
     box.querySelectorAll("[data-spec-link]").forEach(a=>a.onclick=e=>{ e.preventDefault(); setAView("specs"); openSpecInApprovals(+a.dataset.specLink); });
   }catch(e){ box.innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
 }

@@ -619,3 +619,48 @@ mapping:
     assert back.status_code == 200 and back.json()["status"] == "echo"
     real = parley.ingest(b2a, json.dumps({"CustId": "E1", "CustName": "Rao & Sons"}))
     assert real.json() == {"customer": {"id": "E1", "name": "Rao & Sons"}}
+
+
+# ------------------------------------------------------------------ run steps, change many (roadmap 51)
+def test_steps_are_run_on_a_stored_message_without_delivering(parley):
+    iid = parley.deploy(f"""id: {uid('srun')}
+name: Test automation - run steps
+inbound: {{type: http, auth: {{type: none}}}}
+source: {{format: json}}
+target: {{format: json}}
+mapping:
+  fields: [{{from: order.id, to: ref, required: true}}, {{from: order.total, to: amount}}]
+""")
+    r = parley.ingest(iid, json.dumps({"order": {"id": "SR-1", "total": 9}}))
+    mid = r.headers["X-Message-Id"]
+    before = parley.get(f"/api/v1/messages?integration={iid}").json()["total"]
+    run = parley.post(f"/api/v1/integrations/{iid}/run-steps", json={"message_id": mid, "stop_after": "mapping"})
+    assert run.status_code == 200, run.text
+    steps = {s["key"]: s for s in run.json()["steps"]}
+    assert steps["mapping"]["status"] == "done" and json.loads(steps["mapping"]["output"])["ref"] == "SR-1"
+    assert parley.get(f"/api/v1/messages?integration={iid}").json()["total"] == before     # nothing stored
+    bad = parley.post(f"/api/v1/integrations/{iid}/run-steps", json={"sample": json.dumps({"order": {}})}).json()
+    assert not bad["ok"] and {s["key"]: s for s in bad["steps"]}["mapping"]["status"] == "failed"
+
+
+def test_one_change_in_many_integrations_is_approved_once(parley):
+    tag = uid("cs")
+    ids = [parley.deploy(f"""id: {tag}-{n}
+name: Test automation - change set {n}
+source: {{format: json}}
+target: {{format: json}}
+mapping:
+  fields: [{{from: customer.name, to: buyer}}]
+""") for n in (1, 2)]
+    body = {"operation": "rename_field", "find": "customer.name", "replace": "customer.fullName", "integrations": ids,
+            "comment": "test automation"}
+    p = parley.post("/api/v1/change-sets/preview", json=body).json()
+    assert p["ready"] == 2
+    s = parley.post("/api/v1/change-sets", json=body).json()
+    assert s["status"] == {"pending": 2}
+    out = parley.checker.post(f"/api/v1/change-sets/{s['change_set']}/approve",
+                              json={"comment": "ok", "acknowledge_regression": True})
+    assert out.status_code == 200, out.text
+    assert out.json()["status"] == {"approved": 2}
+    for i in ids:
+        assert "customer.fullName" in parley.get(f"/api/v1/integrations/{i}").json()["content"]

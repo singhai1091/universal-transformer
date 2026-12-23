@@ -385,3 +385,41 @@ fields: [{{left: Amount, right: order.amount, compare: number, rule: ask}}]
     page.click("[data-rc-win='ignore']")
     page.wait_for_function("document.querySelector('#rc-run-box').innerText.includes('ignored')", timeout=10000)
     _clean(page, "Quality › Reconciliation")
+
+
+def test_steps_are_run_from_the_flow_view_and_many_changed_at_once(page, parley):
+    """Run steps (roadmap 51) from integration › Flow on a pasted sample; Change many… previews a rename."""
+    tag = secrets.token_hex(2)
+    iid = parley.deploy(f"""id: ta-ui-sr-{tag}
+name: Test automation - run steps on the screen
+source: {{format: json}}
+target: {{format: json}}
+mapping:
+  fields: [{{from: order.id, to: ref}}, {{from: customer.name, to: buyer}}]
+""")
+    page.keyboard.press("Escape")
+    page.evaluate("showTab('integrations')")
+    page.evaluate(f"openIntegration('{iid}')")
+    page.wait_for_function(f"selectedInt==='{iid}'", timeout=10000)
+    page.evaluate("setIView('flow')")
+    page.wait_for_selector("#sr-open", timeout=10000)
+    page.click("#sr-open")
+    page.select_option("#sr-src", "sample")
+    page.fill("#sr-sample", json.dumps({"order": {"id": "UI-SR-1"}, "customer": {"name": "Lim"}}))
+    page.click("#sr-go")
+    page.wait_for_function("document.querySelector('#sr-note').innerText.includes('Ran without errors')", timeout=15000)
+    out = page.text_content("#sr-out")                           # the step details are folded
+    assert "UI-SR-1" in out and "not sent" in out
+    page.click("#sr-out details:has-text('Map') summary")
+    page.screenshot(path=str(SHOTS / "integration-run-steps.png"), full_page=True)
+    page.click("#cs-open")
+    page.wait_for_selector("#cs-find", timeout=10000)
+    page.fill("#cs-find", "customer.name")
+    page.fill("#cs-rep", "customer.fullName")
+    page.click("#cs-prev")
+    page.wait_for_selector(f"[data-cs='{iid}']", timeout=10000)
+    assert page.is_checked(f"[data-cs='{iid}']")
+    assert "customer.fullName" in page.inner_text("#cs-list")
+    page.screenshot(path=str(SHOTS / "integrations-change-many.png"), full_page=True)
+    page.click("#cs-x")
+    _clean(page, "Integrations › Flow › Run steps; Change many…")

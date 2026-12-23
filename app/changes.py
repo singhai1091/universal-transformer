@@ -38,7 +38,8 @@ def pending_for(integration_id: str) -> ChangeRequest | None:
                                                      ChangeRequest.status == "pending"))
 
 
-def propose(integration_id: str, action: str, content: str | None, maker: str, comment: str | None) -> ChangeRequest:
+def propose(integration_id: str, action: str, content: str | None, maker: str, comment: str | None,
+            change_set: int | None = None) -> ChangeRequest:
     live = registry.raw_text(integration_id)
     if action in ("create", "update"):
         try:
@@ -92,7 +93,7 @@ def propose(integration_id: str, action: str, content: str | None, maker: str, c
         cr = ChangeRequest(integration_id=integration_id, action=action,
                            content=content if action != "delete" else None,
                            base_content=live, base_hash=_hash(live), maker=maker,
-                           maker_comment=(comment or "").strip() or None)
+                           maker_comment=(comment or "").strip() or None, change_set=change_set)
         db.add(cr)
         db.commit()
         db.refresh(cr)
