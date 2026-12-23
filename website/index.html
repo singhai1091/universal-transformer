@@ -381,8 +381,8 @@ header.top{position:sticky;top:0;z-index:30;background:rgba(11,47,53,.97);backdr
 .try{background:var(--petrol);color:#fff}
 .try h2{color:#fff}.try .lede{color:#AFC4C5}
 .samples{display:flex;gap:10px;flex-wrap:wrap;margin:32px 0 22px}
-.sample{border:1.5px solid rgba(255,255,255,.2);background:rgba(255,255,255,.03);color:#E3EFEE;border-radius:999px;padding:10px 16px;cursor:pointer;font-size:14.5px;min-height:44px}
-.sample[aria-pressed=true]{border-color:var(--brass);background:rgba(212,168,75,.12);color:#fff}
+.sample{border:1.5px solid rgba(255,255,255,.14);background:rgba(255,255,255,.03);color:#9FB7B9;border-radius:999px;padding:8px 16px;font-size:14.5px;transition:all .4s}
+.sample.on{border-color:var(--brass);background:rgba(212,168,75,.12);color:#fff}
 .lab{display:grid;grid-template-columns:minmax(0,1fr) 220px minmax(0,1fr);gap:18px;align-items:stretch}
 @media (max-width:960px){.lab{grid-template-columns:minmax(0,1fr)}}
 .pane{background:var(--petrol3);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:22px;display:flex;flex-direction:column;min-height:280px}
@@ -405,15 +405,15 @@ header.top{position:sticky;top:0;z-index:30;background:rgba(11,47,53,.97);backdr
   <div class="wrap">
     <div class="eyebrow" style="color:var(--brass)">See it work</div>
     <h2>Watch a message go through Parley.</h2>
-    <p class="lede">Pick an example and press Run. Every stage is recorded, so an operator or an auditor sees where each value came from and where a failure stopped.</p>
-    <div class="samples" id="samples"></div>
+    <p class="lede">Every message passes the same stages, and every stage is recorded, so an operator or an auditor sees where each value came from and where a failure stopped.</p>
+    <div class="samples" id="samples" aria-hidden="true"></div>
     <div class="lab">
       <div class="pane"><div class="ph"><span>In</span></div><div class="card2" id="inCard"></div></div>
       <div class="trace" id="trace"></div>
       <div class="pane"><div class="ph"><span>Out</span></div><div class="card2" id="outCard"></div></div>
     </div>
     <div class="checks" id="checks" aria-live="polite"></div>
-    <div style="display:flex;gap:12px;align-items:center;margin-top:18px;flex-wrap:wrap"><button class="btn btn-primary" id="runBtn">▶ Run</button><span class="small" style="color:#9FB7B9">Illustration. The stages and checks are the ones Parley records for every message.</span></div>
+    <p class="small" style="color:#9FB7B9;margin-top:14px">Illustration. The stages and checks are the ones Parley records for every message.</p>
   </div>
 </section>
 
@@ -781,22 +781,20 @@ const SAMPLES = [
     checks: ["Fields read from the page", "1 unclear value checked by a person", "Total reconciled", "Original kept for audit"] },
 ];
 const TS = ["Received", "Input checks", "Read", "Mapping", "Write", "Output checks", "Delivered"];
-let si = 0, running = false;
-$("#samples").innerHTML = SAMPLES.map((s, i) => `<button class="sample" data-i="${i}" aria-pressed="${i === 0}">${esc(s.name)}</button>`).join("");
+let si = 0;
+$("#samples").innerHTML = SAMPLES.map(s => `<span class="sample">${esc(s.name)}</span>`).join("");
 const setSample = i => {
-  si = i; $$(".sample").forEach(b => b.setAttribute("aria-pressed", b.dataset.i == i));
+  si = i; $$(".sample").forEach((b, k) => b.classList.toggle("on", k === i));
   const s = SAMPLES[i];
   $("#inCard").className = "card2"; $("#inCard").innerHTML = `<span class="ci">${s.ii}</span><h4>${esc(s.inT)}</h4><p>${esc(s.inS)}</p>`;
   $("#outCard").className = "card2 out"; $("#outCard").innerHTML = `<span class="ci pend">${s.oi}</span><h4 class="pend">${esc(s.outT)}</h4><p class="pend">${esc(s.outS)}</p>`;
   $("#trace").innerHTML = TS.map(t => `<div class="ts"><i></i><span>${t}</span></div>`).join("");
   $("#checks").innerHTML = "";
 };
-$("#samples").addEventListener("click", e => { const b = e.target.closest(".sample"); if (b && !running) setSample(+b.dataset.i); });
-$("#runBtn").addEventListener("click", async () => {
-  if (running) return; running = true; $("#runBtn").disabled = true;
-  setSample(si); const s = SAMPLES[si]; const steps = $$(".ts");
+const play = async () => {
+  const s = SAMPLES[si]; const steps = $$(".ts");
   for (let i = 0; i < steps.length; i++) {
-    await sleep(420);
+    await sleep(450);
     if (s.review && i === 2) {
       const lbl = steps[i].querySelector("span");
       steps[i].classList.add("rv"); steps[i].querySelector("i").textContent = "!"; lbl.textContent = "Read: waiting for a reviewer";
@@ -805,10 +803,18 @@ $("#runBtn").addEventListener("click", async () => {
     steps[i].classList.add("ok"); steps[i].querySelector("i").textContent = "✓";
   }
   $("#outCard").classList.add("done");
-  for (const c of s.checks) { await sleep(160); $("#checks").insertAdjacentHTML("beforeend", `<span>✓ ${esc(c)}</span>`); }
-  running = false; $("#runBtn").disabled = false;
-});
+  for (const c of s.checks) { await sleep(180); $("#checks").insertAdjacentHTML("beforeend", `<span>✓ ${esc(c)}</span>`); }
+};
+// Plays on its own while the section is on screen, one example after another.
+let inView = false, looping = false;
+const loop = async () => {
+  if (looping) return; looping = true;
+  while (inView) { setSample(si); await play(); await sleep(2600); si = (si + 1) % SAMPLES.length; }
+  looping = false;
+};
+new IntersectionObserver(es => { inView = es[0].isIntersecting; if (inView) loop(); }, { threshold: .35 }).observe($("#try"));
 setSample(0);
+if (reduce) { play(); }
 
 /* ---------- compare ---------- */
 const CMP = [
