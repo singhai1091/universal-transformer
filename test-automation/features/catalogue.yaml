@@ -210,6 +210,12 @@ areas:
                 suites/api/test_features_api.py::test_steps_are_run_on_a_stored_message_without_delivering,
                 suites/api/test_features_api.py::test_one_change_in_many_integrations_is_approved_once,
                 suites/ui/test_screens.py::test_steps_are_run_from_the_flow_view_and_many_changed_at_once]
+      - id: OP-05f
+        name: 'AI agents (MCP)'
+        client: 'AI agents connect with a person''s own permissions: they read, and propose changes others approve; all audited'
+        tests: [tests/test_items_mcp.py,
+                suites/api/test_features_api.py::test_an_ai_agent_reads_and_proposes_over_mcp_with_its_users_permissions,
+                suites/ui/test_screens.py::test_ai_agents_are_switched_on_and_a_token_created]
       - id: OP-05b
         name: 'Partner API definitions watched'
         client: 'A change in the partner''s OpenAPI or WSDL is reported before any message fails, with a tested fix'
