@@ -70,7 +70,7 @@ releases:
               on. A removed, renamed, shortened or newly mandatory field is reported before any message fails, with
               a suggested fix tested on recent messages. Without internet access, upload the definition instead.
           - title: Replays to a new system
-            area: Data maintenance › Operations › Replays
+            area: Data maintenance › Replays
             text: >-
               When a system is replaced or a new one joins, the messages another system sent in a period are sent
               again, as it sent them, through the new system's integration: checked first if you like, then in the
@@ -101,12 +101,12 @@ releases:
               See every business term the integrations define in different ways (for example "net amount" with and
               without tax), agree one definition or accept a difference as intended. Find a customer, product or
               supplier by any of its ids and see its id in every system and the messages about it.
-          - title: Testing, Quality checks and Operations menus
-            area: Data maintenance › Testing · Quality checks · Operations
+          - title: Testing, Quality checks, Operations and Replays menus
+            area: Data maintenance › Testing · Quality checks · Operations · Replays
             text: >-
-              The ten Quality tabs are now three Data maintenance entries so each screen shows fewer tabs. Testing holds
+              The ten Quality tabs are now four Data maintenance entries so each screen shows fewer tabs. Testing holds
               regression tests and test cases; Quality checks holds compliance, schema drift and the health report;
-              Operations holds message repairs, large files, merge windows, replays and reconciliation. Links from
+              Operations holds message repairs, large files, merge windows and reconciliation; Replays has its own entry. Links from
               alerts, the dashboard and Envoy open the right entry.
           - title: Deployment options for banks
             area: deployment/

@@ -339,7 +339,7 @@ mapping:
         assert words in text, f"'{words}' not on the replay"
     assert parley.get(f"/api/v1/messages?integration={new}").json()["total"] == 3
     page.screenshot(path=str(SHOTS / "quality-replay.png"), full_page=True)
-    _clean(page, "Operations › Replays")
+    _clean(page, "Data maintenance › Replays")
 
 
 def test_a_reconciliation_is_run_decided_on_the_screen(page, parley):
@@ -491,11 +491,11 @@ def test_data_maintenance_has_testing_quality_checks_and_operations(page, parley
     page.click("#data-btn")
     page.wait_for_selector("#data-items:not(.hidden)", timeout=10000)
     menu = page.inner_text("#data-items")
-    for words in ("Testing", "Quality checks", "Operations", "Business glossary"):
+    for words in ("Testing", "Quality checks", "Operations", "Replays", "Business glossary"):
         assert words in menu, f"'{words}' not in the menu"
     page.screenshot(path=str(SHOTS / "data-maintenance-menu.png"), clip={"x": 0, "y": 0, "width": 900, "height": 520})
     groups = {"testing": ["regression", "cases"], "checks": ["compliance", "drift", "health"],
-              "operations": ["repairs", "large", "merge", "replay", "recon"]}
+              "operations": ["repairs", "large", "merge", "recon"], "replays": ["replay"]}
     for g, views in groups.items():
         page.evaluate("navMenus(null)")
         page.click("#data-btn")
@@ -505,6 +505,7 @@ def test_data_maintenance_has_testing_quality_checks_and_operations(page, parley
         shown = page.evaluate("[...document.querySelectorAll('#q-views button')].filter(b=>getComputedStyle(b).display!=='none'"
                               " && !b.classList.contains('hidden')).map(b=>b.dataset.v)")
         assert set(shown) <= set(views) and shown, f"{g}: {shown}"
+        assert page.is_visible("#q-views") == (len(views) > 1)
         assert page.evaluate("qview") in views
     page.evaluate("goQuality('drift')")                       # links into a view open the right entry
     page.wait_for_function("document.querySelector('#data-items [data-qgroup=\"checks\"]').classList.contains('active')",
