@@ -203,6 +203,13 @@ areas:
                 suites/api/test_features_api.py::test_two_systems_are_reconciled_and_the_fix_sent_through_the_api,
                 suites/api/test_features_api.py::test_a_change_coming_back_from_the_other_system_is_not_sent_again,
                 suites/ui/test_screens.py::test_a_reconciliation_is_run_decided_on_the_screen]
+      - id: OP-05e
+        name: 'Run steps and change many integrations'
+        client: 'Any message run step by step without delivering; one change across many integrations, approved once'
+        tests: [tests/test_items_steps_and_sets.py,
+                suites/api/test_features_api.py::test_steps_are_run_on_a_stored_message_without_delivering,
+                suites/api/test_features_api.py::test_one_change_in_many_integrations_is_approved_once,
+                suites/ui/test_screens.py::test_steps_are_run_from_the_flow_view_and_many_changed_at_once]
       - id: OP-05b
         name: 'Partner API definitions watched'
         client: 'A change in the partner''s OpenAPI or WSDL is reported before any message fails, with a tested fix'

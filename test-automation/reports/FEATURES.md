@@ -2,7 +2,7 @@
 
 Generated 23 Dec 2026 by `python test-automation/run.py features`. Parley 1.1.0; a Parley started for the run (fresh database); developer tests on SQLite.
 
-**57 features:** ✅ 57 passed · ❌ 0 failed · ⬜ 0 not run. Tests: 979 passed, 0 failed, 3 skipped.
+**58 features:** ✅ 58 passed · ❌ 0 failed · ⬜ 0 not run. Tests: 990 passed, 0 failed, 3 skipped.
 
 | ID | Area | Feature | Tests passed | Failed | Result |
 |---|---|---|---:|---:|---|
@@ -47,6 +47,7 @@ Generated 23 Dec 2026 by `python test-automation/run.py features`. Parley 1.1.0;
 | OP-05 | Operations | Schema drift detection | 3 | 0 | Passed |
 | OP-05c | Operations | Replays to a new system | 8 | 0 | Passed |
 | OP-05d | Operations | Reconciliation and two-way sync | 10 | 0 | Passed |
+| OP-05e | Operations | Run steps and change many integrations | 11 | 0 | Passed |
 | OP-05b | Operations | Partner API definitions watched | 9 | 0 | Passed |
 | OP-06 | Operations | Health report and stage timings | 4 | 0 | Passed |
 | OP-07 | Operations | Record matching and golden records | 3 | 0 | Passed |
