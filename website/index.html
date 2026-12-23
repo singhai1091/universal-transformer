@@ -209,17 +209,12 @@ header.top{position:sticky;top:0;z-index:30;background:rgba(11,47,53,.97);backdr
 .widget .wt{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:12px;flex-wrap:wrap}
 .widget .wt b{font-size:15px;color:var(--petrol)}
 .small{font-size:13px;color:var(--muted)}
-.pack{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:16px}
-@media (max-width:560px){.pack{grid-template-columns:minmax(0,1fr)}}
-.files{list-style:none;margin:0;padding:0;font:13.5px var(--mono)}
-.files button{width:100%;text-align:left;background:none;border:0;border-radius:6px;padding:8px 10px;cursor:pointer;color:var(--ink);font:inherit;min-height:36px}
-.files button:hover{background:var(--paper)}.files button[aria-pressed=true]{background:var(--tealS);color:var(--tealD)}
-.files .dir{padding:8px 10px;color:var(--muted)}
-.files .ind{padding-left:24px}
-.fview{background:var(--paper);border-radius:10px;padding:16px;font-size:14.5px}
-.fview h4{margin:0 0 8px;font:600 15px var(--sans);color:var(--petrol)}
-.fview ul{margin:8px 0 0;padding-left:18px}
-.fview p{margin:0 0 8px}
+.packg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:480px){.packg{grid-template-columns:minmax(0,1fr)}}
+.pk{display:flex;align-items:center;gap:12px;background:var(--paper);border-radius:14px;padding:16px 36px 16px 16px;font-weight:600;color:var(--petrol);font-size:15px;transition:all .35s;position:relative}
+.pki{width:44px;height:44px;border-radius:12px;background:#fff;display:grid;place-items:center;color:var(--teal);flex:none;transition:all .35s}
+.pk.ok{background:var(--tealS)}.pk.ok .pki{background:var(--teal);color:#fff}
+.pk.ok::after{content:"✓";position:absolute;right:14px;color:var(--teal);font-weight:600}
 .tag{display:inline-block;font-size:12px;font-weight:600;padding:3px 8px;border-radius:4px}
 .t-ok{background:var(--okB);color:var(--ok)}.t-warn{background:var(--warnB);color:var(--warn)}.t-bad{background:var(--badB);color:var(--bad)}.t-info{background:var(--tealS);color:var(--tealD)}
 .verify{margin-top:12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
@@ -281,12 +276,16 @@ header.top{position:sticky;top:0;z-index:30;background:rgba(11,47,53,.97);backdr
         </ul>
       </div>
       <div class="widget">
-        <div class="wt"><b>Explore an evidence pack</b><span class="small">evidence-2026-Q4.zip · illustrative</span></div>
-        <div class="pack">
-          <ul class="files" id="packFiles"></ul>
-          <div class="fview" id="packView" aria-live="polite"></div>
+        <div class="wt"><b>One evidence pack, everything an auditor asks for</b></div>
+        <div class="packg">
+          <div class="pk"><span class="pki"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span>Signed specifications</div>
+          <div class="pk"><span class="pki"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 20c0-2.5 1.5-4.5 4-5"/></svg></span>Approvals and sign-offs</div>
+          <div class="pk"><span class="pki"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span>Regression results</div>
+          <div class="pk"><span class="pki"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><path d="M6 8v2a4 4 0 0 0 4 4h4a4 4 0 0 0 4-4V8M12 14v2"/></svg></span>Field lineage</div>
+          <div class="pk"><span class="pki"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span>Tamper-evident audit log</div>
+          <div class="pk"><span class="pki"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg></span>Exceptions, found for you</div>
         </div>
-        <div class="verify"><button class="btn btn-line" id="verifyBtn">Check this pack</button><span id="verifyOut" class="small" aria-live="polite">Verifies every file against the signed manifest.</span></div>
+        <div class="verify"><button class="btn btn-primary" id="verifyBtn">Check the pack</button><span id="verifyOut" class="small" aria-live="polite">Every file is signed, so any change is caught.</span></div>
       </div>
     </div>
 
@@ -386,10 +385,14 @@ header.top{position:sticky;top:0;z-index:30;background:rgba(11,47,53,.97);backdr
 .sample[aria-pressed=true]{border-color:var(--brass);background:rgba(212,168,75,.12);color:#fff}
 .lab{display:grid;grid-template-columns:minmax(0,1fr) 220px minmax(0,1fr);gap:18px;align-items:stretch}
 @media (max-width:960px){.lab{grid-template-columns:minmax(0,1fr)}}
-.pane{background:var(--petrol3);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:16px;display:flex;flex-direction:column;min-height:300px}
+.pane{background:var(--petrol3);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:22px;display:flex;flex-direction:column;min-height:280px}
 .pane .ph{font-size:13px;color:#9FB7B9;margin-bottom:10px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.pane pre{margin:0;font:12.5px/1.65 var(--mono);color:#E3EFEE;white-space:pre-wrap;word-break:break-word;flex:1}
-.pane pre .d{color:#5E7C7F}
+.card2{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:12px;padding:10px 6px}
+.card2 .ci{width:64px;height:64px;border-radius:18px;display:grid;place-items:center;background:rgba(212,168,75,.14);color:var(--brass)}
+.card2.out .ci{background:rgba(43,179,166,.16);color:var(--tealL)}
+.card2 h4{margin:0;font:600 24px var(--serif);color:#fff}
+.card2 p{margin:0;color:#AFC4C5;font-size:15px}
+.card2 .pend{opacity:.3;transition:opacity .5s}.card2.done .pend{opacity:1}
 .trace{display:flex;flex-direction:column;gap:9px;justify-content:center}
 .ts{display:flex;align-items:center;gap:10px;font-size:14px;color:#7E9A9C;transition:color .3s}
 .ts i{width:22px;height:22px;border-radius:50%;border:2px solid #36585D;flex:none;display:grid;place-items:center;font-style:normal;font-size:12px;transition:all .3s}
@@ -402,15 +405,15 @@ header.top{position:sticky;top:0;z-index:30;background:rgba(11,47,53,.97);backdr
   <div class="wrap">
     <div class="eyebrow" style="color:var(--brass)">See it work</div>
     <h2>Watch a message go through Parley.</h2>
-    <p class="lede">Pick a sample and press Run. Each stage is recorded for the message, so an operator or an auditor sees exactly where a value came from and where a failure stopped.</p>
+    <p class="lede">Pick an example and press Run. Every stage is recorded, so an operator or an auditor sees where each value came from and where a failure stopped.</p>
     <div class="samples" id="samples"></div>
     <div class="lab">
-      <div class="pane"><div class="ph"><span>Input</span><span id="inFmt"></span></div><pre id="inBody"></pre></div>
+      <div class="pane"><div class="ph"><span>In</span></div><div class="card2" id="inCard"></div></div>
       <div class="trace" id="trace"></div>
-      <div class="pane"><div class="ph"><span>Output</span><span id="outFmt"></span></div><pre id="outBody"></pre></div>
+      <div class="pane"><div class="ph"><span>Out</span></div><div class="card2" id="outCard"></div></div>
     </div>
     <div class="checks" id="checks" aria-live="polite"></div>
-    <div style="display:flex;gap:12px;align-items:center;margin-top:18px;flex-wrap:wrap"><button class="btn btn-primary" id="runBtn">▶ Run</button><span class="small" style="color:#9FB7B9">Fictional data. The stages and checks are the ones Parley records for every message.</span></div>
+    <div style="display:flex;gap:12px;align-items:center;margin-top:18px;flex-wrap:wrap"><button class="btn btn-primary" id="runBtn">▶ Run</button><span class="small" style="color:#9FB7B9">Illustration. The stages and checks are the ones Parley records for every message.</span></div>
   </div>
 </section>
 
@@ -462,12 +465,14 @@ header.top{position:sticky;top:0;z-index:30;background:rgba(11,47,53,.97);backdr
 .icard .ex{font-size:12.5px;color:var(--muted);margin-top:10px;line-height:1.4}
 .ucbox{margin-top:26px}
 .ucbox #ucPanel{margin-top:16px}
-.fams{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:22px}
-@media(max-width:860px){.fams{grid-template-columns:minmax(0,1fr)}}
-.fam{background:var(--paper);border-radius:16px;padding:20px}
-.fam h4{margin:0 0 12px;font:600 15px var(--sans);color:var(--petrol)}
-.fc{display:flex;justify-content:space-between;gap:10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin-bottom:8px;font-size:14.5px}
-.fc i{font-style:normal;font-size:12px;color:var(--teal);font-weight:600;white-space:nowrap}
+.fams{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:26px}
+@media(max-width:860px){.fams{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.fams{grid-template-columns:minmax(0,1fr)}}
+.fam{background:var(--paper);border-radius:18px;padding:24px;transition:transform .25s}
+.fam:hover{transform:translateY(-3px)}
+.hi2{width:48px;height:48px;border-radius:14px;background:var(--petrol);color:var(--brass);display:grid;place-items:center;margin-bottom:14px}
+.fam h4{margin:0 0 6px;font:600 20px var(--serif);color:var(--petrol)}
+.fam p{margin:0;color:var(--muted);font-size:15px}
 .ibar{display:grid;grid-template-columns:170px minmax(0,1fr) 40px;gap:12px;align-items:center;margin-bottom:6px;cursor:pointer;border-radius:8px;padding:6px 8px;border:0;background:none;width:100%;text-align:left;font:inherit;color:inherit;min-height:44px}
 .ibar:hover,.ibar[aria-pressed=true]{background:var(--paper)}
 .ibar .lbl{font-size:14.5px}
@@ -484,18 +489,21 @@ header.top{position:sticky;top:0;z-index:30;background:rgba(11,47,53,.97);backdr
 .uc .f{display:block;font-size:13px;color:var(--muted)}
 .legend{display:flex;gap:16px;font-size:13px;color:var(--muted);margin:10px 0 0;flex-wrap:wrap}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
-.probs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:20px}
-@media(max-width:960px){.probs{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:560px){.probs{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.pb{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--paper);cursor:pointer;text-align:left;font:inherit;color:inherit;min-height:64px;transition:all .2s}
-.pb:hover{transform:translateY(-2px)}
-.pb b{display:block;font:12px var(--mono);color:var(--muted)}
-.pb span{font-size:13.5px;line-height:1.35;display:block;font-weight:600;color:var(--petrol)}
-.pb.solved{border-left:4px solid var(--ok)}.pb.partly{border-left:4px solid var(--brass)}.pb.out{border-left:4px solid #BFC7C7}
-.pb[aria-pressed=true]{background:var(--tealS);border-color:var(--teal)}
-.pdet{margin-top:16px;background:var(--paper);border-radius:10px;padding:18px 20px;min-height:110px}
-.pdet h4{margin:0 0 6px;font-size:17px;color:var(--petrol)}
-.pdet p{margin:6px 0 0;font-size:15px}
+.hgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:26px}
+@media(max-width:960px){.hgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.hgrid{grid-template-columns:minmax(0,1fr)}}
+.hc{border-radius:18px;padding:24px;background:linear-gradient(160deg,var(--petrol),#14505A);color:#fff;position:relative;overflow:hidden;transition:transform .25s;display:flex;flex-direction:column}
+.hc:hover{transform:translateY(-4px)}
+.hc::after{content:"";position:absolute;right:-30px;bottom:-30px;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,rgba(212,168,75,.22),transparent 70%)}
+.hc .hi{width:48px;height:48px;border-radius:14px;background:rgba(212,168,75,.16);color:var(--brass);display:grid;place-items:center;margin-bottom:16px}
+.hc h4{margin:0 0 8px;font:600 21px var(--serif);line-height:1.2}
+.hc p{margin:0 0 16px;color:#BFD3D4;font-size:14.5px;flex:1}
+.hc .sv{align-self:flex-start;font-size:13px;font-weight:600;color:var(--petrol);background:var(--brass);border-radius:999px;padding:4px 12px}
+.more{margin-top:22px}
+.mchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.mchips span{font-size:13.5px;border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:6px 12px}
+.mchips span i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;background:var(--ok)}
+.mchips span.partly i{background:var(--brass)}.mchips span.out i{background:#BFC7C7}
 .fmt{width:100%;border-collapse:collapse;font-size:14.5px;margin-top:20px}
 .fmt th,.fmt td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left}
 .fmt th{font-size:13px;color:var(--muted);font-weight:600}
@@ -519,15 +527,20 @@ header.top{position:sticky;top:0;z-index:30;background:rgba(11,47,53,.97);backdr
       </div>
     </div>
 
-    <h3 style="color:var(--petrol);margin-top:64px">Common industry integration problems</h3>
-    <p class="small" style="margin:6px 0 0">Click a problem to see how Parley handles it today.</p>
-    <div class="probs" id="probs"></div>
-    <div class="legend"><span><i style="background:var(--ok)"></i>Solved today</span><span><i style="background:var(--brass)"></i>Partly solved</span><span><i style="background:#BFC7C7"></i>Out of scope</span></div>
-    <div class="pdet" id="pdet" aria-live="polite"></div>
+    <h3 style="color:var(--petrol);margin-top:72px;font-size:30px">The industry's hardest integration problems, solved today</h3>
+    <div class="hgrid" id="hgrid"></div>
+    <div class="more"><span class="small" id="moreLbl"></span><div class="mchips" id="mchips"></div></div>
 
-    <h3 style="color:var(--petrol);margin-top:64px">Formats read and written</h3>
-    <div class="fams" id="fmtFams"></div>
-    <p class="src">Parley ships no standards content. It works with the format definitions you already hold, in your own format directory.</p>
+    <h3 style="color:var(--petrol);margin-top:72px;font-size:30px">Speaks the formats your systems already use</h3>
+    <div class="fams">
+      <div class="fam"><span class="hi2"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4H7a2 2 0 0 0-2 2v4l-2 2 2 2v4a2 2 0 0 0 2 2h1M16 4h1a2 2 0 0 1 2 2v4l2 2-2 2v4a2 2 0 0 1-2 2h-1"/></svg></span><h4>Data and APIs</h4><p>JSON, XML, CSV, YAML and flat files, over APIs, queues, databases and file transfer</p></div>
+      <div class="fam"><span class="hi2"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-6 9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18"/></svg></span><h4>Banking and payments</h4><p>SWIFT MT and ISO 20022, with ready-made conversions between them</p></div>
+      <div class="fam"><span class="hi2"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="19" cy="18" r="2"/></svg></span><h4>B2B and EDI</h4><p>The EDI standards used by retailers, manufacturers and logistics partners</p></div>
+      <div class="fam"><span class="hi2"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 8.6a5 5 0 0 0-8.8-3.2 5 5 0 0 0-8.8 3.2c0 6 8.8 11 8.8 11s8.8-5 8.8-11z"/><path d="M8 12h2l1-2 2 4 1-2h2"/></svg></span><h4>Healthcare</h4><p>HL7 v2 and FHIR between hospitals, labs and insurers</p></div>
+      <div class="fam"><span class="hi2"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></span><h4>Mainframe</h4><p>Core-system files read and written in their original layout</p></div>
+      <div class="fam"><span class="hi2"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span><h4>Documents</h4><p>PDFs, scans, Word files and Excel workbooks turned into data</p></div>
+    </div>
+    <p class="src">Parley ships no standards content. It works with the format definitions you already hold.</p>
   </div>
 </section>
 
@@ -676,35 +689,10 @@ tabs.forEach((t, i) => {
 tabs.slice(1).forEach(t => t.tabIndex = -1);
 
 /* ---------- audit: evidence pack ---------- */
-const PACK = [
-  ["dir", "evidence-2026-Q4/"],
-  ["cover-report.pdf", "Cover report", "<p>Branded summary for the period and scope, with what the evidence shows for each control area:</p><ul><li>Change management · Testing · Access</li><li>Segregation of duties · Data protection · Secrets</li><li>Audit-trail integrity · Operations · Lineage</li></ul><p>Each area carries its ISO/IEC 27001:2022 Annex A reference and a column for your own framework's reference.</p>"],
-  ["exceptions.csv", "Exceptions found automatically", "<ul><li>Running configuration with no matching signed spec</li><li>A change approved by the person who made it</li><li>Approved changes with no regression run, or with accepted differences</li><li>Users without two-factor sign-in</li><li>Missing secrets</li><li>Data key kept in the database</li><li>A broken audit-log chain</li></ul>"],
-  ["dir", "integrations/payments-out/"],
-  ["running-config.yaml", "Running configuration", "<p>The exact configuration in production, with its fingerprint, the approved version it matches and the signed specification it was signed for.</p>", 1],
-  ["spec-v3-signed.pdf", "Signed specification", "<p>Generated from the configuration: every rule in plain words, including why a field was suggested. Signed by the chosen reviewers for exactly this configuration.</p>", 1],
-  ["approvals.csv", "Approvals and sign-offs", "<p>Every change in the period: maker, checker, time, the impact shown to the approver and the risk level.</p>", 1],
-  ["regression-runs.csv", "Regression results", "<p>Each change rerun on recent real messages before approval: <b>“Tested on 500 messages: 498 same, 2 different values”</b>, with the differences the approver confirmed.</p>", 1],
-  ["lineage.csv", "Field lineage", "<p>Every output field with its source fields and steps: transforms, reference tables with their version, calculations, defaults. Masked fields stay masked.</p>", 1],
-  ["repairs-and-resends.csv", "Repairs and resends", "<p>Every edited message with its before/after difference and the second person who approved it.</p>", 1],
-  ["dir", "platform/"],
-  ["audit-log.jsonl", "Audit log and integrity check", "<p>Every security and configuration event, hash-chained. The pack includes the result of verifying the whole chain.</p>", 1],
-  ["access-review.csv", "Users, roles and sign-ins", "<p>Users and roles for an access review, the sign-in log, and every time protected values were unmasked, with the reason given.</p>", 1],
-  ["manifest.json", "Signed manifest", "<p>A SHA-256 hash for every file and an HMAC signature over the manifest. “Check a pack” says whether anything was changed, added or removed.</p>"],
-];
-const pf = $("#packFiles");
-pf.innerHTML = PACK.map((p, i) => p[0] === "dir" ? `<li class="dir">${esc(p[1])}</li>` : `<li><button class="${p[3] ? "ind" : ""}" data-i="${i}" aria-pressed="false">${esc(p[0])}</button></li>`).join("");
-const showFile = i => {
-  $$("button", pf).forEach(b => b.setAttribute("aria-pressed", b.dataset.i == i));
-  $("#packView").innerHTML = `<h4>${PACK[i][1]}</h4>${PACK[i][2]}`;
-};
-pf.addEventListener("click", e => { const b = e.target.closest("button"); if (b) showFile(+b.dataset.i); });
-showFile(1);
 $("#verifyBtn").addEventListener("click", async e => {
-  const btn = e.currentTarget; btn.disabled = true;
-  const o = $("#verifyOut"); const n = PACK.filter(p => p[0] !== "dir").length;
-  for (let i = 1; i <= n; i++) { o.textContent = `Checking ${i} of ${n} files…`; await sleep(90); }
-  o.innerHTML = `<span class="tag t-ok">Verified</span> ${n} files match the signed manifest. Nothing changed, added or removed.`;
+  const btn = e.currentTarget; btn.disabled = true; const items = $$(".pk"); items.forEach(x => x.classList.remove("ok"));
+  for (const it of items) { await sleep(260); it.classList.add("ok"); }
+  $("#verifyOut").innerHTML = `<span class="tag t-ok">Verified</span> Nothing changed, added or removed.`;
   btn.disabled = false;
 });
 
@@ -782,19 +770,15 @@ $("#cluFix").addEventListener("click", async e => {
 
 /* ---------- see it work ---------- */
 const SAMPLES = [
-  { name: "Payroll CSV → ISO 20022 pain.001", inF: "CSV · Windows-1252", outF: "XML · pain.001",
-    input: "employee_id;name;iban;amount\n10023;José Müller;DE89370400440532013000;3250,00\n10024;Aiko Tan;NL91ABNA0417164300;4120,50\n10025;Ravi Menon;GB29NWBK60161331926819;2469,50",
-    output: '<CstmrCdtTrfInitn>\n <GrpHdr><NbOfTxs>3</NbOfTxs><CtrlSum>9840.00</CtrlSum></GrpHdr>\n <PmtInf>\n  <CdtTrfTxInf>\n   <Amt><InstdAmt Ccy="EUR">3250.00</InstdAmt></Amt>\n   <Cdtr><Nm>José Müller</Nm></Cdtr>\n   <CdtrAcct><Id><IBAN>DE89370400440532013000</IBAN></Id></CdtrAcct>\n  </CdtTrfTxInf>\n  … 2 more payments\n </PmtInf>\n</CstmrCdtTrfInitn>',
-    checks: ["Accented names kept intact", "3 IBANs valid", "No duplicates in 24 h", "Control sum 9,840.00 reconciled", "Valid against your pain.001 XSD"] },
-  { name: "Mainframe record → REST API", inF: "EBCDIC · COBOL copybook", outF: "JSON",
-    input: "01 ACCOUNT-REC.\n   05 ACCT-NO      PIC X(10).\n   05 CUST-NAME    PIC X(30).\n   05 BALANCE      PIC S9(9)V99 COMP-3.\n   05 OPENED       PIC 9(8).\n   05 TXN-COUNT    PIC 9(4) COMP.\n\nrecord 1 of 1 · code page cp037\nBALANCE bytes: 00 00 01 23 45 6C",
-    output: '{\n  "accountNumber": "XXXXXX4521",\n  "customerName": "Harbour Logistics",\n  "balance": 12345.60,\n  "openedOn": "2014-03-01",\n  "transactionCount": 318\n}',
-    checks: ["Packed decimal (COMP-3) decoded", "Binary COMP field read", "Account number protected", "Delivered over HTTPS with OAuth2"] },
-  { name: "Scanned PDF invoice → ERP", inF: "PDF · scanned page", outF: "JSON · ERP invoice",
-    input: "NORTHWIND SUPPLIES\nTax invoice      No. INV-88213\nDate: 19/12/2026\n\nQty  Item                 Amount\n 40  Pallet wrap 500mm    1,240.00\n 12  Corner boards          318.00\n  3  Strapping kit          1?7.50   ← OCR uncertain\n\nTotal                    1,685.50",
-    output: '{\n  "invoiceNumber": "INV-88213",\n  "invoiceDate": "2026-12-19",\n  "lines": [\n    {"qty": 40, "item": "Pallet wrap 500mm", "amount": 1240.00},\n    {"qty": 12, "item": "Corner boards", "amount": 318.00},\n    {"qty": 3, "item": "Strapping kit", "amount": 127.50,\n     "source": "person"}\n  ],\n  "total": 1685.50\n}',
-    review: true,
-    checks: ["Fields read by extraction rules", "1 OCR value checked by a person", "Line total reconciled", "Original PDF kept with the message"] },
+  { name: "Payroll file → bank payment", ii: `<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>`, oi: `<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-6 9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18"/></svg>`,
+    inT: "Payroll file", inS: "3 salary payments from the HR system", outT: "ISO 20022 payment", outS: "Sent to the bank, ready to pay",
+    checks: ["Names with accents kept intact", "3 bank accounts checked", "No duplicates", "Totals reconciled", "Valid against the bank's format"] },
+  { name: "Mainframe record → modern app", ii: `<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg>`, oi: `<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4H7a2 2 0 0 0-2 2v4l-2 2 2 2v4a2 2 0 0 0 2 2h1M16 4h1a2 2 0 0 1 2 2v4l2 2-2 2v4a2 2 0 0 1-2 2h-1"/></svg>`,
+    inT: "Mainframe file", inS: "Customer accounts from the core system", outT: "Modern API", outS: "Delivered to the digital banking app",
+    checks: ["Mainframe layout read", "Account numbers protected", "Delivered securely"] },
+  { name: "Scanned invoice → ERP", ii: `<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>`, oi: `<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>`, review: true,
+    inT: "Scanned invoice", inS: "A supplier's PDF with 3 invoice lines", outT: "ERP invoice", outS: "Posted to finance, lines and totals",
+    checks: ["Fields read from the page", "1 unclear value checked by a person", "Total reconciled", "Original kept for audit"] },
 ];
 const TS = ["Received", "Input checks", "Read", "Mapping", "Write", "Output checks", "Delivered"];
 let si = 0, running = false;
@@ -802,9 +786,8 @@ $("#samples").innerHTML = SAMPLES.map((s, i) => `<button class="sample" data-i="
 const setSample = i => {
   si = i; $$(".sample").forEach(b => b.setAttribute("aria-pressed", b.dataset.i == i));
   const s = SAMPLES[i];
-  $("#inFmt").textContent = s.inF; $("#outFmt").textContent = s.outF;
-  $("#inBody").textContent = s.input;
-  $("#outBody").innerHTML = `<span class="d">Press Run to transform.</span>`;
+  $("#inCard").className = "card2"; $("#inCard").innerHTML = `<span class="ci">${s.ii}</span><h4>${esc(s.inT)}</h4><p>${esc(s.inS)}</p>`;
+  $("#outCard").className = "card2 out"; $("#outCard").innerHTML = `<span class="ci pend">${s.oi}</span><h4 class="pend">${esc(s.outT)}</h4><p class="pend">${esc(s.outS)}</p>`;
   $("#trace").innerHTML = TS.map(t => `<div class="ts"><i></i><span>${t}</span></div>`).join("");
   $("#checks").innerHTML = "";
 };
@@ -821,7 +804,7 @@ $("#runBtn").addEventListener("click", async () => {
     }
     steps[i].classList.add("ok"); steps[i].querySelector("i").textContent = "✓";
   }
-  $("#outBody").textContent = s.output;
+  $("#outCard").classList.add("done");
   for (const c of s.checks) { await sleep(160); $("#checks").insertAdjacentHTML("beforeend", `<span>✓ ${esc(c)}</span>`); }
   running = false; $("#runBtn").disabled = false;
 });
@@ -883,22 +866,24 @@ $("#ucSearch").addEventListener("input", drawUC);
 drawUC();
 
 /* ---------- proof: problems ---------- */
-const ST = { solved: ["t-ok", "Solved today"], partly: ["t-warn", "Partly solved"], out: ["t-info", "Out of scope"] };
-$("#probs").innerHTML = DATA.problems.map((p, i) => `<button class="pb ${p.status}" data-i="${i}" aria-pressed="false"><span>${esc(p.title)}</span></button>`).join("");
-const showProb = i => {
-  const p = DATA.problems[i]; if (!p) return;
-  $$(".pb").forEach(b => b.setAttribute("aria-pressed", b.dataset.i == i));
-  const proof = p.proof.length ? `<p class="small">Proven in ${p.proof.length} use case${p.proof.length === 1 ? "" : "s"} in the library.</p>` : "";
-  $("#pdet").innerHTML = `<h4>${esc(p.title)} <span class="tag ${ST[p.status][0]}">${ST[p.status][1]}</span></h4><p><b>The problem:</b> ${esc(p.problem)}</p><p><b>Parley today:</b> ${esc(p.today)}</p>${proof}`;
-};
-$("#probs").addEventListener("click", e => { const b = e.target.closest(".pb"); if (b) showProb(+b.dataset.i); });
-showProb(0);
+const FEAT = [
+  ["P01", `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h13l-3-3M20 17H7l3 3"/></svg>`, "Different data formats", "One mapping takes any source to any target, from JSON and XML to EDI, HL7, SWIFT and mainframe files."],
+  ["P02", `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg>`, "Legacy meets modern", "Mainframe and SWIFT MT files become what modern platforms and APIs expect."],
+  ["B01", `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-6 9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18"/></svg>`, "SWIFT MT to ISO 20022", "Ready-made conversions, checked against your own usage guidelines."],
+  ["B02", `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>`, "Regulatory reporting", "The regulator's own format, validated against its schema and archived."],
+  ["P05", `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>`, "Data trapped in documents", "PDFs, Word files and scans read into data, with a person checking anything unclear."],
+  ["P03", `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="19" cy="18" r="2"/></svg>`, "EDI with partners", "Orders, invoices and shipping notices exchanged with every trading partner."],
+  ["P10", `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 13a8 8 0 0 0 14 4l2-2"/><path d="M4 4v5h5M20 20v-5h-5"/></svg>`, "Master data in sync", "The same customer or product matched across systems into one golden record."],
+  ["T07", `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg>`, "Errors and visibility", "Retries, four-eyes repair and failures grouped by their cause."],
+];
+const byId = Object.fromEntries(DATA.problems.map(p => [p.id, p]));
+const feat = FEAT.filter(f => byId[f[0]] && byId[f[0]].status === "solved");
+$("#hgrid").innerHTML = feat.map(([id, ic, t, d]) => `<div class="hc"><span class="hi">${ic}</span><h4>${esc(t)}</h4><p>${esc(d)}</p><span class="sv">✓ Solved today</span></div>`).join("");
+const fIds = new Set(feat.map(f => f[0]));
+const rest = DATA.problems.filter(p => !fIds.has(p.id));
+$("#moreLbl").textContent = `And ${rest.length} more of the ${DATA.problems.length} common problems we assessed:`;
+$("#mchips").innerHTML = rest.map(p => `<span class="${p.status}"><i></i>${esc(p.title)}${p.status === "partly" ? " · partly" : p.status === "out" ? " · out of scope" : ""}</span>`).join("");
 
-/* ---------- proof: formats ---------- */
-const fams = [...new Set(DATA.formats.map(f => f.family))];
-const groups = [["Data and text", ["Data formats", "Text formats", "Office"]], ["Banking, EDI and healthcare", ["Banking", "EDI", "Healthcare"]], ["Mainframe and documents", ["Mainframe", "Documents"]]];
-const used = new Set(groups.flatMap(g => g[1])); const rest = fams.filter(f => !used.has(f)); if (rest.length) groups.push(["Other", rest]);
-$("#fmtFams").innerHTML = groups.map(([t, fs]) => { const items = DATA.formats.filter(f => fs.includes(f.family)); return items.length ? `<div class="fam"><h4>${t}</h4>${items.map(f => `<div class="fc"><span>${esc(f.name)}</span><i>${f.read && f.write ? "Read · Write" : f.read ? "Read" : "Write"}</i></div>`).join("")}</div>` : ""; }).join("");
 
 /* ---------- nav highlight ---------- */
 const links = $$("#navlinks a");
