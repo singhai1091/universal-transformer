@@ -432,6 +432,8 @@ def test_ai_agents_are_switched_on_and_a_token_created(page, parley):
     try:
         page.reload()
         page.wait_for_selector("#user-btn", timeout=15000)
+        page.wait_for_function("typeof loadAgentSettings==='function'", timeout=15000)
+        page.evaluate("loadAgentSettings()")                           # settings loaded before the menu opens
         page.click("#user-btn")
         page.wait_for_selector("#m-agents:not(.hidden)", timeout=10000)   # the menu item is there
         page.keyboard.press("Escape")
