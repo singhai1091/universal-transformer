@@ -1,7 +1,7 @@
 """Browser checks (Playwright, headless Chromium) of the screens, against the Parley the suite starts or an
 environment from environments.yaml: sign in, open every menu entry and every Quality view, and fail on any
 script error or failed API call. Screenshots of each screen go to test-automation/reports/ui/ (not committed).
-Includes the screens added in the 18 Dec 2026 round: Quality › Large files with a processed file.
+Includes the screens added in the 18 Dec 2026 round: Operations › Large files with a processed file.
 
 Install once: pip install playwright && python -m playwright install chromium
 """
@@ -96,7 +96,7 @@ mapping:
         assert words in text, f"'{words}' not on the Large files screen"
     assert page.locator("#q-detail a[href$='/output']").count() == 1      # download offered
     page.screenshot(path=str(SHOTS / "quality-large-file.png"), full_page=True)
-    _clean(page, "Quality › Large files")
+    _clean(page, "Operations › Large files")
 
 
 def test_merge_window_screen_shows_a_window_and_closes_it(page, parley):
@@ -124,7 +124,7 @@ mapping:
     page.wait_for_selector("#q-detail a.btn[data-open]", timeout=15000)      # "Open the merged output"
     assert parley.get(f"/api/v1/merge/windows/{wid}").json()["status"] == "closed"
     page.screenshot(path=str(SHOTS / "quality-merge-window.png"), full_page=True)
-    _clean(page, "Quality › Merge windows")
+    _clean(page, "Operations › Merge windows")
 
 
 def test_a_replied_message_shows_its_reply_and_the_filter_finds_it(page, parley):
@@ -293,7 +293,7 @@ mapping:
     assert iid in page.inner_text("#q-detail") and "uploaded by hand" in page.inner_text("#q-detail")
     assert page.locator(f"#q-detail [data-aw-acc='{iid}']").count() == 1
     page.screenshot(path=str(SHOTS / "quality-api-definitions.png"), full_page=True)
-    _clean(page, "Quality › Schema drift › Partner API definitions")
+    _clean(page, "Quality checks › Schema drift › Partner API definitions")
 
 
 def test_a_replay_is_started_from_the_screen_and_shows_its_progress(page, parley):
@@ -339,7 +339,7 @@ mapping:
         assert words in text, f"'{words}' not on the replay"
     assert parley.get(f"/api/v1/messages?integration={new}").json()["total"] == 3
     page.screenshot(path=str(SHOTS / "quality-replay.png"), full_page=True)
-    _clean(page, "Quality › Replays")
+    _clean(page, "Operations › Replays")
 
 
 def test_a_reconciliation_is_run_decided_on_the_screen(page, parley):
@@ -384,7 +384,7 @@ fields: [{{left: Amount, right: order.amount, compare: number, rule: ask}}]
     row.check()
     page.click("[data-rc-win='ignore']")
     page.wait_for_function("document.querySelector('#rc-run-box').innerText.includes('ignored')", timeout=10000)
-    _clean(page, "Quality › Reconciliation")
+    _clean(page, "Operations › Reconciliation")
 
 
 def test_steps_are_run_from_the_flow_view_and_many_changed_at_once(page, parley):
@@ -483,3 +483,31 @@ mapping:
     page.wait_for_function(f"document.querySelector('#en-out').innerText.includes('E-{tag}')", timeout=10000)
     page.screenshot(path=str(SHOTS / "glossary-find-entity.png"), full_page=True)
     _clean(page, "Business glossary › Definition conflicts; Find an entity")
+
+
+def test_data_maintenance_has_testing_quality_checks_and_operations(page, parley):
+    """The Quality screen's ten views are split into three Data maintenance entries, each with its own views."""
+    page.keyboard.press("Escape")
+    page.click("#data-btn")
+    page.wait_for_selector("#data-items:not(.hidden)", timeout=10000)
+    menu = page.inner_text("#data-items")
+    for words in ("Testing", "Quality checks", "Operations", "Business glossary"):
+        assert words in menu, f"'{words}' not in the menu"
+    page.screenshot(path=str(SHOTS / "data-maintenance-menu.png"), clip={"x": 0, "y": 0, "width": 900, "height": 520})
+    groups = {"testing": ["regression", "cases"], "checks": ["compliance", "drift", "health"],
+              "operations": ["repairs", "large", "merge", "replay", "recon"]}
+    for g, views in groups.items():
+        page.evaluate("navMenus(null)")
+        page.click("#data-btn")
+        page.click(f"#data-items [data-qgroup='{g}']")
+        page.wait_for_function(f"document.querySelector('#data-items [data-qgroup=\"{g}\"]').classList.contains('active')",
+                               timeout=10000)
+        shown = page.evaluate("[...document.querySelectorAll('#q-views button')].filter(b=>getComputedStyle(b).display!=='none'"
+                              " && !b.classList.contains('hidden')).map(b=>b.dataset.v)")
+        assert set(shown) <= set(views) and shown, f"{g}: {shown}"
+        assert page.evaluate("qview") in views
+    page.evaluate("goQuality('drift')")                       # links into a view open the right entry
+    page.wait_for_function("document.querySelector('#data-items [data-qgroup=\"checks\"]').classList.contains('active')",
+                           timeout=10000)
+    page.screenshot(path=str(SHOTS / "data-maintenance-operations.png"), full_page=False)
+    _clean(page, "Data maintenance › Testing / Quality checks / Operations")

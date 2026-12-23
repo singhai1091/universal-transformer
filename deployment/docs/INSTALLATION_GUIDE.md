@@ -64,7 +64,7 @@ Follow the route's README. All routes share these steps:
 ## 5. Go-live
 
 - [ ] The integrations to go live have signed-off specifications, and their running configuration matches
-      them (Data maintenance › Quality › Compliance).
+      them (Data maintenance › Quality checks › Compliance).
 - [ ] Regression tests passed for the final changes.
 - [ ] The nightly compliance check and the monthly health report are switched on, with alert rules.
 - [ ] Monitoring watches `/health` and the alert rules reach the operations team.

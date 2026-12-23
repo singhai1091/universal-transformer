@@ -116,7 +116,7 @@ certificates, metrics token, key rotation) are skipped with that reason. Runs ca
 |---|---|
 | api · use cases | Each runnable use case: propose `integration.yaml`, approve it, send `input.*` to `/api/v1/ingest/<id>`, compare the reply with `expected.*`, check the stored message and its timeline. Reference tables in a use case's `reference/` folder are uploaded and approved first; OCR documents are approved in review |
 | api · features | Queue (202, order per account, depth); very large files (upload with checksum, chunks, bad records, control totals, error report without values, download, duplicate refused); output character sets; protected fields and key rotation with re-encryption; SFTP pick-up and delivery with checksum; large files over SFTP; delivery with a client certificate and a private CA; Prometheus metrics; background-jobs lease |
-| ui | Sign in; every menu entry and every Quality view opens with no script error or server error; Quality › Large files shows a processed file. Screenshots go to `reports/ui/` |
+| ui | Sign in; every menu entry and every Quality view opens with no script error or server error; Operations › Large files shows a processed file. Screenshots go to `reports/ui/` |
 | performance | The large-file benchmark (a small run on every test run; `--size 5GB` and up on the instance being quoted, results in `reports/performance/large-files.md`) |
 
 GitHub Actions (`.github/workflows/tests.yml`) runs the developer tests on SQLite and PostgreSQL, the use-case

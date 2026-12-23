@@ -1,6 +1,6 @@
 """Reconciliation of two systems (roadmap item 50).
 
-A reconciliation (YAML, Quality › Reconciliation) names two systems and where their records come from: a read-only
+A reconciliation (YAML, Operations › Reconciliation) names two systems and where their records come from: a read-only
 database query, an API (JSON, page by page), Parley's own messages (what it received from or delivered to an
 integration in the last N days) or a file uploaded for the run. Records are matched by key and compared field by
 field, with a tolerance per field (amounts, dates), and each run lists:

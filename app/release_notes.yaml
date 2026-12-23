@@ -47,12 +47,12 @@ releases:
               A failed message shows each stage done, failed or not reached, and for a mapping failure the field,
               how its value was built step by step, and the error, like a debugger.
           - title: Continuous compliance check
-            area: Data maintenance › Quality › Compliance
+            area: Data maintenance › Quality checks › Compliance
             text: >-
               Every night each running integration is compared with its approved version and signed-off
               specification, with evidence; drift is alerted, audited and included in the evidence pack.
           - title: Schema drift
-            area: Data maintenance › Quality › Schema drift · Format directory
+            area: Data maintenance › Quality checks › Schema drift · Format directory
             text: >-
               Fields the mapping reads that stopped arriving, and new fields, found every night with a suggested
               replacement and a one-click change request; a new format version shows what changed and which
@@ -64,19 +64,19 @@ releases:
               as PDF documents. Images are read by OCR and always checked by a person, who sees the picture beside
               the fields.
           - title: Partner API definitions watched
-            area: Integration config (api_definition) · Data maintenance › Quality › Schema drift
+            area: Integration config (api_definition) · Data maintenance › Quality checks › Schema drift
             text: >-
               The partner's OpenAPI or WSDL is checked every night against the version the integration was built
               on. A removed, renamed, shortened or newly mandatory field is reported before any message fails, with
               a suggested fix tested on recent messages. Without internet access, upload the definition instead.
           - title: Replays to a new system
-            area: Data maintenance › Quality › Replays
+            area: Data maintenance › Operations › Replays
             text: >-
               When a system is replaced or a new one joins, the messages another system sent in a period are sent
               again, as it sent them, through the new system's integration: checked first if you like, then in the
               background batch by batch, with pause, resume and cancel. Nothing is sent twice to the same integration.
           - title: Reconciliation and two-way sync
-            area: Data maintenance › Quality › Reconciliation · Integration config (echo_of)
+            area: Data maintenance › Operations › Reconciliation · Integration config (echo_of)
             text: >-
               Compare two systems' records on demand or every night (database, API, Parley's own messages or an
               uploaded file), with a tolerance per field. See what only one system has and what differs, decide who
@@ -101,6 +101,13 @@ releases:
               See every business term the integrations define in different ways (for example "net amount" with and
               without tax), agree one definition or accept a difference as intended. Find a customer, product or
               supplier by any of its ids and see its id in every system and the messages about it.
+          - title: Testing, Quality checks and Operations menus
+            area: Data maintenance › Testing · Quality checks · Operations
+            text: >-
+              The ten Quality tabs are now three Data maintenance entries so each screen shows fewer tabs. Testing holds
+              regression tests and test cases; Quality checks holds compliance, schema drift and the health report;
+              Operations holds message repairs, large files, merge windows, replays and reconciliation. Links from
+              alerts, the dashboard and Envoy open the right entry.
           - title: Deployment options for banks
             area: deployment/
             text: >-
@@ -159,14 +166,14 @@ releases:
               priority lanes, a rate limit per target, ordering per account and "busy, try again" when the queue is
               full. Off by default: callers still get the transformed reply unless the queue is switched on.
           - title: Very large files
-            area: Integration config (large_file) · Data maintenance › Quality › Large files
+            area: Integration config (large_file) · Data maintenance › Operations › Large files
             text: >-
               Files of several GB are read record by record in chunks of 10,000, with a checkpoint after each, so a
               stopped file resumes from its last good chunk. Bad records go to an error report (stop above 0.1%),
               counts and control totals are reconciled before delivery, and files are kept encrypted on a shared
               disk or in S3-compatible storage. Every default can be changed per integration.
           - title: Merging many messages into one output
-            area: Integration config (merge) · Data maintenance › Quality › Merge windows
+            area: Integration config (merge) · Data maintenance › Operations › Merge windows
             text: >-
               Messages are checked and mapped as they arrive, answered at once and kept in a merge window; when it
               closes (hourly, at set times, when full or by Close now) one file is delivered: every record listed,
@@ -231,7 +238,7 @@ releases:
               Failed messages grouped by cause, with the values involved, a likely cause, a suggested fix and
               actions such as resending a group that failed at delivery.
           - title: Adopt running configurations as the approved baseline
-            area: Data maintenance › Quality › Compliance › Adopt as baseline
+            area: Data maintenance › Quality checks › Compliance › Adopt as baseline
             text: >-
               Integrations running before they went through maker-checker are proposed, unchanged, as their
               approved version; a different person approves each one in Approvals.
