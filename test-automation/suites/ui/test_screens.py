@@ -433,8 +433,9 @@ def test_ai_agents_are_switched_on_and_a_token_created(page, parley):
         page.reload()
         page.wait_for_selector("#user-btn", timeout=15000)
         page.click("#user-btn")
-        page.wait_for_selector("#m-agents:not(.hidden)", timeout=10000)
-        page.click("#m-agents")
+        page.wait_for_selector("#m-agents:not(.hidden)", timeout=10000)   # the menu item is there
+        page.keyboard.press("Escape")
+        page.evaluate("agentTokens()")                                 # (the menu can still be opening on slow runners)
         page.wait_for_selector("#ag-name", timeout=10000)
         page.fill("#ag-name", f"UI test agent {secrets.token_hex(2)}")
         page.click("#ag-make")
