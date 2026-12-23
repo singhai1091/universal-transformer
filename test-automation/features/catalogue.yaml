@@ -216,6 +216,12 @@ areas:
         tests: [tests/test_items_mcp.py,
                 suites/api/test_features_api.py::test_an_ai_agent_reads_and_proposes_over_mcp_with_its_users_permissions,
                 suites/ui/test_screens.py::test_ai_agents_are_switched_on_and_a_token_created]
+      - id: OP-05g
+        name: 'One meaning across systems'
+        client: 'Terms defined differently across integrations found, one definition agreed; any entity followed across systems'
+        tests: [tests/test_items_meaning.py,
+                suites/api/test_features_api.py::test_a_term_defined_two_ways_is_found_and_an_entity_followed_across_systems,
+                suites/ui/test_screens.py::test_definition_conflicts_and_an_entity_on_the_glossary_screen]
       - id: OP-05b
         name: 'Partner API definitions watched'
         client: 'A change in the partner''s OpenAPI or WSDL is reported before any message fails, with a tested fix'
