@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Parley · Enterprise Data Interoperability Platform</title>
-<meta name="description" content="Parley turns your mapping sheets and sample files into governed, signed-off integrations in days, not months. Where every system meets.">
+<meta name="description" content="Parley turns mapping sheets and sample files into governed, signed-off integrations. Built for audit, governance and migration in regulated businesses. Where every system meets.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 54'%3E%3Cg fill='none' stroke-linecap='round' stroke-width='5'%3E%3Cpath d='M4 10C20 10 26 26 30 27' stroke='%23C9962E'/%3E%3Cpath d='M4 44C20 44 26 28 30 27' stroke='%23C9962E'/%3E%3Cpath d='M56 10C40 10 34 26 30 27' stroke='%230E7C7B'/%3E%3Cpath d='M56 44C40 44 34 28 30 27' stroke='%230E7C7B'/%3E%3C/g%3E%3Ccircle cx='30' cy='27' r='6' fill='%230B2F35'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5/600.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5/400-italic.css">
@@ -12,194 +12,33 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@5/600.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5/400.css">
 <style>
-  /* "Petrol and brass" — same palette as the product (docs/STYLE_GUIDE.md) */
-  :root{
-    --petrol:#0B2F35; --petrol-2:#16454C; --petrol-3:#0D2A2F;
-    --teal:#0E7C7B; --teal-d:#0A5F5E; --teal-soft:#E0F2F1; --teal-on-dark:#2BB3A6;
-    --brass:#D4A84B; --brass-w:#C9962E;
-    --paper:#F6F4EF; --card:#FFFFFF; --ink:#1B2A2C; --muted:#5E6B6C; --line:#E2DDD2;
-    --ok:#1E6B34; --ok-bg:#E3F1E6; --warn:#8A5A00; --warn-bg:#FBF0DC;
-    --serif:"Source Serif 4", Georgia, "Times New Roman", serif;
-    --sans:"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-    --mono:"IBM Plex Mono", ui-monospace, Consolas, monospace;
-    --max:1160px;
-  }
-  *{box-sizing:border-box}
-  html{scroll-behavior:smooth}
-  body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
-  a{color:var(--teal)}
-  .wrap{max-width:var(--max);margin:0 auto;padding:0 24px}
-  h1,h2,h3{font-family:var(--serif);font-weight:600;line-height:1.15;margin:0}
-  h2{font-size:clamp(28px,3.4vw,40px);letter-spacing:-.01em}
-  h3{font-size:21px}
-  .eyebrow{font:600 12px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--brass-w);margin-bottom:14px}
-  .lede{font-size:18px;color:var(--muted);max-width:720px;margin:16px 0 0}
-  section{padding:96px 0}
-  .btn{display:inline-flex;align-items:center;gap:8px;padding:13px 22px;border-radius:6px;font:600 15px var(--sans);text-decoration:none;border:1.5px solid transparent;cursor:pointer}
-  .btn-primary{background:var(--teal);color:#fff}
-  .btn-primary:hover{background:var(--teal-d)}
-  .btn-ghost{border-color:rgba(255,255,255,.35);color:#fff}
-  .btn-ghost:hover{border-color:var(--brass)}
-
-  /* header */
-  header.top{position:sticky;top:0;z-index:20;background:rgba(11,47,53,.96);backdrop-filter:blur(6px);border-bottom:1px solid rgba(255,255,255,.06)}
-  .nav{display:flex;align-items:center;justify-content:space-between;height:66px}
-  .brand{display:flex;align-items:center;gap:11px;color:#fff;text-decoration:none}
-  .brand b{font:600 22px var(--serif);letter-spacing:.01em}
-  .brand small{display:block;font:400 11px var(--sans);color:#9FB7B9;letter-spacing:.04em;margin-top:-2px}
-  .nav ul{display:flex;gap:26px;list-style:none;margin:0;padding:0}
-  .nav ul a{color:#CFDCDD;text-decoration:none;font-size:14px}
-  .nav ul a:hover{color:var(--brass)}
-  .nav .btn{padding:9px 16px;font-size:14px}
-  @media (max-width:960px){.nav ul{display:none}}
-  @media (max-width:560px){.brand small{display:none}.nav .btn{padding:8px 12px;font-size:13px;white-space:nowrap}}
-
-  /* hero */
-  .hero{background:radial-gradient(1200px 500px at 75% 10%,#14505A 0%,var(--petrol) 60%);color:#fff;padding:88px 0 72px;overflow:hidden}
-  .hero-grid{display:grid;grid-template-columns:1.05fr 1fr;gap:48px;align-items:center}
-  @media (max-width:960px){.hero-grid{grid-template-columns:1fr}}
-  .hero .cat{font:600 13px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--brass)}
-  .hero h1{font-size:clamp(42px,5.6vw,68px);margin:16px 0 20px;letter-spacing:-.015em}
-  .hero h1 em{font-style:italic;font-weight:400;color:var(--brass)}
-  .hero p{font-size:19px;color:#CFDCDD;max-width:560px;margin:0 0 32px}
-  .hero .ctas{display:flex;gap:12px;flex-wrap:wrap}
-  .hero-fig{width:100%;height:auto}
-  .chip{font:500 12.5px var(--mono)}
-  .flow{stroke-dasharray:5 7;animation:dash 2.4s linear infinite}
-  @keyframes dash{to{stroke-dashoffset:-48}}
-  @media (prefers-reduced-motion:reduce){.flow{animation:none}}
-
-  /* stats strip */
-  .stats{background:var(--petrol-3);color:#fff;padding:0}
-  .stats .row{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid rgba(255,255,255,.08)}
-  .stat{padding:28px 22px;border-right:1px solid rgba(255,255,255,.08)}
-  .stat:last-child{border-right:0}
-  .stat .n{font:600 34px var(--serif);color:var(--brass)}
-  .stat .l{font-size:13.5px;color:#AFC4C5;margin-top:4px}
-  @media (max-width:860px){.stats .row{grid-template-columns:repeat(2,1fr)}.stat{border-bottom:1px solid rgba(255,255,255,.08)}}
-
-  /* objective */
-  .obj-grid{display:grid;grid-template-columns:1fr 1fr;gap:56px;margin-top:48px}
-  @media (max-width:860px){.obj-grid{grid-template-columns:1fr}}
-  .quote{font:400 italic clamp(22px,2.4vw,28px)/1.4 var(--serif);border-left:3px solid var(--brass);padding:4px 0 4px 24px;margin:0;color:var(--petrol)}
-  .problems{list-style:none;padding:0;margin:0;display:grid;gap:14px}
-  .problems li{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start}
-  .problems .x{width:22px;height:22px;border-radius:50%;background:#F9E3E1;color:#A3261C;display:grid;place-items:center;font:600 13px var(--sans);margin-top:2px}
-  .goals{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:48px}
-  @media (max-width:860px){.goals{grid-template-columns:1fr}}
-  .goal{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:24px}
-  .goal .k{font:600 12px var(--mono);color:var(--teal)}
-  .goal h3{margin:8px 0 8px;font-size:19px}
-  .goal p{margin:0;color:var(--muted);font-size:15px}
-
-  /* pillars */
-  .pillars-sec{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-  .pillars{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:52px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
-  @media (max-width:960px){.pillars{grid-template-columns:1fr}}
-  .pillar{padding:34px 30px;border-right:1px solid var(--line);background:var(--paper)}
-  .pillar:last-child{border-right:0}
-  .pillar .num{font:600 44px var(--serif);color:var(--brass-w);line-height:1}
-  .pillar h3{font-size:24px;margin:14px 0 12px}
-  .pillar p{color:var(--muted);margin:0 0 16px;font-size:15.5px}
-  .pillar ul{margin:0;padding-left:18px;font-size:14.5px}
-  .pillar li{margin:5px 0}
-
-  .diff{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:40px}
-  @media (max-width:960px){.diff{grid-template-columns:repeat(2,1fr)}}
-  @media (max-width:640px){.diff{grid-template-columns:1fr}}
-  .d{border:1px solid var(--line);border-radius:10px;padding:22px;background:#fff}
-  .d .ic{width:36px;height:36px;border-radius:8px;background:var(--teal-soft);display:grid;place-items:center;margin-bottom:12px}
-  .d h4{font:600 16.5px var(--sans);margin:0 0 6px}
-  .d p{margin:0;color:var(--muted);font-size:14.5px}
-
-  /* compare */
-  table.cmp{width:100%;border-collapse:collapse;margin-top:40px;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:15px}
-  .cmp th,.cmp td{padding:15px 18px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
-  .cmp thead th{background:var(--petrol);color:#fff;font-weight:600}
-  .cmp thead th:last-child{background:var(--teal)}
-  .cmp td:first-child{font-weight:600;width:22%}
-  .cmp td:nth-child(2){color:var(--muted)}
-  .cmp tr:last-child td{border-bottom:0}
-  @media (max-width:700px){.cmp td:first-child{width:auto}}
-
-  /* steps */
-  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:52px;position:relative}
-  @media (max-width:960px){.steps{grid-template-columns:repeat(2,1fr);gap:28px}}
-  @media (max-width:560px){.steps{grid-template-columns:1fr}}
-  .step{padding:0 22px 0 0}
-  .step .dot{width:44px;height:44px;border-radius:50%;background:var(--petrol);color:var(--brass);display:grid;place-items:center;font:600 18px var(--serif);margin-bottom:18px;position:relative;z-index:1}
-  .steps::before{content:"";position:absolute;top:22px;left:22px;right:22px;height:2px;background:linear-gradient(90deg,var(--brass),var(--teal))}
-  @media (max-width:960px){.steps::before{display:none}}
-  .step h3{font-size:19px;margin-bottom:8px}
-  .step p{margin:0;color:var(--muted);font-size:14.5px}
-
-  /* formats */
-  .formats-sec{background:var(--petrol);color:#fff}
-  .formats-sec .lede{color:#AFC4C5}
-  .fgrid{display:flex;flex-wrap:wrap;gap:10px;margin-top:36px}
-  .f{font:500 13.5px var(--mono);padding:9px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.18);color:#E3EFEE;background:rgba(255,255,255,.03)}
-  .f.b{border-color:rgba(212,168,75,.55);color:#F1DDB0}
-  .conn{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:40px}
-  @media (max-width:860px){.conn{grid-template-columns:repeat(2,1fr)}}
-  .conn div{border-top:2px solid var(--teal-on-dark);padding-top:12px;font-size:14.5px;color:#CFDCDD}
-  .conn b{display:block;color:#fff;font-weight:600;margin-bottom:2px}
-  .code{margin-top:44px;background:var(--petrol-3);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:22px 24px;font:13.5px/1.7 var(--mono);color:#E3EFEE;overflow:auto}
-  .code .c{color:#7E9A9C}.code .k{color:var(--teal-on-dark)}.code .s{color:#F1DDB0}
-
-  /* industries */
-  .ind{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:40px}
-  @media (max-width:960px){.ind{grid-template-columns:repeat(2,1fr)}}
-  .i{background:#fff;border:1px solid var(--line);border-radius:10px;padding:20px}
-  .i h4{margin:0 0 4px;font:600 16px var(--sans)}
-  .i .meta{font-size:13px;color:var(--muted)}
-  .bar{display:flex;height:6px;border-radius:3px;overflow:hidden;margin:12px 0 10px;background:var(--line)}
-  .bar span:nth-child(1){background:var(--ok)}.bar span:nth-child(2){background:var(--brass)}.bar span:nth-child(3){background:#BFC7C7}
-  .i p{margin:0;font-size:13.5px;color:var(--muted)}
-  .legend{display:flex;gap:18px;margin-top:18px;font-size:13px;color:var(--muted)}
-  .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
-  .spot{margin-top:28px;display:grid;grid-template-columns:1fr 1.3fr;gap:32px;background:#fff;border:1px solid var(--line);border-left:4px solid var(--brass);border-radius:10px;padding:28px 30px}
-  @media (max-width:860px){.spot{grid-template-columns:1fr}}
-  .spot ul{margin:0;padding:0;list-style:none;display:grid;gap:8px;font:14px var(--mono)}
-  .spot li span{color:var(--teal)}
-
-  /* deploy */
-  .dep{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:40px}
-  @media (max-width:860px){.dep{grid-template-columns:1fr}}
-  .dep .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:26px}
-  .dep h3{font-size:19px;margin-bottom:12px}
-  .dep ul{margin:0;padding-left:18px;color:var(--ink);font-size:14.5px}
-  .dep li{margin:6px 0}
-
-  /* roadmap */
-  .rm{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:40px}
-  @media (max-width:860px){.rm{grid-template-columns:1fr}}
-  .rm .col{background:#fff;border:1px solid var(--line);border-radius:10px;padding:26px}
-  .rm h3{font-size:19px;display:flex;align-items:center;gap:10px;margin-bottom:14px}
-  .tag{font:600 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;padding:4px 9px;border-radius:4px}
-  .tag.ok{background:var(--ok-bg);color:var(--ok)}.tag.nx{background:var(--warn-bg);color:var(--warn)}
-  .rm ul{margin:0;padding-left:18px;font-size:14.5px}.rm li{margin:6px 0}
-  .honest{margin-top:22px;font-size:14px;color:var(--muted)}
-
-  /* founder */
-  .founder-sec{background:#fff;border-top:1px solid var(--line)}
-  .founders{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:44px}
-  @media (max-width:860px){.founders{grid-template-columns:1fr}}
-  .founder{display:grid;grid-template-columns:150px 1fr;gap:28px;align-items:start}
-  @media (max-width:480px){.founder{grid-template-columns:1fr}}
-  .founder img{width:150px;height:150px;border-radius:50%;object-fit:cover;border:3px solid #fff;box-shadow:0 0 0 2px var(--brass)}
-  .founder h3{font-size:28px;margin-top:6px}
-  .founder .role{font:600 12.5px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--teal);margin:8px 0 14px}
-  .founder p{color:var(--muted);margin:0 0 12px}
-  /* cta */
-  .cta{background:var(--petrol);color:#fff;text-align:center;padding:88px 0}
-  .cta h2{font-size:clamp(30px,4vw,46px)}
-  .cta p{color:#AFC4C5;max-width:640px;margin:16px auto 30px;font-size:17px}
-  .cta .ctas{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
-
-  footer{background:var(--petrol-3);color:#8FA6A8;font-size:13.5px;padding:36px 0}
-  footer .row{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;align-items:center}
-  footer .lock{color:#CFDCDD}
-  footer .lock b{color:#fff;font-family:var(--serif);font-size:17px}
+/* "Petrol and brass", the product's own palette (docs/STYLE_GUIDE.md) */
+:root{--petrol:#0B2F35;--petrol2:#16454C;--petrol3:#0D2A2F;--teal:#0E7C7B;--tealD:#0A5F5E;--tealS:#E0F2F1;--tealL:#2BB3A6;
+--brass:#D4A84B;--brassW:#9A6F16;--paper:#F6F4EF;--card:#FFFFFF;--ink:#1B2A2C;--muted:#5E6B6C;--line:#E2DDD2;
+--ok:#1E6B34;--okB:#E3F1E6;--warn:#8A5A00;--warnB:#FBF0DC;--bad:#A3261C;--badB:#F9E3E1;
+--serif:"Source Serif 4",Georgia,serif;--sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Consolas,monospace}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:var(--teal)}
+.wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+h1,h2,h3{font-family:var(--serif);font-weight:600;line-height:1.12;margin:0}
+h2{font-size:clamp(28px,3.4vw,42px);letter-spacing:-.01em;color:var(--petrol)}
+h3{font-size:21px}
+.eyebrow{font-weight:600;font-size:14px;color:var(--brassW);margin-bottom:12px}
+.lede{font-size:18px;color:var(--muted);max-width:760px;margin:14px 0 0}
+section{padding:92px 0}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:13px 22px;border-radius:6px;font:600 15px var(--sans);text-decoration:none;border:1.5px solid transparent;cursor:pointer;background:none}
+.btn-primary{background:var(--teal);color:#fff}.btn-primary:hover{background:var(--tealD)}
+.btn-ghost{border-color:rgba(255,255,255,.35);color:#fff}.btn-ghost:hover{border-color:var(--brass)}
+.btn-line{border-color:var(--line);color:var(--petrol);background:#fff}.btn-line:hover{border-color:var(--teal)}
+.btn:disabled{opacity:.55;cursor:default}
+button{font-family:inherit}
+:focus-visible{outline:3px solid var(--tealL);outline-offset:2px}
+.src{font-size:13px;color:var(--muted);margin-top:14px}
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .6s ease}
+.reveal.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -207,407 +46,830 @@
 <!-- ======================================================================
   Parley marketing website — INTERNAL. Lives in website/ and is never part of
   the client deliverables (offline bundle, Docker image, docs/client).
-  Claims follow docs/BRAND.md "Claims check": update both together.
-  Before going public: see website/README.md checklist.
+  Claims follow docs/BRAND.md "Claims check". Numbers come from the generated
+  reports: run `python website/update_data.py` after each release.
+  This page shows only what runs today: no roadmap items.
 ======================================================================= -->
 
+<style>
+header.top{position:sticky;top:0;z-index:30;background:rgba(11,47,53,.97);backdrop-filter:blur(6px);border-bottom:1px solid rgba(255,255,255,.06)}
+.nav{display:flex;align-items:center;justify-content:space-between;height:66px;gap:16px}
+.brand{display:flex;align-items:center;gap:11px;color:#fff;text-decoration:none}
+.brand b{font:600 22px var(--serif)}
+.brand small{display:block;font-size:11px;color:#9FB7B9;margin-top:-2px}
+.nav ul{display:flex;gap:22px;list-style:none;margin:0;padding:0}
+.nav ul a{color:#CFDCDD;text-decoration:none;font-size:14px}.nav ul a:hover,.nav ul a.on{color:var(--brass)}
+.nav .btn{padding:9px 16px;font-size:14px;white-space:nowrap}
+@media (max-width:1020px){.nav ul{display:none}}
+@media (max-width:560px){.brand small{display:none}}
+</style>
 <header class="top">
   <div class="wrap nav">
     <a class="brand" href="#top" aria-label="Parley home">
       <svg width="38" height="34" viewBox="0 0 60 54" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-width="5"><path d="M4 10C20 10 26 26 30 27" stroke="#D4A84B"/><path d="M4 44C20 44 26 28 30 27" stroke="#D4A84B"/><path d="M56 10C40 10 34 26 30 27" stroke="#2BB3A6"/><path d="M56 44C40 44 34 28 30 27" stroke="#2BB3A6"/></g><circle cx="30" cy="27" r="6" fill="#fff"/></svg>
       <span><b>Parley</b><small>Enterprise Data Interoperability Platform</small></span>
     </a>
-    <ul>
-      <li><a href="#objective">Objective</a></li>
-      <li><a href="#unique">Why Parley</a></li>
-      <li><a href="#how">How it works</a></li>
-      <li><a href="#formats">Formats</a></li>
-      <li><a href="#industries">Industries</a></li>
-      <li><a href="#deploy">Security</a></li>
-      <li><a href="#founder">Founder</a></li>
+    <ul id="navlinks">
+      <li><a href="#win">Where we win</a></li>
+      <li><a href="#try">See it work</a></li>
+      <li><a href="#compare">Compare</a></li>
+      <li><a href="#proof">Proof</a></li>
+      <li><a href="#security">Security</a></li>
+      <li><a href="#company">Company</a></li>
     </ul>
-    <a class="btn btn-primary" href="#contact">Request a pilot</a>
+    <a class="btn btn-primary" href="#contact">Book a walkthrough</a>
   </div>
 </header>
 
 <!-- HERO -->
+<style>
+.hero{background:radial-gradient(1100px 520px at 78% 8%,#14505A 0%,var(--petrol) 62%);color:#fff;padding:84px 0 76px}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:52px;align-items:center}
+@media (max-width:960px){.hero-grid{grid-template-columns:minmax(0,1fr)}}
+.hero .cat{font-weight:600;font-size:14px;color:var(--brass)}
+.hero h1{font-size:clamp(38px,4.8vw,58px);margin:16px 0 14px;letter-spacing:-.015em}
+.hero .tagl{font:400 italic clamp(24px,2.6vw,32px)/1.2 var(--serif);color:var(--brass);margin:0 0 22px}
+.hero p{font-size:19px;color:#CFDCDD;max-width:580px;margin:0 0 30px}
+.hero .ctas{display:flex;gap:12px;flex-wrap:wrap}
+.trust{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:34px;font-size:14px;color:#9FB7B9}
+.trust b{color:#fff;font-weight:600}
+.console{background:var(--petrol3);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:22px;box-shadow:0 30px 60px rgba(0,0,0,.25)}
+.console .bar{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#9FB7B9;margin-bottom:16px;gap:10px}
+.console .live{display:inline-flex;align-items:center;gap:7px}.console .live i{width:8px;height:8px;border-radius:50%;background:var(--tealL);animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.3}}
+.msg{font:13.5px/1.5 var(--mono);color:#E3EFEE;background:rgba(255,255,255,.04);border-radius:8px;padding:12px 14px;margin-bottom:16px;min-height:66px}
+.msg b{color:var(--brass);font-weight:400}
+.stages{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-bottom:16px}
+.stg{text-align:center;font-size:11.5px;color:#7E9A9C}
+.stg i{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.1);margin-bottom:6px;transition:background .3s}
+.stg.done i{background:var(--tealL)}.stg.done{color:#CFDCDD}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font-size:12.5px;padding:5px 10px;border-radius:999px;background:rgba(43,179,166,.12);color:#BFE9E3;border:1px solid rgba(43,179,166,.3);opacity:.25;transition:opacity .4s}
+.chip.on{opacity:1}
+.chip.br{background:rgba(212,168,75,.12);color:#F1DDB0;border-color:rgba(212,168,75,.35)}
+.console .note{font-size:12px;color:#7E9A9C;margin-top:14px}
+@media (max-width:560px){.stg{font-size:0}.stg i{margin:0}}
+</style>
 <section class="hero" id="top">
   <div class="wrap hero-grid">
     <div>
       <div class="cat">Enterprise Data Interoperability Platform</div>
-      <h1>Where every system <em>meets.</em></h1>
-      <p>Parley turns your mapping sheets and sample files into governed, signed-off integrations in days, not months. Connect applications, partners and legacy systems through no-code transformation, with sign-off, validation and monitoring built in.</p>
+      <h1>Integrations your auditors can sign off.</h1>
+      <div class="tagl">Where every system meets.</div>
+      <p>Parley connects applications, partners and legacy systems through governed, no-code transformation. Every integration runs exactly as it was specified, signed and approved, and you can prove it in one click.</p>
       <div class="ctas">
-        <a class="btn btn-primary" href="#contact">Request a pilot</a>
-        <a class="btn btn-ghost" id="heroDemo" href="https://universal-transformer.onrender.com" target="_blank" rel="noopener">See the live demo →</a>
+        <a class="btn btn-primary" href="#contact">Book a walkthrough</a>
+        <a class="btn btn-ghost" href="#try">See a message go through ↓</a>
       </div>
+      <div class="trust"><span><b>On-premise</b> or air-gapped</span><span><b>PostgreSQL</b>, Oracle, SQL Server</span><span><b>Kubernetes</b>, OpenShift, Linux</span><span><b>Single sign-on</b> with OpenID Connect</span></div>
     </div>
-    <svg class="hero-fig" viewBox="0 0 560 450" role="img" aria-label="Formats from many systems meeting at Parley">
-      <defs>
-        <linearGradient id="gL" x1="0" x2="1"><stop offset="0" stop-color="#D4A84B" stop-opacity=".25"/><stop offset="1" stop-color="#D4A84B"/></linearGradient>
-        <linearGradient id="gR" x1="1" x2="0"><stop offset="0" stop-color="#2BB3A6" stop-opacity=".25"/><stop offset="1" stop-color="#2BB3A6"/></linearGradient>
-      </defs>
-      <!-- left: what arrives -->
-      <g fill="none" stroke="url(#gL)" stroke-width="2.2">
-        <path class="flow" d="M120 50 C210 50 240 210 280 210"/>
-        <path class="flow" d="M120 130 C210 130 240 210 280 210"/>
-        <path class="flow" d="M120 210 L280 210"/>
-        <path class="flow" d="M120 290 C210 290 240 210 280 210"/>
-        <path class="flow" d="M120 370 C210 370 240 210 280 210"/>
-      </g>
-      <g fill="none" stroke="url(#gR)" stroke-width="2.2">
-        <path class="flow" d="M440 50 C350 50 320 210 280 210"/>
-        <path class="flow" d="M440 130 C350 130 320 210 280 210"/>
-        <path class="flow" d="M440 210 L280 210"/>
-        <path class="flow" d="M440 290 C350 290 320 210 280 210"/>
-        <path class="flow" d="M440 370 C350 370 320 210 280 210"/>
-      </g>
-      <g class="chip">
-        <g transform="translate(10,34)"><rect width="110" height="32" rx="16" fill="#16454C" stroke="#D4A84B" stroke-opacity=".6"/><text x="55" y="21" text-anchor="middle" fill="#F1DDB0">SWIFT MT103</text></g>
-        <g transform="translate(10,114)"><rect width="110" height="32" rx="16" fill="#16454C" stroke="#D4A84B" stroke-opacity=".6"/><text x="55" y="21" text-anchor="middle" fill="#F1DDB0">EDI X12 850</text></g>
-        <g transform="translate(10,194)"><rect width="110" height="32" rx="16" fill="#16454C" stroke="#D4A84B" stroke-opacity=".6"/><text x="55" y="21" text-anchor="middle" fill="#F1DDB0">COBOL · EBCDIC</text></g>
-        <g transform="translate(10,274)"><rect width="110" height="32" rx="16" fill="#16454C" stroke="#D4A84B" stroke-opacity=".6"/><text x="55" y="21" text-anchor="middle" fill="#F1DDB0">PDF invoice</text></g>
-        <g transform="translate(10,354)"><rect width="110" height="32" rx="16" fill="#16454C" stroke="#D4A84B" stroke-opacity=".6"/><text x="55" y="21" text-anchor="middle" fill="#F1DDB0">Excel sheet</text></g>
-        <g transform="translate(440,34)"><rect width="110" height="32" rx="16" fill="#16454C" stroke="#2BB3A6" stroke-opacity=".6"/><text x="55" y="21" text-anchor="middle" fill="#CDEDEA">pacs.008</text></g>
-        <g transform="translate(440,114)"><rect width="110" height="32" rx="16" fill="#16454C" stroke="#2BB3A6" stroke-opacity=".6"/><text x="55" y="21" text-anchor="middle" fill="#CDEDEA">ERP order</text></g>
-        <g transform="translate(440,194)"><rect width="110" height="32" rx="16" fill="#16454C" stroke="#2BB3A6" stroke-opacity=".6"/><text x="55" y="21" text-anchor="middle" fill="#CDEDEA">REST · JSON</text></g>
-        <g transform="translate(440,274)"><rect width="110" height="32" rx="16" fill="#16454C" stroke="#2BB3A6" stroke-opacity=".6"/><text x="55" y="21" text-anchor="middle" fill="#CDEDEA">FHIR R4</text></g>
-        <g transform="translate(440,354)"><rect width="110" height="32" rx="16" fill="#16454C" stroke="#2BB3A6" stroke-opacity=".6"/><text x="55" y="21" text-anchor="middle" fill="#CDEDEA">Regulator XML</text></g>
-      </g>
-      <circle cx="280" cy="210" r="46" fill="#0B2F35" stroke="#D4A84B" stroke-opacity=".35"/>
-      <circle cx="280" cy="210" r="30" fill="#0D2A2F" stroke="#2BB3A6" stroke-opacity=".5"/>
-      <circle cx="280" cy="210" r="9" fill="#fff"/>
-      <text x="280" y="440" text-anchor="middle" fill="#AFC4C5" font-family="IBM Plex Sans, sans-serif" font-size="12" letter-spacing="2">SIGNED · VALIDATED · AUDITED</text>
-    </svg>
+    <div class="console" aria-label="Animated example of one message passing through Parley">
+      <div class="bar"><span class="live"><i></i>Message journey</span><span id="hMeta">integration: payments-out</span></div>
+      <div class="msg" id="hMsg"></div>
+      <div class="stages" id="hStages"></div>
+      <div class="chips">
+        <span class="chip br" data-c="0">Running spec v3 · signed by 2 reviewers</span>
+        <span class="chip" data-c="1">Configuration fingerprint matches</span>
+        <span class="chip" data-c="2">Validated against your XSD</span>
+        <span class="chip" data-c="3">Lineage recorded</span>
+        <span class="chip" data-c="4">Audit log entry chained</span>
+      </div>
+      <div class="note">Illustration with fictional data.</div>
+    </div>
   </div>
 </section>
 
 <!-- STATS -->
+<style>
+.stats{background:var(--petrol3);color:#fff;padding:0}
+.srow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+.st{padding:26px 18px;border-right:1px solid rgba(255,255,255,.08)}.st:last-child{border-right:0}
+.st .n{font:600 34px var(--serif);color:var(--brass)}
+.st .l{font-size:13.5px;color:#AFC4C5;margin-top:4px;line-height:1.45}
+@media (max-width:960px){.srow{grid-template-columns:repeat(3,minmax(0,1fr))}.st{border-bottom:1px solid rgba(255,255,255,.08)}}
+@media (max-width:560px){.srow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
 <section class="stats" aria-label="Proof points">
-  <div class="wrap row">
-    <div class="stat"><div class="n">132</div><div class="l">use cases across 8 industries, re-tested on every release</div></div>
-    <div class="stat"><div class="n">119</div><div class="l">run end to end today; 11 more run with a named gap</div></div>
-    <div class="stat"><div class="n">14</div><div class="l">formats read and written, with 31 worked examples</div></div>
-    <div class="stat"><div class="n">25 / 27</div><div class="l">common industry integration problems solved today</div></div>
-    <div class="stat"><div class="n">0</div><div class="l">outbound calls of its own: runs on-premise and air-gapped</div></div>
+  <div class="wrap srow">
+    <div class="st"><div class="n" data-count="useCaseTotal">0</div><div class="l">real-world use cases across 8 industries</div></div>
+    <div class="st"><div class="n" data-count="runnable">0</div><div class="l">run end to end today, re-tested on every release</div></div>
+    <div class="st"><div class="n" data-count="checksPassed">0</div><div class="l">automated checks passed, none failed</div></div>
+    <div class="st"><div class="n" data-count="formatCount">0</div><div class="l">formats, with <span data-count="formatExamples">0</span> worked examples</div></div>
+    <div class="st"><div class="n"><span data-count="solved">0</span>/<span data-count="problemCount">0</span></div><div class="l">common industry integration problems solved today</div></div>
+    <div class="st"><div class="n">0</div><div class="l">outbound calls of its own: runs fully offline</div></div>
   </div>
 </section>
 
-<!-- OBJECTIVE -->
-<section id="objective">
+<!-- WHERE WE WIN -->
+<style>
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:36px;border-bottom:2px solid var(--line)}
+.tab{border:0;background:none;padding:14px 20px;font:600 16px var(--sans);color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;min-height:44px}
+.tab[aria-selected=true]{color:var(--petrol);border-color:var(--brass)}
+.panel{display:none;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:44px;padding-top:36px}
+.panel.on{display:grid}
+@media (max-width:960px){.panel.on{grid-template-columns:minmax(0,1fr)}}
+.panel h3{font-size:30px;color:var(--petrol);margin-bottom:14px}
+.panel .why{color:var(--muted);font-size:17px;margin:0 0 22px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:22px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px}
+.kpi b{display:block;font:600 28px var(--serif);color:var(--brassW)}
+.kpi span{font-size:13.5px;color:var(--muted);line-height:1.4;display:block}
+.pts{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.pts li{padding-left:28px;position:relative;font-size:15.5px}
+.pts li::before{content:"";position:absolute;left:0;top:6px;width:16px;height:16px;border-radius:50%;background:var(--tealS);box-shadow:inset 0 0 0 5px var(--teal)}
+.widget{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px}
+.widget .wt{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:12px;flex-wrap:wrap}
+.widget .wt b{font-size:15px;color:var(--petrol)}
+.small{font-size:13px;color:var(--muted)}
+.pack{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:16px}
+@media (max-width:560px){.pack{grid-template-columns:minmax(0,1fr)}}
+.files{list-style:none;margin:0;padding:0;font:13.5px var(--mono)}
+.files button{width:100%;text-align:left;background:none;border:0;border-radius:6px;padding:8px 10px;cursor:pointer;color:var(--ink);font:inherit;min-height:36px}
+.files button:hover{background:var(--paper)}.files button[aria-pressed=true]{background:var(--tealS);color:var(--tealD)}
+.files .dir{padding:8px 10px;color:var(--muted)}
+.files .ind{padding-left:24px}
+.fview{background:var(--paper);border-radius:10px;padding:16px;font-size:14.5px}
+.fview h4{margin:0 0 8px;font:600 15px var(--sans);color:var(--petrol)}
+.fview ul{margin:8px 0 0;padding-left:18px}
+.fview p{margin:0 0 8px}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:3px 8px;border-radius:4px}
+.t-ok{background:var(--okB);color:var(--ok)}.t-warn{background:var(--warnB);color:var(--warn)}.t-bad{background:var(--badB);color:var(--bad)}.t-info{background:var(--tealS);color:var(--tealD)}
+.verify{margin-top:12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.steps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-bottom:16px}
+.sp{height:6px;border-radius:3px;background:var(--line);transition:background .3s}.sp.on{background:var(--teal)}
+.cr{border:1px solid var(--line);border-radius:10px;padding:16px;min-height:220px}
+.cr .h{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.cr .h b{font-size:15px}
+.cr p{margin:0 0 8px}
+.diff{font:13px/1.6 var(--mono);background:var(--paper);border-radius:8px;padding:10px 12px;margin:10px 0}
+.diff .m{color:var(--bad)}.diff .p{color:var(--ok)}
+.reg{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:8px 0}
+.reg i{display:block}
+.ctrl{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.map{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:12px}
+@media (max-width:560px){.map{grid-template-columns:minmax(0,1fr)}}
+.code{background:var(--petrol3);color:#E3EFEE;border-radius:10px;padding:12px;font:12.5px/1.7 var(--mono);overflow-x:auto;white-space:pre}
+.code span[data-k]{border-radius:4px;padding:0 2px;cursor:pointer;transition:background .2s;border-bottom:1px dotted rgba(212,168,75,.6)}
+.code span.hl{background:rgba(212,168,75,.35);color:#fff}
+.code .t{color:#7E9A9C}
+.rule{margin-top:12px;background:var(--paper);border-radius:8px;padding:12px 14px;font-size:14.5px;min-height:70px}
+.rule b{color:var(--petrol)}
+.sla{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.sl{border-radius:10px;padding:12px;border:1px solid var(--line);transition:background .4s}
+.sl b{display:block;font-size:13.5px}.sl .v{font:600 22px var(--serif)}
+.sl.g{background:var(--okB);border-color:#BFDCC7}.sl.a{background:var(--warnB);border-color:#EBD5A8}.sl.r{background:var(--badB);border-color:#EDC2BD}
+.clu{border:1px solid var(--line);border-radius:10px;padding:14px}
+.clu .row1{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.vals{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}
+.vals span{font:12.5px var(--mono);background:var(--paper);padding:4px 8px;border-radius:4px}
+@media (max-width:560px){.kpis,.sla{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="win">
   <div class="wrap">
-    <div class="eyebrow">Our objective</div>
-    <h2>Every enterprise system should be able to talk to every other, safely.</h2>
-    <p class="lede">Parley is building the interoperability layer for regulated businesses: any application, API, file, message, database or partner, connected through transformation, validation and governance that auditors trust.</p>
+    <div class="eyebrow">Where Parley wins</div>
+    <h2>Every integration tool converts formats. We win where the stakes are.</h2>
+    <p class="lede">Audit, governance, migration and day-to-day operations are where integration projects in regulated businesses lose months and fail reviews. Parley is built around them. Pick one.</p>
+    <div class="tabs" role="tablist" aria-label="Where Parley wins">
+      <button class="tab" role="tab" aria-selected="true" aria-controls="p-audit" id="t-audit">Audit</button>
+      <button class="tab" role="tab" aria-selected="false" aria-controls="p-gov" id="t-gov">Governance</button>
+      <button class="tab" role="tab" aria-selected="false" aria-controls="p-mig" id="t-mig">Migration</button>
+      <button class="tab" role="tab" aria-selected="false" aria-controls="p-ops" id="t-ops">Operations</button>
+    </div>
 
-    <div class="obj-grid">
+    <div class="panel on" role="tabpanel" id="p-audit" aria-labelledby="t-audit">
       <div>
-        <h3 style="margin-bottom:18px">Why integration is still slow and risky</h3>
-        <ul class="problems">
-          <li><span class="x">✕</span><span><b>Specs drift from reality.</b> Mapping specifications live in Word files and email threads, so nobody can prove the running configuration is the one that was approved.</span></li>
-          <li><span class="x">✕</span><span><b>Projects start from zero.</b> Teams already hold mapping spreadsheets, sample files and XSDs, then re-key them into a tool by hand.</span></li>
-          <li><span class="x">✕</span><span><b>Failures are silent.</b> No retries, no dead-letter queue, no visibility, and editing a failed payment is done by one person with no second check.</span></li>
-          <li><span class="x">✕</span><span><b>Cost doesn't follow value.</b> Licences grow faster than the integrations they run, and every new environment or partner adds to the bill.</span></li>
+        <h3>Evidence in one click, not weeks of screenshots.</h3>
+        <p class="why">Parley produces one signed evidence pack for a period and a scope, prepared for MAS TRM, RBI, ISO/IEC 27001:2022 or your internal audit. Exceptions are found for you before the auditor finds them.</p>
+        <div class="kpis">
+          <div class="kpi"><b>9</b><span>control areas covered in the cover report</span></div>
+          <div class="kpi"><b>7</b><span>kinds of exception detected automatically</span></div>
+          <div class="kpi"><b>1</b><span>signed manifest: any changed file is caught</span></div>
+        </div>
+        <ul class="pts">
+          <li>Every security and configuration event in a hash-chained, tamper-evident audit log, with a chain check and CSV export.</li>
+          <li>Field lineage: any output value traced back to its source field and every step in between.</li>
+          <li>A nightly compliance check compares each running integration with its approved version and signed specification.</li>
+          <li>Control areas carry ISO/IEC 27001:2022 Annex A references and a column for your own framework.</li>
         </ul>
       </div>
-      <div>
-        <blockquote class="quote">"Parley turns your mapping sheets and sample files into governed, signed-off integrations in days, not months."</blockquote>
-        <p style="color:var(--muted);margin-top:22px">We don't try to win on "converting format A to format B". Every serious integration tool does that. Parley wins on <b>governance, speed from real project artefacts, day-to-day operations, regional focus and price</b>.</p>
+      <div class="widget">
+        <div class="wt"><b>Explore an evidence pack</b><span class="small">evidence-2026-Q4.zip · illustrative</span></div>
+        <div class="pack">
+          <ul class="files" id="packFiles"></ul>
+          <div class="fview" id="packView" aria-live="polite"></div>
+        </div>
+        <div class="verify"><button class="btn btn-line" id="verifyBtn">Check this pack</button><span id="verifyOut" class="small" aria-live="polite">Verifies every file against the signed manifest.</span></div>
       </div>
     </div>
 
-    <div class="goals">
-      <div class="goal"><div class="k">GOAL 01</div><h3>Prove what runs</h3><p>Any auditor can open a live integration and see who specified, signed, approved and deployed exactly what is running.</p></div>
-      <div class="goal"><div class="k">GOAL 02</div><h3>Days, not months</h3><p>A typical bank mapping workbook becomes a tested, specified integration in under an hour.</p></div>
-      <div class="goal"><div class="k">GOAL 03</div><h3>Scales with you, inside your network</h3><p>From one server to a Kubernetes or OpenShift estate, priced per environment, installed on-premise, working with no internet at all.</p></div>
-    </div>
-  </div>
-</section>
-
-<!-- WHAT MAKES PARLEY UNIQUE -->
-<section class="pillars-sec" id="unique">
-  <div class="wrap">
-    <div class="eyebrow">What makes Parley unique</div>
-    <h2>Three things we lead with.</h2>
-    <p class="lede">Built for the people who answer for integrations: operations teams at 2 a.m., and auditors at quarter end.</p>
-
-    <div class="pillars">
-      <div class="pillar">
-        <div class="num">01</div>
+    <div class="panel" role="tabpanel" id="p-gov" aria-labelledby="t-gov">
+      <div>
         <h3>What's signed is what runs.</h3>
-        <p>Every integration has a specification signed off for exactly the configuration that is live, tied by its fingerprint.</p>
-        <ul>
-          <li>Maker-checker on every change</li>
-          <li>Four-eyes approval before an edited message is resent</li>
-          <li>Tamper-evident, hash-chained audit log</li>
-          <li>One-click audit pack per integration</li>
+        <p class="why">A specification is generated from the configuration and signed for exactly that configuration. Change one field and the approver sees what breaks, how the change behaved on real traffic, and who made it, before anything goes live.</p>
+        <div class="kpis">
+          <div class="kpi"><b>500</b><span>recent real messages each change is rerun on</span></div>
+          <div class="kpi"><b>2</b><span>people on every change and every repair</span></div>
+          <div class="kpi"><b>3</b><span>risk levels shown to the approver</span></div>
+        </div>
+        <ul class="pts">
+          <li>Maker-checker on every configuration change, reference table and format definition.</li>
+          <li>Four-eyes repair: an edited payment can't leave Parley without a second person's approval.</li>
+          <li>Impact analysis: removed or renamed fields, routed integrations and partners that depend on them.</li>
+          <li>Sensitive fields encrypted with AES-256-GCM in every stored copy, masked on screen; unmasking needs a reason and is logged.</li>
         </ul>
       </div>
-      <div class="pillar">
-        <div class="num">02</div>
-        <h3>Start from what teams already have.</h3>
-        <p>Mapping spreadsheets, sample files, XSDs and your own format directory become tested integrations in hours.</p>
-        <ul>
-          <li>Import multi-sheet mapping workbooks and XSD / JSON Schema</li>
-          <li>Smart mapping that learns from your approved mappings</li>
-          <li>Ready-made accelerators: pain.001, camt.053, MT103 ↔ pacs.008</li>
-          <li>Specs generated to PDF and Word, in your brand</li>
-        </ul>
-      </div>
-      <div class="pillar">
-        <div class="num">03</div>
-        <h3>Built for operations and regulators, at any scale.</h3>
-        <p>The console your operations team lives in, and the evidence your regulator asks for.</p>
-        <ul>
-          <li>Dashboard, calendar, alerts to e-mail, Teams and Slack</li>
-          <li>Retries, dead letters, validation and duplicate checks</li>
-          <li>Evidence packs for MAS TRM, RBI and ISO/IEC 27001:2022</li>
-          <li>Runs on-premise and fully offline</li>
-        </ul>
+      <div class="widget">
+        <div class="wt"><b>Follow one change from edit to live</b><span class="small" id="govCount">Step 1 of 6</span></div>
+        <div class="steps" id="govBar"></div>
+        <div class="cr" id="govCard" aria-live="polite"></div>
+        <div class="ctrl"><button class="btn btn-line" id="govPrev">← Back</button><button class="btn btn-primary" id="govNext">Next step →</button></div>
       </div>
     </div>
 
-    <h3 style="margin-top:72px;font-size:26px">And underneath, details others leave to you</h3>
-    <div class="diff">
-      <div class="d"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E7C7B" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="M4 9h16M9 9v11"/></svg></div><h4>Customer-owned format directory</h4><p>Upload the standards you already licence. Compare your own format against them and get a gap report and a signed spec. Nothing leaves your network.</p></div>
-      <div class="d"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E7C7B" stroke-width="2"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></div><h4>Regression testing on real traffic</h4><p>Each change is rerun on its last 500 real messages before approval: "498 same, 2 different", field by field.</p></div>
-      <div class="d"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E7C7B" stroke-width="2"><circle cx="5" cy="12" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="19" cy="19" r="2"/><path d="M7 12h5l5-6M12 12l5 6"/></svg></div><h4>Impact, lineage and dependency map</h4><p>"What breaks if the core system goes down?" in one click. Trace any output field back to its source and every step in between.</p></div>
-      <div class="d"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E7C7B" stroke-width="2"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div><h4>Field-level encryption</h4><p>Account numbers and IDs encrypted (AES-256-GCM) in every stored copy and masked on screen; unmasking needs a reason and is logged.</p></div>
-      <div class="d"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E7C7B" stroke-width="2"><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="4"/></svg></div><h4>Schema drift and failure clusters</h4><p>Parley notices when a sender stops sending a field, suggests the replacement, and groups failures by likely cause with a suggested fix.</p></div>
-      <div class="d"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E7C7B" stroke-width="2"><path d="M4 5h16v11H8l-4 4z"/></svg></div><h4>Envoy, an optional assistant</h4><p>Off by default and switched on by an administrator. Drafts mappings and finds failed messages from plain words, on a built-in offline engine or a model inside your own network. Nothing is applied without a person.</p></div>
-      <div class="d"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E7C7B" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h4>Business SLAs, not message counts</h4><p>"Morning payment file by 10:00", "delivered within 10 minutes": green, amber and red on the dashboard, with alerts before the breach.</p></div>
-      <div class="d"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E7C7B" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div><h4>Business value dashboard</h4><p>Executives see "SGD 120M across 22,000 payments", converted with your own approved FX table.</p></div>
-      <div class="d"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E7C7B" stroke-width="2"><circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M3 20c0-3 2-5 5-5s5 2 5 5M11 20c0-3 2-5 5-5s5 2 5 5"/></svg></div><h4>Record matching and golden records</h4><p>Match customers and suppliers across systems despite typos, with a review queue and a cross-reference table every mapping can use.</p></div>
+    <div class="panel" role="tabpanel" id="p-mig" aria-labelledby="t-mig">
+      <div>
+        <h3>Migrate legacy formats without a big-bang cutover.</h3>
+        <p class="why">MT to ISO 20022, mainframe files to APIs, one system to its replacement. Start from your existing mapping sheets and the definitions you already hold, test on real traffic, and reconcile every total before anything is delivered.</p>
+        <div class="kpis">
+          <div class="kpi"><b>97%</b><span>ISO 20022 adoption after the SWIFT MT/MX coexistence period ended</span></div>
+          <div class="kpi"><b>14 Nov</b><span>2026: structured town and country data required in CBPR+ messages</span></div>
+          <div class="kpi"><b>6</b><span>ready-made banking accelerators</span></div>
+        </div>
+        <ul class="pts">
+          <li>Accelerators for MT103 ↔ pacs.008, MT940 → camt.053, pain.001, pain.002 and camt.053, checked against your own usage guidelines and XSDs.</li>
+          <li>COBOL copybooks and EBCDIC read and written natively: COMP-3, binary, signed fields, OCCURS and REDEFINES.</li>
+          <li>Very large files read record by record with flat memory, restarted from the last good chunk, with counts and control totals reconciled.</li>
+          <li>Replacing a system: its message history replayed to the successor, checked first without sending, then reconciled with the old system record by record.</li>
+          <li>Data moved in the right order (accounts before contacts before deals), and records matched across systems into golden records.</li>
+        </ul>
+        <p class="src">Adoption and address figures: SWIFT, “ISO 20022 in bytes: the journey continues”.</p>
+      </div>
+      <div class="widget">
+        <div class="wt"><b>MT103 → pacs.008, field by field</b><span class="small">Hover or tap a field · fictional data</span></div>
+        <div class="map">
+          <div class="code" id="mtPane"></div>
+          <div class="code" id="mxPane"></div>
+        </div>
+        <div class="rule" id="mapRule" aria-live="polite"><b>Pick a field</b> to see the rule Parley applies, exactly as it appears in the signed specification.</div>
+      </div>
     </div>
+
+    <div class="panel" role="tabpanel" id="p-ops" aria-labelledby="t-ops">
+      <div>
+        <h3>Operations teams see causes, not just failures.</h3>
+        <p class="why">Business service levels instead of message counts, failures grouped by their cause with a likely fix, and alerts in the channels your team already uses.</p>
+        <div class="kpis">
+          <div class="kpi"><b>P95</b><span>end-to-end time per integration, including retries</span></div>
+          <div class="kpi"><b>3</b><span>alert channels: e-mail, Teams, Slack, plus webhooks</span></div>
+          <div class="kpi"><b>1 step</b><span>to resend a whole group that failed at delivery</span></div>
+        </div>
+        <ul class="pts">
+          <li>SLAs like “morning payment file by 10:00” and “delivered within 10 minutes”: green, amber, red, alerted before the breach.</li>
+          <li>Schema drift: a field a sender stopped sending is flagged, with the likely replacement, before it causes failures.</li>
+          <li>Replies matched to the messages they answer (pain.002 to pain.001); a late reply or a rejection raises an alert.</li>
+          <li>Prometheus metrics, JSON logs and OpenTelemetry traces for the monitoring you already run.</li>
+        </ul>
+      </div>
+      <div class="widget">
+        <div class="wt"><b>This morning's service levels</b><span class="small">illustrative</span></div>
+        <div class="sla">
+          <div class="sl g"><b>Payment file by 10:00</b><span class="v">Met</span><div class="small">arrived 09:41</div></div>
+          <div class="sl a"><b>Statements within 10 min</b><span class="v">At risk</span><div class="small">P95 8 min 40 s</div></div>
+          <div class="sl r" id="slaRed"><b>Partner orders</b><span class="v" id="slaRedV">6 failed</span><div class="small" id="slaRedS">since 08:15</div></div>
+        </div>
+        <div class="clu">
+          <div class="row1"><b>Why messages are failing</b><span class="tag t-bad" id="cluTag">New cause</span></div>
+          <p style="margin:8px 0 0">6 failed at mapping: <b>codes the branch table doesn't have yet</b>.</p>
+          <div class="vals"><span>999 ×4</span><span>777 ×2</span></div>
+          <p class="small" style="margin:0 0 12px">Likely cause: two new branch codes. Suggested fix: add them to the approved <code>branch-bics</code> reference table, then resend the group.</p>
+          <div class="ctrl" style="margin-top:0"><button class="btn btn-primary" id="cluFix">Add codes and resend group</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SEE IT WORK -->
+<style>
+.try{background:var(--petrol);color:#fff}
+.try h2{color:#fff}.try .lede{color:#AFC4C5}
+.samples{display:flex;gap:10px;flex-wrap:wrap;margin:32px 0 22px}
+.sample{border:1.5px solid rgba(255,255,255,.2);background:rgba(255,255,255,.03);color:#E3EFEE;border-radius:999px;padding:10px 16px;cursor:pointer;font-size:14.5px;min-height:44px}
+.sample[aria-pressed=true]{border-color:var(--brass);background:rgba(212,168,75,.12);color:#fff}
+.lab{display:grid;grid-template-columns:minmax(0,1fr) 220px minmax(0,1fr);gap:18px;align-items:stretch}
+@media (max-width:960px){.lab{grid-template-columns:minmax(0,1fr)}}
+.pane{background:var(--petrol3);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:16px;display:flex;flex-direction:column;min-height:300px}
+.pane .ph{font-size:13px;color:#9FB7B9;margin-bottom:10px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pane pre{margin:0;font:12.5px/1.65 var(--mono);color:#E3EFEE;white-space:pre-wrap;word-break:break-word;flex:1}
+.pane pre .d{color:#5E7C7F}
+.trace{display:flex;flex-direction:column;gap:9px;justify-content:center}
+.ts{display:flex;align-items:center;gap:10px;font-size:14px;color:#7E9A9C;transition:color .3s}
+.ts i{width:22px;height:22px;border-radius:50%;border:2px solid #36585D;flex:none;display:grid;place-items:center;font-style:normal;font-size:12px;transition:all .3s}
+.ts.ok{color:#E3EFEE}.ts.ok i{background:var(--tealL);border-color:var(--tealL);color:var(--petrol)}
+.ts.rv i{background:var(--brass);border-color:var(--brass);color:var(--petrol)}
+.checks{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;min-height:30px}
+.checks span{font-size:13px;padding:5px 10px;border-radius:999px;background:rgba(43,179,166,.14);color:#BFE9E3;border:1px solid rgba(43,179,166,.35)}
+</style>
+<section class="try" id="try">
+  <div class="wrap">
+    <div class="eyebrow" style="color:var(--brass)">See it work</div>
+    <h2>Watch a message go through Parley.</h2>
+    <p class="lede">Pick a sample and press Run. Each stage is recorded for the message, so an operator or an auditor sees exactly where a value came from and where a failure stopped.</p>
+    <div class="samples" id="samples"></div>
+    <div class="lab">
+      <div class="pane"><div class="ph"><span>Input</span><span id="inFmt"></span></div><pre id="inBody"></pre></div>
+      <div class="trace" id="trace"></div>
+      <div class="pane"><div class="ph"><span>Output</span><span id="outFmt"></span></div><pre id="outBody"></pre></div>
+    </div>
+    <div class="checks" id="checks" aria-live="polite"></div>
+    <div style="display:flex;gap:12px;align-items:center;margin-top:18px;flex-wrap:wrap"><button class="btn btn-primary" id="runBtn">▶ Run</button><span class="small" style="color:#9FB7B9">Fictional data. The stages and checks are the ones Parley records for every message.</span></div>
   </div>
 </section>
 
 <!-- COMPARE -->
-<section>
+<style>
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:30px 0 18px}
+.fbtn{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:9px 16px;cursor:pointer;font-size:14.5px;color:var(--ink);min-height:44px}
+.fbtn[aria-pressed=true]{border-color:var(--teal);background:var(--tealS);color:var(--tealD);font-weight:600}
+.cmp{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:15px}
+.cmp th,.cmp td{padding:14px 18px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+.cmp thead th{background:var(--petrol);color:#fff;font-weight:600}
+.cmp thead th:last-child{background:var(--teal)}
+.cmp td:first-child{font-weight:600;width:22%}
+.cmp td:nth-child(2){color:var(--muted);width:32%}
+.cmp tr:last-child td{border-bottom:0}
+@media(max-width:700px){.cmp thead{display:none}.cmp tr{display:grid;padding:10px 0;border-bottom:1px solid var(--line)}.cmp td{border:0;padding:4px 16px;width:auto!important}.cmp td::before{content:attr(data-l);display:block;font-size:12px;color:var(--muted);font-weight:600}}
+</style>
+<section id="compare">
   <div class="wrap">
-    <div class="eyebrow">The difference in practice</div>
-    <h2>A typical integration project, and the same project on Parley.</h2>
-    <table class="cmp">
-      <thead><tr><th></th><th>Typical project</th><th>With Parley</th></tr></thead>
-      <tbody>
-        <tr><td>Specification</td><td>A Word document, emailed for approval, out of date within weeks</td><td>Generated from the configuration, signed by named reviewers, tied to what is running</td></tr>
-        <tr><td>Getting started</td><td>Mapping sheet re-keyed into a tool by a developer</td><td>Mapping sheet, sample file or XSD imported as it is; smart suggestions for the rest</td></tr>
-        <tr><td>Changing a mapping</td><td>Deployed, then tested in production</td><td>Rerun on recent real messages, impact shown to the approver, then maker-checker</td></tr>
-        <tr><td>A failed payment</td><td>Edited and resent by one operator</td><td>Repair with a before/after diff, approved by a second person, kept in the timeline</td></tr>
-        <tr><td>Audit</td><td>Weeks of screenshots and spreadsheets</td><td>One evidence pack for the period, with exceptions found automatically and a signed manifest</td></tr>
-        <tr><td>Where it runs</td><td>A vendor cloud, or a large on-premise footprint</td><td>Your data centre, your database, with no internet if you wish</td></tr>
-      </tbody>
-    </table>
+    <div class="eyebrow">How Parley is different</div>
+    <h2>The same integration, done the usual way and done on Parley.</h2>
+    <p class="lede">What changes for the people who build, approve, run and audit integrations.</p>
+    <div class="filters" id="cmpFilters"></div>
+    <table class="cmp"><thead><tr><th>Area</th><th>The usual way</th><th>With Parley</th></tr></thead><tbody id="cmpBody"></tbody></table>
   </div>
 </section>
 
-<!-- HOW IT WORKS -->
-<section id="how" style="padding-top:0">
+<!-- PROOF -->
+<style>
+.proof{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.pgrid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:40px;margin-top:40px}
+@media(max-width:960px){.pgrid{grid-template-columns:minmax(0,1fr)}}
+.ibar{display:grid;grid-template-columns:170px minmax(0,1fr) 40px;gap:12px;align-items:center;margin-bottom:6px;cursor:pointer;border-radius:8px;padding:6px 8px;border:0;background:none;width:100%;text-align:left;font:inherit;color:inherit;min-height:44px}
+.ibar:hover,.ibar[aria-pressed=true]{background:var(--paper)}
+.ibar .lbl{font-size:14.5px}
+.ibar .trk{height:14px;border-radius:7px;display:flex;overflow:hidden}
+.ibar .trk i{display:block}
+.ibar .v{font-size:14px;font-weight:600;text-align:right}
+@media(max-width:480px){.ibar{grid-template-columns:120px minmax(0,1fr) 34px}}
+.search{width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:8px;font:16px var(--sans);margin-bottom:12px}
+.search:focus{border-color:var(--teal);outline:none}
+.uclist{max-height:440px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.uc{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);align-items:start;font-size:14.5px}
+.uc:last-child{border-bottom:0}
+.uc code{font:12.5px var(--mono);color:var(--tealD)}
+.uc .f{display:block;font-size:13px;color:var(--muted)}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--muted);margin:10px 0 0;flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+.probs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:20px}
+@media(max-width:960px){.probs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:560px){.probs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pb{border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--paper);cursor:pointer;text-align:left;font:inherit;color:inherit;min-height:74px}
+.pb b{display:block;font:12px var(--mono);color:var(--muted)}
+.pb span{font-size:13px;line-height:1.3;display:block}
+.pb.solved{border-left:4px solid var(--ok)}.pb.partly{border-left:4px solid var(--brass)}.pb.out{border-left:4px solid #BFC7C7}
+.pb[aria-pressed=true]{background:var(--tealS);border-color:var(--teal)}
+.pdet{margin-top:16px;background:var(--paper);border-radius:10px;padding:18px 20px;min-height:110px}
+.pdet h4{margin:0 0 6px;font-size:17px;color:var(--petrol)}
+.pdet p{margin:6px 0 0;font-size:15px}
+.fmt{width:100%;border-collapse:collapse;font-size:14.5px;margin-top:20px}
+.fmt th,.fmt td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left}
+.fmt th{font-size:13px;color:var(--muted);font-weight:600}
+.fmt td.c,.fmt th.c{text-align:center}
+.yes{color:var(--ok);font-weight:600}.no{color:#9AA5A6}
+</style>
+<section class="proof" id="proof">
   <div class="wrap">
-    <div class="eyebrow">How it works</div>
-    <h2>From mapping sheet to audited production flow.</h2>
-    <div class="steps">
-      <div class="step"><div class="dot">1</div><h3>Start from what you have</h3><p>Import a mapping workbook, sample files, an XSD, or pick an accelerator. Compare against the formats in your directory.</p></div>
-      <div class="step"><div class="dot">2</div><h3>Map without code</h3><p>A wizard with smart suggestions, lookups, calculations with exact decimals and each market's rounding, routing and validation rules.</p></div>
-      <div class="step"><div class="dot">3</div><h3>Sign off and approve</h3><p>The spec is generated, signed by reviewers and tied to the config. Regression tests run on real messages; a second person approves.</p></div>
-      <div class="step"><div class="dot">4</div><h3>Run and prove</h3><p>Operations console, SLAs, alerts, repairs with four eyes. At quarter end, one click for the evidence pack.</p></div>
-    </div>
-  </div>
-</section>
+    <div class="eyebrow">Proof, not promises</div>
+    <h2>Every claim on this page is tested on every release.</h2>
+    <p class="lede">Parley's use-case library and format catalogue run automatically against each release. Explore them: these are the same lists our customers receive.</p>
 
-<!-- FORMATS -->
-<section class="formats-sec" id="formats">
-  <div class="wrap">
-    <div class="eyebrow">Formats and connections</div>
-    <h2>Your files, messages and APIs, in the shapes they already have.</h2>
-    <p class="lede">Fourteen formats read and written today, each with worked examples re-tested on every release. Parley ships no standards content: it works with the definitions you already hold.</p>
-    <div class="fgrid">
-      <span class="f">JSON</span><span class="f">XML · XSD · XSLT</span><span class="f">CSV, any delimiter</span><span class="f">YAML</span><span class="f">Excel (.xlsx) in</span><span class="f">Fixed-width</span><span class="f">Key=value text</span>
-      <span class="f b">SWIFT MT</span><span class="f b">ISO 20022 (XML)</span><span class="f b">XBRL</span>
-      <span class="f">EDI ANSI X12</span><span class="f">UN/EDIFACT</span><span class="f">TRADACOMS</span><span class="f">HL7 v2 · FHIR</span>
-      <span class="f">Mainframe EBCDIC · COBOL copybook</span><span class="f">PDF &amp; scanned documents (OCR) in</span>
-    </div>
-    <div class="conn">
-      <div><b>APIs</b>HTTPS with OAuth2 / JWT, both ways; paging through partner and ERP APIs</div>
-      <div><b>Messaging</b>Kafka and RabbitMQ queues and topics</div>
-      <div><b>Databases</b>PostgreSQL, Oracle, SQL Server, MySQL: read by watermark, write in one transaction</div>
-      <div><b>Files &amp; e-mail</b>Exchange folders and SFTP servers for ERP and partner files; attachments from approved senders over IMAP</div>
-    </div>
-<pre class="code"><span class="c"># An integration is a readable, versioned configuration. Every change goes through maker-checker.</span>
-<span class="k">source</span>:  { <span class="k">format</span>: txt, <span class="k">mode</span>: swift_mt }        <span class="c"># MT103 from the legacy system</span>
-<span class="k">target</span>:  { <span class="k">format</span>: xml, <span class="k">namespace</span>: <span class="s">"urn:iso:std:iso:20022:tech:xsd:pacs.008.001.08"</span> }
-<span class="k">directory</span>: { <span class="k">target</span>: <span class="s">pacs.008</span> }               <span class="c"># checked against YOUR usage guideline</span>
-<span class="k">protect_fields</span>: [ debtor_account, creditor_account ]
-<span class="k">sla</span>:     { <span class="k">deliver_within_minutes</span>: 10 }</pre>
-  </div>
-</section>
-
-<!-- INDUSTRIES -->
-<section id="industries">
-  <div class="wrap">
-    <div class="eyebrow">Industries</div>
-    <h2>Industry-neutral product. Banking-first focus.</h2>
-    <p class="lede">A library of 130 real-world use cases tests every release. Parley is for organisations of any size, in any industry. We start with banks, NBFCs and payment companies in Singapore, India and Southeast Asia, and work with enterprises in every industry.</p>
-    <div class="ind" id="indGrid"></div>
-    <div class="legend"><span><i style="background:var(--ok)"></i>Ready today</span><span><i style="background:var(--brass)"></i>Ready, with a named gap</span><span><i style="background:#BFC7C7"></i>On the roadmap</span></div>
-
-    <div class="spot">
+    <div class="pgrid">
       <div>
-        <div class="eyebrow" style="margin-bottom:10px">Banking spotlight</div>
-        <h3 style="font-size:24px;margin-bottom:12px">Ready-made accelerators for the ISO 20022 move.</h3>
-        <p style="color:var(--muted);margin:0">Our own mapping templates, sample files and pre-written specs. Each is checked against your directory entry, with its sample output validated against your XSD, before a draft integration and spec are created.</p>
+        <h3 style="color:var(--petrol);margin-bottom:6px">Use cases by industry</h3>
+        <p class="small" style="margin:0 0 14px">Click an industry to filter the list.</p>
+        <div id="indBars"></div>
+        <div class="legend"><span><i style="background:var(--ok)"></i>Runs end to end</span><span><i style="background:var(--brass)"></i>Runs, with a named gap around it</span></div>
       </div>
-      <ul>
-        <li><span>→</span> MT103 → pacs.008 &nbsp;and&nbsp; pacs.008 → MT103</li>
-        <li><span>→</span> MT940 → camt.053</li>
-        <li><span>→</span> Legacy JSON / CSV → pain.001 payment initiation</li>
-        <li><span>→</span> pain.002 status → JSON</li>
-        <li><span>→</span> camt.053 statement → JSON ledger</li>
-        <li><span>→</span> Business rules for amounts, currencies, IBAN, BIC and IFSC</li>
-      </ul>
+      <div>
+        <input class="search" id="ucSearch" type="search" placeholder="Search, e.g. MT103, FHIR, Shopify, mainframe" aria-label="Search use cases">
+        <div class="small" id="ucCount" style="margin-bottom:8px"></div>
+        <div class="uclist" id="ucList"></div>
+      </div>
     </div>
+
+    <h3 style="color:var(--petrol);margin-top:64px">Common industry integration problems</h3>
+    <p class="small" style="margin:6px 0 0">Click a problem to see how Parley handles it today.</p>
+    <div class="probs" id="probs"></div>
+    <div class="legend"><span><i style="background:var(--ok)"></i>Solved today</span><span><i style="background:var(--brass)"></i>Partly solved</span><span><i style="background:#BFC7C7"></i>Out of scope</span></div>
+    <div class="pdet" id="pdet" aria-live="polite"></div>
+
+    <h3 style="color:var(--petrol);margin-top:64px">Formats read and written</h3>
+    <div style="overflow-x:auto"><table class="fmt" id="fmtTable"><thead><tr><th>Format</th><th>Family</th><th class="c">Read</th><th class="c">Write</th><th class="c">Worked examples</th></tr></thead><tbody></tbody></table></div>
+    <p class="src">Parley ships no standards content. It works with the format definitions you already hold, in your own format directory.</p>
   </div>
 </section>
 
-<!-- DEPLOY & SECURITY -->
-<section id="deploy" style="background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+<!-- SECURITY -->
+<style>
+.dep{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:40px}
+@media(max-width:860px){.dep{grid-template-columns:minmax(0,1fr)}}
+.dep .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:26px}
+.dep h3{font-size:19px;margin-bottom:12px;color:var(--petrol)}
+.dep ul{margin:0;padding-left:18px;font-size:14.5px}.dep li{margin:6px 0}
+</style>
+<section id="security">
   <div class="wrap">
-    <div class="eyebrow">Deployment and security</div>
-    <h2>Runs where your data lives.</h2>
-    <p class="lede">Parley makes no outbound call of its own. It installs inside your network, from a signed offline bundle if you have no internet at all.</p>
+    <div class="eyebrow">Security and deployment</div>
+    <h2>Runs where your data lives, at any scale.</h2>
+    <p class="lede">Parley makes no outbound call of its own. It installs inside your network, from one server to a Kubernetes estate, and from a signed offline bundle if you have no internet at all.</p>
     <div class="dep">
-      <div class="card"><h3>Install your way</h3><ul><li>Kubernetes and OpenShift (Helm chart)</li><li>Plain Linux servers: RHEL 8–9, Ubuntu 22.04–24.04</li><li>Single-server Docker Compose</li><li>Air-gapped bundle with SHA-256 checksums and optional GPG signature</li><li>Any number of instances, with no shared storage; monitoring through Prometheus, JSON logs and OpenTelemetry</li></ul></div>
-      <div class="card"><h3>Your database</h3><ul><li>PostgreSQL, Oracle Database 19c and later, and Microsoft SQL Server 2019 and later (also Azure SQL)</li><li>Versioned, reviewable database upgrades; ready-made SQL for your DBAs</li><li>Least-privilege database users</li><li>Retention rules per integration</li></ul></div>
+      <div class="card"><h3>Install your way</h3><ul><li>Kubernetes and OpenShift (Helm chart)</li><li>Plain Linux servers: RHEL 8–9, Ubuntu 22.04–24.04</li><li>Single-server Docker Compose</li><li>Air-gapped bundle with SHA-256 checksums and optional GPG signature</li><li>Any number of instances with no shared storage; a queue with priority lanes and per-partner rate limits</li></ul></div>
+      <div class="card"><h3>Your database</h3><ul><li>PostgreSQL, Oracle Database 19c and later, Microsoft SQL Server 2019 and later (also Azure SQL)</li><li>Versioned, reviewable database upgrades with ready-made SQL for your DBAs</li><li>Least-privilege database users</li><li>Retention rules per integration</li></ul></div>
       <div class="card"><h3>Security controls</h3><ul><li>Single sign-on with OpenID Connect (Entra ID, AD FS, Okta, Keycloak, Ping)</li><li>Secrets from HashiCorp Vault, AWS Secrets Manager or Azure Key Vault</li><li>Field-level encryption and masking, with key rotation</li><li>Client certificates (mutual TLS) for partners and payment hubs</li><li>Non-root, read-only container image; a software bill of materials and weekly vulnerability scans</li></ul></div>
     </div>
   </div>
 </section>
 
-<!-- ROADMAP -->
-<section id="roadmap">
+<!-- COMPANY -->
+<style>
+.company{background:#fff;border-top:1px solid var(--line)}
+.founders{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;margin-top:44px}
+@media(max-width:860px){.founders{grid-template-columns:minmax(0,1fr)}}
+.founder{display:grid;grid-template-columns:140px minmax(0,1fr);gap:26px;align-items:start}
+@media(max-width:480px){.founder{grid-template-columns:minmax(0,1fr)}}
+.founder img{width:140px;height:140px;border-radius:50%;object-fit:cover;border:3px solid #fff;box-shadow:0 0 0 2px var(--brass)}
+.founder h3{font-size:27px;margin-top:6px;color:var(--petrol)}
+.founder .role{font-weight:600;font-size:13.5px;color:var(--teal);margin:6px 0 12px}
+.founder p{color:var(--muted);margin:0 0 10px}
+.clients{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.clients span{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;color:var(--petrol)}
+</style>
+<section class="company" id="company">
   <div class="wrap">
-    <div class="eyebrow">Roadmap</div>
-    <h2>What's live, and what's next.</h2>
-    <p class="lede">Bank buyers run due diligence, so we say plainly what is on the roadmap.</p>
-    <div class="rm">
-      <div class="col"><h3><span class="tag ok">Live</span> Shipped and tested</h3>
-        <ul>
-          <li>Signed specs, maker-checker, four-eyes repair, audit and evidence packs</li>
-          <li>Format directory with gap analysis, fully offline</li>
-          <li>Database, API, queue, folder and e-mail connectors</li>
-          <li>Reference tables and live lookups for enrichment</li>
-          <li>Routing, splitting, filtering and merging many messages into one file or report; partner templates and bulk onboarding</li>
-          <li>Pick-ups at set times, and replies matched to the messages they answer (e.g. pain.002 to pain.001), with alerts for late replies and rejections</li>
-          <li>Steps in dependency order: contacts wait for their accounts, deals for both, whatever order the files arrive in</li>
-          <li>A drawn flow of every integration, and of every message step by step: done, failed, waiting or not reached</li>
-          <li>An undo when a later step fails: the ERP order is cancelled when the warehouse refuses it</li>
-          <li>Lineage, impact analysis, regression testing, schema drift</li>
-          <li>SLA monitoring, business metrics, Envoy assistant</li>
-          <li>SFTP, client certificates (mutual TLS), Prometheus and OpenTelemetry monitoring</li>
-          <li>A queue that absorbs peaks: priority lanes, rate limits per partner, order kept per account</li>
-          <li>Very large files read in chunks: flat memory, restart from the last good chunk, totals reconciled</li>
-        </ul>
-      </div>
-      <div class="col"><h3><span class="tag nx">Next</span> On the roadmap</h3>
-        <ul>
-          <li>Multi-step orchestration flows with a visual flow view</li>
-          <li>Published throughput for 5, 20 and 100 GB files</li>
-          <li>AI-assisted mapping with a model you approve, measured against the built-in matcher</li>
-          <li>Native SAP RFC / IDoc, and IoT protocols (MQTT, OPC UA)</li>
-          <li>Partner self-service portal and canonical data models</li>
-          <li>Microsoft SQL Server, Git-based change and environment promotion</li>
-          <li>Published load tests and signed container images</li>
-        </ul>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- FOUNDER -->
-<section class="founder-sec" id="founder">
-  <div class="wrap">
-    <div class="eyebrow">Leadership</div>
+    <div class="eyebrow">Company</div>
     <h2>Built by people who have lived the integration project.</h2>
+    <p class="lede">Parley serves banks, payment companies and enterprises worldwide, in any industry and at any size.</p>
     <div class="founders">
       <div class="founder">
-        <img src="assets/ankit-singhai.jpg" alt="Ankit Singhai" width="150" height="150">
+        <img src="assets/ankit-singhai.jpg" alt="Ankit Singhai" width="140" height="140">
         <div>
           <h3>Ankit Singhai</h3>
           <div class="role">Founder &amp; Chief Executive Officer</div>
-          <p>Ankit founded Parley to make integration something any bank or enterprise, of any size, can govern, prove and afford. He leads the company's product, strategy and partnerships from Singapore, with a focus on banks, NBFCs and payment companies across Singapore, India and Southeast Asia.</p>
-          <p>His conviction is simple: the specification your auditor signs should be the configuration that runs, and the mapping sheet your team already wrote should be the first step, not wasted effort.</p>
+          <p>Ankit has 15 years of experience delivering data and integration work for major banks around the world. He founded Parley so that any bank or enterprise can govern, prove and run its integrations without a tier-1 budget.</p>
+          <p>His conviction: the specification your auditor signs should be the configuration that runs, and the mapping sheet your team already wrote should be the first step, not wasted effort.</p>
+          <div class="small" style="margin-top:12px">Banks he has worked with include</div>
+          <div class="clients"><span>UOB</span><span>Maybank</span><span>Piraeus Bank</span><span>RMB</span></div>
         </div>
       </div>
       <div class="founder">
-        <img src="assets/maryada-gohil.jpg" alt="Maryada Gohil" width="150" height="150">
+        <img src="assets/maryada-gohil.jpg" alt="Maryada Gohil" width="140" height="140">
         <div>
           <h3>Maryada Gohil</h3>
           <div class="role">Co-founder</div>
-          <p>Maryada co-founded Parley and works alongside Ankit to build the company from Singapore, bringing Parley to regulated businesses across Singapore, India and Southeast Asia.</p>
+          <p>Maryada co-founded Parley and works alongside Ankit to build the company and bring Parley to regulated businesses around the world.</p>
         </div>
       </div>
     </div>
-    <!-- TODO before publishing: add each founder's background and LinkedIn link. -->
+    <!-- TODO before publishing: add LinkedIn links for each founder. -->
   </div>
 </section>
 
 <!-- CTA -->
+<style>
+.cta{background:var(--petrol);color:#fff;text-align:center;padding:88px 0}
+.cta h2{font-size:clamp(30px,4vw,46px);color:#fff}
+.cta p{color:#AFC4C5;max-width:660px;margin:16px auto 30px;font-size:17px}
+.cta .ctas{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.cta .mail{margin-top:18px;color:#CFDCDD;font-size:15px}
+footer{background:var(--petrol3);color:#8FA6A8;font-size:13.5px;padding:34px 0}
+footer .row{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;align-items:center}
+footer b{color:#fff;font-family:var(--serif);font-size:17px}
+</style>
 <section class="cta" id="contact">
   <div class="wrap">
     <h2>Bring one integration. Leave with it signed off.</h2>
-    <p>We're opening pilots with banks, NBFCs, payment companies and enterprises of any size. Send us a mapping sheet and a sample file; we'll show you the tested, specified integration.</p>
-    <div class="ctas" id="ctaButtons">
+    <p>Send us a mapping sheet and a sample file. We'll show you the tested, specified integration, the approvals around it and the evidence pack your auditor would receive.</p>
+    <div class="ctas">
+      <a class="btn btn-primary" href="mailto:ankit.singhai@parley.services?subject=Parley%20walkthrough">Book a walkthrough</a>
       <a class="btn btn-ghost" href="https://universal-transformer.onrender.com" target="_blank" rel="noopener">Open the live demo →</a>
     </div>
+    <div class="mail">ankit.singhai@parley.services</div>
   </div>
 </section>
 
 <footer>
   <div class="wrap row">
-    <div class="lock"><b>Parley</b> · Enterprise Data Interoperability Platform · Where every system meets.</div>
-    <div>© 2026 Parley. Founded by Ankit Singhai (CEO) and Maryada Gohil. Standards names belong to their owners; Parley ships no standards content.</div>
+    <div><b>Parley</b> · Enterprise Data Interoperability Platform · Where every system meets.</div>
+    <div>© 2026 Parley · parley.services · Standards names belong to their owners; Parley ships no standards content.</div>
   </div>
 </footer>
 
 <script>
-  // Set this before publishing; the "Request a pilot" button appears when it is filled in.
-  const CONTACT_EMAIL = "";
+/*DATA-START*/
+const DATA = {"useCases":[{"id":"RET-01","ind":"Retail","name":"Excel product catalogue → Shopify","flow":"Excel catalogue (.xlsx) → Shopify product API (illustrative shape)","status":"ready"},{"id":"RET-02","ind":"Retail","name":"ERP product data → Amazon marketplace","flow":"ERP product master → Amazon listings payload (illustrative)","status":"ready"},{"id":"RET-03","ind":"Retail","name":"ERP product data → Lazada","flow":"ERP product master → Lazada product create (illustrative)","status":"ready"},{"id":"RET-04","ind":"Retail","name":"ERP product data → Shopee","flow":"ERP product master → Shopee add item (illustrative)","status":"ready"},{"id":"RET-05","ind":"Retail","name":"PIM → e-commerce platform","flow":"PIM export (XML) → E-commerce product import (JSON)","status":"ready"},{"id":"RET-06","ind":"Retail","name":"CSV product feed → JSON product feed","flow":"Supplier CSV feed → JSON product feed","status":"ready"},{"id":"RET-07","ind":"Retail","name":"Warehouse inventory → marketplace stock update","flow":"WMS inventory report → Marketplace stock update (illustrative)","status":"ready"},{"id":"RET-08","ind":"Retail","name":"POS inventory → ERP inventory","flow":"POS end-of-day export → ERP inventory posting (XML)","status":"ready"},{"id":"RET-09","ind":"Retail","name":"ERP inventory → Shopify","flow":"ERP product master → Shopify inventory levels (illustrative)","status":"ready"},{"id":"RET-10","ind":"Retail","name":"Supplier stock feed → internal inventory","flow":"Supplier fixed-width stock file → Internal inventory (JSON)","status":"ready"},{"id":"RET-11","ind":"Retail","name":"ERP pricing → marketplace pricing","flow":"ERP product master → Marketplace price update (illustrative)","status":"ready"},{"id":"RET-12","ind":"Retail","name":"Multi-currency price conversion","flow":"ERP price list → Regional price lists","status":"ready"},{"id":"RET-13","ind":"Retail","name":"Tax-inclusive → tax-exclusive price format","flow":"Shelf price list (GST inclusive) → B2B price list (net of GST)","status":"ready"},{"id":"RET-14","ind":"Retail","name":"Promotional pricing synchronisation","flow":"Promotion plan → Shop sale-price schedule (JSON)","status":"ready"},{"id":"RET-15","ind":"Retail","name":"Marketplace order → ERP sales order","flow":"Marketplace order (JSON) → ERP sales order (XML)","status":"ready"},{"id":"RET-16","ind":"Retail","name":"Website order → warehouse system","flow":"Web shop order (XML) → WMS pick import (CSV)","status":"ready"},{"id":"RET-17","ind":"Retail","name":"EDI purchase order → internal ERP","flow":"EDI X12 850 purchase order → ERP sales order (XML)","status":"ready"},{"id":"RET-18","ind":"Retail","name":"PDF purchase order → structured JSON","flow":"PDF purchase order → Purchase order (JSON)","status":"ready"},{"id":"RET-19","ind":"Retail","name":"CRM customer data → loyalty platform","flow":"CRM customers (JSON) → Loyalty platform members (JSON)","status":"ready"},{"id":"RET-20","ind":"Retail","name":"Retail customer data → marketing platform","flow":"CRM customers (JSON) → Marketing platform contact import (CSV)","status":"ready"},{"id":"RET-21","ind":"Retail","name":"Order to ERP and warehouse, undone when the warehouse refuses","flow":"Web shop order (JSON) → ERP sales order cancellation (JSON)","status":"ready"},{"id":"BNK-01","ind":"Banking & finance","name":"SWIFT MT103 → ISO 20022 pacs.008","flow":"SWIFT MT103 (tag:value text) → ISO 20022 pacs.008.001.08","status":"ready"},{"id":"BNK-02","ind":"Banking & finance","name":"ISO 20022 pacs.008 → legacy banking format","flow":"ISO 20022 pacs.008 → Legacy fixed-width payment record","status":"ready"},{"id":"BNK-03","ind":"Banking & finance","name":"Bank payment file → core banking system","flow":"Payment CSV file → Core banking payment instruction (XML)","status":"ready"},{"id":"BNK-04","ind":"Banking & finance","name":"Internal transaction data → regulatory XML","flow":"Transaction data mart (JSON) → Regulatory return (XML, illustrative)","status":"ready"},{"id":"BNK-05","ind":"Banking & finance","name":"CSV reports → XBRL reporting","flow":"Finance report (CSV) → XBRL instance (fictional taxonomy)","status":"ready"},{"id":"BNK-06","ind":"Banking & finance","name":"Excel financial reports → regulator format","flow":"Excel return (.xlsx) → Regulator return template (XML)","status":"ready"},{"id":"BNK-07","ind":"Banking & finance","name":"CRM customer data → core banking","flow":"CRM customer (JSON) → Core banking CIF create (XML)","status":"ready"},{"id":"BNK-08","ind":"Banking & finance","name":"KYC forms → structured compliance data","flow":"Online KYC form submission (JSON) → Compliance profile (JSON)","status":"ready"},{"id":"BNK-09","ind":"Banking & finance","name":"PDF onboarding forms → compliance platform","flow":"PDF onboarding form → Compliance profile (JSON)","status":"ready"},{"id":"BNK-10","ind":"Banking & finance","name":"Transaction logs → risk engine","flow":"Channel transaction log (key=value) → Risk engine score request (JSON)","status":"ready"},{"id":"BNK-11","ind":"Banking & finance","name":"Card system data → fraud system","flow":"Card switch authorisation file (fixed width) → Fraud system event (JSON)","status":"ready"},{"id":"BNK-12","ind":"Banking & finance","name":"AML alerts → investigation platform","flow":"AML monitoring alerts (CSV) → Case management API (JSON)","status":"ready"},{"id":"BNK-13","ind":"Banking & finance","name":"Treasury data → ERP","flow":"Treasury management system deals (JSON) → ERP journal import (CSV)","status":"ready"},{"id":"BNK-14","ind":"Banking & finance","name":"FX data → risk system","flow":"Market data FX rates (CSV) → Risk system market data (JSON)","status":"ready"},{"id":"BNK-15","ind":"Banking & finance","name":"Trade settlement messages → back office","flow":"SWIFT MT541 (tag:value text) → Back-office settlement record (JSON)","status":"ready"},{"id":"BNK-16","ind":"Banking & finance","name":"Legacy mainframe → REST API","flow":"Mainframe extract (EBCDIC, COBOL copybook) → REST API customer resource (JSON)","status":"ready"},{"id":"BNK-17","ind":"Banking & finance","name":"XML ↔ JSON banking systems","flow":"Core banking accounts extract (XML) → Digital channel accounts (JSON)","status":"ready"},{"id":"BNK-18","ind":"Banking & finance","name":"CSV ↔ core banking platform","flow":"Core banking accounts extract (XML) → Reporting tool import (CSV)","status":"ready"},{"id":"BNK-19","ind":"Banking & finance","name":"Loan system ↔ CRM","flow":"Loan management system (JSON) → CRM loan records (JSON)","status":"ready"},{"id":"BNK-20","ind":"Banking & finance","name":"Credit scoring system ↔ ERP","flow":"Credit scoring response (XML) → ERP credit limit update (JSON)","status":"ready"},{"id":"BNK-21","ind":"Banking & finance","name":"Payment status reports → matched to payment files","flow":"ERP payment batches (JSON) and bank status reports (pain.002) → Bank (ISO 20022 pain.001) and ERP status updates (JSON)","status":"ready"},{"id":"HLT-01","ind":"Healthcare","name":"HL7 v2 → FHIR","flow":"HL7 v2.5 ADT^A01 → FHIR R4 Patient + Encounter (JSON)","status":"ready"},{"id":"HLT-02","ind":"Healthcare","name":"FHIR → HL7 v2","flow":"FHIR R4 Patient (JSON) → HL7 v2.5 ADT^A08","status":"ready"},{"id":"HLT-03","ind":"Healthcare","name":"EMR → hospital information system","flow":"EMR patient (FHIR R4 JSON) → HIS patient registration (XML)","status":"ready"},{"id":"HLT-04","ind":"Healthcare","name":"Laboratory results → EMR","flow":"Laboratory system results (CSV) → FHIR Bundle of Observations (JSON)","status":"ready"},{"id":"HLT-05","ind":"Healthcare","name":"Radiology reports → EMR","flow":"RIS report (XML) → FHIR DiagnosticReport (JSON)","status":"ready"},{"id":"HLT-06","ind":"Healthcare","name":"Registration forms → patient record","flow":"Registration kiosk form (JSON) → FHIR Patient (JSON)","status":"ready"},{"id":"HLT-07","ind":"Healthcare","name":"PDF medical record → structured data","flow":"Scanned PDF discharge summary → FHIR Composition (JSON)","status":"ready"},{"id":"HLT-08","ind":"Healthcare","name":"Insurance claim form → hospital billing","flow":"Insurance claim form (JSON) → Hospital billing import (CSV)","status":"ready"},{"id":"HLT-09","ind":"Healthcare","name":"Hospital A → Hospital B data exchange","flow":"Hospital A FHIR Patient (JSON) → Hospital B FHIR Patient (JSON)","status":"ready"},{"id":"HLT-10","ind":"Healthcare","name":"Specialist clinic → hospital","flow":"Clinic referral (JSON) → FHIR ServiceRequest (JSON)","status":"ready"},{"id":"HLT-11","ind":"Healthcare","name":"Healthcare provider → insurer","flow":"Treatment record (XML) → FHIR Claim (JSON)","status":"ready"},{"id":"HLT-12","ind":"Healthcare","name":"Treatment records → insurance claims","flow":"Treatment record (XML) → Insurer claim submission (XML)","status":"ready"},{"id":"HLT-13","ind":"Healthcare","name":"Billing system → government submission","flow":"Billing system export (CSV) → Government subsidy submission (XML, illustrative)","status":"ready"},{"id":"HLT-14","ind":"Healthcare","name":"Insurance claims → ERP","flow":"Insurer claim decisions (JSON) → ERP receivables update (CSV)","status":"ready"},{"id":"HLT-15","ind":"Healthcare","name":"HL7 validation","flow":"FHIR Patient (JSON) → Validated FHIR Patient (JSON)","status":"ready"},{"id":"HLT-16","ind":"Healthcare","name":"ICD coding conversion","flow":"Historic diagnoses (ICD-9) → Diagnoses (ICD-10)","status":"ready"},{"id":"HLT-17","ind":"Healthcare","name":"SNOMED mapping","flow":"Local problem list codes (CSV) → Coded problem list (JSON)","status":"ready"},{"id":"HLT-18","ind":"Healthcare","name":"Clinical audit reports","flow":"Clinical audit results (JSON) → Quality report (CSV)","status":"ready"},{"id":"HLT-19","ind":"Healthcare","name":"Medical device data → EMR","flow":"Patient monitor gateway (JSON) → FHIR Observations (JSON)","status":"ready"},{"id":"HLT-20","ind":"Healthcare","name":"IoT monitoring device → hospital dashboard","flow":"IoT monitor gateway (JSON) → Ward dashboard feed (JSON)","status":"gap"},{"id":"LOG-01","ind":"Logistics","name":"Transport order → carrier format","flow":"TMS transport order (XML) → Carrier booking request (JSON)","status":"ready"},{"id":"LOG-02","ind":"Logistics","name":"Shipment data → DHL","flow":"Shipping system shipment (JSON) → DHL Express shipment request (illustrative)","status":"ready"},{"id":"LOG-03","ind":"Logistics","name":"Shipment data → FedEx","flow":"Shipping system shipment (JSON) → FedEx ship request (illustrative)","status":"ready"},{"id":"LOG-04","ind":"Logistics","name":"Shipment data → UPS","flow":"Shipping system shipment (JSON) → UPS shipment request (illustrative)","status":"ready"},{"id":"LOG-05","ind":"Logistics","name":"WMS → ERP","flow":"WMS shipment confirmation (XML) → ERP goods issue (JSON)","status":"ready"},{"id":"LOG-06","ind":"Logistics","name":"ERP → WMS","flow":"ERP outbound delivery (JSON) → WMS pick order (XML)","status":"ready"},{"id":"LOG-07","ind":"Logistics","name":"Inventory feed → logistics partner","flow":"Inventory feed (CSV) → 3PL stock position (JSON)","status":"ready"},{"id":"LOG-08","ind":"Logistics","name":"Barcode data → inventory database","flow":"Handheld scanner export (CSV) → Inventory count rows (JSON)","status":"ready"},{"id":"LOG-09","ind":"Logistics","name":"ASN → customer format","flow":"Supplier ASN (XML) → Customer receiving notice (JSON)","status":"ready"},{"id":"LOG-10","ind":"Logistics","name":"Bill of lading → ERP","flow":"Electronic bill of lading (XML) → ERP inbound shipment (JSON)","status":"ready"},{"id":"LOG-11","ind":"Logistics","name":"Customs documents → government format","flow":"Export declaration (JSON) → Customs declaration (XML, illustrative)","status":"ready"},{"id":"LOG-12","ind":"Logistics","name":"Shipping manifest → carrier format","flow":"Manifest (CSV) → Airline cargo manifest (XML, illustrative)","status":"ready"},{"id":"LOG-13","ind":"Logistics","name":"GPS data → logistics dashboard","flow":"Telematics GPS export (CSV) → Fleet dashboard feed (GeoJSON)","status":"gap"},{"id":"LOG-14","ind":"Logistics","name":"Multiple carrier tracking → unified format","flow":"Carrier tracking events (JSON) → Unified tracking events (JSON)","status":"ready"},{"id":"LOG-15","ind":"Logistics","name":"Delivery events → customer notifications","flow":"Delivery event (JSON) → Notification service request (JSON)","status":"ready"},{"id":"LOG-16","ind":"Logistics","name":"Supplier shipment feed → ERP","flow":"Supplier shipment feed (JSON) → ERP inbound delivery (XML)","status":"ready"},{"id":"LOG-17","ind":"Logistics","name":"Procurement data → logistics provider","flow":"Purchase order (XML) → Forwarder booking request (JSON)","status":"ready"},{"id":"LOG-18","ind":"Logistics","name":"Inventory forecast → warehouse system","flow":"Demand planning forecast (CSV) → WMS forecast import (XML)","status":"ready"},{"id":"LOG-19","ind":"Logistics","name":"Purchase orders → supplier portal","flow":"Purchase order (XML) → Supplier portal order (JSON)","status":"ready"},{"id":"LOG-20","ind":"Logistics","name":"Multi-carrier data aggregation","flow":"Several carrier feeds → Daily carrier performance report (CSV)","status":"ready"},{"id":"MFG-01","ind":"Manufacturing","name":"MES → ERP","flow":"MES confirmations (JSON) → ERP production confirmation (XML)","status":"ready"},{"id":"MFG-02","ind":"Manufacturing","name":"ERP → MES","flow":"ERP production orders (XML) → MES work order (JSON)","status":"ready"},{"id":"MFG-03","ind":"Manufacturing","name":"Production schedule → plant system","flow":"Planning schedule (CSV) → Line control schedule (XML)","status":"ready"},{"id":"MFG-04","ind":"Manufacturing","name":"Machine data → production dashboard","flow":"Machine controller snapshot (JSON) → Dashboard tile feed (JSON)","status":"ready"},{"id":"MFG-05","ind":"Manufacturing","name":"Supplier EDI → ERP","flow":"EDIFACT DELFOR → ERP delivery schedule (XML)","status":"ready"},{"id":"MFG-06","ind":"Manufacturing","name":"Supplier XML → ERP","flow":"Supplier e-invoice (XML) → ERP incoming invoice (JSON)","status":"ready"},{"id":"MFG-07","ind":"Manufacturing","name":"Supplier CSV → ERP","flow":"Supplier order confirmation (CSV) → ERP PO confirmation (XML)","status":"ready"},{"id":"MFG-08","ind":"Manufacturing","name":"Inspection report → quality system","flow":"Inspection app results (JSON) → QMS inspection lot result (XML)","status":"ready"},{"id":"MFG-09","ind":"Manufacturing","name":"Machine logs → quality dashboard","flow":"Machine alarm log (key=value) → Quality dashboard event (JSON)","status":"ready"},{"id":"MFG-10","ind":"Manufacturing","name":"Compliance reports → regulatory format","flow":"EHS emissions report (JSON) → Environmental return (XML, illustrative)","status":"ready"},{"id":"MFG-11","ind":"Manufacturing","name":"PLM → ERP","flow":"PLM released BOM (XML) → ERP BOM create (JSON)","status":"ready"},{"id":"MFG-12","ind":"Manufacturing","name":"PLM → manufacturing systems","flow":"PLM released BOM (XML) → MES product definition (XML)","status":"ready"},{"id":"MFG-13","ind":"Manufacturing","name":"CAD metadata → ERP","flow":"CAD metadata (XML) → ERP material master update (JSON)","status":"ready"},{"id":"MFG-14","ind":"Manufacturing","name":"Raw material inventory → ERP","flow":"Store system stock (CSV) → ERP physical inventory count (XML)","status":"ready"},{"id":"MFG-15","ind":"Manufacturing","name":"Production output → warehouse","flow":"Line output events (JSON) → WMS put-away request (CSV)","status":"ready"},{"id":"MFG-16","ind":"Manufacturing","name":"IoT sensors → production dashboard","flow":"IoT gateway payload (JSON) → Dashboard metrics (JSON)","status":"gap"},{"id":"MFG-17","ind":"Manufacturing","name":"IoT sensors → predictive maintenance platform","flow":"IoT gateway payload (JSON) → Predictive maintenance input (CSV)","status":"gap"},{"id":"MFG-18","ind":"Manufacturing","name":"SCADA → ERP","flow":"SCADA historian export (CSV) → ERP utility consumption posting (JSON)","status":"gap"},{"id":"MFG-19","ind":"Manufacturing","name":"PLC data → analytics platform","flow":"PLC gateway output (key=value) → Analytics event (JSON)","status":"gap"},{"id":"MFG-20","ind":"Manufacturing","name":"Machine telemetry → cloud platform","flow":"Machine controller snapshot (JSON) → Cloud IoT device message (JSON)","status":"gap"},{"id":"GOV-01","ind":"Government","name":"Citizen forms → government database","flow":"Online application form (JSON) → Case database record (JSON)","status":"ready"},{"id":"GOV-02","ind":"Government","name":"PDF applications → structured records","flow":"Scanned PDF application → Case database record (JSON)","status":"ready"},{"id":"GOV-03","ind":"Government","name":"Tax reports → government XML","flow":"Tax computation (CSV) → Corporate tax return (XML, illustrative)","status":"ready"},{"id":"GOV-04","ind":"Government","name":"Healthcare data → national registry","flow":"Hospital notifications (JSON) → National disease registry submission (XML, illustrative)","status":"ready"},{"id":"GOV-05","ind":"Government","name":"Education data → ministry reporting","flow":"School enrolment export (CSV) → Ministry enrolment return (JSON)","status":"ready"},{"id":"GOV-06","ind":"Government","name":"Land registry → public databases","flow":"Land registry title update (XML) → Open-data property record (JSON)","status":"ready"},{"id":"GOV-07","ind":"Government","name":"Procurement data → audit platform","flow":"e-Procurement awards (JSON) → Audit platform import (CSV)","status":"ready"},{"id":"GOV-08","ind":"Government","name":"Government ERP → regulatory system","flow":"Agency ERP GL extract (XML) → Central finance submission (JSON)","status":"ready"},{"id":"GOV-09","ind":"Government","name":"Legacy mainframe → API gateway","flow":"Mainframe batch file (EBCDIC, COBOL copybook) → API gateway resource (JSON)","status":"ready"},{"id":"GOV-10","ind":"Government","name":"Public service portal → back office","flow":"Citizen app service request (JSON) → Works management job (XML)","status":"ready"},{"id":"SAS-01","ind":"SaaS & technology","name":"Salesforce → Dynamics 365","flow":"Salesforce Account query result (JSON) → Dynamics 365 accounts (JSON, illustrative)","status":"ready"},{"id":"SAS-02","ind":"SaaS & technology","name":"HubSpot → Salesforce","flow":"HubSpot contacts (JSON) → Salesforce Lead composite request (JSON)","status":"ready"},{"id":"SAS-03","ind":"SaaS & technology","name":"Zendesk → ServiceNow","flow":"Zendesk ticket (JSON) → ServiceNow incident (JSON)","status":"ready"},{"id":"SAS-04","ind":"SaaS & technology","name":"Jira → Azure DevOps","flow":"Jira issue (JSON) → Azure DevOps work item fields (JSON)","status":"ready"},{"id":"SAS-05","ind":"SaaS & technology","name":"CRM → ERP","flow":"CRM won opportunity (JSON) → ERP sales order (XML)","status":"ready"},{"id":"SAS-06","ind":"SaaS & technology","name":"CRM → marketing automation","flow":"CRM contacts (JSON) → Marketing platform bulk upsert (JSON)","status":"ready"},{"id":"SAS-07","ind":"SaaS & technology","name":"Database → REST API","flow":"Database query result (CSV export) → REST API resource (JSON)","status":"ready"},{"id":"SAS-08","ind":"SaaS & technology","name":"REST API → GraphQL API","flow":"REST order payload (JSON) → GraphQL mutation request (JSON)","status":"ready"},{"id":"SAS-09","ind":"SaaS & technology","name":"CSV upload → SaaS application","flow":"HR upload (CSV) → SaaS bulk user create (JSON)","status":"ready"},{"id":"SAS-10","ind":"SaaS & technology","name":"Multi-tenant SaaS data migration","flow":"Source tenant export (JSON) → Target tenant import (JSON)","status":"ready"},{"id":"AI-01","ind":"Documents & assisted","name":"Invoice PDF → ERP JSON","flow":"Supplier invoice (PDF) → ERP incoming invoice (JSON)","status":"ready"},{"id":"AI-02","ind":"Documents & assisted","name":"Purchase order PDF → XML","flow":"Customer purchase order (PDF) → ERP sales order (XML)","status":"ready"},{"id":"AI-03","ind":"Documents & assisted","name":"Contract PDF → structured metadata","flow":"Contract (PDF) → Contract metadata (JSON)","status":"gap"},{"id":"AI-04","ind":"Documents & assisted","name":"Resume PDF → HR system","flow":"Candidate CV (PDF) → HR candidate profile (JSON)","status":"gap"},{"id":"AI-05","ind":"Documents & assisted","name":"Insurance claim PDF → claims platform","flow":"Insurance claim form (PDF) → Claims platform FNOL (JSON)","status":"ready"},{"id":"AI-06","ind":"Documents & assisted","name":"Auto-map source fields to target fields","flow":"Legacy payment file (JSON) → Payment message (XML)","status":"gap"},{"id":"AI-07","ind":"Documents & assisted","name":"Auto-detect schema changes","flow":"Partner payment (JSON), version 1 and version 2 → Change report (JSON)","status":"ready"},{"id":"AI-10","ind":"Documents & assisted","name":"Auto-suggest data quality corrections","flow":"Your format (sample, XSD or mapping sheet) → Gap report with suggested fixes","status":"gap"},{"id":"AI-11","ind":"Documents & assisted","name":"Purchase contract (Word) → ERP JSON","flow":"Purchase contract (Word .docx) → ERP purchase contract (JSON)","status":"ready"},{"id":"AI-12","ind":"Documents & assisted","name":"Delivery note photo → proof of delivery","flow":"Delivery note photo (PNG, JPEG or TIFF) → Proof of delivery (JSON)","status":"ready"}],"useCaseTotal":134,"checksPassed":131,"formats":[{"name":"JSON","family":"Data formats","read":true,"write":true,"examples":2},{"name":"XML","family":"Data formats","read":true,"write":true,"examples":4},{"name":"CSV and delimited text","family":"Data formats","read":true,"write":true,"examples":4},{"name":"YAML","family":"Data formats","read":true,"write":true,"examples":1},{"name":"Excel workbook (.xlsx)","family":"Office","read":true,"write":false,"examples":1},{"name":"Fixed-width flat files","family":"Text formats","read":true,"write":true,"examples":2},{"name":"Key=value text and logs","family":"Text formats","read":true,"write":true,"examples":2},{"name":"SWIFT MT (FIN tag:value)","family":"Banking","read":true,"write":true,"examples":2},{"name":"ANSI X12 EDI","family":"EDI","read":true,"write":true,"examples":2},{"name":"UN/EDIFACT","family":"EDI","read":true,"write":true,"examples":2},{"name":"TRADACOMS","family":"EDI","read":true,"write":true,"examples":2},{"name":"HL7 v2","family":"Healthcare","read":true,"write":true,"examples":2},{"name":"Mainframe files (EBCDIC, COBOL copybook)","family":"Mainframe","read":true,"write":true,"examples":2},{"name":"Word documents (.docx)","family":"Documents","read":true,"write":false,"examples":1},{"name":"Images (PNG, JPEG, TIFF)","family":"Documents","read":true,"write":false,"examples":1},{"name":"PDF and scanned documents","family":"Documents","read":true,"write":false,"examples":3}],"formatExamples":33,"problems":[{"id":"P01","title":"Different data formats","status":"solved","proof":["RET-01","RET-06","RET-10","BNK-02","BNK-17","MFG-09","AI-01"],"problem":"Teams convert CSV, Excel, XML, JSON, EDI, flat files, PDF and proprietary formats by hand, which is slow and error-prone.","today":"Parley converts between JSON, XML, CSV (any delimiter), YAML, EDI (X12, EDIFACT, TRADACOMS), HL7 v2, fixed-width flat files, key=value text, SWIFT MT and mainframe (EBCDIC) files, with XSLT for complex XML. Any source can become any target through one configurable mapping, without code. Excel workbooks are read directly, both as messages and as mapping sheets. PDF and Word documents and photos or scans (PNG, JPEG, TIFF) are read into fields and line tables, with a person checking anything uncertain."},{"id":"P02","title":"Legacy systems cannot talk to modern systems","status":"solved","proof":["BNK-16","GOV-09","BNK-01","SAS-01","SAS-07"],"problem":"Mainframe and COBOL-era systems hold critical data that Salesforce, Dynamics 365, ServiceNow or Shopify cannot read.","today":"Parley reads fixed-width mainframe extracts and SWIFT MT text and turns them into the JSON or XML that modern platforms expect, delivering over HTTPS with OAuth2/JWT or message queues (Kafka, RabbitMQ). SaaS platforms are reached through their APIs both ways: delivery over HTTPS with OAuth2/JWT, and pulling records page by page (changed since the last run). Mainframe files are read and written directly: EBCDIC (or ASCII) records laid out by the COBOL copybook, with packed decimals (COMP-3), binary fields, signed numbers, OCCURS and REDEFINES."},{"id":"P03","title":"EDI integration","status":"solved","proof":["RET-17","MFG-05","LOG-09","LOG-19"],"problem":"B2B partners still exchange purchase orders, invoices, shipping notices and inventory in X12, EDIFACT or TRADACOMS, while others send custom XML.","today":"Parley reads and writes ANSI X12, UN/EDIFACT and TRADACOMS: separators and release characters, composite elements, segment loops (line items, parties, shipment hierarchy) and the envelopes, with control counts (SE/GE/IEA, UNT/UNZ, MTR/END) filled in automatically. EDI messages map to and from XML, JSON, CSV or the ERP's format like any other message, and custom-XML partners work alongside. Message definitions come from your own format directory; Parley ships no EDI standards content."},{"id":"P04","title":"API incompatibility","status":"solved","proof":["SAS-02","SAS-03","RET-19","AI-06","AI-07"],"problem":"Every system names and shapes fields differently (\"customerName\" vs \"full_name\"), so each connection needs costly mapping work and breaks when an API changes.","today":"No-code field mapping with renames, value transforms, lookups and defaults; smart mapping suggestions with the reason for each match; Envoy, an optional assistant switched on by your administrator, drafts whole mappings with a confidence per rule and writes rules from plain words, on its built-in engine or on a model your bank runs inside its own network; schema validation of input and output; every configuration versioned with maker-checker approval and a signed specification, so API changes are controlled and traceable. Parley notices when a sender's messages change shape (a field stops arriving, a new one appears), suggests the likely replacement field and turns it into a mapping change for a second person to approve. A new version of a format shows what changed and which integrations it puts at risk. The partner's published API definition (OpenAPI or WSDL) is checked every night against the version each integration was built on, so a removed, renamed or newly mandatory field is reported before any message fails, with a suggested fix tested on recent messages. When a field is renamed or an address moves, one change updates every integration that has it, tested on recent messages and approved once; any message can be run step by step, delivering nothing, to see exactly what each step does."},{"id":"P05","title":"Data trapped in PDFs, Word files and photos","status":"solved","proof":["AI-01","AI-02","RET-18","BNK-09","GOV-02","HLT-07","AI-05","AI-11","AI-12"],"problem":"Invoices, purchase orders, contracts and shipping documents arrive as PDFs, Word files or photos and are keyed in by hand.","today":"PDF documents are read directly: text PDFs exactly, and scanned pages through OCR. Extraction rules take the fields (after a label, or by pattern) and the repeating lines (invoice and order lines), turning amounts and dates into proper values. Where the layout differs by sender, an optional AI model you approve (on your own servers if needed) fills the remaining fields. Every field records where it came from, and documents with a missing field, an unread line, OCR text or AI values wait for a person to check them against the original PDF before the message continues. Word documents (contracts, forms) are read the same way, tables included, and photos or scans of a document (PNG, JPEG, TIFF) through OCR, always checked by a person who sees the picture beside the fields. Then Parley validates, maps and delivers the data like any other message, keeping the original file with the message for audit."},{"id":"P06","title":"ERP integration challenges","status":"solved","proof":["RET-15","LOG-05","LOG-06","MFG-01","MFG-11","BNK-13"],"problem":"SAP, Oracle, Dynamics 365, NetSuite and Infor are configured differently at every customer, with different schemas, field names and export formats.","today":"Parley normalises ERP data through per-customer mappings (orders, deliveries, BOMs, invoices, journals) and starts from what the team has: sample files, the ERP's XSDs, or the mapping spreadsheet. Parley connects to ERPs through their standard interfaces: OData and REST APIs (sending, and pulling page by page), database tables and views (reading new rows by watermark, inserting or updating rows in one transaction), file exchange folders (IDoc and flat files picked up and written), and SFTP servers (files picked up and uploaded, with the server's identity checked and an optional checksum file). Connection secrets stay in the bank's secret store, never in the configuration."},{"id":"P07","title":"Multi-country standards","status":"solved","proof":["RET-12","RET-13","BNK-11","RET-08","MFG-07","BNK-04"],"problem":"Date formats, currencies, tax fields, character sets and regulatory formats differ by country, causing silent data mismatches.","today":"Date reformatting (e.g. DD/MM/YYYY to ISO), currency-code checks (ISO 4217), currency conversion with the FX rate valid on the transaction date, tax calculations with dated tax rates, each country's rounding rule (2 decimals, cash rounding, nearest 100), amounts in each currency's decimals, any input character set (UTF-8, UTF-16, Windows code pages, ISO-8859), and regulatory XML validated against the regulator's own schema. Rates and codes live in reference tables your team maintains, with maker-checker approval and version history."},{"id":"P08","title":"Retail partner onboarding (one format, many retailers)","status":"solved","proof":["RET-02","RET-03","RET-04","RET-11","RET-17"],"problem":"Suppliers must maintain a different integration for each retailer (JSON for Amazon, EDI for Walmart, XML for Target).","today":"The same internal product, order or inventory data is published to several retailers, each with its own mapping, created quickly from templates and accelerators. EDI retailers (X12, EDIFACT, TRADACOMS) are handled like any other format. One internal message is routed to every retailer in a single flow (one-to-many, by content, item by item), and new retailers are onboarded from a partner template: a spreadsheet of retailers becomes one approved integration each, and a change to the template reaches all of them."},{"id":"P09","title":"Supplier integration at scale","status":"solved","proof":["MFG-06","MFG-07","LOG-16","RET-10"],"problem":"Manufacturers receive Excel, CSV, XML, EDI and e-mail attachments from hundreds or thousands of suppliers with no standard.","today":"Each supplier format is standardised into one internal format; new suppliers are set up from a sample file or spreadsheet in minutes, smart mapping learns from every approved mapping, and the format directory shows how a supplier's file differs from your standard. Supplier Excel workbooks are read directly as messages. EDI files from suppliers are read directly. Suppliers are onboarded in bulk from a partner template and a supplier list, each through approval. Supplier files sent by e-mail are collected from the mailbox (approved senders only) and processed. Suppliers that exchange files over SFTP are collected from and delivered to directly."},{"id":"P10","title":"Master data synchronisation","status":"solved","proof":["RET-05","RET-19","MFG-13","BNK-07","SAS-10"],"problem":"Product catalogues, customer records, inventory and prices drift apart across systems, causing duplicates, wrong prices and stock mismatches.","today":"Consistent transformation of master data between systems with validation and duplicate detection on key fields, so the same record is not sent twice. Records from two systems are matched by similarity (names, addresses, phones, e-mails, dates; typos, word order, accents and company suffixes tolerated), with uncertain pairs in a review queue for a person to decide. Matched records become golden records by survivorship rules (which system wins, longest or newest value), and a cross-reference table (system id to golden id) is approved and then used by every mapping. Data moved in several files is taken in dependency order: contacts wait until their accounts are delivered, and deals until both are, whatever order the files arrive in. Two systems are reconciled on a schedule: records only one has and fields that differ (with a tolerance for amounts and dates), who wins per field, and the fixes sent as normal messages. In a two-way sync, a change Parley delivered isn't sent back again when the other system echoes it. Any customer, product or supplier can be looked up by an id from any system to see its id in every other system and the messages about it, and business terms that different integrations define in different ways (such as \"net amount\" with and without tax) are listed so one definition can be agreed."},{"id":"P11","title":"Replacing a system","status":"partly","proof":[],"problem":"When a vendor replaces one application with another, the new one needs years of history, usually moved by a one-off migration project and scripts.","today":"Parley keeps every message each system sent. When a system is replaced, its successor's integration is built in Parley and the messages of any period are replayed to it, as they were originally sent: checked first without sending anything, then in the background batch by batch, with pause and resume. A system that joins later gets the same history; nothing is sent twice to the same system. After the move, an extract of the old system is reconciled with what Parley delivered to the new one, record by record, and the differences are fixed as normal messages."},{"id":"D01","title":"Contract conversion","status":"out","proof":["AI-03"],"problem":"Legal teams convert contracts between PDF and Word and need key terms as structured data.","today":"Converting documents between PDF and Word is a job for document-management tools; Parley does not aim to replace them. Key terms (parties, dates, term, renewal and notice periods, liability cap) are read from contract PDFs and Word documents into structured data and checked by a person."},{"id":"D02","title":"Invoice processing","status":"solved","proof":["MFG-06","AI-01"],"problem":"Invoices arrive as PDFs, images and e-mails and are keyed into the ERP by hand.","today":"Structured e-invoices (XML, EDI, CSV, Excel) are validated and posted to the ERP, including invoices that arrive as e-mail attachments from approved senders. PDF and scanned invoices are read into header fields and invoice lines, checked by a person when anything is uncertain, and posted the same way."},{"id":"D03","title":"Purchase order processing","status":"solved","proof":["RET-15","RET-17","SAS-05","RET-18","AI-02"],"problem":"Orders arrive as EDI, XML, PDF and Excel and must be turned into ERP sales orders.","today":"XML, JSON, CSV and Excel purchase orders are mapped into ERP sales orders with validation, duplicate checks and calculated line and order totals. EDI orders (X12 850, EDIFACT ORDERS, TRADACOMS ORDERS) are read and mapped the same way, and so are PDF orders, including scanned ones read through OCR."},{"id":"R01","title":"Product catalogue syndication","status":"solved","proof":["RET-01","RET-02","RET-03","RET-04","RET-05","RET-06"],"problem":"Each marketplace (Shopee, Lazada, Amazon, TikTok Shop, Shopify) needs different product fields.","today":"One internal catalogue is transformed into each marketplace's product format, including category codes, status rules and image lists, with no code. Listings are sent to each marketplace API over HTTPS with OAuth2, with retries, and the marketplace's reply is kept with the message."},{"id":"R02","title":"Inventory synchronisation","status":"solved","proof":["RET-07","RET-08","RET-09","LOG-07"],"problem":"Slow or inconsistent stock updates cause overselling and stock mismatches.","today":"Stock updates are transformed and delivered in real time over HTTP or message queues, with automatic retries and alerts when deliveries fail. Parley calculates available stock (on hand minus reserved). One stock update is routed to every channel in a single flow, split by item and filtered by channel, with each channel's delivery tracked and repairable on its own."},{"id":"R03","title":"Price synchronisation","status":"solved","proof":["RET-12","RET-13","RET-11","RET-14"],"problem":"Prices must be converted between currencies, tax-inclusive and tax-exclusive formats, and rounded per channel.","today":"Price lists and promotions with start and end dates are synchronised between ERP, shop and marketplaces, converted into each market's currency with the FX rate valid on the price's start date, switched between tax-inclusive and tax-exclusive prices with the tax rate valid on that date, and rounded by each channel's rule. Exact decimal arithmetic, so totals always reconcile."},{"id":"B01","title":"SWIFT message conversion (MT to MX / ISO 20022)","status":"solved","proof":["BNK-01","BNK-02","BNK-15"],"problem":"Banks worldwide are migrating from SWIFT MT to ISO 20022 while legacy systems still produce MT.","today":"Ready-made conversions MT103 → pacs.008, pacs.008 → MT103 and MT940 → camt.053, plus pain.001, pain.002 and camt.053 flows, checked against the bank's own usage guidelines and validated against the bank's XSDs before go-live."},{"id":"B02","title":"Regulatory reporting","status":"solved","proof":["BNK-04","BNK-05","BNK-06"],"problem":"Each regulator wants its own XML, CSV or XBRL format, and conversions are error-prone.","today":"Internal data is mapped to the regulator's XML or CSV format, validated against the regulator's schema, signed off and archived with a full audit trail. Excel returns are read directly. XBRL instances are produced with one element per taxonomy concept, namespaces, contexts and units, and validated against the regulator's schemas held in the format directory."},{"id":"H01","title":"Hospitals cannot exchange data","status":"solved","proof":["HLT-01","HLT-02","HLT-03","HLT-09","HLT-10","HLT-11","HLT-16","HLT-17"],"problem":"Hospitals, clinics, labs and insurers use HL7 v2, FHIR, XML and JSON, so Hospital A cannot talk to Hospital B.","today":"FHIR, XML and JSON exchanges between hospitals, clinics, labs, devices and insurers, with validation against the hospital's FHIR profiles, code mapping through the hospital's own code maps held as reference tables (ICD-9 to ICD-10, local codes to SNOMED CT), and claim charges from the tariff table. HL7 v2 messages (ADT, ORU and others) are read and written, with components, repetitions and escape sequences, so HL7 v2 systems exchange data with FHIR systems. Patients are matched across hospitals through the master patient index (name and birth date, typos tolerated), so Hospital B receives its own record number."},{"id":"L01","title":"Carriers use different standards","status":"solved","proof":["LOG-02","LOG-03","LOG-04","LOG-09","LOG-10","LOG-11","LOG-14","LOG-20"],"problem":"DHL, FedEx, UPS and local carriers each need their own format for bookings, labels, customs forms, bills of lading and ASNs.","today":"One shipment record is transformed into each carrier's booking format; customs declarations, bills of lading, ASNs and tracking events are converted and normalised. EDI ASNs (856, DESADV) are read and written. Tracking events from every carrier run through one flow, with each carrier's codes in a reference table. Bookings are sent to each carrier's API with OAuth2; the carrier's reply, including the label, is kept with the message and transformed back for the caller. Every carrier's tracking feed can be merged into one daily performance report (shipments, on-time share, transit hours and cost per carrier)."},{"id":"T01","title":"Schema mismatch (missing or renamed fields)","status":"solved","proof":["AI-06","HLT-15"],"problem":"\"name\" in one system is \"firstName\" in another; required fields are missing.","today":"Field mapping with defaults, required-field checks, smart suggestions and schema validation. A business glossary gives fields one business term (\"Dbtr.Nm\", \"CustomerName\" and \"ClientName\" are all \"Customer legal name\"), shown in specifications, lineage and where-used, and Parley flags a field the sender has stopped sending before it causes failures."},{"id":"T02","title":"Data type mismatch","status":"solved","proof":["RET-02","BNK-02"],"problem":"One system sends 12345, the other expects \"12345\".","today":"Type conversions (text, whole number, decimal, true/false), fixed decimals and padding."},{"id":"T03","title":"Invalid data (e.g. 31/02/2026)","status":"solved","proof":["BNK-03","HLT-15"],"problem":"Impossible dates and bad values travel through to downstream systems.","today":"Business rules reject invalid dates, amounts, currencies, IBANs, BICs and IFSC codes, with schema validation on input and output; the sender gets a clear error and the message is kept for repair. Before go-live, Parley generates valid test messages and messages that each break one rule from the format definition, and shows which bad ones an integration would still let through."},{"id":"T04","title":"Character encoding issues","status":"solved","proof":[],"problem":"UTF-8, UTF-16, ASCII and Windows (ANSI) files corrupt names and addresses in multinational businesses.","today":"Any input character set (detected automatically for UTF-8 and UTF-16, or configured, e.g. Windows-1252, ISO-8859-1, Shift-JIS). Output in the character set the receiver needs, for CSV, text, EDI, HL7 and XML files: a character the receiver's character set doesn't have is reported with its line, or replaced by \"?\" if you choose, instead of arriving corrupted."},{"id":"T05","title":"Very large files (5–100 GB)","status":"partly","proof":[],"problem":"Transformation engines run out of memory or time on very large files.","today":"Very large CSV, text, fixed-width, JSON-lines and XML files are read record by record in chunks, so memory stays flat whatever the size. After each chunk a checkpoint is saved: a file that stops resumes from its last good chunk, not from the start. Bad records are set aside in an error report, record counts and control totals are reconciled before anything is delivered, and files are kept encrypted on a shared disk or in S3-compatible storage. Every setting (chunk size, bad-record limit, delivery) can be changed per integration."},{"id":"T06","title":"Duplicate records","status":"solved","proof":["SAS-10"],"problem":"The same order or payment is processed twice; duplicate customers pile up.","today":"Duplicate detection on key fields within a time window (reject or flag), with operator overrides recorded. Near-duplicates are caught too: names and addresses are compared by similarity (\"NORTHWIND TRADING PTE. LTD., 1 Orchard Rd\" is the same as \"Northwind Trading Pte Ltd, 1 Orchard Road\"), and duplicate records across systems are matched and merged into golden records."},{"id":"T07","title":"Error handling, retries and visibility","status":"solved","proof":["BNK-21","RET-21"],"problem":"Most integrations fail silently because there is no retry, no visibility and no audit trail.","today":"Automatic retries with back-off, a dead-letter queue, bulk resend, four-eyes repair of failed messages, a dashboard and calendar of every message, e-mail / Teams / Slack alerts, and a tamper-evident audit log. Failures are grouped by cause with a likely reason and a suggested fix (\"6 failed: codes the branch table doesn't have yet: 999, 777\"), and a group that failed at delivery is resent in one step. Each integration shows where its time goes, stage by stage (mapping, lookups, partner response, retries), and what got slower; a monthly health report lists idle integrations, unused tables, old format versions, near-duplicate mappings and configurations without a signed specification. Parley also feeds the monitoring tools you already run: Prometheus metrics (messages, failures, time per stage, background jobs), JSON logs carrying each message's id, and traces that follow a message from the sending system through Parley to the target. Messages that expect a reply (a payment file and its status report, an order and its confirmation) are linked to it when it comes; a reply that doesn't come in time, or a rejection, raises an alert instead of going unnoticed. When one message updates several systems and one of them refuses it, the systems already updated are undone (e.g. the ERP order is cancelled when the warehouse can't fulfil it)."}]};
+/*DATA-END*/
+</script>
+<script>
+{
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const sleep = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms));
 
-  // Use-case library, from test-automation/reports/COVERAGE.md (regenerate there, then update here).
-  const INDUSTRIES = [
-    ["Banking & financial services", 20, 0, 0, "MT ↔ MX, regulatory XML and XBRL, KYC, AML, fraud"],
-    ["Retail", 20, 0, 0, "Marketplace catalogues, stock, prices, EDI orders"],
-    ["Healthcare", 19, 1, 0, "HL7 v2 ↔ FHIR, claims, ICD and SNOMED codes"],
-    ["Logistics & supply chain", 18, 1, 1, "Carrier bookings, ASNs, customs, tracking"],
-    ["Manufacturing", 15, 5, 0, "MES, ERP, PLM, supplier EDI, machine data"],
-    ["Government & public sector", 10, 0, 0, "Citizen forms, registries, mainframe to API"],
-    ["SaaS & technology", 9, 1, 0, "CRM ↔ ERP, ticketing, REST to GraphQL"],
-    ["Document & assisted", 4, 4, 2, "Invoice and order PDFs, schema change detection"],
-  ];
-  const grid = document.getElementById("indGrid");
-  for (const [name, ready, gap, road, desc] of INDUSTRIES) {
-    const total = ready + gap + road;
-    const el = document.createElement("div");
-    el.className = "i";
-    el.innerHTML = `<h4>${name}</h4><div class="meta">${ready} of ${total} ready today</div>
-      <div class="bar"><span style="width:${ready/total*100}%"></span><span style="width:${gap/total*100}%"></span><span style="width:${road/total*100}%"></span></div>
-      <p>${desc}</p>`;
-    grid.appendChild(el);
-  }
+/* ---------- numbers ---------- */
+const UC = DATA.useCases;
+const NUM = {
+  useCaseTotal: DATA.useCaseTotal, runnable: UC.length, checksPassed: DATA.checksPassed,
+  formatCount: DATA.formats.length, formatExamples: DATA.formatExamples,
+  solved: DATA.problems.filter(p => p.status === "solved").length, problemCount: DATA.problems.length,
+};
+const countUp = el => {
+  const end = NUM[el.dataset.count] || 0;
+  if (reduce) { el.textContent = end; return; }
+  const t0 = performance.now();
+  const tick = t => { const p = Math.min(1, (t - t0) / 1100); el.textContent = Math.round(end * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+};
+const io = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return;
+  if (e.target.dataset.count) countUp(e.target); else e.target.classList.add("in");
+  io.unobserve(e.target);
+}), { threshold: .15 });
+$$("[data-count]").forEach(el => { el.textContent = NUM[el.dataset.count] || 0; io.observe(el); });
+$$("section:not(.hero):not(.stats) h2, .widget, .dep .card, .founder, .pgrid").forEach(el => { el.classList.add("reveal"); io.observe(el); });
 
-  if (CONTACT_EMAIL) {
-    const subject = encodeURIComponent("Parley pilot");
-    const a = document.createElement("a");
-    a.className = "btn btn-primary"; a.href = `mailto:${CONTACT_EMAIL}?subject=${subject}`; a.textContent = "Request a pilot";
-    document.getElementById("ctaButtons").prepend(a);
-  } else {
-    // No contact address yet: point the header and hero buttons at the demo instead of an empty section.
-    const DEMO = "https://universal-transformer.onrender.com";
-    document.querySelectorAll('a[href="#contact"]').forEach(a => {
-      a.textContent = "See the live demo"; a.href = DEMO; a.target = "_blank"; a.rel = "noopener";
-    });
-    document.getElementById("heroDemo").remove();
+/* ---------- hero console ---------- */
+const STG = ["Received", "Checks", "Read", "Mapping", "Write", "Validate", "Delivered"];
+$("#hStages").innerHTML = STG.map(s => `<div class="stg"><i></i>${s}</div>`).join("");
+const HMSG = [
+  ["payments-out", "<b>MT103</b> PRLY20261223001 · SGD 12,500.00 → <b>pacs.008</b>"],
+  ["statements-in", "<b>MT940</b> 2 entries · closing balance 48,210.55 → <b>camt.053</b>"],
+  ["payroll-file", "<b>CSV</b> 3 salary lines · total 9,840.00 → <b>pain.001</b>"],
+];
+let hi = 0;
+const heroLoop = async () => {
+  const [name, msg] = HMSG[hi++ % HMSG.length];
+  $("#hMeta").textContent = "integration: " + name;
+  $("#hMsg").innerHTML = msg;
+  $$(".stg").forEach(s => s.classList.remove("done")); $$(".chip").forEach(c => c.classList.remove("on"));
+  $(".chip[data-c='0']").classList.add("on");
+  for (let i = 0; i < STG.length; i++) {
+    await sleep(380); $$(".stg")[i].classList.add("done");
+    if (i === 1) $(".chip[data-c='1']").classList.add("on");
+    if (i === 5) $(".chip[data-c='2']").classList.add("on");
   }
+  await sleep(300); $(".chip[data-c='3']").classList.add("on");
+  await sleep(300); $(".chip[data-c='4']").classList.add("on");
+  if (!reduce) setTimeout(heroLoop, 2600);
+};
+heroLoop();
+
+/* ---------- tabs ---------- */
+const tabs = $$(".tab");
+const showTab = t => tabs.forEach(x => {
+  const on = x === t; x.setAttribute("aria-selected", on); x.tabIndex = on ? 0 : -1;
+  $("#" + x.getAttribute("aria-controls")).classList.toggle("on", on);
+});
+tabs.forEach((t, i) => {
+  t.addEventListener("click", () => showTab(t));
+  t.addEventListener("keydown", e => { const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (d) { const n = tabs[(i + d + tabs.length) % tabs.length]; n.focus(); showTab(n); } });
+});
+tabs.slice(1).forEach(t => t.tabIndex = -1);
+
+/* ---------- audit: evidence pack ---------- */
+const PACK = [
+  ["dir", "evidence-2026-Q4/"],
+  ["cover-report.pdf", "Cover report", "<p>Branded summary for the period and scope, with what the evidence shows for each control area:</p><ul><li>Change management · Testing · Access</li><li>Segregation of duties · Data protection · Secrets</li><li>Audit-trail integrity · Operations · Lineage</li></ul><p>Each area carries its ISO/IEC 27001:2022 Annex A reference and a column for your own framework's reference.</p>"],
+  ["exceptions.csv", "Exceptions found automatically", "<ul><li>Running configuration with no matching signed spec</li><li>A change approved by the person who made it</li><li>Approved changes with no regression run, or with accepted differences</li><li>Users without two-factor sign-in</li><li>Missing secrets</li><li>Data key kept in the database</li><li>A broken audit-log chain</li></ul>"],
+  ["dir", "integrations/payments-out/"],
+  ["running-config.yaml", "Running configuration", "<p>The exact configuration in production, with its fingerprint, the approved version it matches and the signed specification it was signed for.</p>", 1],
+  ["spec-v3-signed.pdf", "Signed specification", "<p>Generated from the configuration: every rule in plain words, including why a field was suggested. Signed by the chosen reviewers for exactly this configuration.</p>", 1],
+  ["approvals.csv", "Approvals and sign-offs", "<p>Every change in the period: maker, checker, time, the impact shown to the approver and the risk level.</p>", 1],
+  ["regression-runs.csv", "Regression results", "<p>Each change rerun on recent real messages before approval: <b>“Tested on 500 messages: 498 same, 2 different values”</b>, with the differences the approver confirmed.</p>", 1],
+  ["lineage.csv", "Field lineage", "<p>Every output field with its source fields and steps: transforms, reference tables with their version, calculations, defaults. Masked fields stay masked.</p>", 1],
+  ["repairs-and-resends.csv", "Repairs and resends", "<p>Every edited message with its before/after difference and the second person who approved it.</p>", 1],
+  ["dir", "platform/"],
+  ["audit-log.jsonl", "Audit log and integrity check", "<p>Every security and configuration event, hash-chained. The pack includes the result of verifying the whole chain.</p>", 1],
+  ["access-review.csv", "Users, roles and sign-ins", "<p>Users and roles for an access review, the sign-in log, and every time protected values were unmasked, with the reason given.</p>", 1],
+  ["manifest.json", "Signed manifest", "<p>A SHA-256 hash for every file and an HMAC signature over the manifest. “Check a pack” says whether anything was changed, added or removed.</p>"],
+];
+const pf = $("#packFiles");
+pf.innerHTML = PACK.map((p, i) => p[0] === "dir" ? `<li class="dir">${esc(p[1])}</li>` : `<li><button class="${p[3] ? "ind" : ""}" data-i="${i}" aria-pressed="false">${esc(p[0])}</button></li>`).join("");
+const showFile = i => {
+  $$("button", pf).forEach(b => b.setAttribute("aria-pressed", b.dataset.i == i));
+  $("#packView").innerHTML = `<h4>${PACK[i][1]}</h4>${PACK[i][2]}`;
+};
+pf.addEventListener("click", e => { const b = e.target.closest("button"); if (b) showFile(+b.dataset.i); });
+showFile(1);
+$("#verifyBtn").addEventListener("click", async e => {
+  const btn = e.currentTarget; btn.disabled = true;
+  const o = $("#verifyOut"); const n = PACK.filter(p => p[0] !== "dir").length;
+  for (let i = 1; i <= n; i++) { o.textContent = `Checking ${i} of ${n} files…`; await sleep(90); }
+  o.innerHTML = `<span class="tag t-ok">Verified</span> ${n} files match the signed manifest. Nothing changed, added or removed.`;
+  btn.disabled = false;
+});
+
+/* ---------- governance: one change ---------- */
+const GOV = [
+  ["Maker edits the mapping", "t-info", "Draft", "<p>Priya changes the source of the debtor name after the core system upgrade.</p><div class='diff'><div class='m'>- Dbtr.Nm: { from: cust_name }</div><div class='p'>+ Dbtr.Nm: { from: customer_legal_name }</div></div><p class='small'>The change is a draft. Nothing in production has changed.</p>"],
+  ["Impact is shown before submitting", "t-warn", "Check", "<p>Parley lists where the old field is used:</p><ul><li>2 routed integrations read <code>cust_name</code></li><li>1 masked-field rule names it</li><li>The signed specification v3 will need re-signing</li></ul><p class='small'>Risk level: <b>check</b>.</p>"],
+  ["Rerun on real traffic", "t-info", "Testing", "<p>The live and the proposed configuration process the last 500 real messages, without delivering anything.</p><div class='reg'><i style='width:99.6%;background:var(--ok)'></i><i style='width:.4%;background:var(--bad)'></i></div><p><b>498 same, 2 different values</b>: both are names longer than 70 characters, now complete instead of cut off.</p>"],
+  ["A second person approves", "t-ok", "Approved", "<p>Ben reviews the difference, the impact and the regression result, confirms the 2 differences as expected, and approves. The maker cannot approve their own change.</p><p class='small'>Recorded in the hash-chained audit log.</p>"],
+  ["The specification is re-signed", "t-ok", "Signed", "<p>Specification v4 is generated from the approved configuration and signed by the reviewers. It describes the new rule in plain words.</p>"],
+  ["Running = approved = signed", "t-ok", "Compliant", "<p>The integration shows <b>“Running: v4, signed 23 Dec by Priya, Ben”</b>. The nightly compliance check confirms the running configuration matches both its approved version and its signed specification.</p>"],
+];
+let gi = 0;
+$("#govBar").innerHTML = GOV.map(() => `<i class="sp"></i>`).join("");
+const drawGov = () => {
+  const [t, cls, st, body] = GOV[gi];
+  $("#govCard").innerHTML = `<div class="h"><b>${t}</b><span class="tag ${cls}">${st}</span></div>${body}`;
+  $$(".sp").forEach((s, i) => s.classList.toggle("on", i <= gi));
+  $("#govCount").textContent = `Step ${gi + 1} of ${GOV.length}`;
+  $("#govPrev").disabled = gi === 0; $("#govNext").textContent = gi === GOV.length - 1 ? "Start again" : "Next step →";
+};
+$("#govNext").addEventListener("click", () => { gi = gi === GOV.length - 1 ? 0 : gi + 1; drawGov(); });
+$("#govPrev").addEventListener("click", () => { if (gi) { gi--; drawGov(); } });
+drawGov();
+
+/* ---------- migration: MT103 → pacs.008 ---------- */
+const MAP = {
+  ref: ["Transaction reference", "Copied as it is.", ":20: → PmtId/InstrId"],
+  date: ["Settlement date", "Date YYMMDD reformatted to ISO 8601.", ":32A: date → IntrBkSttlmDt"],
+  amt: ["Amount and currency", "Decimal comma to point; currency checked against ISO 4217; fixed 2 decimals.", ":32A: amount → IntrBkSttlmAmt @Ccy"],
+  dacc: ["Debtor account", "Leading “/” removed. Protected field: encrypted in every stored copy, masked on screen.", ":50K: line 1 → DbtrAcct/Id/Othr/Id"],
+  dnm: ["Debtor name", "Copied; checked against the 140-character limit in your usage guideline.", ":50K: line 2 → Dbtr/Nm"],
+  dadr: ["Debtor address", "Split into structured town and country, as CBPR+ requires from 14 November 2026.", ":50K: line 3 → Dbtr/PstlAdr/TwnNm + Ctry"],
+  cacc: ["Creditor IBAN", "IBAN check digits validated by a business rule before mapping.", ":59: line 1 → CdtrAcct/Id/IBAN"],
+  cnm: ["Creditor name", "Copied as it is.", ":59: line 2 → Cdtr/Nm"],
+  rmt: ["Remittance information", "Smart mapping suggested this field (“Ustrd = remittance”), with the reason kept in the spec.", ":70: → RmtInf/Ustrd"],
+  chg: ["Charges", "Code map from an approved reference table: SHA → SHAR, OUR → DEBT, BEN → CRED.", ":71A: → ChrgBr"],
+};
+const k = (key, txt) => `<span data-k="${key}" tabindex="0">${txt}</span>`;
+$("#mtPane").innerHTML = [
+  `<span class="t">{4:</span>`, `:20:${k("ref", "PRLY20261223001")}`, `:23B:CRED`,
+  `:32A:${k("date", "261223")}${k("amt", "SGD12500,00")}`,
+  `:50K:${k("dacc", "/0123456789")}`, k("dnm", "ACME TRADING PTE LTD"), k("dadr", "SINGAPORE SG"),
+  `:59:${k("cacc", "/GB29NWBK60161331926819")}`, k("cnm", "NORTHWIND LTD"),
+  `:70:${k("rmt", "INVOICE 4471")}`, `:71A:${k("chg", "SHA")}`, `<span class="t">-}</span>`,
+].join("\n");
+$("#mxPane").innerHTML = [
+  `<span class="t">&lt;CdtTrfTxInf&gt;</span>`,
+  ` &lt;PmtId&gt;&lt;InstrId&gt;${k("ref", "PRLY20261223001")}&lt;/InstrId&gt;&lt;/PmtId&gt;`,
+  ` &lt;IntrBkSttlmAmt Ccy="${k("amt", "SGD")}"&gt;${k("amt", "12500.00")}&lt;/IntrBkSttlmAmt&gt;`,
+  ` &lt;IntrBkSttlmDt&gt;${k("date", "2026-12-23")}&lt;/IntrBkSttlmDt&gt;`,
+  ` &lt;ChrgBr&gt;${k("chg", "SHAR")}&lt;/ChrgBr&gt;`,
+  ` &lt;Dbtr&gt;&lt;Nm&gt;${k("dnm", "ACME TRADING PTE LTD")}&lt;/Nm&gt;`,
+  `  &lt;PstlAdr&gt;&lt;TwnNm&gt;${k("dadr", "Singapore")}&lt;/TwnNm&gt;&lt;Ctry&gt;${k("dadr", "SG")}&lt;/Ctry&gt;&lt;/PstlAdr&gt;&lt;/Dbtr&gt;`,
+  ` &lt;DbtrAcct&gt;…&lt;Id&gt;${k("dacc", "XXXXXX6789")}&lt;/Id&gt;…&lt;/DbtrAcct&gt;`,
+  ` &lt;Cdtr&gt;&lt;Nm&gt;${k("cnm", "NORTHWIND LTD")}&lt;/Nm&gt;&lt;/Cdtr&gt;`,
+  ` &lt;CdtrAcct&gt;&lt;Id&gt;&lt;IBAN&gt;${k("cacc", "GB29NWBK60161331926819")}&lt;/IBAN&gt;…`,
+  ` &lt;RmtInf&gt;&lt;Ustrd&gt;${k("rmt", "INVOICE 4471")}&lt;/Ustrd&gt;&lt;/RmtInf&gt;`,
+  `<span class="t">&lt;/CdtTrfTxInf&gt;</span>`,
+].join("\n");
+const hl = key => {
+  $$("#mtPane [data-k], #mxPane [data-k]").forEach(s => s.classList.toggle("hl", s.dataset.k === key));
+  const m = MAP[key]; if (m) $("#mapRule").innerHTML = `<b>${m[0]}</b> · <code>${esc(m[2])}</code><br>${esc(m[1])}`;
+};
+["#mtPane", "#mxPane"].forEach(p => ["mouseover", "click", "focusin"].forEach(ev => $(p).addEventListener(ev, e => { const s = e.target.closest("[data-k]"); if (s) hl(s.dataset.k); })));
+
+/* ---------- operations: failure cluster ---------- */
+$("#cluFix").addEventListener("click", async e => {
+  const b = e.currentTarget; b.disabled = true; b.textContent = "Change request sent for approval…"; await sleep(900);
+  b.textContent = "Approved by a second person. Resending 6 messages…"; await sleep(1000);
+  $("#cluTag").className = "tag t-ok"; $("#cluTag").textContent = "Resolved";
+  $("#slaRed").className = "sl g"; $("#slaRedV").textContent = "Recovered"; $("#slaRedS").textContent = "6 of 6 delivered";
+  b.textContent = "6 of 6 delivered · recorded in the audit log";
+});
+
+/* ---------- see it work ---------- */
+const SAMPLES = [
+  { name: "Payroll CSV → ISO 20022 pain.001", inF: "CSV · Windows-1252", outF: "XML · pain.001",
+    input: "employee_id;name;iban;amount\n10023;José Müller;DE89370400440532013000;3250,00\n10024;Aiko Tan;NL91ABNA0417164300;4120,50\n10025;Ravi Menon;GB29NWBK60161331926819;2469,50",
+    output: '<CstmrCdtTrfInitn>\n <GrpHdr><NbOfTxs>3</NbOfTxs><CtrlSum>9840.00</CtrlSum></GrpHdr>\n <PmtInf>\n  <CdtTrfTxInf>\n   <Amt><InstdAmt Ccy="EUR">3250.00</InstdAmt></Amt>\n   <Cdtr><Nm>José Müller</Nm></Cdtr>\n   <CdtrAcct><Id><IBAN>DE89370400440532013000</IBAN></Id></CdtrAcct>\n  </CdtTrfTxInf>\n  … 2 more payments\n </PmtInf>\n</CstmrCdtTrfInitn>',
+    checks: ["Accented names kept intact", "3 IBANs valid", "No duplicates in 24 h", "Control sum 9,840.00 reconciled", "Valid against your pain.001 XSD"] },
+  { name: "Mainframe record → REST API", inF: "EBCDIC · COBOL copybook", outF: "JSON",
+    input: "01 ACCOUNT-REC.\n   05 ACCT-NO      PIC X(10).\n   05 CUST-NAME    PIC X(30).\n   05 BALANCE      PIC S9(9)V99 COMP-3.\n   05 OPENED       PIC 9(8).\n   05 TXN-COUNT    PIC 9(4) COMP.\n\nrecord 1 of 1 · code page cp037\nBALANCE bytes: 00 00 01 23 45 6C",
+    output: '{\n  "accountNumber": "XXXXXX4521",\n  "customerName": "Harbour Logistics",\n  "balance": 12345.60,\n  "openedOn": "2014-03-01",\n  "transactionCount": 318\n}',
+    checks: ["Packed decimal (COMP-3) decoded", "Binary COMP field read", "Account number protected", "Delivered over HTTPS with OAuth2"] },
+  { name: "Scanned PDF invoice → ERP", inF: "PDF · scanned page", outF: "JSON · ERP invoice",
+    input: "NORTHWIND SUPPLIES\nTax invoice      No. INV-88213\nDate: 19/12/2026\n\nQty  Item                 Amount\n 40  Pallet wrap 500mm    1,240.00\n 12  Corner boards          318.00\n  3  Strapping kit          1?7.50   ← OCR uncertain\n\nTotal                    1,685.50",
+    output: '{\n  "invoiceNumber": "INV-88213",\n  "invoiceDate": "2026-12-19",\n  "lines": [\n    {"qty": 40, "item": "Pallet wrap 500mm", "amount": 1240.00},\n    {"qty": 12, "item": "Corner boards", "amount": 318.00},\n    {"qty": 3, "item": "Strapping kit", "amount": 127.50,\n     "source": "person"}\n  ],\n  "total": 1685.50\n}',
+    review: true,
+    checks: ["Fields read by extraction rules", "1 OCR value checked by a person", "Line total reconciled", "Original PDF kept with the message"] },
+];
+const TS = ["Received", "Input checks", "Read", "Mapping", "Write", "Output checks", "Delivered"];
+let si = 0, running = false;
+$("#samples").innerHTML = SAMPLES.map((s, i) => `<button class="sample" data-i="${i}" aria-pressed="${i === 0}">${esc(s.name)}</button>`).join("");
+const setSample = i => {
+  si = i; $$(".sample").forEach(b => b.setAttribute("aria-pressed", b.dataset.i == i));
+  const s = SAMPLES[i];
+  $("#inFmt").textContent = s.inF; $("#outFmt").textContent = s.outF;
+  $("#inBody").textContent = s.input;
+  $("#outBody").innerHTML = `<span class="d">Press Run to transform.</span>`;
+  $("#trace").innerHTML = TS.map(t => `<div class="ts"><i></i><span>${t}</span></div>`).join("");
+  $("#checks").innerHTML = "";
+};
+$("#samples").addEventListener("click", e => { const b = e.target.closest(".sample"); if (b && !running) setSample(+b.dataset.i); });
+$("#runBtn").addEventListener("click", async () => {
+  if (running) return; running = true; $("#runBtn").disabled = true;
+  setSample(si); const s = SAMPLES[si]; const steps = $$(".ts");
+  for (let i = 0; i < steps.length; i++) {
+    await sleep(420);
+    if (s.review && i === 2) {
+      const lbl = steps[i].querySelector("span");
+      steps[i].classList.add("rv"); steps[i].querySelector("i").textContent = "!"; lbl.textContent = "Read: waiting for a reviewer";
+      await sleep(1400); steps[i].classList.remove("rv"); lbl.textContent = "Read: approved by reviewer";
+    }
+    steps[i].classList.add("ok"); steps[i].querySelector("i").textContent = "✓";
+  }
+  $("#outBody").textContent = s.output;
+  for (const c of s.checks) { await sleep(160); $("#checks").insertAdjacentHTML("beforeend", `<span>✓ ${esc(c)}</span>`); }
+  running = false; $("#runBtn").disabled = false;
+});
+setSample(0);
+
+/* ---------- compare ---------- */
+const CMP = [
+  ["Audit", "Specification", "A Word document, emailed for approval, out of date within weeks", "Generated from the configuration and signed for exactly the configuration that runs; a warning if they differ"],
+  ["Audit", "Audit trail", "Application logs spread across servers, editable by administrators", "Hash-chained, tamper-evident log of every security and configuration event, with a chain check"],
+  ["Audit", "Evidence for auditors", "Weeks of screenshots and spreadsheets", "One signed evidence pack per period, with exceptions found automatically"],
+  ["Audit", "How a value was produced", "Ask the developer who wrote the code", "Field lineage: every output value traced to its source and each step in between"],
+  ["Governance", "Changing a mapping", "Edited and deployed by the same person", "Maker-checker, with the impact and a regression result shown to the approver"],
+  ["Governance", "Testing a change", "A few hand-picked samples", "Rerun on up to 500 recent real messages, compared field by field"],
+  ["Governance", "Repairing a failed payment", "One operator edits and resends", "Before/after difference approved by a second person, kept in the timeline"],
+  ["Governance", "Sensitive data", "Visible in logs and on screens", "Encrypted in every stored copy, masked on screen; unmasking needs a reason and is logged"],
+  ["Migration", "Starting point", "Mapping sheets re-keyed into a tool by developers", "Mapping workbooks, sample files and XSDs imported as they are"],
+  ["Migration", "Standards definitions", "Supplied and updated by a vendor, at the vendor's pace", "Your own format directory: compare your format with the definitions you hold, and get a gap report and a spec"],
+  ["Migration", "Legacy formats", "Custom code for mainframe files and SWIFT MT", "COBOL copybooks, EBCDIC, fixed-width and SWIFT MT read and written natively"],
+  ["Migration", "Cutover", "A big-bang switch and a weekend of checks", "Tested on real traffic first; record counts and control totals reconciled before delivery"],
+  ["Operations", "Failures", "Discovered when the business complains", "Grouped by cause with a likely reason and a suggested fix; a group resent in one step"],
+  ["Operations", "Service levels", "Message counts on a dashboard", "Business SLAs (“payment file by 10:00”) with alerts before the breach"],
+  ["Operations", "Where it runs", "A vendor's cloud, or a heavy on-premise footprint", "Your data centre and database, from one server to Kubernetes, fully offline if needed"],
+];
+const AREAS = ["All", "Audit", "Governance", "Migration", "Operations"];
+$("#cmpFilters").innerHTML = AREAS.map((a, i) => `<button class="fbtn" data-a="${a}" aria-pressed="${i === 0}">${a}</button>`).join("");
+const drawCmp = a => {
+  $$(".fbtn").forEach(b => b.setAttribute("aria-pressed", b.dataset.a === a));
+  $("#cmpBody").innerHTML = CMP.filter(r => a === "All" || r[0] === a).map(r =>
+    `<tr><td data-l="Area"><span class="tag t-info">${r[0]}</span><br>${esc(r[1])}</td><td data-l="The usual way">${esc(r[2])}</td><td data-l="With Parley">${esc(r[3])}</td></tr>`).join("");
+};
+$("#cmpFilters").addEventListener("click", e => { const b = e.target.closest(".fbtn"); if (b) drawCmp(b.dataset.a); });
+drawCmp("All");
+
+/* ---------- proof: use cases ---------- */
+const inds = [...new Set(UC.map(u => u.ind))];
+let indSel = null;
+const maxN = Math.max(1, ...inds.map(n => UC.filter(u => u.ind === n).length));
+$("#indBars").innerHTML = inds.map(n => {
+  const r = UC.filter(u => u.ind === n && u.status === "ready").length, g = UC.filter(u => u.ind === n && u.status === "gap").length;
+  return `<button class="ibar" data-ind="${esc(n)}" aria-pressed="false"><span class="lbl">${esc(n)}</span><span class="trk" style="width:${(r + g) / maxN * 100}%"><i style="width:${r / (r + g) * 100}%;background:var(--ok)"></i><i style="width:${g / (r + g) * 100}%;background:var(--brass)"></i></span><span class="v">${r + g}</span></button>`;
+}).join("");
+const drawUC = () => {
+  const q = $("#ucSearch").value.trim().toLowerCase();
+  const list = UC.filter(u => (!indSel || u.ind === indSel) && (!q || (u.id + " " + u.name + " " + u.flow + " " + u.ind).toLowerCase().includes(q)));
+  $("#ucCount").textContent = `${list.length} use case${list.length === 1 ? "" : "s"}${indSel ? " in " + indSel : ""}${q ? " matching “" + q + "”" : ""}`;
+  $("#ucList").innerHTML = list.map(u => `<div class="uc"><code>${esc(u.id)}</code><span>${esc(u.name)}<span class="f">${esc(u.flow)}</span></span><span class="tag ${u.status === "ready" ? "t-ok" : "t-warn"}">${u.status === "ready" ? "Runs" : "Runs, gap"}</span></div>`).join("") || `<div class="uc"><span></span><span>No use case matches. Try “XML” or “ERP”.</span><span></span></div>`;
+};
+$("#indBars").addEventListener("click", e => {
+  const b = e.target.closest(".ibar"); if (!b) return;
+  indSel = indSel === b.dataset.ind ? null : b.dataset.ind;
+  $$(".ibar").forEach(x => x.setAttribute("aria-pressed", x.dataset.ind === indSel)); drawUC();
+});
+$("#ucSearch").addEventListener("input", drawUC);
+drawUC();
+
+/* ---------- proof: problems ---------- */
+const ST = { solved: ["t-ok", "Solved today"], partly: ["t-warn", "Partly solved"], out: ["t-info", "Out of scope"] };
+$("#probs").innerHTML = DATA.problems.map((p, i) => `<button class="pb ${p.status}" data-i="${i}" aria-pressed="false"><b>${esc(p.id)}</b><span>${esc(p.title)}</span></button>`).join("");
+const showProb = i => {
+  const p = DATA.problems[i]; if (!p) return;
+  $$(".pb").forEach(b => b.setAttribute("aria-pressed", b.dataset.i == i));
+  const proof = p.proof.length ? `<p class="small">Shown in use cases: ${p.proof.map(esc).join(", ")}</p>` : "";
+  $("#pdet").innerHTML = `<h4>${esc(p.id)} · ${esc(p.title)} <span class="tag ${ST[p.status][0]}">${ST[p.status][1]}</span></h4><p><b>The problem:</b> ${esc(p.problem)}</p><p><b>Parley today:</b> ${esc(p.today)}</p>${proof}`;
+};
+$("#probs").addEventListener("click", e => { const b = e.target.closest(".pb"); if (b) showProb(+b.dataset.i); });
+showProb(0);
+
+/* ---------- proof: formats ---------- */
+$("#fmtTable tbody").innerHTML = DATA.formats.map(f => `<tr><td>${esc(f.name)}</td><td>${esc(f.family)}</td><td class="c ${f.read ? "yes" : "no"}">${f.read ? "Yes" : "—"}</td><td class="c ${f.write ? "yes" : "no"}">${f.write ? "Yes" : "—"}</td><td class="c">${f.examples}</td></tr>`).join("");
+
+/* ---------- nav highlight ---------- */
+const links = $$("#navlinks a");
+const secIO = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) links.forEach(l => l.classList.toggle("on", l.getAttribute("href") === "#" + e.target.id)); }), { rootMargin: "-40% 0px -55% 0px" });
+links.forEach(l => { const s = $(l.getAttribute("href")); if (s) secIO.observe(s); });
+}
 </script>
 </body>
 </html>

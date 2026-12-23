@@ -14,7 +14,18 @@ If you add a new packaging route, exclude `website/` there too.
 
 ## Files
 
-- `index.html`: the whole site, one self-contained file (styles and script inline; fonts from jsDelivr, falling back to system fonts offline).
+- `index.html`: the whole site, one file (styles and script inline; fonts from jsDelivr, falling back to system fonts offline).
+- `update_data.py`: refreshes the use cases, formats and industry problems shown on the site from the generated reports.
+- `assets/`: founder photos.
+
+## What the page shows
+
+Where Parley wins (audit, governance, migration, operations, each with an interactive example), a message run
+through Parley step by step, a comparison with the usual way of doing integrations, the use-case library and industry
+problems with search and filters, formats, security and deployment, and the founders.
+
+**No roadmap items.** The page shows only what runs today. `update_data.py` leaves out use cases on the roadmap and never
+copies "Still missing" or "What is coming" text.
 
 ## Preview locally
 
@@ -27,18 +38,21 @@ python -m http.server 8080 --directory website
 
 ## Keep it honest
 
-Every claim follows the **Claims check** in `docs/BRAND.md`. When a roadmap item ships, update `docs/BRAND.md` first, then the
-"Live / Next" lists here. Numbers to refresh after each release:
+Every claim follows the **Claims check** in `docs/BRAND.md`. After each release, regenerate the reports, then:
 
-- Use cases and industries: `test-automation/reports/COVERAGE.md` (the `INDUSTRIES` table at the bottom of `index.html`, and the stats strip)
-- Formats: `test-automation/reports/FORMATS.md` (or the client format catalogue)
-- Industry problems: `docs/client/INDUSTRY_PROBLEMS.md`
+```powershell
+python website/update_data.py
+```
+
+It reads `test-automation/reports/COVERAGE.md`, `test-automation/reports/FORMATS.md` and `docs/client/INDUSTRY_PROBLEMS.md`
+and rewrites the data block in `index.html`; every number on the page is computed from it. Text in the "Where Parley wins"
+tabs and the comparison table is written by hand: check it against `docs/BRAND.md` when a feature changes.
 
 Words we avoid: "universal", "fabric", "any-to-any", "AI-powered", "seamless", "revolutionary".
 
 ## Before going public
 
-- [ ] Contact address: set `CONTACT_EMAIL` in the script at the bottom of `index.html` (the "Request a pilot" button appears)
-- [ ] Founders section: background and LinkedIn link for Ankit Singhai and Maryada Gohil (photos are in `website/assets/`)
+- [x] Contact address: ankit.singhai@parley.services
+- [ ] Founders section: LinkedIn links for Ankit Singhai and Maryada Gohil
 - [ ] Trademark and domain check for "Parley" in Singapore and India (roadmap item 14)
 - [ ] Point "live demo" at a demo instance with fictional data only
