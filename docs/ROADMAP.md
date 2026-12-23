@@ -385,7 +385,7 @@ The use-case library (`test-automation/reports/COVERAGE.md`) shows which of the 
       message (merge_windows, merge_items, upgrade 0007). One open window per integration; a message arriving
       while its window closes goes to the next; a window is never built twice (correlation id `merge-<window>`);
       settings pinned per window, a change closes it first; waiting records encrypted and cleared once built;
-      resending the output delivers it again, not merged twice. Quality › Merge windows. `hours_between`,
+      resending the output delivers it again, not merged twice. Operations › Merge windows. `hours_between`,
       `days_between` and `[-1]` (last item) for transit and lead times. LOG-20 now ready. Checked with two servers
       on PostgreSQL, 1,000 messages at once: 20 windows of exactly 50, each record in exactly one output
 - [x] Steps in dependency order across several inputs (22 Dec 2026): `depends_on` per integration (the step that
@@ -460,7 +460,7 @@ The use-case library (`test-automation/reports/COVERAGE.md`) shows which of the 
 - [x] Bad records set aside in an error report; record counts and control totals reconciled before anything is delivered
 - [x] SFTP and folder pickup of files of any size once their size stops changing (optional `.done` marker and
       required `.sha256`); delivery as a `.part` file renamed when complete
-- [x] Quality › Large files: progress, time left, counts, control totals, latest chunks, Resume, Cancel, error report, download
+- [x] Operations › Large files: progress, time left, counts, control totals, latest chunks, Resume, Cancel, error report, download
 - [ ] Performance suite proves 5, 20 and 100 GB files with published throughput: the benchmark is ready
       (`python test-automation/suites/performance/large_files.py --size 20GB`, results in
       `test-automation/reports/performance/large-files.md`); still to run on a standard instance (measured so far on
@@ -544,9 +544,9 @@ are deferred until they have been designed together; 34 (replay) was designed on
 - [x] Result in the change request for the approver: "Tested on 500 messages: 498 same, 2 different values", each differing message with field, before and after (masked fields stay masked), messages that now fail or now pass; verdict safe / check / breaking; "Test again"
 - [x] Before approval (Admin › Settings › Regression testing): don't show, show the result, or differences must be confirmed by the approver (recorded in the audit log)
 - [x] The maker can test before submitting ("Test on recent messages" in the submit dialog)
-- [x] Saved test cases per integration (message › "Save as test case"; integration › Tests; Quality › Test cases): every change must keep their output; also runnable on the live configuration
+- [x] Saved test cases per integration (message › "Save as test case"; integration › Tests; Testing › Test cases): every change must keep their output; also runnable on the live configuration
 - [x] A change to a partner template is tested on every partner that extends it
-- [x] Regression tests screen (Quality › Regression tests): every run with its verdict, progress while running, a live timer and the time taken; click a run for every difference; links from the submitted change, the change detail, Settings and Envoy
+- [x] Regression tests screen (Testing › Regression tests): every run with its verdict, progress while running, a live timer and the time taken; click a run for every difference; links from the submitted change, the change detail, Settings and Envoy
 - [x] Run regression…: choose the pending changes to test (select all / none), or test all pending changes; they run one after another in the background (`POST /api/v1/regression/batch`, `GET /api/v1/regression/pending`)
 - [x] Envoy: "is change 12 safe?", "run the tests for td-swift-mt103"
 - [x] API: `POST /api/v1/regression/run`, `GET /api/v1/regression/runs[/{id}]`, `/api/v1/regression/cases`
@@ -607,7 +607,7 @@ already holds every message A sent, so the migration runs through Parley instead
 Decisions (23 Dec 2026): replay first, then reconciliation (item 50) to prove C matches; no approval step, the
 person confirms on the screen; chosen by source system and date range, run in the background in batches; the
 targets are chosen for each replay, so a later system (D) can be given the same history.
-- [x] Replays (23 Dec 2026): Quality › Replays › New replay…: source system (or the integrations its messages came
+- [x] Replays (23 Dec 2026): Operations › Replays › New replay…: source system (or the integrations its messages came
       in through), date range in the user's own days, one or more target integrations (each must read the
       messages' format), messages that went through (optionally failed ones too), messages per batch and an
       optional limit per second. **Check first** maps every message through every target without sending or storing
@@ -678,7 +678,7 @@ dependency map (23); replay (34), canonical models (29), Git (26) and promotion 
 ### 39. Schema drift detection ✅
 - [x] Every night (with the compliance check) and on demand, each integration's recent messages (7 days) are compared with the 30 days before, field names only: a field the mapping reads that stopped arriving (was in ≥ 80%, now ≤ 10%), and new fields (in ≥ 50% of recent messages, never before); needs 10 messages in each period
 - [x] A missing field gets a suggested replacement among the new fields (built-in matcher: "customerName stopped arriving; fullName is new, 75% match"), and the other integrations reading the same field from the same sender or template are listed
-- [x] Quality › Schema drift: open, dismissed and resolved findings; **Propose fix** turns the suggestion into a normal change request (maker-checker); **Dismiss as expected** with a reason; findings resolve themselves when the shape returns; alert rules of kind `schema_drift`; all audited (`/api/v1/drift`)
+- [x] Quality checks › Schema drift: open, dismissed and resolved findings; **Propose fix** turns the suggestion into a normal change request (maker-checker); **Dismiss as expected** with a reason; findings resolve themselves when the shape returns; alert rules of kind `schema_drift`; all audited (`/api/v1/drift`)
 - [x] A new version of a format in the directory shows what changed from the version before (added, removed, now mandatory, shorter, other type, codes no longer allowed) and the integrations that use it with a risk (high / check / low) and why, on the format and in its approval (`GET /api/v1/formats/{id}/version-impact`); integrations are linked by `directory: {source|target: family}`, set by accelerators, or by a comparison
 
 - [x] Watch the partner's published definition, not only its messages (23 Dec 2026; complaint scan: "a Salesforce
@@ -692,10 +692,10 @@ dependency map (23); replay (34), canonical models (29), Git (26) and promotion 
 - [ ] Envoy drafts the fix for an API definition change where Envoy is switched on
 
 ### 40. Continuous compliance check ✅
-- [x] Every night (time and time zone in Quality › Compliance, default 02:00 Asia/Singapore) and on demand, each running integration is compared with its last approved version and its signed-off specification: compliant, no signed spec, or not as approved (changed after approval, never approved, can't be read, approved but not running)
+- [x] Every night (time and time zone in Quality checks › Compliance, default 02:00 Asia/Singapore) and on demand, each running integration is compared with its last approved version and its signed-off specification: compliant, no signed spec, or not as approved (changed after approval, never approved, can't be read, approved but not running)
 - [x] Evidence per integration: fingerprints, the approved version (change, maker, checker, when), the signed spec (version, signers, when) and the lines that differ; drift found for the first time is marked "new"
 - [x] Alert rules of kind "compliance" (threshold 2 = new drift only); every check and every new drift in the audit log
-- [x] History in Quality › Compliance; the evidence pack (37) includes the checks of the period, the last result and its drift as exceptions (`/api/v1/compliance`)
+- [x] History in Quality checks › Compliance; the evidence pack (37) includes the checks of the period, the last result and its drift as exceptions (`/api/v1/compliance`)
 - [x] Adopt as baseline: integrations that were running before maker-checker (or changed outside it) are proposed, unchanged, as their approved version; one change request each (action `baseline`, reason required), approved by a different person in Approvals, who sees the whole configuration (`POST /api/v1/compliance/baseline`)
 
 ### 41. Failure clusters and likely cause ✅
@@ -704,7 +704,7 @@ dependency map (23); replay (34), canonical models (29), Git (26) and promotion 
 - [x] Dashboard › "Why messages are failing" with actions: open the messages, reference tables, schema drift, secrets, and resend a group that failed at delivery; Envoy answers "why are messages failing?" (`GET /api/v1/failures/clusters`)
 
 ### 42. Integration health report ✅
-- [x] Quality › Health report for the last 30, 60 or 90 days: integrations with no traffic (and switched-off ones still configured), connectors that brought in or delivered nothing, active reference tables no integration uses, integrations pinned to an older format version and old versions nothing uses, near-duplicate mappings (80%+ of field rules the same, partner templates excluded), and running configurations no signed-off specification matches
+- [x] Quality checks › Health report for the last 30, 60 or 90 days: integrations with no traffic (and switched-off ones still configured), connectors that brought in or delivered nothing, active reference tables no integration uses, integrations pinned to an older format version and old versions nothing uses, near-duplicate mappings (80%+ of field rules the same, partner templates excluded), and running configurations no signed-off specification matches
 - [x] Each finding says what to do, with a link to the right screen; nothing is changed by the report. Download as CSV (`GET /api/v1/health-report`, `/api/v1/health-report.csv`)
 - [x] Sent on the 1st of each month with the nightly check to alert rules of kind "Health report"
 
@@ -755,7 +755,7 @@ resolution to the customer. Builds on record matching (22) and the dependency or
 - [x] Fixes sent as normal linked messages (channel `reconcile`): the winning record as read in the run, through the
       integration that updates the other system (`resync.to_right / to_left`), after confirming or automatically
       after each run (`resync.auto`); nothing sent twice; records kept with a run encrypted with the data key,
-      protected fields shown masked; alert rules of kind `reconciliation`. Quality › Reconciliation;
+      protected fields shown masked; alert rules of kind `reconciliation`. Operations › Reconciliation;
       `/api/v1/reconciliations`; tables `reconciliations`, `reconciliation_runs` (upgrade 0013)
 - [ ] Later: a person's edit of a single value before sending; deleting records Parley found only in one system
       (today reported, to be deleted in the system itself)

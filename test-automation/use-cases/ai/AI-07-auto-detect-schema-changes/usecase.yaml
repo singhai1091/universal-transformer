@@ -14,7 +14,7 @@ shows:
 - a field the mapping reads that stopped arriving, with the likely replacement (payment.ref → payment.reference)
 - a field moved into a group (payment.currency → payment.amount.currency)
 - new fields the partner started sending (payment.payee.bic)
-- 'In Parley, Quality › Schema drift › Propose fix makes the change request for a second person to approve (roadmap item 39)'
+- 'In Parley, Quality checks › Schema drift › Propose fix makes the change request for a second person to approve (roadmap item 39)'
 test:
   kind: drift
   integration: integration.yaml

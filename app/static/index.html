@@ -31,6 +31,8 @@
   .navmenu.hidden{display:none}
   .navmenu button{text-align:left;width:100%;display:flex;justify-content:space-between;align-items:center}
   .navmenu button.active{box-shadow:inset 3px 0 0 var(--brass)}
+  #q-views button.qg-off{display:none}
+  .navsep{height:1px;background:var(--line);margin:4px 8px}
   .user{margin-left:auto;position:relative}
   .user > button{display:flex;gap:10px;align-items:center;background:#11414a;border:1px solid #24585f;color:#fff;border-radius:8px;padding:6px 10px 6px 6px;cursor:pointer;font:inherit}
   .avatar{width:28px;height:28px;border-radius:50%;background:#d4a84b;color:#3d2b05;display:grid;place-items:center;font-weight:600;font-size:13px}
@@ -246,10 +248,13 @@
         <button data-tab="depmap" data-perm="integrations.view" role="menuitem">Map</button>
         <button data-tab="formats" data-perm="integrations.view" role="menuitem">Format directory</button>
         <button data-tab="reftables" data-perm="integrations.view" role="menuitem">Reference tables<span class="count hidden" id="ref-count"></span></button>
-        <button data-tab="matching" data-perm="integrations.view" role="menuitem">Matching</button>
-        <button data-tab="quality" data-perm="integrations.view|messages.view" role="menuitem">Quality<span class="count hidden" id="quality-count"></span></button>
-        <button data-tab="protection" data-perm="data.protect" role="menuitem">Protected fields</button>
         <button data-tab="glossary" data-perm="integrations.view" role="menuitem">Business glossary</button>
+        <button data-tab="matching" data-perm="integrations.view" role="menuitem">Matching</button>
+        <button data-tab="protection" data-perm="data.protect" role="menuitem">Protected fields</button>
+        <div class="navsep" role="separator"></div>
+        <button data-tab="quality" data-qgroup="testing" data-perm="integrations.view" role="menuitem" title="Regression tests and saved test cases">Testing<span class="count hidden" id="testing-count"></span></button>
+        <button data-tab="quality" data-qgroup="checks" data-perm="integrations.view|audit.view" role="menuitem" title="Compliance, schema drift and the health report">Quality checks<span class="count hidden" id="quality-count"></span></button>
+        <button data-tab="quality" data-qgroup="operations" data-perm="integrations.view|messages.view" role="menuitem" title="Message repairs, large files, merge windows, replays and reconciliation">Operations<span class="count hidden" id="ops-count"></span></button>
       </div>
     </div>
     <div class="navdrop" id="admin-menu">
@@ -784,7 +789,9 @@ document.querySelectorAll("nav button[data-tab]").forEach(b=>b.onclick=()=>{
   if(tab==="settings" && can("roles.manage")) { loadPolicies(); loadRetention(); loadAlerts(); loadSecrets(); }
   if(tab==="audit") { auOffset=0; loadAudit(); }
   if(tab==="approvals") setAView(aview);
-  if(tab==="quality") setQView(qview);
+  if(tab==="quality"){ const g=b.dataset.qgroup||qgroupOf(qview); applyQGroup(g);
+    const first=QGROUPS[g].find(v=>{ const el=document.querySelector(`#q-views button[data-v="${v}"]`); return el&&!el.classList.contains("hidden"); })||QGROUPS[g][0];
+    setQView(QGROUPS[g].includes(qview)?qview:first); }
   if(tab==="about") loadAbout();
   if(tab==="formats") loadFormats();
   if(tab==="reftables") loadRefTables();
@@ -1358,7 +1365,7 @@ async function refreshPending(){
     const n4 = can("formats.approve") ? fc.filter(x=>x.requested_by!==state.me.username).length : 0;
     const set=(el,n)=>{ el.textContent=n; el.classList.toggle("hidden",!n); };
     set($("#pending-count"), n1+n2+n4+n6); set($("#admin-count"), n1+n2+n4+n6); set($("#cnt-changes"), c.pending); set($("#cnt-specs"), n2); set($("#cnt-repairs"), rp.pending); set($("#cnt-formats"), fc.length);
-    set($("#quality-count"), n3); set($("#data-count"), n3+(state.refPending||0));
+    set($("#ops-count"), n3); set($("#data-count"), n3+(state.refPending||0));
   }catch(e){}
 }
 async function loadChanges(){
@@ -1387,7 +1394,7 @@ function setAView(v){
 }
 document.querySelectorAll("#a-views button").forEach(b=>b.onclick=()=>setAView(b.dataset.v));
 let qview="regression";
-function goQuality(v){ qview=v||qview; showTab("quality"); }
+function goQuality(v){ qview=v||qview; const b=document.querySelector(`nav button[data-qgroup="${qgroupOf(qview)}"]`); if(b) b.click(); else showTab("quality"); }
 /* Continuous compliance (roadmap item 40) */
 const CC_ST={compliant:["s-approved","compliant"],unsigned:["s-retrying","no signed spec"],drift:["s-failed","not as approved"]};
 function ccChips(s){ return `<span class="badge s-approved">${s.compliant||0} compliant</span> ${s.unsigned?`<span class="badge s-retrying">${s.unsigned} no signed spec</span>`:""} ${s.drift?`<span class="badge s-failed">${s.drift} not as approved${s.new_drift?` · ${s.new_drift} new`:""}</span>`:""}`; }
@@ -1562,7 +1569,18 @@ function ccSettings(st){
   m.querySelector("#cs-ok").onclick=async()=>{ try{ await api("/api/v1/compliance/settings",{method:"PUT",body:JSON.stringify({enabled:$("#cs-on").checked,time:$("#cs-t").value,timezone:$("#cs-z").value.trim()})}); closeModal(); toast("Saved"); loadCompliance(); }
     catch(e){ $("#cs-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
 }
+/* Data maintenance › Testing / Quality checks / Operations: one panel, each menu entry shows its own views */
+const QGROUPS={testing:["regression","cases"],checks:["compliance","drift","health"],
+  operations:["repairs","large","merge","replay","recon"]};
+let qgroup="testing";
+const qgroupOf=v=>Object.keys(QGROUPS).find(g=>QGROUPS[g].includes(v))||"testing";
+function applyQGroup(g){
+  qgroup=g;
+  document.querySelectorAll("#q-views button").forEach(x=>x.classList.toggle("qg-off",!QGROUPS[g].includes(x.dataset.v)));
+  document.querySelectorAll('nav button[data-tab="quality"]').forEach(x=>x.classList.toggle("active",x.dataset.qgroup===g&&activeTab()==="quality"));
+}
 function setQView(v){
+  if(qgroupOf(v)!==qgroup) applyQGroup(qgroupOf(v));
   qview=v; document.querySelectorAll("#q-views button").forEach(x=>x.classList.toggle("on",x.dataset.v===v));
   const runner=can("integrations.edit")||can("integrations.approve");
   $("#rg-filter").classList.toggle("hidden",v!=="regression"); $("#rg-runbtn").classList.toggle("hidden",v!=="regression"||!runner);

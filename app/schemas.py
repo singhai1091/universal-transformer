@@ -253,7 +253,7 @@ class ApiDefinition(BaseModel):
     uploaded by hand in installations without internet access. Compared with the version the integration was built
     on, so a change is found before a message fails."""
     model_config = ConfigDict(extra="forbid")
-    url: Optional[str] = Field(default=None, pattern=r"^https?://\S+$")   # none: uploaded in Quality › Schema drift
+    url: Optional[str] = Field(default=None, pattern=r"^https?://\S+$")   # none: uploaded in Quality checks › Schema drift
     operation: Optional[str] = None      # "POST /orders" (OpenAPI) or "CreateOrder" (WSDL); none: every operation
     secret: Optional[str] = None         # name of the secret holding a token, sent as the header below
     header: str = "Authorization"        # with Authorization the token is sent as "Bearer <token>"

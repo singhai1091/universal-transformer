@@ -187,7 +187,7 @@ listed by name only. `manifest.json` holds the SHA-256 of every file and a signa
 
 ## Continuous compliance
 
-Every night (Quality › Compliance; default 02:00 Asia/Singapore, changeable by an administrator) Parley
+Every night (Quality checks › Compliance; default 02:00 Asia/Singapore, changeable by an administrator) Parley
 compares each running integration with the version approved through maker-checker and with its signed-off
 specification. The result is **compliant**, **no signed spec**, or **not as approved**: changed after
 approval (the differing lines are shown), never approved, unreadable, or approved but not running. Drift goes
@@ -198,7 +198,7 @@ Integrations that were running before they went through maker-checker (for examp
 with **Adopt as baseline…**: each becomes a change request that proposes its running configuration, unchanged,
 as the approved version, with a reason. A different person approves each one in Approvals.
 
-**Schema drift** (Quality › Schema drift) runs with the nightly check: it compares the fields in each
+**Schema drift** (Quality checks › Schema drift) runs with the nightly check: it compares the fields in each
 integration's recent messages with the weeks before and reports fields the mapping reads that stopped arriving,
 and new fields, with a suggested replacement ("customerName stopped arriving; fullName is new") that **Propose fix**
 turns into a change request. A new version of a format in the directory shows what changed and which
@@ -248,7 +248,7 @@ and a second person approves (or rejects) the whole set at once from Approvals, 
 approval (not by the maker, the regression gate, a signed spec where required). Comments and layout of each
 configuration are kept, and the id line is never changed (`/api/v1/change-sets`).
 
-**Reconciliation** (Quality › Reconciliation) compares two systems' records on demand or on a schedule. Each side
+**Reconciliation** (Operations › Reconciliation) compares two systems' records on demand or on a schedule. Each side
 is a read-only database query, an API (JSON, page by page), Parley's own messages of an integration (what it
 received or delivered in the last N days) or a file uploaded for the run. Records are matched by key and compared
 field by field (`compare: number | date | text`, `tolerance`, `ignore_case`); a run lists the records only in one
@@ -267,7 +267,7 @@ and not sent to A again; a real change made in B goes through.
 
 **Partner API definitions:** an integration that calls or polls an API can name the partner's OpenAPI (2.0 or 3.x,
 JSON or YAML) or WSDL: `api_definition: {url: https://…/openapi.json, operation: "POST /orders", secret: NAME}`. Every
-night and on demand (Quality › Schema drift › Partner API definitions › Check now) Parley fetches it and compares it,
+night and on demand (Quality checks › Schema drift › Partner API definitions › Check now) Parley fetches it and compares it,
 field by field, with the version the integration was built on (the first one read, or the one accepted last): a field
 removed, now mandatory, shorter, another type, codes no longer allowed, or the operation gone. Each change opens a
 finding before any message fails, marked high risk when it hits what Parley sends or a field the mapping uses. A removed
@@ -286,7 +286,7 @@ CustomerName, ClientName), shown in specifications, field lineage and where-used
 directory entry or an XSD / JSON Schema, downloads them as a ZIP, or tries them on an integration without storing
 or sending anything.
 
-**Health report** (Quality) is a housekeeping list across all integrations: no traffic, idle connectors, unused
+**Health report** (Data maintenance › Quality checks) is a housekeeping list across all integrations: no traffic, idle connectors, unused
 reference tables, old format versions, near-duplicate mappings and configurations without a signed spec, each
 with what to do. It is sent on the 1st of each month to alert rules of kind `health_report`.
 
@@ -326,7 +326,7 @@ integrations without a signed spec) and what you are waiting on others for (your
 users still on a temporary password or without 2FA). Each line opens the item. In **Messages** you can select
 failed messages and resend them in bulk (original payloads). Give an integration a retry policy
 and failed deliveries are retried automatically with back-off, then moved to the dead-letter
-queue, where an operator can **Retry delivery now**. **Replays** (Quality › Replays) send a system's stored messages from a
+queue, where an operator can **Retry delivery now**. **Replays** (Operations › Replays) send a system's stored messages from a
 date range again, as it sent them, through the integrations you choose: when a system is replaced (A sent to B,
 B becomes C) or a new one joins (D). Pick the source system (or the integrations its messages came in through),
 the dates and one or more target integrations; **Check first** maps every message without sending anything and
@@ -551,8 +551,8 @@ things go wrong:
   another after `UT_LARGE_FILE_LEASE_SECONDS`.
 
 The file, chunk outputs and error report are kept encrypted (AES-GCM with the field-protection data key, `UT_DATA_KEY`) on a
-shared disk or in S3-compatible storage (`UT_LARGE_FILE_STORE`); only references are in the database. Quality ›
-Large files shows progress, time left, counts, control totals, the latest chunks and the settings used, with
+shared disk or in S3-compatible storage (`UT_LARGE_FILE_STORE`); only references are in the database.
+Operations › Large files shows progress, time left, counts, control totals, the latest chunks and the settings used, with
 Resume, Cancel, the error report and the output download. `GET /api/v1/large-files/defaults` lists the defaults
 and server settings.
 
@@ -776,7 +776,7 @@ A message that fails its checks never joins a window; once repaired it joins the
 message that arrives while its window is closing goes to the next one. A window keeps the settings it opened with: a
 change to the integration closes it with those first. Waiting records are encrypted with `UT_DATA_KEY` and cleared
 once the output is built; the inputs show `merged` with a link to the output. Windows are closed by the
-background-jobs leader within seconds of being due, or by a person (**Quality › Merge windows**, Close now; or
+background-jobs leader within seconds of being due, or by a person (**Operations › Merge windows**, Close now; or
 `POST /api/v1/merge/windows/{id}/close`). Resending the merged output delivers the same file again; it is not merged
 a second time. Not combined with `large_file` or `routing` (refused when proposed). Checked with two servers on
 PostgreSQL and 1,000 messages sent at once to both, `max_messages: 50`: 20 windows of exactly 50, every record in
