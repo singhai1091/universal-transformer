@@ -326,7 +326,7 @@ integrations without a signed spec) and what you are waiting on others for (your
 users still on a temporary password or without 2FA). Each line opens the item. In **Messages** you can select
 failed messages and resend them in bulk (original payloads). Give an integration a retry policy
 and failed deliveries are retried automatically with back-off, then moved to the dead-letter
-queue, where an operator can **Retry delivery now**. **Replays** (Operations › Replays) send a system's stored messages from a
+queue, where an operator can **Retry delivery now**. **Replays** (Data maintenance › Replays) send a system's stored messages from a
 date range again, as it sent them, through the integrations you choose: when a system is replaced (A sent to B,
 B becomes C) or a new one joins (D). Pick the source system (or the integrations its messages came in through),
 the dates and one or more target integrations; **Check first** maps every message without sending anything and

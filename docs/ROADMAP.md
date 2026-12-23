@@ -607,7 +607,7 @@ already holds every message A sent, so the migration runs through Parley instead
 Decisions (23 Dec 2026): replay first, then reconciliation (item 50) to prove C matches; no approval step, the
 person confirms on the screen; chosen by source system and date range, run in the background in batches; the
 targets are chosen for each replay, so a later system (D) can be given the same history.
-- [x] Replays (23 Dec 2026): Operations › Replays › New replay…: source system (or the integrations its messages came
+- [x] Replays (23 Dec 2026): Data maintenance › Replays › New replay…: source system (or the integrations its messages came
       in through), date range in the user's own days, one or more target integrations (each must read the
       messages' format), messages that went through (optionally failed ones too), messages per batch and an
       optional limit per second. **Check first** maps every message through every target without sending or storing

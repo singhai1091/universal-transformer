@@ -254,7 +254,8 @@
         <div class="navsep" role="separator"></div>
         <button data-tab="quality" data-qgroup="testing" data-perm="integrations.view" role="menuitem" title="Regression tests and saved test cases">Testing<span class="count hidden" id="testing-count"></span></button>
         <button data-tab="quality" data-qgroup="checks" data-perm="integrations.view|audit.view" role="menuitem" title="Compliance, schema drift and the health report">Quality checks<span class="count hidden" id="quality-count"></span></button>
-        <button data-tab="quality" data-qgroup="operations" data-perm="integrations.view|messages.view" role="menuitem" title="Message repairs, large files, merge windows, replays and reconciliation">Operations<span class="count hidden" id="ops-count"></span></button>
+        <button data-tab="quality" data-qgroup="operations" data-perm="integrations.view|messages.view" role="menuitem" title="Message repairs, large files, merge windows and reconciliation">Operations<span class="count hidden" id="ops-count"></span></button>
+        <button data-tab="quality" data-qgroup="replays" data-perm="messages.view" role="menuitem" title="Replay a source system's messages to chosen targets">Replays</button>
       </div>
     </div>
     <div class="navdrop" id="admin-menu">
@@ -1571,10 +1572,10 @@ function ccSettings(st){
 }
 /* Data maintenance › Testing / Quality checks / Operations: one panel, each menu entry shows its own views */
 const QGROUPS={testing:["regression","cases"],checks:["compliance","drift","health"],
-  operations:["repairs","large","merge","replay","recon"]};
+  operations:["repairs","large","merge","recon"],replays:["replay"]};
 let qgroup="testing";
 const qgroupOf=v=>Object.keys(QGROUPS).find(g=>QGROUPS[g].includes(v))||"testing";
-function applyQGroup(g){
+function applyQGroup(g){ $("#q-views").classList.toggle("hidden",QGROUPS[g].length<2);
   qgroup=g;
   document.querySelectorAll("#q-views button").forEach(x=>x.classList.toggle("qg-off",!QGROUPS[g].includes(x.dataset.v)));
   document.querySelectorAll('nav button[data-tab="quality"]').forEach(x=>x.classList.toggle("active",x.dataset.qgroup===g&&activeTab()==="quality"));
