@@ -156,6 +156,9 @@ sections:
           Two systems are reconciled on a schedule: records only one has and fields that differ (with a
           tolerance for amounts and dates), who wins per field, and the fixes sent as normal messages. In a
           two-way sync, a change Parley delivered isn't sent back again when the other system echoes it.
+          Any customer, product or supplier can be looked up by an id from any system to see its id in every
+          other system and the messages about it, and business terms that different integrations define in
+          different ways (such as "net amount" with and without tax) are listed so one definition can be agreed.
         roadmap: []
         proof: [RET-05, RET-19, MFG-13, BNK-07, SAS-10]
       - id: P11

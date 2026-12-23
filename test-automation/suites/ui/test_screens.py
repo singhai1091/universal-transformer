@@ -450,3 +450,36 @@ def test_ai_agents_are_switched_on_and_a_token_created(page, parley):
     finally:
         parley.maker.put("/api/v1/agents/settings", json={"enabled": False})
     _clean(page, "User menu › Agent tokens")
+
+
+def test_definition_conflicts_and_an_entity_on_the_glossary_screen(page, parley):
+    """One meaning across systems (roadmap 55): a term written two ways, and one customer in two systems."""
+    tag = secrets.token_hex(2)
+    field = f"netui_{tag}"
+    term = parley.post("/api/v1/glossary", json={"term": f"UI net amount {tag}", "definition": "Gross less discount",
+                                                 "fields": [field]}).json()
+    for n, calc in ((1, "{gross} - {discount}"), (2, "{gross} - {discount} - {tax}")):
+        parley.deploy(f"""id: ta-ui-mn-{tag}-{n}
+name: Test automation - net {n}
+source: {{format: json}}
+target: {{format: json}}
+mapping:
+  fields: [{{calc: '{calc}', to: {field}}}]
+""")
+    page.keyboard.press("Escape")
+    page.evaluate("showTab('glossary')")
+    page.wait_for_selector("#gl-list [data-gl='__conf']", timeout=10000)
+    page.click("#gl-list [data-gl='__conf']")
+    page.wait_for_selector("#dc-term", timeout=10000)
+    page.select_option("#dc-term", str(term["id"]))
+    page.wait_for_function(f"document.querySelector('#gl-detail').innerText.includes('ta-ui-mn-{tag}-2')", timeout=10000)
+    text = page.inner_text("#gl-detail")
+    assert "Way 2" in text and "calculated as" in text and "would change" in text
+    page.screenshot(path=str(SHOTS / "glossary-definition-conflicts.png"), full_page=True)
+    parley.load_reference(f"xref-ui-{tag}", f"system,system_id,golden_id\nCRM,UI-{tag},G1\nERP,E-{tag},G1\n")
+    page.click("#gl-list [data-gl='__ent']")
+    page.fill("#en-q", f"UI-{tag}")
+    page.click("#en-go")
+    page.wait_for_function(f"document.querySelector('#en-out').innerText.includes('E-{tag}')", timeout=10000)
+    page.screenshot(path=str(SHOTS / "glossary-find-entity.png"), full_page=True)
+    _clean(page, "Business glossary › Definition conflicts; Find an entity")
