@@ -270,6 +270,7 @@
       <div class="who"><b id="menu-name"></b><br><small id="menu-sub"></small></div>
       <button id="m-password">Change password</button>
       <button id="m-2fa">Two-factor authentication</button>
+      <button id="m-agents" class="hidden">Agent tokens</button>
       <button id="m-playground" data-perm="integrations.view">Playground</button>
       <button id="m-logout" class="out">Sign out</button>
     </div>
@@ -670,6 +671,14 @@
       <p class="muted" style="margin:4px 0 8px;font-size:12.5px">Off by default. When on, people whose role has <i>Use assisted mapping</i> get draft mappings, rules from plain words and suggestions for gap-analysis gaps, each with a confidence and a reason. Nothing is applied until a person accepts it and a checker approves the change. Envoy can run on its built-in engine (no model, no network) or on a language model your bank runs inside its own network. When off, everything is done by hand as before.</p>
       <div id="as-detail" class="muted" style="font-size:12.5px;margin-bottom:8px"></div>
       <div class="toolbar" style="margin:0"><button class="btn primary" id="as-setup">Set up and switch on</button><button class="btn" id="as-off">Switch off</button></div>
+    </div>
+
+    <div class="panel" style="padding:14px 16px;margin-top:10px" data-perm="roles.manage">
+      <b>AI agents (MCP)</b> <span id="ag-status" class="badge"></span>
+      <p class="muted" style="margin:4px 0 8px;font-size:12.5px">Off by default. When on, people whose role has <i>Connect AI agents (MCP)</i> can create an agent token (user menu › Agent tokens) and connect an AI agent, such as Claude, to Parley's MCP server. The agent works with that person's own permissions, never more: it reads integrations, flows, messages (payloads masked), lineage and the glossary, and with a token that may propose changes it can run steps and propose changes that another person approves. It never approves, resends or unmasks. Every call is in the audit log.</p>
+      <div id="ag-detail" class="muted" style="font-size:12.5px;margin-bottom:8px"></div>
+      <div class="toolbar" style="margin:0"><button class="btn primary" id="ag-on">Switch on</button><button class="btn" id="ag-off">Switch off</button></div>
+      <div id="ag-tokens" style="margin-top:8px"></div>
     </div>
 
     <div class="panel" style="padding:14px 16px;margin-top:10px" data-perm="roles.manage">
@@ -1279,7 +1288,7 @@ function canAny(spec){ return spec.split("|").some(can); }
 function applyRoles(){
   document.querySelectorAll("[data-perm]").forEach(el=>el.classList.toggle("hidden",!canAny(el.dataset.perm)));
   $("#i-editor").readOnly = !can("integrations.edit");
-  loadEnvoyStatus();
+  loadEnvoyStatus(); loadAgentSettings();
   const first=document.querySelector("nav button[data-tab]:not(.hidden)");
   if(first && document.querySelector("nav button[data-tab].active.hidden")) first.click();
 }
@@ -2707,6 +2716,45 @@ async function loadAssistSettings(){
   $("#as-detail").innerHTML=on?`Runs on ${eng}. Sample values sent to the model: <b>${AS.share_samples?"yes":"no, field names only"}</b>${AS.engine==="local"&&AS.last_test?` · last connection test: ${esc(AS.last_test)}`:""}.`:"";
   $("#as-off").classList.toggle("hidden",!on); $("#as-setup").textContent=on?"Change set-up":"Set up and switch on";
 }
+/* AI agents (MCP, roadmap item 52) */
+async function loadAgentSettings(){
+  let a; try{ a=await api("/api/v1/agents/settings"); }catch(e){ return; }
+  state.agents=a; $("#m-agents").classList.toggle("hidden",!(a.enabled&&a.can_use));
+  if(!$("#ag-on")) return;
+  $("#ag-status").className="badge "+(a.enabled?"s-approved":"s-pending"); $("#ag-status").textContent=a.enabled?"on":"off";
+  $("#ag-on").classList.toggle("hidden",a.enabled); $("#ag-off").classList.toggle("hidden",!a.enabled);
+  $("#ag-detail").innerHTML=a.enabled?`Address for agents: <span class="mono">${esc(location.origin)}/mcp</span> · ${a.tools.length} tools`:"";
+  if(a.enabled&&can("users.manage")){ try{ const t=await api("/api/v1/agents/tokens?all=true");
+    $("#ag-tokens").innerHTML=t.items.length?`<table style="font-size:12.5px"><thead><tr><th>Token</th><th>Person</th><th>Can</th><th>Last used</th><th>Expires</th><th></th></tr></thead><tbody>${t.items.map(x=>`<tr style="cursor:default"><td>${esc(x.name)}</td><td>${esc(x.user)}</td><td>${x.scope==="propose"?"read, propose changes":"read"}</td><td>${x.last_used_at?fmtTime(x.last_used_at):"never"}</td><td>${fmtTime(x.expires_at)}</td><td><button class="btn sm" data-ag-rev="${x.id}">Revoke</button></td></tr>`).join("")}</tbody></table>`:'<p class="muted" style="font-size:12.5px;margin:0">No agent tokens yet.</p>';
+    document.querySelectorAll("[data-ag-rev]").forEach(b=>b.onclick=async()=>{ if(!confirm("Revoke this agent token? The agent stops working at once.")) return; try{ await api(`/api/v1/agents/tokens/${b.dataset.agRev}`,{method:"DELETE"}); loadAgentSettings(); }catch(e){ toast(e.message); } });
+  }catch(e){} } else $("#ag-tokens").innerHTML="";
+}
+if($("#ag-on")) $("#ag-on").onclick=async()=>{ if(!confirm("Switch on AI agents (MCP)? People with the permission can then connect agents that act with their own permissions.")) return; try{ await api("/api/v1/agents/settings",{method:"PUT",body:JSON.stringify({enabled:true})}); toast("AI agents switched on"); loadAgentSettings(); }catch(e){ toast(e.message); } };
+if($("#ag-off")) $("#ag-off").onclick=async()=>{ try{ await api("/api/v1/agents/settings",{method:"PUT",body:JSON.stringify({enabled:false})}); toast("AI agents switched off: every agent stops at once"); loadAgentSettings(); }catch(e){ toast(e.message); } };
+async function agentTokens(){
+  let list; try{ list=(await api("/api/v1/agents/tokens")).items; }catch(e){ toast(e.message); return; }
+  const url=`${location.origin}/mcp`, edit=can("integrations.edit");
+  const m=modal(`<h3 style="margin-top:0">Agent tokens</h3>
+    <p class="muted">Connect an AI agent (for example Claude) to Parley's MCP server at <span class="mono">${esc(url)}</span>. It works with your permissions, never approves, resends or unmasks, and every call is in the audit log under your name and the token's.</p>
+    <div id="ag-list" style="overflow-x:auto">${list.length?`<table style="font-size:12.5px"><thead><tr><th>Name</th><th>Can</th><th>Last used</th><th>Expires</th><th></th></tr></thead><tbody>${list.map(x=>`<tr style="cursor:default"><td>${esc(x.name)}</td><td>${x.scope==="propose"?"read, propose changes":"read"}</td><td>${x.last_used_at?fmtTime(x.last_used_at):"never"}</td><td>${rpDay(x.expires_at)}</td><td><button class="btn sm" data-ag-del="${x.id}">Revoke</button></td></tr>`).join("")}</tbody></table>`:'<p class="muted">You have no agent tokens.</p>'}</div>
+    <h4 style="margin:14px 0 6px">New token</h4>
+    <div class="grid-form"><div><label>Name (the agent that uses it)</label><input id="ag-name" placeholder="Claude on my laptop"></div>
+      <div><label>It may</label><select id="ag-scope"><option value="read">read only</option>${edit?'<option value="propose">read, run steps and propose changes</option>':""}</select></div>
+      <div><label>Valid for (days, up to ${state.agents?state.agents.max_days:90})</label><input id="ag-days" type="number" min="1" max="90" value="30"></div></div>
+    <div id="ag-new"></div><div id="ag-err"></div>
+    <div class="actions"><button class="btn" id="ag-x">Close</button><button class="btn primary" id="ag-make">Create token</button></div>`);
+  m.querySelector("#ag-x").onclick=closeModal;
+  m.querySelectorAll("[data-ag-del]").forEach(b=>b.onclick=async()=>{ try{ await api(`/api/v1/agents/tokens/${b.dataset.agDel}`,{method:"DELETE"}); closeModal(); agentTokens(); }catch(e){ toast(e.message); } });
+  m.querySelector("#ag-make").onclick=async()=>{ try{
+      const t=await api("/api/v1/agents/tokens",{method:"POST",body:JSON.stringify({name:$("#ag-name").value,scope:$("#ag-scope").value,days:+$("#ag-days").value||30})});
+      $("#ag-new").innerHTML=`<div class="banner" style="display:block;margin-top:10px"><b>Copy the token now: it isn't shown again.</b>
+        <pre class="code" style="white-space:pre-wrap;word-break:break-all">${esc(t.token)}</pre>
+        <div class="muted" style="font-size:12.5px">Claude Code:</div><pre class="code" style="white-space:pre-wrap;word-break:break-all">claude mcp add --transport http parley ${esc(url)} --header "Authorization: Bearer ${esc(t.token)}"</pre>
+        <div class="muted" style="font-size:12.5px">Any MCP client: server address <span class="mono">${esc(url)}</span> (streamable HTTP), header <span class="mono">Authorization: Bearer &lt;token&gt;</span>.</div></div>`;
+      m.querySelector("#ag-make").disabled=true; $("#ag-err").innerHTML="";
+    }catch(e){ $("#ag-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
+}
+$("#m-agents").onclick=()=>{ $("#user-menu").classList.add("hidden"); agentTokens(); };
 async function loadEnvoyStatus(){
   try{ state.envoy=await api("/api/v1/assist/status"); }catch(e){ state.envoy=null; }
   const on=!!(state.envoy&&state.envoy.can_use);
@@ -3618,7 +3666,7 @@ async function loadPolicies(){
   try{
     const st=await api("/api/v1/settings");
     if($("#s-bcur")){ $("#s-bcur").value=st.business_currency||"SGD"; $("#s-bfx").value=st.business_fx_table||"fx-rates"; }
-    loadAssistSettings();
+    loadAssistSettings(); loadAgentSettings();
     state.regOnSubmit=st.regression_on_submit; state.regSample=st.regression_sample;
     if($("#s-rg-on")){ $("#s-rg-on").checked=st.regression_on_submit; $("#s-rg-n").value=st.regression_sample; $("#s-rg-d").value=st.regression_days; $("#s-rg-g").value=st.regression_gate; }
     $("#s-2fa").checked=st.require_2fa; $("#s-2fa").disabled=st.require_2fa_forced_by_env; $("#s-spec").checked=st.require_signed_spec; $("#s-repair").checked=st.require_repair_approval;

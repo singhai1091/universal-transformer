@@ -66,6 +66,8 @@ PERMISSIONS: dict[str, str] = {
     "data.protect": "Choose protected fields (Data maintenance › Protected fields) and protect values in a message",
     "assist.use": "Use assisted mapping (draft mappings, rules from plain words, gap suggestions) when an "
                   "administrator has switched it on",
+    "agents.use": "Connect AI agents (MCP) that work with your own permissions, when an administrator has "
+                  "switched it on: they never approve, and payloads stay masked",
 }
 # Screen grouping and short names for the roles editor (order matters)
 PERMISSION_INFO: dict[str, tuple[str, str]] = {
@@ -85,6 +87,7 @@ PERMISSION_INFO: dict[str, tuple[str, str]] = {
     "audit.view": ("Audit & administration", "View audit log"),
     "users.manage": ("Audit & administration", "Manage users"),
     "roles.manage": ("Audit & administration", "Manage roles and settings"),
+    "agents.use": ("Audit & administration", "Connect AI agents (MCP)"),
 }
 RESERVED = {"integrations.edit", "users.manage", "roles.manage"}      # admin role only
 ASSIGNABLE = [p for p in PERMISSIONS if p not in RESERVED]
@@ -412,7 +415,7 @@ def session_principal(token: str | None) -> Principal | None:
         return None
     with SessionLocal() as db:
         s = db.scalar(select(UserSession).where(UserSession.token_hash == _token_hash(token)))
-        if not s:
+        if not s or (s.kind or "web") != "web":          # an agent token is not a browser session
             return None
         if _aware(s.expires_at) < _now():
             db.delete(s)

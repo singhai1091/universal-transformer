@@ -204,6 +204,19 @@ and new fields, with a suggested replacement ("customerName stopped arriving; fu
 turns into a change request. A new version of a format in the directory shows what changed and which
 integrations it puts at risk (link an integration with `directory: {target: <family>}`).
 
+**AI agents (MCP):** Parley is an MCP server at `POST /mcp` (Model Context Protocol, streamable HTTP), off by
+default (Admin › Settings › AI agents). A person whose role has *Connect AI agents (MCP)* (`agents.use`) creates an
+agent token for themselves (user menu › Agent tokens): read only, or read and propose changes, valid for up to 90
+days, shown once; for example `claude mcp add --transport http parley https://parley.example.com/mcp --header
+"Authorization: Bearer <token>"`. The agent works with that person's permissions, checked again on every call (a
+role change, a disabled user or switching agents off takes effect at once), and never more: it never approves,
+resends, deletes, manages users or sees protected values in full. Tools: `list_integrations`, `get_integration`,
+`get_flow`, `find_messages`, `get_message` (payloads as stored, masked), `message_lineage`, `field_lineage`,
+`trace_field`, `where_used`, `glossary`, `failure_clusters`, `what_breaks`, and with a proposing token `run_steps`
+and `propose_change` (an ordinary change request with the person as maker, tested on recent messages, approved by
+someone else). Every call is in the audit log (`agent.tool_called`, with the token's name). An agent token is not a
+browser session and works only at `/mcp`; requests from another web origin are refused.
+
 **Run steps** (integration › Flow › Run steps…) runs the integration's steps on one message, a stored one (its id)
 or a pasted sample, and delivers nothing: each step shows done, failed (with the error), skipped or not run, with the
 input read, the check results, the output with each field's value, the routes that would be taken and what would be
@@ -854,6 +867,8 @@ beside the fields. Both use the same field, table and AI rules as PDF documents.
 | GET | `/api/v1/drift?status=open` · POST `/api/v1/drift/scan` · GET `/api/v1/drift/analyse/{id}` | integrations.view |
 | POST | `/api/v1/drift/{id}` `{status: dismissed\|open, note}` · POST `/api/v1/drift/{id}/propose-fix` `{path?}` | integrations.edit |
 | GET | `/api/v1/api-watch` · POST `/api/v1/api-watch/check?integration=` | integrations.view |
+| POST | `/mcp` (JSON-RPC 2.0, `Authorization: Bearer <agent token>`) | the token's person's permissions |
+| GET, PUT | `/api/v1/agents/settings` `{enabled}` (PUT: roles.manage) · GET, POST, DELETE `/api/v1/agents/tokens[/{id}]` `{name, scope: read\|propose, days}` | agents.use (all tokens: users.manage) |
 | POST | `/api/v1/integrations/{id}/run-steps` `{message_id \| sample, stop_after?, start_at?, content?}` · `/api/v1/change-sets/preview` · `/api/v1/change-sets` `{operation, find, replace, integrations?, comment}` | integrations.edit |
 | POST | `/api/v1/change-sets/{n}/approve\|reject` `{comment, acknowledge_regression}` | integrations.approve |
 | GET | `/api/v1/reconciliations` · `/api/v1/reconciliations/{id}/runs` · `/api/v1/reconciliation-runs/{id}` | messages.view |

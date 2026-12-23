@@ -951,6 +951,11 @@ class UserSession(Base):
     expires_at: Mapped[datetime] = mapped_column(UTCDateTime())
     ip: Mapped[str | None] = mapped_column(String(64))
     user_agent: Mapped[str | None] = mapped_column(String(256))
+    # agent tokens (item 52) are long-lived sessions of kind "agent", used only at /mcp
+    kind: Mapped[str | None] = mapped_column(String(16), default="web")        # web | agent
+    name: Mapped[str | None] = mapped_column(String(80))
+    scope: Mapped[str | None] = mapped_column(String(16))                       # read | propose
+    last_used_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
 
 
 _kwargs = {"pool_pre_ping": True}

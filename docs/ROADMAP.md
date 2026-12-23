@@ -775,14 +775,22 @@ resolution to the customer. Builds on record matching (22) and the dependency or
       rejected`)
 - [ ] Later: run steps from a chosen step with an edited intermediate value; Envoy suggesting change sets
 
-### 52. Agents as governed users (MCP) ⬜
+### 52. Agents as governed users (MCP) ✅ (23 Dec 2026)
 **Why it matters:** AI agents pick one of several conflicting definitions and give confident, wrong answers; the
 catalogs that survive "expose metadata as MCP tools, not just as a web UI". Builds on Envoy (35), lineage (24),
 the glossary (44) and roles.
-- [ ] Parley as an MCP server: integrations, flows, field lineage, glossary terms, message status and failures as
-      tools, with the caller's own permissions checked on every call
-- [ ] Off by default; actions that change anything go through maker-checker as for a person; payloads stay masked
-- [ ] Every agent call in the audit log, with the agent's identity
+- [x] Parley as an MCP server (`POST /mcp`, streamable HTTP, JSON-RPC 2.0; checked with the official MCP client):
+      14 tools: integrations, configuration, flows, messages (payloads masked), message and field lineage, field
+      trace, where used, glossary, failure clusters, what breaks; with a proposing token, run steps and propose
+      change. The person's own permissions, checked again on every call; tools the person can't use aren't listed
+- [x] Off by default (Admin › Settings › AI agents); permission `agents.use` per role; agent tokens per person
+      (user menu › Agent tokens: read or propose, up to 90 days, shown once, revocable by the person or a user
+      administrator; long-lived sessions of kind `agent`, upgrade 0015, valid only at /mcp); never approves,
+      resends, deletes or unmasks; a proposed change is a normal change request with the person as maker, tested on
+      recent messages; cross-origin requests refused
+- [x] Every agent call in the audit log (`agent.tool_called` / `agent.tool_refused`, with the person and the token's
+      name); tokens created and revoked audited; data-residency note and hardening checklist updated
+- [ ] Later: OAuth sign-in for agents (instead of tokens); MCP resources and prompts; per-token rate limits
 
 ### 53. Cost per integration ⬜
 **Why it matters:** per-volume pricing punishes the flows that succeed, and nobody shows unit economics a CFO can

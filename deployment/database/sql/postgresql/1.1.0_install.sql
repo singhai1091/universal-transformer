@@ -1129,5 +1129,17 @@ CREATE INDEX ix_change_requests_change_set ON change_requests (change_set);
 
 UPDATE alembic_version SET version_num='0014' WHERE alembic_version.version_num = '0013';
 
+-- Running upgrade 0014 -> 0015
+
+ALTER TABLE user_sessions ADD COLUMN kind VARCHAR(16);
+
+ALTER TABLE user_sessions ADD COLUMN name VARCHAR(80);
+
+ALTER TABLE user_sessions ADD COLUMN scope VARCHAR(16);
+
+ALTER TABLE user_sessions ADD COLUMN last_used_at TIMESTAMP WITH TIME ZONE;
+
+UPDATE alembic_version SET version_num='0015' WHERE alembic_version.version_num = '0014';
+
 COMMIT;
 

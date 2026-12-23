@@ -1361,6 +1361,28 @@ UPDATE alembic_version SET version_num='0014' WHERE alembic_version.version_num 
 
 GO
 
+-- Running upgrade 0014 -> 0015
+
+ALTER TABLE user_sessions ADD kind VARCHAR(16) NULL;
+
+GO
+
+ALTER TABLE user_sessions ADD name VARCHAR(80) NULL;
+
+GO
+
+ALTER TABLE user_sessions ADD scope VARCHAR(16) NULL;
+
+GO
+
+ALTER TABLE user_sessions ADD last_used_at DATETIME2(6) NULL;
+
+GO
+
+UPDATE alembic_version SET version_num='0015' WHERE alembic_version.version_num = '0014';
+
+GO
+
 COMMIT;
 
 GO

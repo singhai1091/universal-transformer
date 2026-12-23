@@ -423,3 +423,29 @@ mapping:
     page.screenshot(path=str(SHOTS / "integrations-change-many.png"), full_page=True)
     page.click("#cs-x")
     _clean(page, "Integrations › Flow › Run steps; Change many…")
+
+
+def test_ai_agents_are_switched_on_and_a_token_created(page, parley):
+    """AI agents (roadmap 52): Settings switch, and an agent token from the user menu, shown once."""
+    page.keyboard.press("Escape")
+    assert parley.maker.put("/api/v1/agents/settings", json={"enabled": True}).status_code == 200
+    try:
+        page.reload()
+        page.wait_for_selector("#user-btn", timeout=15000)
+        page.click("#user-btn")
+        page.wait_for_selector("#m-agents:not(.hidden)", timeout=10000)
+        page.click("#m-agents")
+        page.wait_for_selector("#ag-name", timeout=10000)
+        page.fill("#ag-name", f"UI test agent {secrets.token_hex(2)}")
+        page.click("#ag-make")
+        page.wait_for_selector("#ag-new pre", timeout=10000)
+        token = page.inner_text("#ag-new pre")
+        assert token.startswith("pmcp_") and "claude mcp add --transport http parley" in page.inner_text("#ag-new")
+        page.screenshot(path=str(SHOTS / "agent-tokens.png"), full_page=True)
+        r = httpx.post(parley.url + "/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"},
+                       headers={"Authorization": f"Bearer {token.strip()}"})
+        assert r.status_code == 200 and r.json()["result"]["tools"]
+        page.click("#ag-x")
+    finally:
+        parley.maker.put("/api/v1/agents/settings", json={"enabled": False})
+    _clean(page, "User menu › Agent tokens")

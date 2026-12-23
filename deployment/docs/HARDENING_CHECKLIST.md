@@ -46,6 +46,9 @@ Work through this before go-live. The Helm chart, Compose file and systemd servi
 - [ ] Session length (`UT_SESSION_HOURS`) per your policy; session cookie `Secure` (`UT_COOKIE_SECURE`).
 - [ ] Protected fields set up for account numbers, national ids and other sensitive values
       (Data maintenance › Protected fields). Only named people have "Show protected values".
+- [ ] AI agents (MCP) left off unless needed (Admin › Settings). If on: "Connect AI agents" given only to roles
+      that need it, agent tokens short-lived and read-only where possible, `/mcp` reachable only from the networks
+      the agents run in, and the agent tokens list reviewed with the users (Admin › Settings › AI agents).
 
 ## Governance
 
