@@ -88,6 +88,13 @@ releases:
               Run an integration's steps on one stored message or a sample, delivering nothing, to see what each step
               does, also with an edited configuration before saving it. Rename a field, an address or a secret in
               every integration that has it in one change, tested on recent messages and approved once.
+          - title: AI agents connect to Parley (MCP)
+            area: Admin › Settings › AI agents · user menu › Agent tokens
+            text: >-
+              When an administrator switches it on, an AI agent such as Claude can connect to Parley with a token
+              you create. It works with your permissions: it reads integrations, flows, messages (masked), lineage and
+              the glossary, and can propose changes that another person approves. It never approves, resends or
+              unmasks, and every call is in the audit log.
           - title: Deployment options for banks
             area: deployment/
             text: >-

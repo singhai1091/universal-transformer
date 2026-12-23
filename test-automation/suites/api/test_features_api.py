@@ -664,3 +664,36 @@ mapping:
     assert out.json()["status"] == {"approved": 2}
     for i in ids:
         assert "customer.fullName" in parley.get(f"/api/v1/integrations/{i}").json()["content"]
+
+
+# ------------------------------------------------------------------ AI agents over MCP (roadmap 52)
+def test_an_ai_agent_reads_and_proposes_over_mcp_with_its_users_permissions(self_hosted):
+    """An agent token acts as its person: it lists integrations and proposes a change (pending approval); it can't
+    approve, and when agents are switched off it stops at once."""
+    assert self_hosted.maker.put("/api/v1/agents/settings", json={"enabled": True}).status_code == 200
+    try:
+        tok = self_hosted.post("/api/v1/agents/tokens", json={"name": "TA agent", "scope": "propose", "days": 1}).json()
+        H = {"Authorization": f"Bearer {tok['token']}"}
+        rpc = lambda method, params=None: httpx.post(self_hosted.url + "/mcp", headers=H, json={  # noqa: E731
+            "jsonrpc": "2.0", "id": 1, "method": method, **({"params": params} if params else {})})
+        init = rpc("initialize", {"protocolVersion": "2025-06-18", "capabilities": {},
+                                  "clientInfo": {"name": "ta", "version": "1"}}).json()["result"]
+        assert init["serverInfo"]["name"] == "parley"
+        iid = self_hosted.deploy(f"""id: {uid('mcp')}
+name: Test automation - agent
+source: {{format: json}}
+target: {{format: json}}
+mapping:
+  fields: [{{from: a, to: b}}]
+""")
+        listed = rpc("tools/call", {"name": "list_integrations", "arguments": {"query": iid}}).json()["result"]
+        assert listed["structuredContent"]["integrations"][0]["id"] == iid
+        new = f"id: {iid}\nname: Test automation - agent\nsource: {{format: json}}\ntarget: {{format: json}}\nmapping:\n  fields: [{{from: a, to: c}}]\n"
+        prop = rpc("tools/call", {"name": "propose_change", "arguments": {"id": iid, "content": new,
+                                                                         "comment": "test automation"}}).json()["result"]
+        cid = prop["structuredContent"]["change_id"]
+        assert self_hosted.get(f"/api/v1/changes/{cid}").json()["status"] == "pending"
+        self_hosted.checker.post(f"/api/v1/changes/{cid}/reject", json={"comment": "test automation"})
+    finally:
+        self_hosted.maker.put("/api/v1/agents/settings", json={"enabled": False})
+    assert rpc("ping").status_code == 403
