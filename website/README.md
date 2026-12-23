@@ -16,13 +16,12 @@ If you add a new packaging route, exclude `website/` there too.
 
 - `index.html`: the whole site, one file (styles and script inline; fonts from jsDelivr, falling back to system fonts offline).
 - `update_data.py`: refreshes the use cases, formats and industry problems shown on the site from the generated reports.
-- `assets/`: founder photos.
 
 ## What the page shows
 
 Where Parley wins (audit, governance, migration, operations, each with an interactive example), a message run
 through Parley step by step, a comparison with the usual way of doing integrations, the use-case library and industry
-problems with search and filters, formats, security and deployment, and the founders.
+problems with search and filters, formats, security and deployment, and contact.
 
 **No roadmap items.** The page shows only what runs today. `update_data.py` leaves out use cases on the roadmap and never
 copies "Still missing" or "What is coming" text.
@@ -52,7 +51,6 @@ Words we avoid: "universal", "fabric", "any-to-any", "AI-powered", "seamless", "
 
 ## Before going public
 
-- [x] Contact address: ankit.singhai@parley.services
-- [ ] Founders section: LinkedIn links for Ankit Singhai and Maryada Gohil
+- [x] Contact address: connect@parley.services
 - [ ] Trademark and domain check for "Parley" in Singapore and India (roadmap item 14)
 - [ ] Point "live demo" at a demo instance with fictional data only

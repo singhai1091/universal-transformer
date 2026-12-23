@@ -77,7 +77,6 @@ header.top{position:sticky;top:0;z-index:30;background:rgba(11,47,53,.97);backdr
       <li><a href="#compare">Compare</a></li>
       <li><a href="#proof">Proof</a></li>
       <li><a href="#security">Security</a></li>
-      <li><a href="#company">Company</a></li>
     </ul>
     <a class="btn btn-primary" href="#contact">Book a walkthrough</a>
   </div>
@@ -566,50 +565,6 @@ header.top{position:sticky;top:0;z-index:30;background:rgba(11,47,53,.97);backdr
   </div>
 </section>
 
-<!-- COMPANY -->
-<style>
-.company{background:#fff;border-top:1px solid var(--line)}
-.founders{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;margin-top:44px}
-@media(max-width:860px){.founders{grid-template-columns:minmax(0,1fr)}}
-.founder{display:grid;grid-template-columns:140px minmax(0,1fr);gap:26px;align-items:start}
-@media(max-width:480px){.founder{grid-template-columns:minmax(0,1fr)}}
-.founder img{width:140px;height:140px;border-radius:50%;object-fit:cover;border:3px solid #fff;box-shadow:0 0 0 2px var(--brass)}
-.founder h3{font-size:27px;margin-top:6px;color:var(--petrol)}
-.founder .role{font-weight:600;font-size:13.5px;color:var(--teal);margin:6px 0 12px}
-.founder p{color:var(--muted);margin:0 0 10px}
-.clients{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
-.clients span{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;color:var(--petrol)}
-</style>
-<section class="company" id="company">
-  <div class="wrap">
-    <div class="eyebrow">Company</div>
-    <h2>Built by people who have lived the integration project.</h2>
-    <p class="lede">Parley serves banks, payment companies and enterprises worldwide, in any industry and at any size.</p>
-    <div class="founders">
-      <div class="founder">
-        <img src="assets/ankit-singhai.jpg" alt="Ankit Singhai" width="140" height="140">
-        <div>
-          <h3>Ankit Singhai</h3>
-          <div class="role">Founder &amp; Chief Executive Officer</div>
-          <p>Ankit has 15 years of experience delivering data and integration work for major banks around the world. He founded Parley so that any bank or enterprise can govern, prove and run its integrations without a tier-1 budget.</p>
-          <p>His conviction: the specification your auditor signs should be the configuration that runs, and the mapping sheet your team already wrote should be the first step, not wasted effort.</p>
-          <div class="small" style="margin-top:12px">Banks he has worked with include</div>
-          <div class="clients"><span>UOB</span><span>Maybank</span><span>Piraeus Bank</span><span>RMB</span></div>
-        </div>
-      </div>
-      <div class="founder">
-        <img src="assets/maryada-gohil.jpg" alt="Maryada Gohil" width="140" height="140">
-        <div>
-          <h3>Maryada Gohil</h3>
-          <div class="role">Co-founder</div>
-          <p>Maryada co-founded Parley and works alongside Ankit to build the company and bring Parley to regulated businesses around the world.</p>
-        </div>
-      </div>
-    </div>
-    <!-- TODO before publishing: add LinkedIn links for each founder. -->
-  </div>
-</section>
-
 <!-- CTA -->
 <style>
 .cta{background:var(--petrol);color:#fff;text-align:center;padding:88px 0}
@@ -626,10 +581,10 @@ footer b{color:#fff;font-family:var(--serif);font-size:17px}
     <h2>Bring one integration. Leave with it signed off.</h2>
     <p>Send us a mapping sheet and a sample file. We'll show you the tested, specified integration, the approvals around it and the evidence pack your auditor would receive.</p>
     <div class="ctas">
-      <a class="btn btn-primary" href="mailto:ankit.singhai@parley.services?subject=Parley%20walkthrough">Book a walkthrough</a>
+      <a class="btn btn-primary" href="mailto:connect@parley.services?subject=Parley%20walkthrough">Book a walkthrough</a>
       <a class="btn btn-ghost" href="https://universal-transformer.onrender.com" target="_blank" rel="noopener">Open the live demo →</a>
     </div>
-    <div class="mail">ankit.singhai@parley.services</div>
+    <div class="mail">connect@parley.services</div>
   </div>
 </section>
 
@@ -673,7 +628,7 @@ const io = new IntersectionObserver(es => es.forEach(e => {
   io.unobserve(e.target);
 }), { threshold: .15 });
 $$("[data-count]").forEach(el => { el.textContent = NUM[el.dataset.count] || 0; io.observe(el); });
-$$("section:not(.hero):not(.stats) h2, .widget, .dep .card, .founder, .oc, .icards, .fams").forEach(el => { el.classList.add("reveal"); io.observe(el); });
+$$("section:not(.hero):not(.stats) h2, .widget, .dep .card, .oc, .icards, .fams").forEach(el => { el.classList.add("reveal"); io.observe(el); });
 
 
 /* ---------- tabs ---------- */
