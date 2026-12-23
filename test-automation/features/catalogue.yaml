@@ -223,8 +223,8 @@ areas:
                 suites/api/test_features_api.py::test_a_term_defined_two_ways_is_found_and_an_entity_followed_across_systems,
                 suites/ui/test_screens.py::test_definition_conflicts_and_an_entity_on_the_glossary_screen]
       - id: OP-05h
-        name: 'Testing, Quality checks and Operations menus'
-        client: 'Data maintenance groups testing, quality checks and operations screens so each shows only its own tabs'
+        name: 'Testing, Quality checks, Operations and Replays menus'
+        client: 'Data maintenance groups testing, quality checks, operations and replays screens so each shows only its own tabs'
         tests: [suites/ui/test_screens.py::test_data_maintenance_has_testing_quality_checks_and_operations]
       - id: OP-05b
         name: 'Partner API definitions watched'

@@ -50,7 +50,7 @@ Generated 23 Dec 2026 by `python test-automation/run.py features`. Parley 1.1.0;
 | OP-05e | Operations | Run steps and change many integrations | 11 | 0 | Passed |
 | OP-05f | Operations | AI agents (MCP) | 6 | 0 | Passed |
 | OP-05g | Operations | One meaning across systems | 6 | 0 | Passed |
-| OP-05h | Operations | Testing, Quality checks and Operations menus | 1 | 0 | Passed |
+| OP-05h | Operations | Testing, Quality checks, Operations and Replays menus | 1 | 0 | Passed |
 | OP-05b | Operations | Partner API definitions watched | 9 | 0 | Passed |
 | OP-06 | Operations | Health report and stage timings | 4 | 0 | Passed |
 | OP-07 | Operations | Record matching and golden records | 3 | 0 | Passed |
