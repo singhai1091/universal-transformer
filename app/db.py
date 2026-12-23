@@ -175,9 +175,11 @@ class ChangeRequest(Base):
     checker: Mapped[str | None] = mapped_column(String(128))
     checker_comment: Mapped[str | None] = mapped_column(Text)
     decided_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    change_set: Mapped[int | None] = mapped_column(Integer, index=True)   # one change across many (item 51)
 
     def public(self, with_content: bool = False) -> dict:
         d = {"id": self.id, "integration_id": self.integration_id, "action": self.action, "status": self.status,
+             "change_set": self.change_set,
              "maker": self.maker, "maker_comment": self.maker_comment,
              "created_at": self.created_at.isoformat() if self.created_at else None,
              "checker": self.checker, "checker_comment": self.checker_comment,

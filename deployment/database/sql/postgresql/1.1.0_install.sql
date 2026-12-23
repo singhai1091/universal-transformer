@@ -1121,5 +1121,13 @@ CREATE INDEX ix_reconciliation_runs_recon_id ON reconciliation_runs (recon_id);
 
 UPDATE alembic_version SET version_num='0013' WHERE alembic_version.version_num = '0012';
 
+-- Running upgrade 0013 -> 0014
+
+ALTER TABLE change_requests ADD COLUMN change_set INTEGER;
+
+CREATE INDEX ix_change_requests_change_set ON change_requests (change_set);
+
+UPDATE alembic_version SET version_num='0014' WHERE alembic_version.version_num = '0013';
+
 COMMIT;
 

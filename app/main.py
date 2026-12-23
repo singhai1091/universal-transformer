@@ -44,6 +44,7 @@ from .routes_compliance import router as compliance_router
 from .routes_drift import router as drift_router
 from .routes_replay import router as replay_router
 from .routes_reconcile import router as reconcile_router
+from .routes_steps import router as steps_router
 from .routes_testdata import router as testdata_router  # noqa: E402
 from .routes_glossary import router as glossary_router  # noqa: E402
 from .routes_config_store import router as config_store_router  # noqa: E402
@@ -148,6 +149,7 @@ app.include_router(compliance_router)
 app.include_router(drift_router)
 app.include_router(replay_router)
 app.include_router(reconcile_router)
+app.include_router(steps_router)
 app.include_router(testdata_router)
 app.include_router(glossary_router)
 app.include_router(config_store_router)

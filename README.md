@@ -204,6 +204,22 @@ and new fields, with a suggested replacement ("customerName stopped arriving; fu
 turns into a change request. A new version of a format in the directory shows what changed and which
 integrations it puts at risk (link an integration with `directory: {target: <family>}`).
 
+**Run steps** (integration › Flow › Run steps…) runs the integration's steps on one message, a stored one (its id)
+or a pasted sample, and delivers nothing: each step shows done, failed (with the error), skipped or not run, with the
+input read, the check results, the output with each field's value, the routes that would be taken and what would be
+sent where. Stop after any step, start at the mapping (skipping the input checks) or at the output checks (paste an
+output), and optionally use the configuration as edited in the Configuration tab before saving it. Nothing is stored,
+routed, queued or merged; live lookups are called (they only read); masked and protected values are shown masked
+(`POST /api/v1/integrations/{id}/run-steps`).
+
+**Change many** (Integrations › Change many…) makes one change in every integration that has it: rename a field
+(`customer.name` → `customer.fullName`, also `customer.name.first`, never `customer.names`), replace text such as a
+base URL, or rename a secret. The preview shows each integration's changed lines, how many places and the risk; the
+change is proposed as one change request per integration, linked as a change set, each tested on its recent messages,
+and a second person approves (or rejects) the whole set at once from Approvals, with the same checks as a single
+approval (not by the maker, the regression gate, a signed spec where required). Comments and layout of each
+configuration are kept, and the id line is never changed (`/api/v1/change-sets`).
+
 **Reconciliation** (Quality › Reconciliation) compares two systems' records on demand or on a schedule. Each side
 is a read-only database query, an API (JSON, page by page), Parley's own messages of an integration (what it
 received or delivered in the last N days) or a file uploaded for the run. Records are matched by key and compared
@@ -838,6 +854,8 @@ beside the fields. Both use the same field, table and AI rules as PDF documents.
 | GET | `/api/v1/drift?status=open` · POST `/api/v1/drift/scan` · GET `/api/v1/drift/analyse/{id}` | integrations.view |
 | POST | `/api/v1/drift/{id}` `{status: dismissed\|open, note}` · POST `/api/v1/drift/{id}/propose-fix` `{path?}` | integrations.edit |
 | GET | `/api/v1/api-watch` · POST `/api/v1/api-watch/check?integration=` | integrations.view |
+| POST | `/api/v1/integrations/{id}/run-steps` `{message_id \| sample, stop_after?, start_at?, content?}` · `/api/v1/change-sets/preview` · `/api/v1/change-sets` `{operation, find, replace, integrations?, comment}` | integrations.edit |
+| POST | `/api/v1/change-sets/{n}/approve\|reject` `{comment, acknowledge_regression}` | integrations.approve |
 | GET | `/api/v1/reconciliations` · `/api/v1/reconciliations/{id}/runs` · `/api/v1/reconciliation-runs/{id}` | messages.view |
 | POST, PUT, DELETE | `/api/v1/reconciliations[/{id}]` `{content: YAML, enabled}` | integrations.edit |
 | POST | `/api/v1/reconciliations/{id}/run` `{left?: file, right?: file}` · `/api/v1/reconciliation-runs/{id}/decide` `{differences, winner}` · `/send` `{confirmed: true}` | messages.resend |

@@ -388,6 +388,14 @@ class BusinessRule(BaseModel):
     on: Literal["input", "output"] = "input"
     message: Optional[str] = None          # shown to the sender instead of the default text
 
+    @model_validator(mode="before")
+    @classmethod
+    def _yaml_on(cls, data):
+        # YAML 1.1 reads an unquoted `on:` key as true: take it as the `on` it was meant to be
+        if isinstance(data, dict) and True in data and "on" not in data:
+            data = {("on" if k is True else k): v for k, v in data.items()}
+        return data
+
 
 class Validation(BaseModel):
     model_config = ConfigDict(extra="forbid")

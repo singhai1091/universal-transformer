@@ -1347,6 +1347,20 @@ UPDATE alembic_version SET version_num='0013' WHERE alembic_version.version_num 
 
 GO
 
+-- Running upgrade 0013 -> 0014
+
+ALTER TABLE change_requests ADD change_set INTEGER NULL;
+
+GO
+
+CREATE INDEX ix_change_requests_change_set ON change_requests (change_set);
+
+GO
+
+UPDATE alembic_version SET version_num='0014' WHERE alembic_version.version_num = '0013';
+
+GO
+
 COMMIT;
 
 GO

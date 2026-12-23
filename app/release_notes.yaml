@@ -82,6 +82,12 @@ releases:
               uploaded file), with a tolerance per field. See what only one system has and what differs, decide who
               wins, and send the fixes as normal messages. A change Parley delivered is not sent back again when the
               other system echoes it.
+          - title: Run steps and change many integrations at once
+            area: Integration › Flow › Run steps · Integrations › Change many… · Approvals
+            text: >-
+              Run an integration's steps on one stored message or a sample, delivering nothing, to see what each step
+              does, also with an edited configuration before saving it. Rename a field, an address or a secret in
+              every integration that has it in one change, tested on recent messages and approved once.
           - title: Deployment options for banks
             area: deployment/
             text: >-
