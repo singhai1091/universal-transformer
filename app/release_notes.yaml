@@ -95,6 +95,12 @@ releases:
               you create. It works with your permissions: it reads integrations, flows, messages (masked), lineage and
               the glossary, and can propose changes that another person approves. It never approves, resends or
               unmasks, and every call is in the audit log.
+          - title: One meaning across systems
+            area: Data maintenance › Business glossary › Definition conflicts · Find an entity
+            text: >-
+              See every business term the integrations define in different ways (for example "net amount" with and
+              without tax), agree one definition or accept a difference as intended. Find a customer, product or
+              supplier by any of its ids and see its id in every system and the messages about it.
           - title: Deployment options for banks
             area: deployment/
             text: >-

@@ -204,6 +204,20 @@ and new fields, with a suggested replacement ("customerName stopped arriving; fu
 turns into a change request. A new version of a format in the directory shows what changed and which
 integrations it puts at risk (link an integration with `directory: {target: <family>}`).
 
+**One meaning across systems** (Data maintenance › Business glossary). *Definition conflicts* lists every business
+term written in more than one way by the integrations' mapping rules: each rule is reduced to what it means in
+business terms (the terms or fields it reads, its calculation, lookups, fixed values and defaults), so `{gross} -
+{discount}` in one integration and `{amt.gross} - {amt.discount}` in another are the same way, and `{gross} -
+{discount} - {tax}` is another. Each way shows the integrations that use it; the one most use is proposed as the
+single definition, with the integrations that would have to change and where the term is used. A data owner
+(`formats.manage`) agrees a way as the definition or accepts a way as intended with a reason; nothing is changed in
+any integration from here (change them through the normal approval, or Change many). *Find an entity* follows one
+customer, product or supplier across systems: give an id from any system (or a golden id) and the cross-reference
+tables built by record matching (columns `system`, `system_id`, `golden_id`) give its id in every system, also across
+tables, with the integrations that connect each system and the recent messages that mention it. Both are also MCP
+tools for agents (`definition_conflicts`, `find_entity`). API: `GET /api/v1/definitions/conflicts[/{term}]`,
+`POST /api/v1/definitions/conflicts/{term}` `{action: agree|accept|reopen, signature, reason}`, `GET /api/v1/entities?q=`.
+
 **AI agents (MCP):** Parley is an MCP server at `POST /mcp` (Model Context Protocol, streamable HTTP), off by
 default (Admin › Settings › AI agents). A person whose role has *Connect AI agents (MCP)* (`agents.use`) creates an
 agent token for themselves (user menu › Agent tokens): read only, or read and propose changes, valid for up to 90
@@ -212,7 +226,8 @@ days, shown once; for example `claude mcp add --transport http parley https://pa
 role change, a disabled user or switching agents off takes effect at once), and never more: it never approves,
 resends, deletes, manages users or sees protected values in full. Tools: `list_integrations`, `get_integration`,
 `get_flow`, `find_messages`, `get_message` (payloads as stored, masked), `message_lineage`, `field_lineage`,
-`trace_field`, `where_used`, `glossary`, `failure_clusters`, `what_breaks`, and with a proposing token `run_steps`
+`trace_field`, `where_used`, `glossary`, `failure_clusters`, `what_breaks`, `definition_conflicts`, `find_entity`,
+and with a proposing token `run_steps`
 and `propose_change` (an ordinary change request with the person as maker, tested on recent messages, approved by
 someone else). Every call is in the audit log (`agent.tool_called`, with the token's name). An agent token is not a
 browser session and works only at `/mcp`; requests from another web origin are refused.

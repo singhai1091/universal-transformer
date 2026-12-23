@@ -807,14 +807,20 @@ Builds on validation (7), SLAs (30), regression (28) and environment promotion (
 - [ ] Checked on every message and continuously; a change that would break a contract is blocked at approval (and
       at promotion, once item 27 exists)
 
-### 55. One meaning across systems ⬜
+### 55. One meaning across systems ✅ (23 Dec 2026)
 **Why it matters:** "each system is internally consistent, but across systems, nothing agrees"; the same customer
 is never linked across the estate. Builds on the glossary (44), record matching (22) and canonical models (29).
-- [ ] Definition conflicts: the same business term mapped or calculated differently by different integrations
-      (e.g. "net amount" three ways), listed with the integrations involved and a proposed single definition, with
-      its impact (25)
-- [ ] Entity graph: the same customer, product or supplier linked across the systems Parley connects, from the
-      cross-reference (22), queryable by people and through item 52
+- [x] Definition conflicts (Business glossary › Definition conflicts): every rule writing a field a glossary term
+      covers, reduced to its meaning in business terms (terms or fields read, calculation, lookups, values, defaults);
+      a term written more than one way listed with each way's integrations; the way most use proposed as the single
+      definition (a tie says so), with the integrations that would change and where the term is used (25); a data
+      owner agrees a way or accepts one as intended (reason); decisions kept per term and audited; integrations
+      changed only through the normal approval (or Change many, 51). No new table
+- [x] Entity graph (Business glossary › Find an entity): any id from any system, or a golden id, followed through the
+      cross-reference tables (22), also across tables, to its id in every system, with the integrations connecting
+      each system and the recent messages that mention it; MCP tools `definition_conflicts` and `find_entity` (52)
+- [ ] Later: drafting the rule change for each integration that differs (its own source fields for each term);
+      canonical models (29)
 
 ### 56. Connector kit ⬜
 **Why it matters:** the long tail of niche and legacy apps means waiting on a vendor's connector roadmap.

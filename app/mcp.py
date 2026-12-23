@@ -16,7 +16,8 @@ effect at once), never more:
 - every call is in the audit log (`agent.tool_called`, with the tool and the token's name).
 
 Tools: list_integrations, get_integration, get_flow, find_messages, get_message, message_lineage, field_lineage,
-trace_field, where_used, glossary, failure_clusters, what_breaks, run_steps, propose_change.
+trace_field, where_used, glossary, failure_clusters, what_breaks, definition_conflicts, find_entity, run_steps,
+propose_change.
 """
 from __future__ import annotations
 
@@ -293,6 +294,20 @@ def t_what_breaks(p, a):
     return impact(node["id"], graph=g)
 
 
+def t_definition_conflicts(p, a):
+    from .meaning import conflicts
+    out = conflicts()
+    for c in out["conflicts"]:
+        for w in c["ways"]:
+            w.pop("uses", None)
+    return out
+
+
+def t_find_entity(p, a):
+    from .meaning import entity
+    return entity(a["id"], with_messages=p.can("messages.view"))
+
+
 def t_run_steps(p, a):
     from .steprun import run
     body = {k: a.get(k) for k in ("message_id", "sample", "stop_after", "start_at", "content")}
@@ -363,6 +378,12 @@ TOOLS = [
     Tool("what_breaks", "integrations.view", "What depends on a system or integration: what stops if it goes "
          "down, and what it depends on.", _obj(system=S("system or integration name", required=True)),
          t_what_breaks),
+    Tool("definition_conflicts", "integrations.view", "Business terms defined differently across integrations (e.g. "
+         "'Net amount' calculated two ways), each way with its integrations, and the proposed or agreed single "
+         "definition. Use it before answering with a number that depends on a term.", _obj(), t_definition_conflicts),
+    Tool("find_entity", "integrations.view", "The same customer, product or supplier across systems: give an id from "
+         "any system (or a golden id) to get its id in every system, the integrations that connect them and recent "
+         "messages that mention it.", _obj(id=S("an id in any system, or a golden id", required=True)), t_find_entity),
     Tool("run_steps", "integrations.edit", "Run an integration's steps on a stored message or a sample, delivering "
          "nothing; optionally with an edited configuration (content) that isn't saved.",
          _obj(id=S("integration id", required=True), message_id=S("a stored message"), sample=S("an input"),

@@ -979,19 +979,24 @@ const PF_SCOPE={all:"All integrations",integrations:"Chosen integrations",messag
 /* Business glossary (roadmap item 44) */
 let GL={items:[],sel:null};
 async function loadGlossary(sel){
-  try{ const [r,c]=await Promise.all([api("/api/v1/glossary?q="+encodeURIComponent($("#gl-q").value.trim())),api("/api/v1/glossary/coverage")]);
-    GL.items=r.items; GL.cov=c;
-    $("#gl-list").innerHTML=`<div class="item${GL.sel==="__cov"?" sel":""}" data-gl="__cov"><b>Fields without a term</b> <span class="badge ${c.without_total?"s-retrying":"s-delivered"}">${c.without_total}</span>
+  try{ const [r,c,df]=await Promise.all([api("/api/v1/glossary?q="+encodeURIComponent($("#gl-q").value.trim())),api("/api/v1/glossary/coverage"),api("/api/v1/definitions/conflicts?all=true").catch(()=>({conflicts:[],open:0}))]);
+    GL.items=r.items; GL.cov=c; GL.defs=df;
+    $("#gl-list").innerHTML=`<div class="item${GL.sel==="__conf"?" sel":""}" data-gl="__conf"><b>Definition conflicts</b> <span class="badge ${df.open?"s-failed":"s-delivered"}">${df.open}</span>
+        <div class="muted" style="font-size:12px">Terms written more than one way across integrations</div></div>
+      <div class="item${GL.sel==="__ent"?" sel":""}" data-gl="__ent"><b>Find an entity</b><div class="muted" style="font-size:12px">One customer, product or supplier in every system</div></div>
+      <div class="item${GL.sel==="__cov"?" sel":""}" data-gl="__cov"><b>Fields without a term</b> <span class="badge ${c.without_total?"s-retrying":"s-delivered"}">${c.without_total}</span>
         <div class="muted" style="font-size:12px">${c.covered} of ${c.fields} mapped fields have a term</div></div>`+
       (r.items.length?r.items.map(t=>`<div class="item" data-gl="${t.id}"><b>${esc(t.term)}</b><div class="muted" style="font-size:12px">${t.fields.length} field name${t.fields.length===1?"":"s"}${t.owner?" · "+esc(t.owner):""}</div></div>`).join("")
        :`<p class="muted" style="padding:12px">${$("#gl-q").value?"No terms match.":"No terms yet."}</p>`);
-    $("#gl-list").querySelectorAll("[data-gl]").forEach(el=>el.onclick=()=>openGlossary(el.dataset.gl==="__cov"?"__cov":+el.dataset.gl));
+    $("#gl-list").querySelectorAll("[data-gl]").forEach(el=>el.onclick=()=>openGlossary(el.dataset.gl.startsWith("__")?el.dataset.gl:+el.dataset.gl));
     openGlossary(sel||GL.sel||(r.items[0]?r.items[0].id:"__cov"));
   }catch(e){ $("#gl-list").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
 }
 async function openGlossary(id){
   GL.sel=id; document.querySelectorAll("#gl-list [data-gl]").forEach(x=>x.classList.toggle("sel",x.dataset.gl===String(id)));
   const box=$("#gl-detail"), mg=can("formats.manage");
+  if(id==="__conf") return openConflicts(box,mg);
+  if(id==="__ent") return openEntities(box);
   if(id==="__cov"){ const c=GL.cov;
     box.innerHTML=`<h3 style="margin-top:0">Fields without a term</h3><p class="muted">Fields the integrations' mappings read or write that no term covers, most used first${c.without_total>c.without.length?` (first ${c.without.length} of ${c.without_total})`:""}.</p>
       ${c.without.length?`<table style="font-size:13px"><thead><tr><th>Field</th><th>Used by</th><th></th></tr></thead><tbody>${c.without.map((x,i)=>`<tr style="cursor:default"><td class="mono">${esc(x.path)}</td><td class="muted">${esc(x.integrations.join(", "))} <span style="font-size:11.5px">(${esc(x.sides.join(", "))})</span></td>
@@ -1015,6 +1020,51 @@ async function openGlossary(id){
   try{ const u=await api(`/api/v1/glossary/${t.id}/usage`);
     $("#gl-use").innerHTML=u.fields.length?`<table style="font-size:13px"><tbody>${u.fields.map(f=>`<tr style="cursor:default"><td class="mono">${esc(f.path)}</td><td class="muted">${esc(f.integrations.join(", "))}</td></tr>`).join("")}</tbody></table>`:'<p class="muted">No mapping uses these field names yet.</p>';
   }catch(e){ $("#gl-use").innerHTML=""; }
+}
+/* One meaning across systems (roadmap item 55) */
+function openConflicts(box,mg,pick){
+  const all=(GL.defs||{conflicts:[]}).conflicts;
+  if(!all.length){ box.innerHTML='<h3 style="margin-top:0">Definition conflicts</h3><p class="muted">Every business term is written the same way by every integration that writes it. A term is checked when its field names are in the glossary.</p>'; return; }
+  const c=all.find(x=>x.term_id===pick)||all[0];
+  box.innerHTML=`<h3 style="margin-top:0">Definition conflicts</h3>
+    <p class="muted">A business term written in more than one way across the integrations. The way most integrations use is proposed as the single definition; a data owner can agree another, or accept a way as intended. Integrations are changed through the normal approval, not from here.</p>
+    <div class="toolbar"><label style="margin:0">Term</label><select id="dc-term">${all.map(x=>`<option value="${x.term_id}" ${x.term_id===c.term_id?"selected":""}>${esc(x.term)} (${x.ways.length} ways${x.open?"":", resolved"})</option>`).join("")}</select></div>
+    ${c.definition?`<p><b>${esc(c.term)}:</b> ${esc(c.definition)}</p>`:""}
+    ${c.ways.map((w,i)=>`<div style="border:1px solid ${w.proposed?"#1f7a4d":"var(--line)"};border-radius:10px;padding:10px 12px;margin:8px 0">
+      <div><b>Way ${i+1}</b> ${w.agreed?'<span class="badge s-approved">agreed definition</span>':w.proposed?`<span class="badge ${c.tie?"s-retrying":"s-delivered"}">${c.tie?"proposed: a tie, agree one":"proposed: most integrations"}</span>`:""}${w.accepted?` <span class="badge">accepted as intended</span> <span class="muted" style="font-size:12px">${esc(w.accepted.reason)} (${esc(w.accepted.by)})</span>`:""}</div>
+      <div style="margin:4px 0">${esc(w.description)}</div>
+      <div class="muted" style="font-size:12.5px">${w.uses.map(u=>`<a href="#" data-dc-int="${esc(u.integration)}">${esc(u.integration)}</a> <span class="mono">${esc(u.field)}</span>${u.mapping==="response"?" (response)":""}`).join(" · ")}</div>
+      ${mg?`<div class="toolbar" style="margin:6px 0 0">${!w.agreed?`<button class="btn sm" data-dc-act="agree" data-sig="${w.signature}">Agree as the definition</button>`:""}${!w.proposed&&!w.accepted?`<button class="btn sm" data-dc-act="accept" data-sig="${w.signature}">Accept as intended…</button>`:""}${w.accepted?`<button class="btn sm" data-dc-act="reopen" data-sig="${w.signature}">Reopen</button>`:""}</div>`:""}</div>`).join("")}
+    ${c.integrations_to_change.length?`<p><b>To agree on one definition</b>, these integrations would change: ${c.integrations_to_change.map(i=>`<a href="#" data-dc-int="${esc(i)}">${esc(i)}</a>`).join(", ")}. Change their rule (Integrations, or Change many…) and the change goes through approval with its regression test.</p>`:'<p class="muted">Nothing left to change: every other way is accepted as intended.</p>'}
+    <div id="dc-impact" class="muted" style="font-size:12.5px"></div><div id="dc-err"></div>`;
+  $("#dc-term").onchange=()=>openConflicts(box,mg,+$("#dc-term").value);
+  box.querySelectorAll("[data-dc-int]").forEach(a=>a.onclick=e=>{ e.preventDefault(); showTab("integrations"); openIntegration(a.dataset.dcInt); });
+  box.querySelectorAll("[data-dc-act]").forEach(b=>b.onclick=async()=>{ let reason=null;
+    if(b.dataset.dcAct==="accept"){ reason=prompt("Why is this way intended? (e.g. a different regulator's definition)"); if(!reason) return; }
+    try{ await api(`/api/v1/definitions/conflicts/${c.term_id}`,{method:"POST",body:JSON.stringify({action:b.dataset.dcAct,signature:b.dataset.sig,reason})});
+      GL.defs=await api("/api/v1/definitions/conflicts?all=true"); openConflicts(box,mg,c.term_id); loadGlossary("__conf"); }
+    catch(e){ $("#dc-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } });
+  api(`/api/v1/definitions/conflicts/${c.term_id}`).then(d=>{ if(d.impact&&$("#dc-impact")) $("#dc-impact").innerHTML=`Where the term is used: ${Object.entries(d.impact.uses).map(([k,n])=>`${esc(k)} ${n}`).join(", ")||"–"} in ${d.impact.integrations.length} integration(s).`; }).catch(()=>{});
+}
+function openEntities(box,q){
+  box.innerHTML=`<h3 style="margin-top:0">Find an entity</h3>
+    <p class="muted">The same customer, product or supplier in every system Parley connects, from the cross-reference tables built by record matching (Data maintenance › Matching). Give an id from any system, or a golden id.</p>
+    <div class="toolbar"><input id="en-q" placeholder="e.g. C-100" value="${esc(q||"")}" style="width:240px"><button class="btn primary" id="en-go">Find</button></div><div id="en-out"></div>`;
+  const go=async()=>{ const v=$("#en-q").value.trim(); if(!v) return;
+    try{ const e=await api("/api/v1/entities?q="+encodeURIComponent(v));
+      if(!e.found){ $("#en-out").innerHTML=`<p class="muted">${e.note?esc(e.note):`Not in any cross-reference table${e.tables&&e.tables.length?` (${e.tables.map(esc).join(", ")})`:""}.`}</p>`; return; }
+      const by={}; e.ids.forEach(x=>(by[x.system]=by[x.system]||[]).push(x));
+      $("#en-out").innerHTML=`<p>In <b>${e.systems.length}</b> system(s), golden id(s) <span class="mono">${e.golden_ids.map(esc).join(", ")}</span>.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:10px">${Object.entries(by).map(([sys,xs])=>`<div style="border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:200px">
+          <b>${esc(sys)}</b><div class="mono" style="margin:4px 0">${[...new Set(xs.map(x=>x.id))].map(esc).join(", ")}</div>
+          <div class="muted" style="font-size:12px">${(xs[0].integrations||[]).map(i=>`${esc(i.role)} <a href="#" data-en-int="${esc(i.integration)}">${esc(i.integration)}</a>`).join("<br>")||"no integration names this system"}</div>
+          <div class="muted" style="font-size:11.5px;margin-top:4px">from ${[...new Set(xs.map(x=>x.table))].map(esc).join(", ")}</div></div>`).join("")}</div>
+        ${e.messages?`<h4 class="muted" style="margin:14px 0 6px">RECENT MESSAGES THAT MENTION IT (30 DAYS)</h4>${e.messages.length?`<table style="font-size:13px">${e.messages.map(m=>`<tr data-en-msg="${esc(m.id)}"><td>${fmtTime(m.created_at)}</td><td>${esc(m.integration_id)}</td><td><span class="badge s-${esc(m.status)}">${esc(m.status)}</span></td></tr>`).join("")}</table>`:'<p class="muted">None.</p>'}`:""}`;
+      document.querySelectorAll("[data-en-int]").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); showTab("integrations"); openIntegration(a.dataset.enInt); });
+      document.querySelectorAll("[data-en-msg]").forEach(r=>r.onclick=()=>openMessage(r.dataset.enMsg));
+    }catch(err){ $("#en-out").innerHTML=`<div class="alert">${esc(err.message)}</div>`; } };
+  $("#en-go").onclick=go; $("#en-q").onkeydown=ev=>{ if(ev.key==="Enter") go(); };
+  if(q) go();
 }
 function glossaryDialog(t){
   const m=modal(`<h3>${t.id?"Edit term":"Add a business term"}</h3><div id="gd-err"></div>

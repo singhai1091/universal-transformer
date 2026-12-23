@@ -697,3 +697,26 @@ mapping:
     finally:
         self_hosted.maker.put("/api/v1/agents/settings", json={"enabled": False})
     assert rpc("ping").status_code == 403
+
+
+# ------------------------------------------------------------------ one meaning across systems (roadmap 55)
+def test_a_term_defined_two_ways_is_found_and_an_entity_followed_across_systems(self_hosted):
+    tag = uid("mn")
+    term = self_hosted.post("/api/v1/glossary", json={"term": f"Net amount {tag}", "definition": "Gross less discount",
+                                                      "fields": [f"net_{tag.replace('-', '_')}"]})
+    assert term.status_code in (200, 201), term.text
+    tid, field = term.json()["id"], f"net_{tag.replace('-', '_')}"
+    for n, calc in ((1, "{gross} - {discount}"), (2, "{gross} - {discount}"), (3, "{gross} - {discount} - {tax}")):
+        self_hosted.deploy(f"""id: {tag}-{n}
+name: Test automation - net amount {n}
+source: {{format: json}}
+target: {{format: json}}
+mapping:
+  fields: [{{calc: '{calc}', to: {field}}}]
+""")
+    c = self_hosted.get(f"/api/v1/definitions/conflicts/{tid}").json()
+    assert len(c["ways"]) == 2 and c["ways"][0]["proposed"] and len(c["ways"][0]["integrations"]) == 2
+    assert c["integrations_to_change"] == [f"{tag}-3"]
+    self_hosted.load_reference(f"xref-{tag}", f"system,system_id,golden_id\nCRM,{tag}-C1,G1\nERP,{tag}-E1,G1\n")
+    e = self_hosted.get(f"/api/v1/entities?q={tag}-C1").json()
+    assert e["found"] and sorted(e["systems"]) == ["CRM", "ERP"]
