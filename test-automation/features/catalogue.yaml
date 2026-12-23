@@ -222,6 +222,10 @@ areas:
         tests: [tests/test_items_meaning.py,
                 suites/api/test_features_api.py::test_a_term_defined_two_ways_is_found_and_an_entity_followed_across_systems,
                 suites/ui/test_screens.py::test_definition_conflicts_and_an_entity_on_the_glossary_screen]
+      - id: OP-05h
+        name: 'Testing, Quality checks and Operations menus'
+        client: 'Data maintenance groups testing, quality checks and operations screens so each shows only its own tabs'
+        tests: [suites/ui/test_screens.py::test_data_maintenance_has_testing_quality_checks_and_operations]
       - id: OP-05b
         name: 'Partner API definitions watched'
         client: 'A change in the partner''s OpenAPI or WSDL is reported before any message fails, with a tested fix'
