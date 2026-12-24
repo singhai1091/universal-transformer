@@ -54,6 +54,7 @@ Parley sends data only where its configuration tells it to:
 | Field names (and samples only if the administrator allows) | The model server named in Admin › Settings › Envoy | Only if Envoy is switched on with a model; the built-in engine sends nothing |
 | Document text and field descriptions | The model endpoint in an integration's `source.options.ai` | Only for document integrations configured with AI extraction |
 | Configurations, message status and stored payloads (masked and protected values stay masked), lineage, glossary terms | An AI agent that calls Parley's MCP server (`/mcp`) with an agent token | Only if AI agents are switched on in Admin › Settings, and only what the token's person may see; the agent calls Parley, Parley calls no one |
+| Integration configurations, reference-table rows, the bank's format-directory entries, signed specifications, glossary terms; impact and regression summaries (counts, field names, no payloads) | The bank's Git repository named in Admin › Settings › Git integration | Only if Git integration is switched on: each change as a pull request, and everything on Export to repository; secrets only by name |
 
 Each of these addresses is set by the bank. A test in Parley's build fails if an external address is ever
 hard-coded in the application.

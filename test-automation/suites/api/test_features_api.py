@@ -720,3 +720,48 @@ mapping:
     self_hosted.load_reference(f"xref-{tag}", f"system,system_id,golden_id\nCRM,{tag}-C1,G1\nERP,{tag}-E1,G1\n")
     e = self_hosted.get(f"/api/v1/entities?q={tag}-C1").json()
     assert e["found"] and sorted(e["systems"]) == ["CRM", "ERP"]
+
+
+def test_git_integration_pull_request_checked_and_live_when_merged(self_hosted):
+    """Roadmap item 26 end to end over the network: Parley talks to a Git host on this machine, an edit in Parley
+    opens a pull request, the host calls Parley's webhook, Parley posts its checks, and the merged pull request
+    goes live because the approving reviewer is the checker (matched by e-mail)."""
+    p, git = self_hosted, self_hosted.extras["git"]
+    iid = p.deploy(f"id: ta-git-{secrets.token_hex(3)}\nname: Orders to the warehouse (Git)\n"
+                   "outbound: {type: none}\nsource: {format: json}\ntarget: {format: json}\n"
+                   "mapping:\n  fields:\n    - {from: order.id, to: ref}\n")
+    users = p.maker.get("/api/v1/users").json()
+    users = users.get("items", users) if isinstance(users, dict) else users
+    checker = next(u for u in users if u["username"] == p.checker_user)
+    assert p.maker.patch(f"/api/v1/users/{checker['id']}", json={"email": "ta-checker@acme.example"}).status_code == 200
+    git.repo.emails["ta-checker-login"] = "ta-checker@acme.example"
+    r = p.maker.put("/api/v1/git/settings", json=git.settings())
+    assert r.status_code == 200, r.text
+    try:
+        assert p.maker.post("/api/v1/git/test").json()["ok"]
+        new = p.maker.get(f"/api/v1/integrations/{iid}").json()["content"].replace("to: ref", "to: order_ref")
+        r = p.maker.put(f"/api/v1/integrations/{iid}", json={"content": new, "comment": "rename the reference"})
+        assert r.status_code == 202, r.text
+        n, cid = int(r.json()["git_pr"]), r.json()["change_id"]
+        assert git.repo.files(git.repo.prs[n]["source"])[f"parley/integrations/{iid}.yaml"] == new
+        assert p.checker.post(f"/api/v1/changes/{cid}/approve", json={"comment": "x"}).status_code == 409
+        body, headers = git.webhook("opened", n)
+        h = httpx.post(p.url + "/api/v1/git/webhook", content=body, headers=headers)
+        assert h.status_code == 200 and h.json()["changes"] == [cid], h.text
+        assert git.repo.statuses[-1]["state"] == "success" and "Parley checks" in git.repo.comments[-1][1]
+        bad = httpx.post(p.url + "/api/v1/git/webhook", content=body, headers={**headers, "X-Hub-Signature-256": "sha256=0"})
+        assert bad.status_code == 401
+        git.repo.approve(n, "ta-checker-login")
+        git.repo.merge(n)
+        body, headers = git.webhook("merged", n)
+        h = httpx.post(p.url + "/api/v1/git/webhook", content=body, headers=headers)
+        assert h.status_code == 200 and h.json()["live"][0]["checker"] == p.checker_user, h.text
+        for _ in range(50):
+            if "order_ref" in p.maker.get(f"/api/v1/integrations/{iid}").json()["content"]:
+                break
+            time.sleep(0.2)
+        assert "order_ref" in p.maker.get(f"/api/v1/integrations/{iid}").json()["content"]
+        g = p.maker.get(f"/api/v1/integrations/{iid}/git").json()
+        assert g["pr"] == str(n) and g["commit"] == git.repo.prs[n]["merge"]
+    finally:
+        p.maker.put("/api/v1/git/settings", json={"enabled": False})

@@ -497,8 +497,8 @@ Agreed 11 Dec 2026. Built one at a time, **in this order** (tier 1 first). Where
 piece of an item, the item says so and builds on it.
 
 Order changed on 11 Dec 2026: after item 35, **28 (regression testing) → 26 (Git) → 27 (promotion)**,
-so that a merged pull request and a promotion can carry the regression result. Items 26 (Git) and 27 (promotion)
-are deferred until they have been designed together; 34 (replay) was designed on 23 Dec 2026.
+so that a merged pull request and a promotion can carry the regression result. 34 (replay) was designed
+together on 23 Dec 2026, 26 (Git) and 27 (promotion) on 24 Dec 2026.
 
 ### Tier 1: visibility and developer trust
 
@@ -528,15 +528,61 @@ are deferred until they have been designed together; 34 (replay) was designed on
 - [x] The maker sees the same impact in the submit dialog before submitting (`POST /api/v1/impact/preview`), for edits and deletions
 - [ ] Later: usage in downstream systems outside Parley (reports, data warehouses), once lineage (item 24) records them
 
-### 26. Git integration ⬜ (deferred 11 Dec 2026: to be designed together)
-- [ ] Integrations stored as `integration.yaml` in the customer's GitHub, GitLab, Bitbucket or Azure DevOps repository
-- [ ] Changes as pull requests; a merge creates the Parley change request (maker-checker stays)
-- [ ] Sync status and the commit shown on each integration
+### 26. Git integration ✅ (designed and built 24 Dec 2026)
+**Why it matters:** banks' engineering teams want integrations reviewed, versioned and audited the same way as their code.
 
-### 27. Environment promotion (CI/CD) ⬜ (deferred 11 Dec 2026: to be designed together)
-- [ ] Dev → Test → UAT → Production, each a Parley environment; promotion is a signed, approved step
-- [ ] Promotion carries the configuration, spec, reference tables and format-directory entries it depends on
-- [ ] Command-line tool and API for pipelines
+Agreed design (24 Dec 2026):
+- **Master copy in both places, kept in step.** The customer's repository holds the history. An edit in Parley's screens opens a pull request; an edit made in Git arrives as a pull request. Nothing goes live outside a merged pull request
+- **Pull-request review is the checker.** A merged pull request goes live, recorded in the audit log. The reviewer is matched to a Parley user **by email address** and must hold `integrations.approve` and not be the author; otherwise the merge waits for a Parley checker as today
+- **Parley checks every pull request before review:** it posts the impact analysis (item 25) and the regression result (item 28) on the pull request as a comment and a status check. **Breaking differences fail the check, so the pull request can't be merged** until fixed or tested again
+- **Webhook from Git** tells Parley about pull requests and merges. The webhook is signed with a shared secret kept by name only (env var or secret store), and Parley rejects unsigned or wrongly signed calls
+- **Conflicts:** Parley's own edits are pull requests too, so a second change to the same integration must rebase in Git; Parley never overwrites the repository
+- **In the repository:** integrations, partner templates and routes, reference tables, format-directory entries (the bank's own, never shipped by Parley), signed specifications and the business glossary. Secrets stay as names only, as today
+- **Providers in the first version:** GitHub (incl. Enterprise Server), GitLab (incl. self-managed), Azure DevOps (Services and Server) and Bitbucket (Cloud and Data Center)
+
+Built (24 Dec 2026):
+- [x] Admin › Settings › Git integration: provider, API address (no built-in addresses), repository, branch, folder,
+      Parley's address for links, token and webhook secret by name; Test connection; off by default
+- [x] Layout: `integrations/<id>.yaml` (partner templates and routers are integrations), `reference-tables/` (rows as
+      CSV, key as YAML), `formats/`, `specifications/` (latest signed-off), `glossary.csv`, `README.md`
+- [x] Parley edit → branch `parley/change-<n>`, commit and pull request; can't be approved in Parley while it is open;
+      nothing kept if Git can't be reached
+- [x] Webhook (`POST /api/v1/git/webhook`, signed) → each changed integration file a change request (validated,
+      impact, regression); comment and status check `parley/checks`; problems and breaking differences fail it; new
+      commits replace the change, closing withdraws it; Check again for a missed call
+- [x] Merge → approving reviewer matched by e-mail (active, may approve, not the maker) → live, with the pull request
+      and merge commit on the version and in the audit log; otherwise waits for a Parley checker, said on the pull request
+- [x] Export to repository (one pull request with what runs), Sync status, the commit and pull request on each integration
+- [x] Table `git_pull_requests`, `change_requests.git_pr`, `integration_versions.git_commit` (upgrade 0016)
+- [x] Tested against an in-memory host speaking each provider's API (all five), and end to end over the network in
+      the api and ui suites; not yet against the real hosted services (to do with a pilot's repository)
+- [ ] Later: reference tables, formats and the glossary read back from Git (today written by Parley only); Bitbucket
+      Data Center deletions through its API; per-environment branches (item 27)
+
+### 27. Environment promotion (CI/CD) ⬜ (designed 24 Dec 2026)
+**Why it matters:** banks move every change through Dev → Test → UAT → Production and must show what passed at each step.
+
+Agreed design (24 Dec 2026), built on item 26:
+- **A branch per environment** (e.g. `dev`, `test`, `uat`, `main`); each Parley environment follows its own branch.
+  Promoting is a pull request from one branch to the next, reviewed like any change
+- **Approval:** any pull-request reviewer with `integrations.approve` who is not the author, also for Production (as item 26)
+- **Settings that differ per environment** (target addresses, secret names, schedules, alert rules) in override files
+  in the repository (`environments/uat.yaml`, …) that change only named values; the integration is identical everywhere
+- **Reference tables:** structure (columns, rules) promoted with the change; rows can be overridden per environment
+- **Gates before a promotion can be merged** (each a status check on the pull request):
+  - regression test on the target environment's recent messages; breaking blocks
+  - a signed-off specification for exactly that configuration
+  - every saved test case keeps its output
+  - time in the environment before without failures: **30 days by default**, changeable per integration
+- **Air-gapped production:** fallback to a signed bundle; UAT exports the merged `main` as a bundle, production
+  imports it and checks the signature and the commit before it goes live
+
+To build:
+- [ ] Environment settings: which branch an environment follows, its override file, its place in the chain
+- [ ] Promotion pull requests with the four gates as status checks
+- [ ] Override files merged at load time; reference-table rows per environment
+- [ ] Signed bundle export and import for air-gapped production
+- [ ] Command-line tool and API for pipelines; promotions in the evidence pack (37)
 
 ### 28. Regression testing ✅
 **Builds on:** the use-case library and format catalogue runners, message repair and resend.

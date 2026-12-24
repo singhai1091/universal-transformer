@@ -36,6 +36,7 @@ class Parley:
         self.self_hosted = self_hosted
         self.extras = extras or {}
         self.user, self.password = user, password             # the UI suite signs in with these
+        self.checker_user = checker_user
         self.maker = self._login(user, password)
         self.checker = self._login(checker_user, checker_password)
         self.created: set[str] = set()

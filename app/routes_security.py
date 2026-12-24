@@ -534,8 +534,17 @@ class DecisionBody(BaseModel):
 def propose_save(integration_id: str, body: ProposeBody, p: Principal = Depends(can_edit)):
     cr = changes_mod.propose(integration_id, "update", body.content, p.username, body.comment)
     audit.record(p.username, "change.proposed", integration_id, {"change_id": cr.id, "action": cr.action}, p.ip)
-    return {"change_id": cr.id, "status": cr.status, "action": cr.action,
+    return {"change_id": cr.id, "status": cr.status, "action": cr.action, **_git_of(cr),
             "message": "Submitted for approval. Another person must approve it before it goes live."}
+
+
+def _git_of(cr) -> dict:
+    """The pull request a change opened, when Git integration is on (roadmap item 26)."""
+    if not cr.git_pr:
+        return {}
+    from . import gitsync
+    pr = gitsync.pull_request(cr.git_pr) or {}
+    return {"git_pr": cr.git_pr, "git_url": pr.get("url")}
 
 
 class DeleteBody(BaseModel):
@@ -546,7 +555,7 @@ class DeleteBody(BaseModel):
 def propose_delete(integration_id: str, body: Optional[DeleteBody] = None, p: Principal = Depends(can_edit)):
     cr = changes_mod.propose(integration_id, "delete", None, p.username, body.comment if body else None)
     audit.record(p.username, "change.proposed", integration_id, {"change_id": cr.id, "action": "delete"}, p.ip)
-    return {"change_id": cr.id, "status": cr.status, "action": cr.action,
+    return {"change_id": cr.id, "status": cr.status, "action": cr.action, **_git_of(cr),
             "message": "Deletion submitted for approval."}
 
 
@@ -588,6 +597,11 @@ def get_change(change_id: int, p: Principal = Depends(can_view_integrations)):
     from . import regression                     # roadmap item 28: the change rerun on real messages
     d["regression"] = regression.summary_json(regression.latest_for_change(change_id))
     d["regression_gate"] = regression.config()["gate"]
+    if d.get("git_pr"):                          # roadmap item 26: carried by a pull request
+        from . import gitsync
+        d["git"] = gitsync.pull_request(d["git_pr"])
+        if d["git"] and d["git"]["state"] != "merged":
+            d["can_approve"] = False             # it goes live when the pull request is merged
     return d
 
 

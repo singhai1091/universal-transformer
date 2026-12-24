@@ -32,6 +32,9 @@
   .navmenu button{text-align:left;width:100%;display:flex;justify-content:space-between;align-items:center}
   .navmenu button.active{box-shadow:inset 3px 0 0 var(--brass)}
   #q-views button.qg-off{display:none}
+  #git-form label{display:flex;flex-direction:column;gap:3px;font-weight:600;font-size:12.5px;margin:0}
+  #git-form input,#git-form select{width:100%;font-weight:400}
+  #git-form label .muted{font-weight:400}
   .navsep{height:1px;background:var(--line);margin:4px 8px}
   .user{margin-left:auto;position:relative}
   .user > button{display:flex;gap:10px;align-items:center;background:#11414a;border:1px solid #24585f;color:#fff;border-radius:8px;padding:6px 10px 6px 6px;cursor:pointer;font:inherit}
@@ -687,6 +690,26 @@
       <div id="ag-tokens" style="margin-top:8px"></div>
     </div>
 
+    <div class="panel" style="padding:14px 16px;margin-top:10px" data-perm="integrations.view" id="git-panel">
+      <b>Git integration</b> <span id="git-status" class="badge"></span>
+      <p class="muted" style="margin:4px 0 8px;font-size:12.5px">Off by default. When on, integrations are kept in your Git repository and every change is a pull request: an edit in Parley opens one, and a pull request made in Git becomes a Parley change. Parley posts its impact analysis and regression test on the pull request; breaking differences fail the check. A merged pull request goes live when an approving reviewer is a Parley user (same e-mail) allowed to approve integrations; otherwise a Parley checker approves it. The token and the webhook secret are kept by name only.</p>
+      <div id="git-form" class="grid2" style="gap:8px 14px;font-size:13px" data-perm="roles.manage">
+        <label>Provider<select id="g-provider"></select></label>
+        <label>API address<input id="g-api" placeholder=""></label>
+        <label>Repository<input id="g-repo"></label>
+        <label>Branch Parley follows<input id="g-branch" placeholder="main"></label>
+        <label>Folder in the repository<input id="g-path" placeholder="parley"></label>
+        <label>Parley's address (for links on pull requests)<input id="g-url" placeholder="https://parley.your-bank.example"></label>
+        <label>Access token: secret name<input id="g-token" placeholder="GIT_TOKEN"> <span id="g-token-found" class="muted"></span></label>
+        <label>Webhook secret: secret name<input id="g-hook" placeholder="GIT_WEBHOOK_SECRET"> <span id="g-hook-found" class="muted"></span></label>
+      </div>
+      <div id="g-webhook" class="muted" style="font-size:12.5px;margin:8px 0"></div>
+      <div class="toolbar" style="margin:0;flex-wrap:wrap">
+        <span data-perm="roles.manage"><button class="btn primary" id="g-on">Save and switch on</button> <button class="btn" id="g-save">Save</button> <button class="btn" id="g-off">Switch off</button> <button class="btn" id="g-test">Test connection</button></span>
+        <button class="btn" id="g-export" data-perm="integrations.edit">Export to repository…</button> <button class="btn" id="g-sync">Sync status</button> <button class="btn" id="g-prs">Pull requests</button></div>
+      <div id="g-out" style="margin-top:8px;font-size:12.5px"></div>
+    </div>
+
     <div class="panel" style="padding:14px 16px;margin-top:10px" data-perm="roles.manage">
       <b>Data retention (default for all integrations)</b>
       <p class="muted" style="margin:4px 0 8px;font-size:12.5px">Leave empty to keep forever. An integration can override this with <span class="mono">retention: {payload_days: 30, message_days: 365}</span>. Purges run hourly and are recorded in the audit log.</p>
@@ -1253,7 +1276,7 @@ async function openIntegration(id){
     if(iview==="spec") loadSpecPanel(); return;
   }
   try{ const r=await api("/api/v1/integrations/"+encodeURIComponent(id)); $("#i-editor").value=r.content; $("#i-title").textContent=id;
-       $("#i-msg").innerHTML=runningBanner(r.signed)+pendingBanner(meta); wireBanner();
+       $("#i-msg").innerHTML=runningBanner(r.signed)+pendingBanner(meta)+'<div id="i-git"></div>'; wireBanner(); gitLine(id);
        $("#i-pack").href=`/api/v1/integrations/${encodeURIComponent(id)}/audit-pack`;
        $("#i-sheet").href=`/api/v1/integrations/${encodeURIComponent(id)}/mapping-sheet`; }
   catch(e){ $("#i-msg").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
@@ -1261,6 +1284,11 @@ async function openIntegration(id){
   if(iview==="validation") loadValidationPanel();
   if(iview==="flow") loadFlow();
 }
+async function gitLine(id){
+  if(!(state.git&&state.git.enabled)) return;
+  try{ const g=await api(`/api/v1/integrations/${encodeURIComponent(id)}/git`); if(!g||g.active===false||!$("#i-git")||selectedInt!==id) return;
+    $("#i-git").innerHTML=`<div class="muted" style="font-size:12.5px;margin:4px 0">${gitIcon()} <span class="mono">${esc(g.path)}</span> in ${esc(g.repo)} › ${esc(g.branch)}${g.commit?` · running version from commit <span class="mono">${esc(g.commit.slice(0,12))}</span>`:""}${g.pr?` (<a href="${esc(g.url)}" target="_blank" rel="noopener">pull request #${esc(g.pr)}</a>)`:""}${g.pending_pr?` · waiting in <a href="${esc(g.pending_url)}" target="_blank" rel="noopener">pull request #${esc(g.pending_pr)}</a>`:""}</div>`;
+  }catch(e){} }
 function commentDialog(title, text, okLabel, onOk){
   const m=modal(`<h3>${esc(title)}</h3><p class="muted" style="margin:0">${esc(text)}</p><div id="cd-err"></div><div id="cd-impact"></div><div id="cd-reg"></div>
     <label>Comment for the approver</label><textarea id="cd-c" rows="3" style="font-family:inherit" placeholder="What changed and why"></textarea>
@@ -1271,11 +1299,13 @@ function commentDialog(title, text, okLabel, onOk){
 $("#i-save").onclick=()=>{
   const text=$("#i-editor").value; const m=text.match(/^id:\s*["']?([\w\-]+)/m);
   if(!m){ $("#i-msg").innerHTML=`<div class="alert">Config needs an "id:" line</div>`; return; }
-  commentDialog("Submit for approval", `Your change to "${m[1]}" goes live only after another person approves it.`, "Submit", async c=>{
+  const viaGit=state.git&&state.git.enabled;
+  commentDialog("Submit for approval", viaGit?`Your change to "${m[1]}" opens a pull request in ${state.git.repo}. It goes live when the pull request is merged after review.`
+    :`Your change to "${m[1]}" goes live only after another person approves it.`, "Submit", async c=>{
     const r=await api("/api/v1/integrations/"+m[1],{method:"PUT",body:JSON.stringify({content:text,comment:c||null})});
     state.draftNew=false; selectedInt=m[1];
     const tested=r.action==="update"&&state.regOnSubmit!==false;
-    $("#i-msg").innerHTML=`<div class="alert ok">Submitted as change #${r.change_id}. It goes live after approval. You can now write its specification.${tested?` It is being tested on recent messages: <a href="#" id="i-reglink">see the regression test</a>.`:""}</div>`;
+    $("#i-msg").innerHTML=`<div class="alert ok">Submitted as change #${r.change_id}${r.git_pr?` in <a href="${esc(r.git_url||"#")}" target="_blank" rel="noopener">pull request #${esc(r.git_pr)}</a>`:""}. It goes live after ${r.git_pr?"the pull request is merged after review":"approval"}. You can now write its specification.${tested?` It is being tested on recent messages: <a href="#" id="i-reglink">see the regression test</a>.`:""}</div>`;
     if(tested){ $("#i-reglink").onclick=e=>{ e.preventDefault(); goRegression({change:r.change_id}); }; toast("Submitted for approval. Testing it on recent messages…","See results",()=>goRegression({change:r.change_id})); }
     else toast("Submitted for approval");
     await loadIntegrations(); refreshPending();
@@ -1346,7 +1376,7 @@ function canAny(spec){ return spec.split("|").some(can); }
 function applyRoles(){
   document.querySelectorAll("[data-perm]").forEach(el=>el.classList.toggle("hidden",!canAny(el.dataset.perm)));
   $("#i-editor").readOnly = !can("integrations.edit");
-  loadEnvoyStatus(); loadAgentSettings();
+  loadEnvoyStatus(); loadAgentSettings(); loadGitSettings();
   const first=document.querySelector("nav button[data-tab]:not(.hidden)");
   if(first && document.querySelector("nav button[data-tab].active.hidden")) first.click();
 }
@@ -2786,6 +2816,52 @@ async function loadAssistSettings(){
   $("#as-off").classList.toggle("hidden",!on); $("#as-setup").textContent=on?"Change set-up":"Set up and switch on";
 }
 /* AI agents (MCP, roadmap item 52) */
+/* Git integration (roadmap item 26) */
+const gitIcon=()=>'<svg width="13" height="13" viewBox="0 0 16 16" style="vertical-align:-2px" aria-hidden="true"><circle cx="4" cy="3.5" r="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="4" cy="12.5" r="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="12" cy="6" r="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M4 5.3v5.4M12 7.8c0 2.4-3 2.6-6.4 3.6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>';
+async function loadGitSettings(){
+  if(!$("#git-panel")) return;
+  let g; try{ g=await api("/api/v1/git/settings"); }catch(e){ return; }
+  state.git=g;
+  $("#git-status").className="badge "+(g.enabled?"s-approved":"s-pending"); $("#git-status").textContent=g.enabled?`on · ${g.repo} › ${g.branch}`:"off";
+  $("#g-provider").innerHTML=Object.entries(g.providers).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join("");
+  const hint=()=>{ const p=$("#g-provider").value; $("#g-api").placeholder=g.api_hints[p]||""; $("#g-repo").placeholder=g.repo_hints[p]||""; };
+  $("#g-provider").value=g.provider; $("#g-provider").onchange=hint; hint();
+  $("#g-api").value=g.api_url; $("#g-repo").value=g.repo; $("#g-branch").value=g.branch; $("#g-path").value=g.path;
+  $("#g-url").value=g.parley_url; $("#g-token").value=g.token_secret; $("#g-hook").value=g.webhook_secret;
+  $("#g-token-found").textContent=g.token_secret?(g.token_found?"✓ found":"✗ not found"):"";
+  $("#g-hook-found").textContent=g.webhook_secret?(g.webhook_secret_found?"✓ found":"✗ not found"):"";
+  $("#g-webhook").innerHTML=`Webhook for pull-request events: <span class="mono">${esc((g.parley_url||location.origin).replace(/\/$/,""))}${esc(g.webhook_path)}</span>, signed with the webhook secret${g.provider==="azure"?" (Azure DevOps: basic authentication, the secret as password)":g.provider==="gitlab"?" (GitLab: the secret token)":""}.`;
+  ["#g-on"].forEach(x=>$(x)&&$(x).classList.toggle("hidden",g.enabled)); if($("#g-off")) $("#g-off").classList.toggle("hidden",!g.enabled);
+  ["#g-export","#g-sync","#g-prs"].forEach(x=>$(x).disabled=!g.enabled);
+}
+const gitForm=()=>({provider:$("#g-provider").value,api_url:$("#g-api").value,repo:$("#g-repo").value,branch:$("#g-branch").value||"main",
+  path:$("#g-path").value,parley_url:$("#g-url").value,token_secret:$("#g-token").value,webhook_secret:$("#g-hook").value});
+async function gitSave(extra,msg){ try{ await api("/api/v1/git/settings",{method:"PUT",body:JSON.stringify({...gitForm(),...extra})}); toast(msg); loadGitSettings(); }
+  catch(e){ $("#g-out").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } }
+if($("#g-save")) $("#g-save").onclick=()=>gitSave({},"Git settings saved");
+if($("#g-on")) $("#g-on").onclick=()=>{ if(!confirm("Switch on Git integration? From now on every change to an integration is a pull request, and goes live when it is merged.")) return; gitSave({enabled:true},"Git integration switched on"); };
+if($("#g-off")) $("#g-off").onclick=()=>gitSave({enabled:false},"Git integration switched off: changes are approved in Parley again");
+if($("#g-test")) $("#g-test").onclick=async()=>{ $("#g-out").innerHTML='<span class="muted">Connecting…</span>';
+  try{ const t=await api("/api/v1/git/test",{method:"POST"});
+    $("#g-out").innerHTML=t.ok?`<div class="banner" style="display:block">✓ Connected to ${esc(t.repo)} › ${esc(t.branch)} (commit <span class="mono">${esc((t.commit||"").slice(0,12))}</span>): ${t.integrations} integration file(s), ${t.files} file(s) in the folder. Webhook secret ${t.webhook_secret_found?"found":"<b>not found</b>"}.</div>`
+      :`<div class="alert">${esc(t.error)}</div>`; }catch(e){ $("#g-out").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
+if($("#g-export")) $("#g-export").onclick=async()=>{ if(!confirm("Open a pull request that writes the running configuration (integrations, reference tables, formats, signed specifications, glossary) to the repository? Files only in the repository are left alone.")) return;
+  $("#g-out").innerHTML='<span class="muted">Exporting…</span>';
+  try{ const r=await api("/api/v1/git/export",{method:"POST"});
+    $("#g-out").innerHTML=r.changed?`<div class="banner" style="display:block">${gitIcon()} ${r.changed} file(s) in <a href="${esc(r.url)}" target="_blank" rel="noopener">pull request #${esc(r.pr)}</a>. Merging it changes nothing in Parley.</div>`:`<div class="banner" style="display:block">${esc(r.message)}</div>`; }
+  catch(e){ $("#g-out").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
+if($("#g-sync")) $("#g-sync").onclick=async()=>{ $("#g-out").innerHTML='<span class="muted">Comparing with the repository…</span>';
+  try{ const s=await api("/api/v1/git/status"); const lab={in_step:"in step",differs:"differs",not_in_repository:"not in the repository"};
+    $("#g-out").innerHTML=`<p style="margin:0 0 6px">${esc(s.repo)} › ${esc(s.branch)} at <span class="mono">${esc((s.commit||"").slice(0,12))}</span>: <b>${s.counts.in_step}</b> in step, <b>${s.counts.differs}</b> differ, <b>${s.counts.not_in_repository}</b> not in the repository${s.only_in_repository.length?`, ${s.only_in_repository.length} only in the repository (${s.only_in_repository.map(esc).join(", ")})`:""}.</p>
+      <div style="max-height:320px;overflow:auto"><table style="font-size:12.5px"><thead><tr><th>Integration</th><th>Repository</th><th>Running version from</th><th>Waiting</th></tr></thead><tbody>${s.integrations.map(i=>`<tr style="cursor:default"><td class="mono">${esc(i.integration)}</td><td><span class="badge s-${i.state==="in_step"?"approved":i.state==="differs"?"rejected":"pending"}">${lab[i.state]}</span></td><td>${i.commit?`commit <span class="mono">${esc(i.commit.slice(0,12))}</span>`:""}${i.pr?` · PR #${esc(i.pr)}`:""}</td><td>${i.pending_pr?`PR #${esc(i.pending_pr)}`:""}</td></tr>`).join("")}</tbody></table></div>`; }
+  catch(e){ $("#g-out").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
+if($("#g-prs")) $("#g-prs").onclick=gitPRs;
+async function gitPRs(){
+  try{ const r=await api("/api/v1/git/pull-requests");
+    $("#g-out").innerHTML=r.items.length?`<div style="max-height:360px;overflow:auto"><table style="font-size:12.5px"><thead><tr><th>Pull request</th><th>State</th><th>From</th><th>Parley changes</th><th>Problems</th><th></th></tr></thead><tbody>${r.items.map(x=>`<tr style="cursor:default"><td><a href="${esc(x.url)}" target="_blank" rel="noopener">#${esc(x.pr)}</a> ${esc(x.title||"")}</td><td><span class="badge s-${x.state==="merged"?"approved":x.state==="open"?"pending":"rejected"}">${esc(x.state)}</span></td><td>${esc(x.origin==="parley"?"Parley":x.origin==="export"?"export":x.author||"Git")}</td><td>${x.changes.map(c=>`<a href="#" data-gcr="${c.id}">#${c.id} ${esc(c.integration_id)}</a> <span class="muted">${esc(c.status)}</span>`).join("<br>")||"–"}</td><td>${(x.problems||[]).filter(p=>!p.note).map(p=>esc(p.error)).join("<br>")||"–"}</td><td>${x.state==="open"&&can("integrations.edit")?`<button class="btn sm" data-gref="${esc(x.pr)}">Check again</button>`:""}</td></tr>`).join("")}</tbody></table></div>`:'<p class="muted">No pull requests yet.</p>';
+    document.querySelectorAll("[data-gcr]").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); showTab("approvals"); openChange(+a.dataset.gcr); });
+    document.querySelectorAll("[data-gref]").forEach(b=>b.onclick=async()=>{ b.disabled=true; try{ await api(`/api/v1/git/pull-requests/${b.dataset.gref}/refresh`,{method:"POST"}); toast("Pull request checked again"); gitPRs(); }catch(e){ toast(e.message); b.disabled=false; } });
+  }catch(e){ $("#g-out").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } }
 async function loadAgentSettings(){
   let a; try{ a=await api("/api/v1/agents/settings"); }catch(e){ return; }
   state.agents=a; $("#m-agents").classList.toggle("hidden",!(a.enabled&&a.can_use));
@@ -3688,6 +3764,8 @@ async function openChange(id){
       </div>
       ${c.action==="baseline"?`<div class="banner" style="display:block;margin:8px 0">The running configuration, unchanged, becomes the approved version of this integration. It was running before it went through maker-checker; approving records that you have reviewed it. The configuration is shown below.</div>`:""}
       ${c.change_set?`<div class="banner" style="display:block;margin:8px 0">Part of <b>change set #${c.change_set}</b>: the same change in several integrations. <span id="cx-set">…</span></div>`:""}
+      ${c.git?`<div class="banner" style="display:block;margin:8px 0">${gitIcon()} Carried by <a href="${esc(c.git.url)}" target="_blank" rel="noopener">pull request #${esc(c.git.pr)}</a> <span class="badge s-${c.git.state==="merged"?"approved":c.git.state==="open"?"pending":"rejected"}">${esc(c.git.state)}</span>
+        ${c.status!=="pending"?"":c.git.state==="open"?" · It goes live when the pull request is merged after review by someone allowed to approve integrations (matched to a Parley user by e-mail).":c.git.state==="merged"?" · Merged, but no matching reviewer approved it (or Parley's check failed): approve it here.":""}</div>`:""}
       ${c.maker_comment?`<p><b>Maker's comment:</b> ${esc(c.maker_comment)}</p>`:""}
       ${c.checker_comment?`<p><b>Checker's comment:</b> ${esc(c.checker_comment)}</p>`:""}
       ${c.action!=="delete"?`<p style="margin:10px 0">${c.spec_signed?`<span class="badge s-approved">Specification signed off</span> <a href="#" data-spec-link="${c.spec_id}">Open it</a>`
@@ -3735,7 +3813,7 @@ async function loadPolicies(){
   try{
     const st=await api("/api/v1/settings");
     if($("#s-bcur")){ $("#s-bcur").value=st.business_currency||"SGD"; $("#s-bfx").value=st.business_fx_table||"fx-rates"; }
-    loadAssistSettings(); loadAgentSettings();
+    loadAssistSettings(); loadAgentSettings(); loadGitSettings();
     state.regOnSubmit=st.regression_on_submit; state.regSample=st.regression_sample;
     if($("#s-rg-on")){ $("#s-rg-on").checked=st.regression_on_submit; $("#s-rg-n").value=st.regression_sample; $("#s-rg-d").value=st.regression_days; $("#s-rg-g").value=st.regression_gate; }
     $("#s-2fa").checked=st.require_2fa; $("#s-2fa").disabled=st.require_2fa_forced_by_env; $("#s-spec").checked=st.require_signed_spec; $("#s-repair").checked=st.require_repair_approval;

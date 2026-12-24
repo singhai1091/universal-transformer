@@ -49,6 +49,10 @@ Work through this before go-live. The Helm chart, Compose file and systemd servi
 - [ ] AI agents (MCP) left off unless needed (Admin › Settings). If on: "Connect AI agents" given only to roles
       that need it, agent tokens short-lived and read-only where possible, `/mcp` reachable only from the networks
       the agents run in, and the agent tokens list reviewed with the users (Admin › Settings › AI agents).
+- [ ] Git integration, if on: the repository private; the token limited to that repository (contents and pull
+      requests); branch protection on the followed branch requiring a review and the `parley/checks` status; the
+      webhook secret long and random; `/api/v1/git/webhook` reachable only from the Git server; reviewers' e-mail
+      addresses in Git the same as in Parley. Reference tables with personal data: decide before exporting them.
 
 ## Governance
 

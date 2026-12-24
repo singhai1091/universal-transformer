@@ -155,3 +155,60 @@ class SftpPartner:
     def stop(self) -> None:
         self.loop.call_soon_threadsafe(self.srv.close)
         self.loop.call_soon_threadsafe(self.loop.stop)
+
+
+# ------------------------------------------------------------------ a Git host (roadmap item 26)
+class GitPartner:
+    """A fictional GitHub-style Git host on this machine (plain HTTP on 127.0.0.1): one repository with pull
+    requests, reviews, comments and status checks, kept in memory (tests/gitfake.py)."""
+
+    TOKEN, HOOK = "tok", "ta-webhook-secret"
+
+    def __init__(self):
+        import httpx
+        from tests.gitfake import Repo
+        self.repo = Repo()
+        repo = self.repo
+
+        class H(http.server.BaseHTTPRequestHandler):
+            def _any(self):
+                body = self.rfile.read(int(self.headers.get("Content-Length", 0) or 0))
+                req = httpx.Request(self.command, f"http://git.local{self.path}", headers=dict(self.headers), content=body)
+                try:
+                    r = repo._github(req)
+                except KeyError as e:
+                    r = httpx.Response(404, json={"message": f"not found {e}"})
+                data = r.content
+                self.send_response(r.status_code)
+                self.send_header("Content-Type", r.headers.get("content-type", "application/json"))
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+            do_GET = do_POST = do_PATCH = do_PUT = do_DELETE = _any
+
+            def log_message(self, *a):
+                pass
+
+        self.httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+        self.url = f"http://127.0.0.1:{self.httpd.server_address[1]}"
+        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+
+    def env(self) -> dict:
+        return {"TA_GIT_TOKEN": self.TOKEN, "TA_GIT_WEBHOOK": self.HOOK}
+
+    def settings(self, enabled: bool = True) -> dict:
+        return {"enabled": enabled, "provider": "github", "api_url": self.url, "repo": "acme/parley-config",
+                "branch": "main", "path": "parley", "token_secret": "TA_GIT_TOKEN", "webhook_secret": "TA_GIT_WEBHOOK"}
+
+    def webhook(self, kind: str, n: int) -> tuple[bytes, dict]:
+        """The body and headers GitHub sends for a pull-request event, signed with the shared secret."""
+        import hashlib
+        import hmac
+        action = {"opened": "opened", "updated": "synchronize", "merged": "closed", "closed": "closed"}[kind]
+        body = json.dumps({"action": action, "pull_request": {"number": n, "merged": kind == "merged",
+                                                              "base": {"ref": "main"}}}).encode()
+        sig = "sha256=" + hmac.new(self.HOOK.encode(), body, hashlib.sha256).hexdigest()
+        return body, {"X-GitHub-Event": "pull_request", "X-Hub-Signature-256": sig, "Content-Type": "application/json"}
+
+    def stop(self) -> None:
+        self.httpd.shutdown()

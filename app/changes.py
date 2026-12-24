@@ -39,7 +39,7 @@ def pending_for(integration_id: str) -> ChangeRequest | None:
 
 
 def propose(integration_id: str, action: str, content: str | None, maker: str, comment: str | None,
-            change_set: int | None = None) -> ChangeRequest:
+            change_set: int | None = None, git_pr: str | None = None) -> ChangeRequest:
     live = registry.raw_text(integration_id)
     if action in ("create", "update"):
         try:
@@ -93,10 +93,13 @@ def propose(integration_id: str, action: str, content: str | None, maker: str, c
         cr = ChangeRequest(integration_id=integration_id, action=action,
                            content=content if action != "delete" else None,
                            base_content=live, base_hash=_hash(live), maker=maker,
-                           maker_comment=(comment or "").strip() or None, change_set=change_set)
+                           maker_comment=(comment or "").strip() or None, change_set=change_set, git_pr=git_pr)
         db.add(cr)
         db.commit()
         db.refresh(cr)
+    from . import gitsync
+    if git_pr is None and gitsync.active():   # roadmap item 26: every change made in Parley becomes a pull request
+        gitsync.after_propose(cr)
     if action == "update":                     # roadmap item 28: rerun real messages through the change
         from . import regression
         if regression.config()["on_submit"]:
@@ -121,6 +124,8 @@ def approve(change_id: int, checker: str, comment: str | None) -> ChangeRequest:
             raise HTTPException(409, f"Change is already {cr.status}")
         if cr.maker == checker:
             raise HTTPException(403, "You cannot approve your own change. Another person must check it.")
+        from . import gitsync
+        gitsync.guard_decision(cr, "approve")
         if cr.action != "delete":
             from .specs import require_signed_spec, signed_spec_for
             if require_signed_spec() and not signed_spec_for(cr.content):
@@ -166,7 +171,9 @@ def reject(change_id: int, checker: str, comment: str | None) -> ChangeRequest:
         cr.status, cr.checker, cr.decided_at, cr.checker_comment = "rejected", checker, _now(), comment.strip()
         db.commit()
         db.refresh(cr)
-        return cr
+    from . import gitsync
+    gitsync.after_decision(cr, "rejected", checker, comment.strip())
+    return cr
 
 
 def withdraw(change_id: int, user: str) -> ChangeRequest:
@@ -179,7 +186,9 @@ def withdraw(change_id: int, user: str) -> ChangeRequest:
         cr.status, cr.decided_at = "withdrawn", _now()
         db.commit()
         db.refresh(cr)
-        return cr
+    from . import gitsync
+    gitsync.after_decision(cr, "withdrawn", user, None)
+    return cr
 
 
 def diff(cr: ChangeRequest) -> str:
