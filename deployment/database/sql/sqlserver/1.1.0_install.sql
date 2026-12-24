@@ -1383,6 +1383,53 @@ UPDATE alembic_version SET version_num='0015' WHERE alembic_version.version_num 
 
 GO
 
+-- Running upgrade 0015 -> 0016
+
+CREATE TABLE git_pull_requests (
+    id INTEGER NOT NULL IDENTITY, 
+    pr VARCHAR(32) NOT NULL, 
+    url VARCHAR(512) NULL, 
+    title VARCHAR(300) NULL, 
+    state VARCHAR(16) NOT NULL, 
+    origin VARCHAR(16) NOT NULL, 
+    source VARCHAR(255) NULL, 
+    target VARCHAR(255) NULL, 
+    author VARCHAR(128) NULL, 
+    head_sha VARCHAR(64) NULL, 
+    merge_sha VARCHAR(64) NULL, 
+    posted VARCHAR(64) NULL, 
+    problems NVARCHAR(max) NULL, 
+    created_at DATETIME2(6) NOT NULL, 
+    updated_at DATETIME2(6) NOT NULL, 
+    PRIMARY KEY (id)
+);
+
+GO
+
+CREATE UNIQUE INDEX ix_git_pull_requests_pr ON git_pull_requests (pr);
+
+GO
+
+CREATE INDEX ix_git_pull_requests_state ON git_pull_requests (state);
+
+GO
+
+ALTER TABLE change_requests ADD git_pr VARCHAR(32) NULL;
+
+GO
+
+CREATE INDEX ix_change_requests_git_pr ON change_requests (git_pr);
+
+GO
+
+ALTER TABLE integration_versions ADD git_commit VARCHAR(64) NULL;
+
+GO
+
+UPDATE alembic_version SET version_num='0016' WHERE alembic_version.version_num = '0015';
+
+GO
+
 COMMIT;
 
 GO

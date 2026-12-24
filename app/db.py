@@ -155,6 +155,28 @@ class IntegrationVersion(Base):
     changed_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
     approved_by: Mapped[str | None] = mapped_column(String(128))      # checker
     change_id: Mapped[int | None] = mapped_column(Integer)
+    git_commit: Mapped[str | None] = mapped_column(String(64))         # merge commit it came from (item 26)
+
+
+class GitPullRequest(Base):
+    """A pull request in the customer's repository that Parley follows (roadmap item 26)."""
+    __tablename__ = "git_pull_requests"
+
+    id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
+    pr: Mapped[str] = mapped_column(String(32), unique=True, index=True)
+    url: Mapped[str | None] = mapped_column(String(512))
+    title: Mapped[str | None] = mapped_column(String(300))
+    state: Mapped[str] = mapped_column(String(16), index=True, default="open")    # open | merged | closed
+    origin: Mapped[str] = mapped_column(String(16), default="git")                # parley | git | export
+    source: Mapped[str | None] = mapped_column(String(255))
+    target: Mapped[str | None] = mapped_column(String(255))
+    author: Mapped[str | None] = mapped_column(String(128))
+    head_sha: Mapped[str | None] = mapped_column(String(64))
+    merge_sha: Mapped[str | None] = mapped_column(String(64))
+    posted: Mapped[str | None] = mapped_column(String(64))          # fingerprint of the checks last posted on it
+    problems: Mapped[list | None] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
 
 
 class ChangeRequest(Base):
@@ -176,10 +198,11 @@ class ChangeRequest(Base):
     checker_comment: Mapped[str | None] = mapped_column(Text)
     decided_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
     change_set: Mapped[int | None] = mapped_column(Integer, index=True)   # one change across many (item 51)
+    git_pr: Mapped[str | None] = mapped_column(String(32), index=True)    # the pull request carrying it (item 26)
 
     def public(self, with_content: bool = False) -> dict:
         d = {"id": self.id, "integration_id": self.integration_id, "action": self.action, "status": self.status,
-             "change_set": self.change_set,
+             "change_set": self.change_set, "git_pr": self.git_pr,
              "maker": self.maker, "maker_comment": self.maker_comment,
              "created_at": self.created_at.isoformat() if self.created_at else None,
              "checker": self.checker, "checker_comment": self.checker_comment,

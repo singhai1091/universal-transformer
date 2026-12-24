@@ -410,3 +410,19 @@ sections:
           are undone (e.g. the ERP order is cancelled when the warehouse can't fulfil it).
         roadmap: []
         proof: [BNK-21, RET-21]
+      - id: T08
+        problem: Integration changes outside the team's version control
+        pain: >-
+          Integration logic changes in a vendor's screen while the bank's engineers review everything else as pull
+          requests in Git, so nobody sees the integration change next to the code, and audits have two histories.
+        status: partial
+        today: >-
+          Parley keeps every integration in your own Git repository (GitHub, GitLab, Azure DevOps or Bitbucket).
+          Each change is a pull request, whether it was made in Parley or in Git; Parley posts on it what the change
+          breaks and how it behaved on recent real messages, and fails the check when it breaks something. A merged
+          pull request goes live when its reviewer is a Parley user allowed to approve, so the review in Git is the
+          four-eyes approval, recorded with the commit. Reference tables, format definitions, signed specifications
+          and the business glossary are written to the same repository.
+        gap: Promotion from test to production through Git branches, with its own checks.
+        roadmap: [27]
+        proof: []

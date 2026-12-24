@@ -1141,5 +1141,38 @@ ALTER TABLE user_sessions ADD COLUMN last_used_at TIMESTAMP WITH TIME ZONE;
 
 UPDATE alembic_version SET version_num='0015' WHERE alembic_version.version_num = '0014';
 
+-- Running upgrade 0015 -> 0016
+
+CREATE TABLE git_pull_requests (
+    id SERIAL NOT NULL, 
+    pr VARCHAR(32) NOT NULL, 
+    url VARCHAR(512), 
+    title VARCHAR(300), 
+    state VARCHAR(16) NOT NULL, 
+    origin VARCHAR(16) NOT NULL, 
+    source VARCHAR(255), 
+    target VARCHAR(255), 
+    author VARCHAR(128), 
+    head_sha VARCHAR(64), 
+    merge_sha VARCHAR(64), 
+    posted VARCHAR(64), 
+    problems JSON, 
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+    PRIMARY KEY (id)
+);
+
+CREATE UNIQUE INDEX ix_git_pull_requests_pr ON git_pull_requests (pr);
+
+CREATE INDEX ix_git_pull_requests_state ON git_pull_requests (state);
+
+ALTER TABLE change_requests ADD COLUMN git_pr VARCHAR(32);
+
+CREATE INDEX ix_change_requests_git_pr ON change_requests (git_pr);
+
+ALTER TABLE integration_versions ADD COLUMN git_commit VARCHAR(64);
+
+UPDATE alembic_version SET version_num='0016' WHERE alembic_version.version_num = '0015';
+
 COMMIT;
 

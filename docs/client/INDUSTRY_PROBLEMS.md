@@ -2,7 +2,7 @@
 
 Assessed 2026-12-18. Source: `docs/client/industry-problems.yaml`; regenerate with `python docs/client/build.py`. The client version (PDF / Word) leaves out roadmap item numbers.
 
-**28 problems:** ✅ 25 solved today · 🟡 2 partly solved · ⬜ 0 planned · ➖ 1 out of scope
+**29 problems:** ✅ 25 solved today · 🟡 3 partly solved · ⬜ 0 planned · ➖ 1 out of scope
 
 | ID | Problem | Status | Roadmap | Proof (use cases) |
 |---|---|---|---|---|
@@ -34,6 +34,7 @@ Assessed 2026-12-18. Source: `docs/client/industry-problems.yaml`; regenerate wi
 | T05 | Very large files (5–100 GB) | 🟡 Partly solved | 20 | — |
 | T06 | Duplicate records | ✅ Solved today | — | SAS-10 |
 | T07 | Error handling, retries and visibility | ✅ Solved today | — | BNK-21, RET-21 |
+| T08 | Integration changes outside the team's version control | 🟡 Partly solved | 27 | — |
 
 ## Major industry problems
 
@@ -283,6 +284,14 @@ Assessed 2026-12-18. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **Shown in use cases:** BNK-21, RET-21
 
+### T08 · Integration changes outside the team's version control — 🟡 Partly solved
+
+**The problem:** Integration logic changes in a vendor's screen while the bank's engineers review everything else as pull requests in Git, so nobody sees the integration change next to the code, and audits have two histories.
+
+**Parley today:** Parley keeps every integration in your own Git repository (GitHub, GitLab, Azure DevOps or Bitbucket). Each change is a pull request, whether it was made in Parley or in Git; Parley posts on it what the change breaks and how it behaved on recent real messages, and fails the check when it breaks something. A merged pull request goes live when its reviewer is a Parley user allowed to approve, so the review in Git is the four-eyes approval, recorded with the commit. Reference tables, format definitions, signed specifications and the business glossary are written to the same repository.
+
+**Still missing:** Promotion from test to production through Git branches, with its own checks. → roadmap item 27
+
 ## Roadmap items that close the gaps
 
 | Roadmap item | Problems it helps |
@@ -290,4 +299,5 @@ Assessed 2026-12-18. Source: `docs/client/industry-problems.yaml`; regenerate wi
 | 8 | B01 |
 | 17 | D01 |
 | 20 | T05 |
+| 27 | T08 |
 | 34 | P11 |

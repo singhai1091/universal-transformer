@@ -232,6 +232,36 @@ and `propose_change` (an ordinary change request with the person as maker, teste
 someone else). Every call is in the audit log (`agent.tool_called`, with the token's name). An agent token is not a
 browser session and works only at `/mcp`; requests from another web origin are refused.
 
+**Git integration:** off by default (Admin › Settings › Git integration). Integrations are kept in the bank's own
+repository on GitHub (github.com or Enterprise Server), GitLab (gitlab.com or self-managed), Azure DevOps (Services or
+Server), Bitbucket Cloud or Bitbucket Data Center, one `integrations/<id>.yaml` per integration, partner template and
+router, and every change is a pull request:
+- An edit in Parley (the editor, Change many…, a drift fix, an agent's proposal…) opens a pull request on a branch
+  `parley/change-<n>`; it can't be approved in Parley while the pull request is open. If Git can't be reached, the
+  change isn't kept, so nothing waits that Git doesn't know about.
+- A pull request made in Git becomes a Parley change for each integration file it changes (the author is the
+  maker), validated, impact-analysed and tested on recent messages like any other. New commits replace it; closing
+  the pull request withdraws it.
+- Parley posts the result on the pull request as a comment and a status check (`parley/checks`). Invalid files, a
+  second change to an integration that already waits (rebase it after the first one), failed tests and breaking
+  differences fail the check; with branch protection requiring it, the pull request can't be merged.
+- When the pull request is merged, the approving reviewers are matched to Parley users **by e-mail address** (the
+  address on the Git account must be visible to the token, and the same as in Parley): the first active user who
+  may approve integrations and isn't the maker approves the change, recorded with the pull request and the merge
+  commit. Otherwise (no match, a failed check, a test still running) the change waits for a Parley checker in
+  Approvals, and Parley says so on the pull request. Bitbucket Cloud never shows e-mail addresses, so there a Parley
+  checker always approves.
+- **Export to repository…** opens one pull request with what runs: integrations, reference tables (rows as CSV and
+  key), the bank's format-directory entries, the latest signed specification of each integration and the glossary,
+  plus a README; files only in the repository are left alone. Parley reads integrations from Git; the other files
+  are changed in Parley and written by the export. **Sync status** compares each integration with the branch (in
+  step, differs, not in the repository); an integration shows the commit and pull request its running version
+  came from.
+- The provider calls `POST /api/v1/git/webhook` for pull-request events, signed with the webhook secret (GitHub and
+  Bitbucket: HMAC-SHA256; GitLab: the secret token; Azure DevOps: basic authentication with the secret as password);
+  unsigned calls are refused. **Check again** on a pull request reads it again if a call was missed. The access
+  token (read and write the repository and its pull requests) and the webhook secret are kept by name only.
+
 **Run steps** (integration › Flow › Run steps…) runs the integration's steps on one message, a stored one (its id)
 or a pasted sample, and delivers nothing: each step shows done, failed (with the error), skipped or not run, with the
 input read, the check results, the output with each field's value, the routes that would be taken and what would be
@@ -883,6 +913,10 @@ beside the fields. Both use the same field, table and AI rules as PDF documents.
 | POST | `/api/v1/drift/{id}` `{status: dismissed\|open, note}` · POST `/api/v1/drift/{id}/propose-fix` `{path?}` | integrations.edit |
 | GET | `/api/v1/api-watch` · POST `/api/v1/api-watch/check?integration=` | integrations.view |
 | POST | `/mcp` (JSON-RPC 2.0, `Authorization: Bearer <agent token>`) | the token's person's permissions |
+| GET, PUT | `/api/v1/git/settings` `{enabled, provider, api_url, repo, branch, path, token_secret, webhook_secret, parley_url}` · POST `/api/v1/git/test` | GET: integrations.view; PUT, test: roles.manage |
+| POST | `/api/v1/git/export` · POST `/api/v1/git/pull-requests/{n}/refresh` | integrations.edit |
+| GET | `/api/v1/git/status` · `/api/v1/git/pull-requests[/{n}]` · `/api/v1/integrations/{id}/git` | integrations.view |
+| POST | `/api/v1/git/webhook` (signed by the Git provider with the webhook secret) | none: the signature |
 | GET, PUT | `/api/v1/agents/settings` `{enabled}` (PUT: roles.manage) · GET, POST, DELETE `/api/v1/agents/tokens[/{id}]` `{name, scope: read\|propose, days}` | agents.use (all tokens: users.manage) |
 | POST | `/api/v1/integrations/{id}/run-steps` `{message_id \| sample, stop_after?, start_at?, content?}` · `/api/v1/change-sets/preview` · `/api/v1/change-sets` `{operation, find, replace, integrations?, comment}` | integrations.edit |
 | POST | `/api/v1/change-sets/{n}/approve\|reject` `{comment, acknowledge_regression}` | integrations.approve |

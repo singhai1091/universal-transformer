@@ -47,6 +47,7 @@ from .routes_reconcile import router as reconcile_router
 from .routes_steps import router as steps_router
 from .routes_mcp import router as mcp_router
 from .routes_meaning import router as meaning_router
+from .routes_git import router as git_router
 from .routes_testdata import router as testdata_router  # noqa: E402
 from .routes_glossary import router as glossary_router  # noqa: E402
 from .routes_config_store import router as config_store_router  # noqa: E402
@@ -99,6 +100,8 @@ async def lifespan(_app):
     jobs.register("replays", 5, _replay.tick)   # replays to other systems, batch by batch (item 34)
     from . import reconcile as _recon
     jobs.register("reconciliations", 60, _recon.tick)   # scheduled reconciliations; old echo notes (item 50)
+    from . import gitsync as _git
+    jobs.register("git_checks", 15, _git.tick)   # regression results posted on pull requests (item 26)
     jobs.start()
     from . import queue as _mq
     _mq.workers.start()                  # queue workers in every process (item 48); UT_QUEUE_WORKERS=0 for none
@@ -154,6 +157,7 @@ app.include_router(reconcile_router)
 app.include_router(steps_router)
 app.include_router(mcp_router)
 app.include_router(meaning_router)
+app.include_router(git_router)
 app.include_router(testdata_router)
 app.include_router(glossary_router)
 app.include_router(config_store_router)

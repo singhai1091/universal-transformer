@@ -16,6 +16,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON [$(schema)].[flow_keys] TO [$(app_user)]
 GRANT SELECT, INSERT, UPDATE, DELETE ON [$(schema)].[format_changes] TO [$(app_user)];
 GRANT SELECT, INSERT, UPDATE, DELETE ON [$(schema)].[format_comparisons] TO [$(app_user)];
 GRANT SELECT, INSERT, UPDATE, DELETE ON [$(schema)].[format_entries] TO [$(app_user)];
+GRANT SELECT, INSERT, UPDATE, DELETE ON [$(schema)].[git_pull_requests] TO [$(app_user)];
 GRANT SELECT, INSERT, UPDATE, DELETE ON [$(schema)].[glossary_terms] TO [$(app_user)];
 GRANT SELECT, INSERT, UPDATE, DELETE ON [$(schema)].[integration_state] TO [$(app_user)];
 GRANT SELECT, INSERT, UPDATE, DELETE ON [$(schema)].[integration_versions] TO [$(app_user)];

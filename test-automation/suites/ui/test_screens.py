@@ -514,3 +514,38 @@ def test_data_maintenance_has_testing_quality_checks_and_operations(page, parley
                            timeout=10000)
     page.screenshot(path=str(SHOTS / "data-maintenance-operations.png"), full_page=False)
     _clean(page, "Data maintenance › Testing / Quality checks / Operations")
+
+
+def test_git_integration_settings_export_and_sync_status(page, parley):
+    """Git integration (roadmap 26): the Settings panel against the suite's own Git host, Test connection, Export to
+    repository, Sync status and the pull requests Parley follows."""
+    git = parley.extras.get("git")
+    if not git:
+        pytest.skip("needs the Git host started by the suite")
+    page.keyboard.press("Escape")
+    assert parley.maker.put("/api/v1/git/settings", json=git.settings()).status_code == 200
+    try:
+        page.evaluate("showTab('settings')")
+        page.wait_for_function("typeof loadGitSettings==='function'", timeout=15000)
+        page.evaluate("loadGitSettings()")
+        page.wait_for_function("document.querySelector('#git-status').textContent.startsWith('on')", timeout=10000)
+        page.locator("#git-panel").scroll_into_view_if_needed()
+        page.click("#g-test")
+        page.wait_for_selector("#g-out .banner", timeout=10000)
+        assert "Connected to acme/parley-config" in page.inner_text("#g-out")
+        page.once("dialog", lambda d: d.accept())
+        page.click("#g-export")
+        page.wait_for_function("document.querySelector('#g-out').innerText.includes('pull request #') || "
+                               "document.querySelector('#g-out').innerText.includes('already matches')", timeout=20000)
+        page.click("#g-sync")
+        page.wait_for_selector("#g-out table", timeout=20000)
+        assert "in step" in page.inner_text("#g-out") or "not in the repository" in page.inner_text("#g-out")
+        page.locator("#git-panel").screenshot(path=str(SHOTS / "git-integration.png"))
+        page.click("#g-prs")
+        page.wait_for_function("document.querySelector('#g-out').innerText.includes('export') || "
+                               "document.querySelector('#g-out').innerText.includes('No pull requests')", timeout=10000)
+        page.locator("#git-panel").screenshot(path=str(SHOTS / "git-pull-requests.png"))
+    finally:
+        parley.maker.put("/api/v1/git/settings", json={"enabled": False})
+        page.evaluate("loadGitSettings()")
+    _clean(page, "Admin › Settings › Git integration")

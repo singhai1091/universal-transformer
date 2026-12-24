@@ -528,7 +528,7 @@ together on 23 Dec 2026, 26 (Git) and 27 (promotion) on 24 Dec 2026.
 - [x] The maker sees the same impact in the submit dialog before submitting (`POST /api/v1/impact/preview`), for edits and deletions
 - [ ] Later: usage in downstream systems outside Parley (reports, data warehouses), once lineage (item 24) records them
 
-### 26. Git integration ⬜ (designed 24 Dec 2026)
+### 26. Git integration ✅ (designed and built 24 Dec 2026)
 **Why it matters:** banks' engineering teams want integrations reviewed, versioned and audited the same way as their code.
 
 Agreed design (24 Dec 2026):
@@ -540,12 +540,24 @@ Agreed design (24 Dec 2026):
 - **In the repository:** integrations, partner templates and routes, reference tables, format-directory entries (the bank's own, never shipped by Parley), signed specifications and the business glossary. Secrets stay as names only, as today
 - **Providers in the first version:** GitHub (incl. Enterprise Server), GitLab (incl. self-managed), Azure DevOps (Services and Server) and Bitbucket (Cloud and Data Center)
 
-To build:
-- [ ] Repository layout (one folder per integration: `integration.yaml`, template, routes; folders for reference tables, formats, specs, glossary)
-- [ ] Repository connection per provider (address, branch, credentials and webhook secret by name)
-- [ ] Parley edit → branch and pull request; webhook → impact and regression posted on the pull request, status check
-- [ ] Merge → reviewer matched by email → goes live, or waits for a Parley checker; audit log entry with commit and pull request
-- [ ] Sync status and the commit shown on each integration; first export of existing configuration to an empty repository
+Built (24 Dec 2026):
+- [x] Admin › Settings › Git integration: provider, API address (no built-in addresses), repository, branch, folder,
+      Parley's address for links, token and webhook secret by name; Test connection; off by default
+- [x] Layout: `integrations/<id>.yaml` (partner templates and routers are integrations), `reference-tables/` (rows as
+      CSV, key as YAML), `formats/`, `specifications/` (latest signed-off), `glossary.csv`, `README.md`
+- [x] Parley edit → branch `parley/change-<n>`, commit and pull request; can't be approved in Parley while it is open;
+      nothing kept if Git can't be reached
+- [x] Webhook (`POST /api/v1/git/webhook`, signed) → each changed integration file a change request (validated,
+      impact, regression); comment and status check `parley/checks`; problems and breaking differences fail it; new
+      commits replace the change, closing withdraws it; Check again for a missed call
+- [x] Merge → approving reviewer matched by e-mail (active, may approve, not the maker) → live, with the pull request
+      and merge commit on the version and in the audit log; otherwise waits for a Parley checker, said on the pull request
+- [x] Export to repository (one pull request with what runs), Sync status, the commit and pull request on each integration
+- [x] Table `git_pull_requests`, `change_requests.git_pr`, `integration_versions.git_commit` (upgrade 0016)
+- [x] Tested against an in-memory host speaking each provider's API (all five), and end to end over the network in
+      the api and ui suites; not yet against the real hosted services (to do with a pilot's repository)
+- [ ] Later: reference tables, formats and the glossary read back from Git (today written by Parley only); Bitbucket
+      Data Center deletions through its API; per-environment branches (item 27)
 
 ### 27. Environment promotion (CI/CD) ⬜ (designed 24 Dec 2026)
 **Why it matters:** banks move every change through Dev → Test → UAT → Production and must show what passed at each step.

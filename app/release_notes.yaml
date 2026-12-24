@@ -108,6 +108,16 @@ releases:
               regression tests and test cases; Quality checks holds compliance, schema drift and the health report;
               Operations holds message repairs, large files, merge windows and reconciliation; Replays has its own entry. Links from
               alerts, the dashboard and Envoy open the right entry.
+          - title: Git integration
+            area: Admin › Settings › Git integration
+            text: >-
+              Integrations kept in your own Git repository (GitHub, GitLab, Azure DevOps or Bitbucket), every change a
+              pull request: an edit in Parley opens one, and a pull request made in Git becomes a Parley change. Parley
+              posts its impact analysis and regression test on the pull request and fails the check on problems or
+              breaking differences. A merged pull request goes live when an approving reviewer is a Parley user
+              allowed to approve (matched by e-mail); otherwise a Parley checker approves it. Export to repository,
+              Sync status, and the commit and pull request on each integration. Off by default; token and webhook
+              secret by name only.
           - title: Deployment options for banks
             area: deployment/
             text: >-
