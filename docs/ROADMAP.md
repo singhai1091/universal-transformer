@@ -497,8 +497,8 @@ Agreed 11 Dec 2026. Built one at a time, **in this order** (tier 1 first). Where
 piece of an item, the item says so and builds on it.
 
 Order changed on 11 Dec 2026: after item 35, **28 (regression testing) → 26 (Git) → 27 (promotion)**,
-so that a merged pull request and a promotion can carry the regression result. Items 26 (Git) and 27 (promotion)
-are deferred until they have been designed together; 34 (replay) was designed on 23 Dec 2026.
+so that a merged pull request and a promotion can carry the regression result. Item 27 (promotion)
+is deferred until it has been designed together; 34 (replay) was designed on 23 Dec 2026 and 26 (Git) on 24 Dec 2026.
 
 ### Tier 1: visibility and developer trust
 
@@ -528,10 +528,24 @@ are deferred until they have been designed together; 34 (replay) was designed on
 - [x] The maker sees the same impact in the submit dialog before submitting (`POST /api/v1/impact/preview`), for edits and deletions
 - [ ] Later: usage in downstream systems outside Parley (reports, data warehouses), once lineage (item 24) records them
 
-### 26. Git integration ⬜ (deferred 11 Dec 2026: to be designed together)
-- [ ] Integrations stored as `integration.yaml` in the customer's GitHub, GitLab, Bitbucket or Azure DevOps repository
-- [ ] Changes as pull requests; a merge creates the Parley change request (maker-checker stays)
-- [ ] Sync status and the commit shown on each integration
+### 26. Git integration ⬜ (designed 24 Dec 2026)
+**Why it matters:** banks' engineering teams want integrations reviewed, versioned and audited the same way as their code.
+
+Agreed design (24 Dec 2026):
+- **Master copy in both places, kept in step.** The customer's repository holds the history. An edit in Parley's screens opens a pull request; an edit made in Git arrives as a pull request. Nothing goes live outside a merged pull request
+- **Pull-request review is the checker.** A merged pull request goes live, recorded in the audit log. The reviewer is matched to a Parley user **by email address** and must hold `integrations.approve` and not be the author; otherwise the merge waits for a Parley checker as today
+- **Parley checks every pull request before review:** it posts the impact analysis (item 25) and the regression result (item 28) on the pull request as a comment and a status check. **Breaking differences fail the check, so the pull request can't be merged** until fixed or tested again
+- **Webhook from Git** tells Parley about pull requests and merges. The webhook is signed with a shared secret kept by name only (env var or secret store), and Parley rejects unsigned or wrongly signed calls
+- **Conflicts:** Parley's own edits are pull requests too, so a second change to the same integration must rebase in Git; Parley never overwrites the repository
+- **In the repository:** integrations, partner templates and routes, reference tables, format-directory entries (the bank's own, never shipped by Parley), signed specifications and the business glossary. Secrets stay as names only, as today
+- **Providers in the first version:** GitHub (incl. Enterprise Server), GitLab (incl. self-managed), Azure DevOps (Services and Server) and Bitbucket (Cloud and Data Center)
+
+To build:
+- [ ] Repository layout (one folder per integration: `integration.yaml`, template, routes; folders for reference tables, formats, specs, glossary)
+- [ ] Repository connection per provider (address, branch, credentials and webhook secret by name)
+- [ ] Parley edit → branch and pull request; webhook → impact and regression posted on the pull request, status check
+- [ ] Merge → reviewer matched by email → goes live, or waits for a Parley checker; audit log entry with commit and pull request
+- [ ] Sync status and the commit shown on each integration; first export of existing configuration to an empty repository
 
 ### 27. Environment promotion (CI/CD) ⬜ (deferred 11 Dec 2026: to be designed together)
 - [ ] Dev → Test → UAT → Production, each a Parley environment; promotion is a signed, approved step
