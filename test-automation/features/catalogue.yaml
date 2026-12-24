@@ -226,6 +226,11 @@ areas:
         name: 'Testing, Quality checks, Operations and Replays menus'
         client: 'Data maintenance groups testing, quality checks, operations and replays screens so each shows only its own tabs'
         tests: [suites/ui/test_screens.py::test_data_maintenance_has_testing_quality_checks_and_operations]
+      - id: OP-05i
+        name: 'Git integration'
+        client: 'Integrations kept in your Git repository; every change a pull request checked by Parley and live when merged after review'
+        tests: [suites/api/test_features_api.py::test_git_integration_pull_request_checked_and_live_when_merged,
+                suites/ui/test_screens.py::test_git_integration_settings_export_and_sync_status]
       - id: OP-05b
         name: 'Partner API definitions watched'
         client: 'A change in the partner''s OpenAPI or WSDL is reported before any message fails, with a tested fix'

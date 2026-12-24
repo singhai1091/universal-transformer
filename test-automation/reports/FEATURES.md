@@ -1,8 +1,8 @@
 # Parley feature test report (internal)
 
-Generated 23 Dec 2026 by `python test-automation/run.py features`. Parley 1.1.0; a Parley started for the run (fresh database); developer tests on SQLite.
+Generated 24 Dec 2026 by `python test-automation/run.py features`. Parley 1.1.0; a Parley started for the run (fresh database); developer tests on SQLite.
 
-**61 features:** ✅ 61 passed · ❌ 0 failed · ⬜ 0 not run. Tests: 1003 passed, 0 failed, 3 skipped.
+**62 features:** ✅ 62 passed · ❌ 0 failed · ⬜ 0 not run. Tests: 1024 passed, 0 failed, 3 skipped.
 
 | ID | Area | Feature | Tests passed | Failed | Result |
 |---|---|---|---:|---:|---|
@@ -51,6 +51,7 @@ Generated 23 Dec 2026 by `python test-automation/run.py features`. Parley 1.1.0;
 | OP-05f | Operations | AI agents (MCP) | 6 | 0 | Passed |
 | OP-05g | Operations | One meaning across systems | 6 | 0 | Passed |
 | OP-05h | Operations | Testing, Quality checks, Operations and Replays menus | 1 | 0 | Passed |
+| OP-05i | Operations | Git integration | 2 | 0 | Passed |
 | OP-05b | Operations | Partner API definitions watched | 9 | 0 | Passed |
 | OP-06 | Operations | Health report and stage timings | 4 | 0 | Passed |
 | OP-07 | Operations | Record matching and golden records | 3 | 0 | Passed |
@@ -209,7 +210,22 @@ Generated 23 Dec 2026 by `python test-automation/run.py features`. Parley 1.1.0;
 | AI-11 | Purchase contract (Word) → ERP JSON | passed | passed | passed |
 | AI-12 | Delivery note photo → proof of delivery | passed | passed | passed |
 
-## Tests no feature claims yet (0)
+## Tests no feature claims yet (15)
 
 Add them to a feature in `test-automation/features/catalogue.yaml`.
 
+- `tests/test_items_git.py::test_a_reviewer_cannot_approve_their_own_change`
+- `tests/test_items_git.py::test_a_second_change_to_a_waiting_integration_fails_until_rebased`
+- `tests/test_items_git.py::test_an_edit_in_parley_opens_a_pull_request_and_goes_live_when_merged`
+- `tests/test_items_git.py::test_an_edit_made_in_git_becomes_a_change_and_problems_fail_the_check`
+- `tests/test_items_git.py::test_blob_sha_is_gits_object_id`
+- `tests/test_items_git.py::test_breaking_differences_fail_the_check_and_a_merge_does_not_go_live`
+- `tests/test_items_git.py::test_export_writes_the_repository_and_status_shows_it_in_step`
+- `tests/test_items_git.py::test_merge_without_a_matching_reviewer_waits_for_a_parley_checker`
+- `tests/test_items_git.py::test_refresh_reads_a_pull_request_again_when_a_webhook_was_missed`
+- `tests/test_items_git.py::test_rejecting_in_parley_says_so_on_the_pull_request`
+- `tests/test_items_git.py::test_round_trip_on_every_provider`
+- `tests/test_items_git.py::test_settings_keep_names_only_and_need_the_essentials`
+- `tests/test_items_git.py::test_webhook_events_are_read_for_each_provider`
+- `tests/test_items_git.py::test_webhooks_without_the_shared_secret_are_refused`
+- `tests/test_items_git.py::test_when_git_cannot_be_reached_nothing_waits`
