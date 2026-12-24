@@ -497,8 +497,8 @@ Agreed 11 Dec 2026. Built one at a time, **in this order** (tier 1 first). Where
 piece of an item, the item says so and builds on it.
 
 Order changed on 11 Dec 2026: after item 35, **28 (regression testing) → 26 (Git) → 27 (promotion)**,
-so that a merged pull request and a promotion can carry the regression result. Item 27 (promotion)
-is deferred until it has been designed together; 34 (replay) was designed on 23 Dec 2026 and 26 (Git) on 24 Dec 2026.
+so that a merged pull request and a promotion can carry the regression result. 34 (replay) was designed
+together on 23 Dec 2026, 26 (Git) and 27 (promotion) on 24 Dec 2026.
 
 ### Tier 1: visibility and developer trust
 
@@ -547,10 +547,30 @@ To build:
 - [ ] Merge → reviewer matched by email → goes live, or waits for a Parley checker; audit log entry with commit and pull request
 - [ ] Sync status and the commit shown on each integration; first export of existing configuration to an empty repository
 
-### 27. Environment promotion (CI/CD) ⬜ (deferred 11 Dec 2026: to be designed together)
-- [ ] Dev → Test → UAT → Production, each a Parley environment; promotion is a signed, approved step
-- [ ] Promotion carries the configuration, spec, reference tables and format-directory entries it depends on
-- [ ] Command-line tool and API for pipelines
+### 27. Environment promotion (CI/CD) ⬜ (designed 24 Dec 2026)
+**Why it matters:** banks move every change through Dev → Test → UAT → Production and must show what passed at each step.
+
+Agreed design (24 Dec 2026), built on item 26:
+- **A branch per environment** (e.g. `dev`, `test`, `uat`, `main`); each Parley environment follows its own branch.
+  Promoting is a pull request from one branch to the next, reviewed like any change
+- **Approval:** any pull-request reviewer with `integrations.approve` who is not the author, also for Production (as item 26)
+- **Settings that differ per environment** (target addresses, secret names, schedules, alert rules) in override files
+  in the repository (`environments/uat.yaml`, …) that change only named values; the integration is identical everywhere
+- **Reference tables:** structure (columns, rules) promoted with the change; rows can be overridden per environment
+- **Gates before a promotion can be merged** (each a status check on the pull request):
+  - regression test on the target environment's recent messages; breaking blocks
+  - a signed-off specification for exactly that configuration
+  - every saved test case keeps its output
+  - time in the environment before without failures: **30 days by default**, changeable per integration
+- **Air-gapped production:** fallback to a signed bundle; UAT exports the merged `main` as a bundle, production
+  imports it and checks the signature and the commit before it goes live
+
+To build:
+- [ ] Environment settings: which branch an environment follows, its override file, its place in the chain
+- [ ] Promotion pull requests with the four gates as status checks
+- [ ] Override files merged at load time; reference-table rows per environment
+- [ ] Signed bundle export and import for air-gapped production
+- [ ] Command-line tool and API for pipelines; promotions in the evidence pack (37)
 
 ### 28. Regression testing ✅
 **Builds on:** the use-case library and format catalogue runners, message repair and resend.
