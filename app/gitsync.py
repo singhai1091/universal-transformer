@@ -31,6 +31,7 @@ from datetime import datetime, timezone
 
 from fastapi import HTTPException
 from sqlalchemy import select
+from sqlalchemy import true as sa_true    # portable: SQL Server has no "IS 1"
 
 from . import audit
 from .db import ChangeRequest, GitPullRequest, IntegrationVersion, SessionLocal, User
@@ -384,7 +385,7 @@ def _user_by_email(email: str | None) -> str | None:
     if not email:
         return None
     with SessionLocal() as db:
-        for u in db.scalars(select(User).where(User.active.is_(True))):
+        for u in db.scalars(select(User).where(User.active == sa_true())):
             if (u.email or "").strip().lower() == email.strip().lower():
                 return u.username
     return None
@@ -395,7 +396,7 @@ def _checker_for(approvers, maker: str, author: str) -> tuple[str | None, str | 
     integrations, not the maker and not the pull request's author."""
     from .security import role_permissions
     with SessionLocal() as db:
-        users = {(u.email or "").strip().lower(): u for u in db.scalars(select(User).where(User.active.is_(True)))
+        users = {(u.email or "").strip().lower(): u for u in db.scalars(select(User).where(User.active == sa_true()))
                  if u.email}
     for a in approvers:
         if not a.email or a.login == author:
