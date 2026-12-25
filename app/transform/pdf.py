@@ -75,14 +75,22 @@ SEPS = " \t:#.-–=|"
 
 
 # ------------------------------------------------------------------------------------------------ text
+def ocr_image(img, lang: str) -> str:
+    """Read one page image. Tesseract's noise filter throws away whole lines of joined Arabic letters that carry no
+    digits (a name, an address), so it is switched off when the page is read in Arabic."""
+    import pytesseract
+    from ..text import nfc
+    cfg = "--psm 6"
+    if "ara" in lang.split("+"):
+        cfg += " -c textord_noise_rejwords=0 -c textord_noise_rejrows=0"
+    return nfc(pytesseract.image_to_string(img, lang=lang, config=cfg))
+
+
 def _ocr(page, lang: str) -> str:
     if not shutil.which("tesseract"):
         raise PdfError("This page is a scanned image: OCR needs Tesseract installed on the Parley server "
                        "(apt install tesseract-ocr), or set ocr: never")
-    import pytesseract
-    img = page.to_image(resolution=300).original
-    from ..text import nfc
-    return nfc(pytesseract.image_to_string(img, lang=ocr_lang(lang), config="--psm 6"))
+    return ocr_image(page.to_image(resolution=300).original, ocr_lang(lang))
 
 
 def read_pages(data: bytes, ocr: str = "auto", lang: str = "eng") -> list[dict]:
