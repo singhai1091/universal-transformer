@@ -14,6 +14,12 @@ system expects, delivers them over **HTTP (JWT / OAuth2 / API key / Basic)** or
 issue analysis. A web UI lets support teams find a failed message, fix the payload
 and resend it.
 
+Every problem Parley finds becomes a numbered **incident** (INC000001) that says where it happened, why and the
+likely fix, can be fixed with Envoy after a person confirms, and can be raised in Jira, ServiceNow or a Microsoft
+Teams channel. Names, addresses and text in **French, Thai, Greek, Arabic and Chinese** are read, checked, matched,
+documented and delivered without losing a character, and the screens can be shown in those languages.
+Integration changes can be reviewed as **pull requests in Git** (GitHub, GitLab, Azure DevOps, Bitbucket).
+
 Everything about an integration, including formats, field mapping, **tag names**, auth
 and queues, lives in a YAML file. Changing a tag name means editing the file (or
 the UI editor), not the code.
@@ -39,7 +45,12 @@ minute to wake it. Users, messages and config edits are kept in the PostgreSQL d
 
 ## Creating integrations from files
 
-In **Integrations**, **+ New** offers four ways to start:
+The **Integrations** menu opens the list of integrations; its ▾ has **New integration…**, **Partners from a
+template…**, **Change many integrations…**, **Draft with Envoy…** (when Envoy is on) and the **Playground**. On a
+selected integration the toolbar keeps Tests, Test connection, Ask Envoy and Submit for approval; **More ▾** holds
+the mapping sheet, audit pack, history, Test in Playground, Rule from words and, last, Request deletion.
+
+In **Integrations ▾**, **New integration…** offers four ways to start:
 
 | Option | You upload | What happens |
 |---|---|---|
@@ -323,7 +334,7 @@ output), and optionally use the configuration as edited in the Configuration tab
 routed, queued or merged; live lookups are called (they only read); masked and protected values are shown masked
 (`POST /api/v1/integrations/{id}/run-steps`).
 
-**Change many** (Integrations › Change many…) makes one change in every integration that has it: rename a field
+**Change many** (Integrations ▾ › Change many integrations…) makes one change in every integration that has it: rename a field
 (`customer.name` → `customer.fullName`, also `customer.name.first`, never `customer.names`), replace text such as a
 base URL, or rename a secret. The preview shows each integration's changed lines, how many places and the risk; the
 change is proposed as one change request per integration, linked as a change set, each tested on its recent messages,
@@ -478,7 +489,7 @@ in this feature connects to the internet, so it works in air-gapped installs.
 
 ## Accelerators
 
-**+ New → From an accelerator** starts from a ready-made mapping written by the Parley team
+**New integration… → From an accelerator** starts from a ready-made mapping written by the Parley team
 (`accelerators/`): bulk payment JSON or CSV → pain.001, pain.002 → JSON status, camt.053 → JSON
 ledger, MT103 → pacs.008, pacs.008 → MT103 and MT940 → camt.053. Each one has a fictional sample and
 pre-written specification text. Before use, check it against the definition **your organisation**
@@ -867,7 +878,7 @@ exactly one output.
 
 **Partner templates:** mark a base integration `template: true` and create partners with
 `extends: <template>`, their own `params` (used as `$params.name` in the mapping) and any overrides; rules
-with the same `to:` replace the template's, `remove_fields` drops some. **Integrations → Partners…**
+with the same `to:` replace the template's, `remove_fields` drops some. **Integrations ▾ › Partners from a template…**
 onboards a whole list (CSV/Excel: `id`, `name`, settings like `outbound.url`, parameters) as one change
 request per partner.
 

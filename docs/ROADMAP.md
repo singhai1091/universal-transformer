@@ -813,7 +813,7 @@ resolution to the customer. Builds on record matching (22) and the dependency or
       would be sent where; stop after any step; start at the mapping or at the output checks; optionally with the
       configuration as edited and not yet saved. Nothing stored, routed, queued, merged; live lookups called (read
       only); masked and protected values shown masked; audited (`integration.steps_run`)
-- [x] Change many (Integrations › Change many…): rename a field, replace text (e.g. a base URL) or rename a secret
+- [x] Change many (Integrations ▾ › Change many integrations…): rename a field, replace text (e.g. a base URL) or rename a secret
       in every integration that has it; preview with each changed line, places and risk; one change request per
       integration linked as a change set (column `change_requests.change_set`, upgrade 0014), each tested on recent
       messages; approved or rejected at once from Approvals with the usual checks (not the maker, regression gate,
@@ -1011,6 +1011,19 @@ Asked for: "What other feature can be added? document it down all."
 - [ ] Incidents in the evidence pack (item 37) and the audit pack; CSV export; incident retention
 - [ ] Incident texts (why, fix, history) in the person's language (with item 57's server messages)
 - [ ] Incidents per business unit with multi-tenancy (item 13)
+
+### 59. A tidier Integrations screen ✅ (asked for, agreed and built 25 Dec 2026)
+Asked for: "can we take some options out from the integrtion screen and keep it in the drodown under integration."
+- [x] Integrations in the menu bar gets a ▾: New integration…, Partners from a template…, Change many integrations…,
+      Draft with Envoy… (when Envoy is on), and the Playground (moved from the user menu). Clicking the word
+      Integrations still opens the list; Map stays in Data maintenance, Approvals in Admin
+- [x] Nothing left above the list of integrations (four buttons before)
+- [x] The selected integration's toolbar: Tests, Test connection, Ask Envoy, More ▾ and Submit for approval (ten
+      buttons before). More holds Mapping sheet, Audit pack, History, Test in Playground, Rule from words and, last
+      and in red, Request deletion. More shows on the Configuration view only, as those actions did
+- [x] The new labels in the six languages of item 57
+- [x] Checks: the ui suite (menu items by permission, Playground and New integration from the menu, More's items
+      and order, closes after a choice, hidden on other views); a timing gap in the incidents screen test closed
 
 **Suggested order (to decide together):** the scan's strongest wedge for Parley is "integrations that fix
 themselves and never lose a transaction": item 39's API watch, then 50 (reconciliation), then 51, all done 23 Dec 2026. The AI-readiness

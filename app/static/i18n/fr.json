@@ -1490,5 +1490,11 @@
 "when {0}": "quand {0}",
 "would fail": "échouerait",
 "your model": "votre modèle",
-"{0} open · {1} in progress · {2} resolved": "{0} ouverts · {1} en cours · {2} résolus"
+"{0} open · {1} in progress · {2} resolved": "{0} ouverts · {1} en cours · {2} résolus",
+"Partners from a template": "Partenaires à partir d’un modèle",
+"Draft with Envoy": "Ébaucher avec Envoy",
+"More": "Plus",
+"More integration options": "Plus d’options d’intégration",
+"Mapping sheet, audit pack, history and more": "Feuille de mappage, dossier d’audit, historique et plus",
+"Try a message against an integration without sending it": "Essayer un message sur une intégration sans l’envoyer"
 }

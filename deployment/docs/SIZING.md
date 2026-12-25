@@ -31,6 +31,13 @@ other data per message.
 > With payloads deleted after 30 days and message records after 400 days (Admin › Settings › Retention),
 > that settles at around 80 GB of payloads plus about 80 GB of records.
 
+Other tables grow far more slowly: one **incident** per failed message or other problem (about 2 to 4 KB each,
+deleted with the message records once resolved), **fix rules** (one small row per spelling confirmed),
+**Git pull requests** (one row per change). They need no sizing of their own.
+
+OCR in other scripts (item 57) uses more memory and time per page than English: allow about 1 GB of memory per
+concurrent OCR page in Chinese, and test with your own scanned documents.
+
 To keep the database small:
 - Use retention per integration (`retention:` in the integration, or the defaults in Admin › Settings).
 - Turn off payload storage for an integration that doesn't need it (`store_payloads: false`).

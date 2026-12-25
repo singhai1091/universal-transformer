@@ -1477,5 +1477,11 @@
 "when {0}": "όταν {0}",
 "would fail": "θα αποτύγχανε",
 "your model": "το μοντέλο σας",
-"{0} open · {1} in progress · {2} resolved": "{0} ανοιχτά · {1} σε εξέλιξη · {2} επιλυμένα"
+"{0} open · {1} in progress · {2} resolved": "{0} ανοιχτά · {1} σε εξέλιξη · {2} επιλυμένα",
+"Partners from a template": "Συνεργάτες από πρότυπο",
+"Draft with Envoy": "Προσχέδιο με το Envoy",
+"More": "Περισσότερα",
+"More integration options": "Περισσότερες επιλογές ενοποίησης",
+"Mapping sheet, audit pack, history and more": "Φύλλο αντιστοίχισης, πακέτο ελέγχου, ιστορικό και άλλα",
+"Try a message against an integration without sending it": "Δοκιμή μηνύματος σε ενοποίηση χωρίς αποστολή"
 }

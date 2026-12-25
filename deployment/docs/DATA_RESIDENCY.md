@@ -26,6 +26,10 @@ how the bank installs and runs it.
 | Matching jobs (two lists being matched, e.g. customer records) | Database | Delete jobs when finished if the lists hold personal data |
 | Integration configurations (latest approved) and their XSLT files | Database (`config_files`); a working copy in each instance's temporary folder. With `UT_CONFIG_STORE=files`: data volume `integrations/` | Contain no secrets, only secret *names* |
 | File-exchange folders: files read from or written for partners, including archived `processed/` and `failed/` files | Data volume `files/` (`UT_FILE_ROOTS`) | As the bank's storage; archive folders need the bank's own clean-up rule |
+| Fix rules for restricted character sets: the value as received (e.g. a Chinese or Arabic name) and the spelling confirmed for the target | Database (`text_rules`) | Both values encrypted with `UT_DATA_KEY`; found by a keyed hash, never by the plain value; every change audited |
+| Incidents: what happened, why, the likely fix, history; for a failed message the error as the message recorded it (it can quote a field value) | Database (`incidents`) | Resolved incidents are deleted with the message records (same retention days); open incidents are kept until resolved |
+| Git pull requests Parley opened or checked, with their state | Database (`git_pull_requests`) | Contain no payloads |
+| Each person's screen language | Database (`users.language`) | — |
 | Temporary OCR files | `/tmp` of the process, deleted after use | — |
 | Logs | Standard output, collected by the bank's log system | Can contain parts of error messages, including a field value from a failed message |
 
@@ -65,7 +69,9 @@ hard-coded in the application.
 
 - **Retention:** per integration, or as defaults in Admin › Settings, Parley can:
   - delete payloads after N days, keeping the message record, status and timeline
-  - delete whole messages after M days
+  - delete whole messages after M days; resolved incidents of that integration older than M days are deleted with
+    them (incidents not tied to an integration follow the default)
+- **Fix rules** (character sets) stay until a person deletes them (Data maintenance › Operations › Fix rules).
 - **Defaults:** none, so data is kept until a rule is set. Set the rules to the bank's policy.
 - **Deleted data:** removed from the database. Backups follow the bank's backup retention.
 - **Evidence packs** for auditors include sample messages with protected and masked values still masked.

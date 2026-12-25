@@ -15,7 +15,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import delete, select, update
 
 from . import audit
-from .db import OPEN_STATUSES, Message, MessageEvent, RepairRequest, SessionLocal
+from .db import OPEN_STATUSES, Incident, Message, MessageEvent, RepairRequest, SessionLocal
 
 # still in progress: left alone until they finish
 IN_PROGRESS = OPEN_STATUSES + ("queued", "awaiting_review")
@@ -61,8 +61,20 @@ def run(actor: str = "system") -> dict:
                                          extracted_payload=None, dedup_text=None, retry_payload=None,
                                          payload_purged_at=now))
                 purged_payloads += res.rowcount or 0
+        # resolved incidents follow the message records (their text can quote a failed message's error, item 58)
+        inc_deleted = 0
+        inc_ids = [r[0] for r in db.execute(select(Incident.integration_id).distinct()).all()]
+        for iid, days in [(i, rules.get(i, (gp, gm))[1] if i else gm) for i in inc_ids]:
+            if not days:
+                continue
+            cond = Incident.integration_id.is_(None) if iid is None else Incident.integration_id == iid
+            res = db.execute(delete(Incident).where(cond, Incident.status == "resolved",
+                                                    Incident.resolved_at < now - timedelta(days=days)))
+            inc_deleted += res.rowcount or 0
         db.commit()
     result = {"payloads_purged": purged_payloads, "messages_deleted": deleted}
+    if inc_deleted:
+        result["incidents_deleted"] = inc_deleted
     if purged_payloads or deleted or actor != "system":
         audit.record(actor, "retention.run", None, result)
     return result

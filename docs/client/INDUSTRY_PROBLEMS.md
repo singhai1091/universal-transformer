@@ -1,6 +1,6 @@
 # Industry problems and how Parley solves them (internal review)
 
-Assessed 2026-12-18. Source: `docs/client/industry-problems.yaml`; regenerate with `python docs/client/build.py`. The client version (PDF / Word) leaves out roadmap item numbers.
+Assessed 2026-12-25. Source: `docs/client/industry-problems.yaml`; regenerate with `python docs/client/build.py`. The client version (PDF / Word) leaves out roadmap item numbers.
 
 **31 problems:** ✅ 27 solved today · 🟡 3 partly solved · ⬜ 0 planned · ➖ 1 out of scope
 
@@ -34,9 +34,9 @@ Assessed 2026-12-18. Source: `docs/client/industry-problems.yaml`; regenerate wi
 | T05 | Very large files (5–100 GB) | 🟡 Partly solved | 20 | — |
 | T06 | Duplicate records | ✅ Solved today | — | SAS-10 |
 | T07 | Error handling, retries and visibility | ✅ Solved today | — | BNK-21, RET-21 |
-| T10 | Integration problems found late, worked by hand and tracked outside the tool | ✅ Solved today | — | — |
-| T09 | Names and text in other scripts lost or garbled | ✅ Solved today | — | — |
 | T08 | Integration changes outside the team's version control | 🟡 Partly solved | 27 | — |
+| T09 | Names and text in other scripts lost or garbled | ✅ Solved today | — | — |
+| T10 | Integration problems found late, worked by hand and tracked outside the tool | ✅ Solved today | — | — |
 
 ## Major industry problems
 
@@ -257,7 +257,7 @@ Assessed 2026-12-18. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **The problem:** UTF-8, UTF-16, ASCII and Windows (ANSI) files corrupt names and addresses in multinational businesses.
 
-**Parley today:** Any input character set (detected automatically for UTF-8 and UTF-16, or configured, e.g. Windows-1252, ISO-8859-1, Shift-JIS). Output in the character set the receiver needs, for CSV, text, EDI, HL7 and XML files: a character the receiver's character set doesn't have is reported with its line, or replaced by "?" if you choose, instead of arriving corrupted.
+**Parley today:** Any input character set: the sender's declared charset is honoured, or Parley detects it (UTF-8, UTF-16, or a list of likely encodings such as GB18030, Big5, Windows-874, Windows-1256, Windows-1253), or it is configured. Text is kept in one Unicode form, so the same name written two ways is the same name, and lengths are counted in characters, bytes or screen columns without splitting Thai or Arabic letters. Output in the character set the receiver needs, for CSV, text, EDI, HL7 and XML files: a character the receiver's character set doesn't have is reported with its line, or replaced by "?" if you choose; for SWIFT MT and other restricted sets the message stops with a suggested spelling, and the confirmed spelling is remembered for next time.
 
 ### T05 · Very large files (5–100 GB) — 🟡 Partly solved
 
@@ -286,18 +286,6 @@ Assessed 2026-12-18. Source: `docs/client/industry-problems.yaml`; regenerate wi
 
 **Shown in use cases:** BNK-21, RET-21
 
-### T10 · Integration problems found late, worked by hand and tracked outside the tool — ✅ Solved today
-
-**The problem:** Failed transactions, partner changes and broken connections surface as scattered alerts or customer complaints; operators retype them into Jira or ServiceNow, hunt for where it happened and guess the fix.
-
-**Parley today:** Parley logs every problem as an incident with its own number, linked to the exact message, integration or check where it happened, with the likely cause and fix. Envoy proposes the fix after checking it will work, and a person confirms it; the incident closes itself once the problem is gone. Customers keep incidents in Parley or have them raised in Jira, ServiceNow or another tool automatically, without sending any transaction data.
-
-### T09 · Names and text in other scripts lost or garbled — ✅ Solved today
-
-**The problem:** Customer names, addresses and remittance text arrive in Thai, Arabic, Chinese, Greek or accented French and come out as question marks, boxes or cut-off letters, or are refused by SWIFT after they left.
-
-**Parley today:** Parley reads each message in its own encoding, keeps every character, counts lengths the way legacy files do, and reads numbers and dates written in local digits, month names and the Thai Buddhist calendar. When a target such as SWIFT MT can only carry Latin letters, the message stops with a suggested spelling (张伟 → Zhang Wei); the operator's confirmed spelling is remembered for next time. Duplicates and customer matching work in every script and across scripts, field names in these languages get mapping suggestions, scanned documents are read in all five, generated documents show every script, and the screens can be shown in French, Thai, Greek, Arabic or Chinese.
-
 ### T08 · Integration changes outside the team's version control — 🟡 Partly solved
 
 **The problem:** Integration logic changes in a vendor's screen while the bank's engineers review everything else as pull requests in Git, so nobody sees the integration change next to the code, and audits have two histories.
@@ -305,6 +293,18 @@ Assessed 2026-12-18. Source: `docs/client/industry-problems.yaml`; regenerate wi
 **Parley today:** Parley keeps every integration in your own Git repository (GitHub, GitLab, Azure DevOps or Bitbucket). Each change is a pull request, whether it was made in Parley or in Git; Parley posts on it what the change breaks and how it behaved on recent real messages, and fails the check when it breaks something. A merged pull request goes live when its reviewer is a Parley user allowed to approve, so the review in Git is the four-eyes approval, recorded with the commit. Reference tables, format definitions, signed specifications and the business glossary are written to the same repository.
 
 **Still missing:** Promotion from test to production through Git branches, with its own checks. → roadmap item 27
+
+### T09 · Names and text in other scripts lost or garbled — ✅ Solved today
+
+**The problem:** Customer names, addresses and remittance text arrive in Thai, Arabic, Chinese, Greek or accented French and come out as question marks, boxes or cut-off letters, or are refused by SWIFT after they left.
+
+**Parley today:** Parley reads each message in its own encoding, keeps every character, counts lengths the way legacy files do, and reads numbers and dates written in local digits, month names and the Thai Buddhist calendar. When a target such as SWIFT MT can only carry Latin letters, the message stops with a suggested spelling (张伟 → Zhang Wei); the operator's confirmed spelling is remembered for next time. Duplicates and customer matching work in every script and across scripts, field names in these languages get mapping suggestions, scanned documents are read in all five, generated documents show every script, and the screens can be shown in French, Thai, Greek, Arabic or Chinese.
+
+### T10 · Integration problems found late, worked by hand and tracked outside the tool — ✅ Solved today
+
+**The problem:** Failed transactions, partner changes and broken connections surface as scattered alerts or customer complaints; operators retype them into Jira or ServiceNow, hunt for where it happened and guess the fix.
+
+**Parley today:** Parley logs every problem as an incident with its own number, linked to the exact message, integration or check where it happened, with the likely cause and fix. Envoy proposes the fix after checking it will work, and a person confirms it; the incident closes itself once the problem is gone. Customers keep incidents in Parley or have them raised in Jira, ServiceNow or another tool automatically, and the fatal and critical ones they choose posted to the right Microsoft Teams channel, without sending any transaction data.
 
 ## Roadmap items that close the gaps
 

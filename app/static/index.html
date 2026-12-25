@@ -37,6 +37,14 @@
   #git-form input,#git-form select{width:100%;font-weight:400}
   #git-form label .muted{font-weight:400}
   .navsep{height:1px;background:var(--line);margin:4px 8px}
+  .navsplit{display:flex;align-items:center}
+  nav .navcaret{padding:8px 6px;margin-left:-3px}
+  .moredrop{position:relative;display:inline-block}
+  .moremenu{position:absolute;right:0;top:calc(100% + 4px);background:var(--card,#fff);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.14);min-width:200px;padding:6px;z-index:30;display:flex;flex-direction:column;gap:1px}
+  .moremenu.hidden{display:none}
+  .moremenu a,.moremenu button{display:block;text-align:left;background:none;border:0;padding:8px 10px;border-radius:6px;color:var(--ink,inherit);font:inherit;text-decoration:none;cursor:pointer;white-space:nowrap}
+  .moremenu a:hover,.moremenu button:hover{background:var(--bg2,#f1efe8)}
+  .moremenu #i-delete{color:var(--bad);border-top:1px solid var(--line);border-radius:0 0 6px 6px;margin-top:4px}
   .user{margin-left:auto;position:relative}
   .user > button{display:flex;gap:10px;align-items:center;background:#11414a;border:1px solid #24585f;color:#fff;border-radius:8px;padding:6px 10px 6px 6px;cursor:pointer;font:inherit}
   .avatar{width:28px;height:28px;border-radius:50%;background:#d4a84b;color:#3d2b05;display:grid;place-items:center;font-weight:600;font-size:13px}
@@ -246,8 +254,17 @@
     <button data-tab="dashboard" class="active" data-perm="messages.view">Dashboard</button>
     <button data-tab="messages" data-perm="messages.view">Messages</button>
     <button data-tab="incidents" data-perm="messages.view">Incidents<span class="count hidden" id="inc-count"></span></button>
-    <button data-tab="integrations" data-perm="integrations.view">Integrations</button>
-    <button data-tab="playground" data-perm="integrations.view" class="nav-offscreen" tabindex="-1" aria-hidden="true">Playground</button>
+    <div class="navdrop navsplit" id="int-menu" data-perm="integrations.view">
+      <button data-tab="integrations" data-perm="integrations.view" id="int-label">Integrations</button><button type="button" class="navtop navcaret" id="int-btn" aria-haspopup="true" aria-expanded="false" aria-label="More integration options" title="More integration options"><span class="caret">▾</span></button>
+      <div class="navmenu hidden" id="int-items" role="menu">
+        <button id="new-int" data-perm="integrations.edit" role="menuitem">New integration…</button>
+        <button id="bulk-int" data-perm="integrations.edit" role="menuitem" title="Create many partner integrations from a template and a partner list">Partners from a template…</button>
+        <button id="cs-open" data-perm="integrations.edit" role="menuitem" title="One change (field name, address, secret name) across many integrations, approved once">Change many integrations…</button>
+        <button class="envoy-only hidden" data-envoy-bench="map" role="menuitem" title="Draft a mapping from two samples with Envoy">Draft with Envoy…</button>
+        <div class="navsep" role="separator"></div>
+        <button data-tab="playground" data-perm="integrations.view" role="menuitem" title="Try a message against an integration without sending it">Playground</button>
+      </div>
+    </div>
     <div class="navdrop" id="data-menu" data-perm="integrations.view|messages.view">
       <button type="button" class="navtop" id="data-btn" aria-haspopup="true" aria-expanded="false">Data maintenance<span class="count hidden" id="data-count"></span> <span class="caret">▾</span></button>
       <div class="navmenu hidden" id="data-items" role="menu">
@@ -284,7 +301,6 @@
       <button id="m-2fa">Two-factor authentication</button>
       <button id="m-agents" class="hidden">Agent tokens</button>
       <button id="m-language">Language</button>
-      <button id="m-playground" data-perm="integrations.view">Playground</button>
       <button id="m-logout" class="out">Sign out</button>
     </div>
   </div>
@@ -370,7 +386,7 @@
     <div class="split">
       <div class="panel ilist">
         <div style="padding:12px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-          <b>Integrations</b><span style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end"><button class="btn envoy-btn envoy-only hidden" data-envoy-bench="map" title="Draft a mapping from two samples with Envoy"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="3.6" cy="16" r="2.4"/><circle cx="20.4" cy="16" r="2.4"/><path d="M5.6 14C8.4 5 15.6 5 18.4 14"/></g><circle cx="12" cy="7.3" r="2.3" fill="currentColor"/></svg> Draft</button> <button class="btn sm" id="bulk-int" data-perm="integrations.edit" title="Create many partner integrations from a template and a partner list">Partners…</button> <button class="btn sm" id="cs-open" data-perm="integrations.edit" title="One change (field name, address, secret name) across many integrations, approved once">Change many…</button> <button class="btn sm" id="new-int" data-perm="integrations.edit">+ New</button></span>
+          <b>Integrations</b>
         </div>
         <div id="ilist"></div>
       </div>
@@ -381,13 +397,16 @@
           <span style="margin-left:auto"></span>
           <button class="btn" id="i-tests" title="Saved test messages and regression tests">Tests</button>
           <button class="btn" id="i-conn" title="Check the connectors without sending anything">Test connection</button>
-          <a class="btn" id="i-sheet" href="#" download title="Download the mapping as an Excel sheet">Mapping sheet</a>
-          <a class="btn" id="i-pack" data-perm="audit.view" href="#" download>Audit pack</a>
-          <button class="btn envoy-btn envoy-only hidden" data-envoy-bench="rule" title="Write a mapping rule from plain words with Envoy"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="3.6" cy="16" r="2.4"/><circle cx="20.4" cy="16" r="2.4"/><path d="M5.6 14C8.4 5 15.6 5 18.4 14"/></g><circle cx="12" cy="7.3" r="2.3" fill="currentColor"/></svg> Rule from words</button>
-          <button class="btn envoy-btn envoy-only hidden" id="i-envoy" title="Ask Envoy about this integration"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="3.6" cy="16" r="2.4"/><circle cx="20.4" cy="16" r="2.4"/><path d="M5.6 14C8.4 5 15.6 5 18.4 14"/></g><circle cx="12" cy="7.3" r="2.3" fill="currentColor"/></svg> Ask</button>
-          <button class="btn" id="i-history">History</button>
-          <button class="btn" id="i-test">Test in Playground</button>
-          <button class="btn danger" id="i-delete" data-perm="integrations.edit">Request deletion</button>
+          <button class="btn envoy-btn envoy-only hidden" id="i-envoy" title="Ask Envoy about this integration"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="3.6" cy="16" r="2.4"/><circle cx="20.4" cy="16" r="2.4"/><path d="M5.6 14C8.4 5 15.6 5 18.4 14"/></g><circle cx="12" cy="7.3" r="2.3" fill="currentColor"/></svg> Ask Envoy</button>
+          <span class="moredrop" id="i-more-wrap"><button class="btn" id="i-more" aria-haspopup="true" aria-expanded="false" title="Mapping sheet, audit pack, history and more">More <span class="caret">▾</span></button>
+          <div class="moremenu hidden" id="i-more-items" role="menu">
+            <a id="i-sheet" href="#" download role="menuitem" title="Download the mapping as an Excel sheet">Mapping sheet</a>
+            <a id="i-pack" data-perm="audit.view" href="#" download role="menuitem">Audit pack</a>
+            <button id="i-history" role="menuitem">History</button>
+            <button id="i-test" role="menuitem">Test in Playground</button>
+            <button class="envoy-only hidden" data-envoy-bench="rule" role="menuitem" title="Write a mapping rule from plain words with Envoy">Rule from words</button>
+            <button id="i-delete" class="danger" data-perm="integrations.edit" role="menuitem">Request deletion</button>
+          </div></span>
           <button class="btn primary" id="i-save" data-perm="integrations.edit">Submit for approval</button>
         </div>
         <div id="i-msg"></div>
@@ -828,20 +847,25 @@ function fmtTime(iso){ if(!iso) return ""; const d=new Date(iso); return d.toLoc
 const TABS=["dashboard","messages","incidents","integrations","depmap","formats","reftables","matching","playground","quality","protection","glossary","approvals","about","audit","users","roles","settings"];
 const ADMIN_TABS=["users","roles","settings","audit","approvals","about"];
 const DATA_TABS=["depmap","formats","reftables","matching","quality","protection","glossary"];
-const MENUS=[["data-btn","data-items"],["admin-btn","admin-items"]];
+const MENUS=[["int-btn","int-items"],["data-btn","data-items"],["admin-btn","admin-items"]];
 function navMenus(openId){ MENUS.forEach(([b,m])=>{ const open=b===openId; $("#"+m).classList.toggle("hidden",!open); $("#"+b).setAttribute("aria-expanded",open?"true":"false"); }); }
 function adminMenu(open){ navMenus(open?"admin-btn":null); }
 MENUS.forEach(([b,m])=>$("#"+b).onclick=e=>{ e.stopPropagation(); navMenus($("#"+m).classList.contains("hidden")?b:null); });
 document.addEventListener("click",e=>{ if(!e.target.closest(".navdrop")) navMenus(null); });
 document.addEventListener("keydown",e=>{ if(e.key==="Escape") navMenus(null); });
-$("#m-playground").onclick=()=>{ $("#user-menu").classList.add("hidden"); showTab("playground"); };
+$("#int-items").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return; navMenus(null); if(!b.dataset.tab) showTab("integrations"); });
+function moreMenu(open){ $("#i-more-items").classList.toggle("hidden",!open); $("#i-more").setAttribute("aria-expanded",open?"true":"false"); }
+$("#i-more").onclick=e=>{ e.stopPropagation(); moreMenu($("#i-more-items").classList.contains("hidden")); };
+$("#i-more-items").addEventListener("click",()=>moreMenu(false));
+document.addEventListener("click",e=>{ if(!e.target.closest(".moredrop")) moreMenu(false); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") moreMenu(false); });
 $("#m-language").onclick=()=>{ $("#user-menu").classList.add("hidden"); chooseLanguage(); };
 document.querySelectorAll("nav button[data-tab]").forEach(b=>b.onclick=()=>{
   const tab=b.dataset.tab;
   document.querySelectorAll("nav button[data-tab]").forEach(x=>x.classList.toggle("active",x===b));
   $("#admin-btn").classList.toggle("active",ADMIN_TABS.includes(tab));
   $("#data-btn").classList.toggle("active",DATA_TABS.includes(tab));
-  $("#user-btn").classList.toggle("active",tab==="playground");
+  $("#int-label").classList.toggle("active",tab==="integrations"||tab==="playground");
   navMenus(null);
   TABS.forEach(t=>$("#tab-"+t).classList.toggle("hidden",t!==tab));
   const keepFilter=state.keepMsgFilter; state.keepMsgFilter=false;
@@ -2388,7 +2412,7 @@ let iview="config";
 function setIView(v){
   iview=v; document.querySelectorAll("#i-views button").forEach(x=>x.classList.toggle("on",x.dataset.v===v));
   $("#i-config").classList.toggle("hidden",v!=="config"); $("#i-spec").classList.toggle("hidden",v!=="spec"); $("#i-valid").classList.toggle("hidden",v!=="validation"); $("#i-timings").classList.toggle("hidden",v!=="timings"); $("#i-flow").classList.toggle("hidden",v!=="flow");
-  ["#i-history","#i-test","#i-delete","#i-save","#i-pack","#i-sheet"].forEach(id=>$(id).style.display = v==="config"?"":"none");
+  ["#i-history","#i-test","#i-delete","#i-save","#i-pack","#i-sheet","#i-more-wrap"].forEach(id=>$(id).style.display = v==="config"?"":"none");
   if(v==="spec") loadSpecPanel();
   if(v==="validation") loadValidationPanel();
   if(v==="timings") loadTimings();
@@ -4497,9 +4521,9 @@ async function goToIncidentLink(l){
   closeModal(); l=l||{};
   if(l.screen==="message"){ showTab("messages"); openMessage(l.id); }
   else if(l.screen==="integration"){ showTab("integrations"); openIntegration(l.id); }
-  else if(l.screen==="drift"){ showTab("quality"); setQView("drift"); loadDrift(+l.id); }
-  else if(l.screen==="compliance"){ showTab("quality"); setQView("compliance"); }
-  else if(l.screen==="recon"){ showTab("quality"); setQView("recon"); openRecon(+l.id); }
+  else if(l.screen==="drift"){ goQuality("drift"); loadDrift(+l.id); }
+  else if(l.screen==="compliance"){ goQuality("compliance"); }
+  else if(l.screen==="recon"){ goQuality("recon"); openRecon(+l.id); }
   else if(l.screen==="secrets"){ showTab("settings"); setTimeout(()=>{ const b=$("#sc-body"); if(b) b.scrollIntoView({behavior:"smooth",block:"center"}); },300); }
   else if(l.screen==="jobs"){ showTab("about"); }
   else toast("This incident has no screen to open");

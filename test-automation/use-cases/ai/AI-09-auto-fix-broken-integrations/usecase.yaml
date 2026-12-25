@@ -11,6 +11,8 @@ target:
   system: Proposed config change (maker-checker)
   format: txt
 gaps:
-- Diagnosing failures and drafting a fix for approval — roadmap items 17 and 18
+- "Today: every failure is an incident with its likely cause and fix, and Fix with Envoy checks and proposes the fix
+  (resend once the target answers, fix rules for characters, a mapping fix as a change request for approval)
+  with Incidents. Drafting other configuration fixes from failures — roadmap item 17"
 test:
   kind: none

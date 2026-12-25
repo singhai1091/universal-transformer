@@ -393,3 +393,27 @@ def test_teams_works_with_incidents_kept_in_parley_only(client, tools, monkeypat
 def secrets_hex():
     import secrets
     return secrets.token_hex(3)
+
+
+def test_resolved_incidents_follow_message_retention_and_open_ones_stay(client):
+    from datetime import datetime, timedelta, timezone
+    from app import retention
+    from app.db import Incident, SessionLocal
+    from app.security import set_setting
+    old = datetime.now(timezone.utc) - timedelta(days=40)
+    with SessionLocal() as db:
+        for n, (st, iid) in enumerate([("resolved", "inc-ret"), ("open", "inc-ret"), ("resolved", None)]):
+            db.add(Incident(number=f"INC9{n:05d}", kind="message", source_key=f"message:ret-{n}", severity="major",
+                            status=st, title="old", detail="charset: (Hélène Côté)", integration_id=iid,
+                            first_seen=old, last_seen=old, created_at=old, updated_at=old,
+                            resolved_at=old if st == "resolved" else None, history=[], external={}))
+        db.commit()
+    set_setting("retention_message_days", "30")
+    try:
+        out = retention.run("tester")
+    finally:
+        set_setting("retention_message_days", "")
+    assert out["incidents_deleted"] >= 2
+    with SessionLocal() as db:
+        left = {i.number for i in db.query(Incident).filter(Incident.number.in_(["INC900000", "INC900001", "INC900002"]))}
+    assert left == {"INC900001"}                       # the open one stays

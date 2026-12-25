@@ -59,6 +59,13 @@ Follow the route's README. All routes share these steps:
 - [ ] Alerts: add an e-mail or webhook alert rule and send a test.
 - [ ] Load one integration through Approvals (maker and checker), send a test message, and see it in Messages.
 - [ ] Take a first backup and test a restore (`BACKUP_AND_RESTORE.md`).
+- [ ] Scanned documents in other scripts: the image and `install.sh` include the Tesseract language packs for
+      French, Thai, Greek, Arabic and Chinese (Simplified and Traditional). On servers installed another way, install
+      `tesseract-ocr-fra`, `-tha`, `-ell`, `-ara`, `-chi-sim`, `-chi-tra` (RHEL: `tesseract-langpack-*`); a missing
+      pack is named in the error. The fonts for generated PDFs (Noto, SIL Open Font Licence) ship with Parley.
+- [ ] Incidents (Admin › Settings › Incidents): choose Parley only, or also Jira, ServiceNow or a webhook; add Teams
+      rules for the channels that should hear about fatal and critical incidents; set Parley's address for links;
+      press Test for each tool and rule.
 - [ ] Work through `HARDENING_CHECKLIST.md`.
 
 ## 5. Go-live

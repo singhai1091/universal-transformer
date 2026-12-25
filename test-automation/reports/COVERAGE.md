@@ -1,6 +1,6 @@
 # Parley use-case coverage
 
-Generated 2026-12-23 by `python test-automation/run.py report`. Do not edit by hand.
+Generated 2026-12-25 by `python test-automation/run.py report`. Do not edit by hand.
 
 **134 use cases** across 8 industries: ✅ 121 ready · 🟡 11 ready with gaps · ⬜ 2 on the roadmap. Automated checks: **131 passed**, 0 failed.
 
@@ -186,7 +186,7 @@ Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (t
 | [AI-06](../use-cases/ai/AI-06-auto-map-source-fields-to-target-fields/usecase.yaml) | Auto-map source fields to target fields | 🟡 Ready with gaps | Legacy payment file (JSON) → Payment message (XML) | ✔ passed | Today: built-in meaning-based matcher (banking glossary, learns from approved mappings). AI model for the remaining hard cases — roadmap item 17 |
 | [AI-07](../use-cases/ai/AI-07-auto-detect-schema-changes/usecase.yaml) | Auto-detect schema changes | ✅ Ready | Partner payment (JSON), version 1 and version 2 → Change report (JSON) | ✔ passed | — |
 | [AI-08](../use-cases/ai/AI-08-auto-generate-transformation-rules/usecase.yaml) | Auto-generate transformation rules | ⬜ Roadmap | Sample source and target → Proposed mapping rules (YAML) | — | Rule suggestions beyond today's upper-case and date hints — roadmap item 17 |
-| [AI-09](../use-cases/ai/AI-09-auto-fix-broken-integrations/usecase.yaml) | Auto-fix broken integrations | ⬜ Roadmap | Failed messages and their errors → Proposed config change (maker-checker) | — | Diagnosing failures and drafting a fix for approval — roadmap items 17 and 18 |
+| [AI-09](../use-cases/ai/AI-09-auto-fix-broken-integrations/usecase.yaml) | Auto-fix broken integrations | ⬜ Roadmap | Failed messages and their errors → Proposed config change (maker-checker) | — | Today: every failure is an incident with its likely cause and fix, and Fix with Envoy checks and proposes the fix (resend once the target answers, fix rules for characters, a mapping fix as a change request for approval) with Incidents. Drafting other configuration fixes from failures — roadmap item 17 |
 | [AI-10](../use-cases/ai/AI-10-auto-suggest-data-quality-corrections/usecase.yaml) | Auto-suggest data quality corrections | 🟡 Ready with gaps | Your format (sample, XSD or mapping sheet) → Gap report with suggested fixes | — | Today: Format directory → Compare flags type, length, code and pattern problems and suggests fixes such as upper-casing; AI suggestions — roadmap item 17 |
 | [AI-11](../use-cases/ai/AI-11-purchase-contract-word-to-erp/usecase.yaml) | Purchase contract (Word) → ERP JSON | ✅ Ready | Purchase contract (Word .docx) → ERP purchase contract (JSON) | ✔ passed | — |
 | [AI-12](../use-cases/ai/AI-12-delivery-note-photo-to-proof-of-delivery/usecase.yaml) | Delivery note photo → proof of delivery | ✅ Ready | Delivery note photo (PNG, JPEG or TIFF) → Proof of delivery (JSON) | ✔ passed | — |
@@ -198,4 +198,3 @@ Status: ✅ ready (runs today, checked automatically) · 🟡 ready with gaps (t
 | Roadmap 15 · Database, ERP, marketplace and IoT connectors | 7: HLT-20, LOG-13, MFG-16, MFG-17, MFG-18, MFG-19, MFG-20 |
 | Roadmap 16 · Enrichment (reference tables, live lookups) | 1: MFG-06 |
 | Roadmap 17 · AI-assisted mapping and document understanding | 4: AI-06, AI-08, AI-09, AI-10 |
-| Roadmap 18 · Orchestration (filtering, routing, merging, batching) | 1: AI-09 |

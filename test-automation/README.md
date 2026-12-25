@@ -27,8 +27,9 @@ test-automation/
       format.yaml          what the format is, read / write, options, notes (client wording)
       examples/01-…/       a worked example: usecase.yaml, input.*, integration.yaml, expected.*
   features/
-    catalogue.yaml     every Parley feature (54, in client wording) and the tests that prove it
-  framework/           the runner and shared helpers (live.py: a running Parley; partners.py: test SFTP / HTTPS partners;
+    catalogue.yaml     every Parley feature (66, in client wording) and the tests that prove it
+  framework/           the runner and shared helpers (live.py: a running Parley; partners.py: test SFTP / HTTPS / Git partners and a
+                       stand-in Teams channel;
                        seed.py: demo data; features.py: the feature test report)
   suites/
     engine/            ✅ in-process transformation checks (fast; run with every pytest run)
@@ -95,8 +96,9 @@ suite). The command exits non-zero when a feature fails. Point it at a client te
 ## Where the api and ui suites run
 
 By default they start their own Parley for the run: a fresh database in a temporary folder, a data key,
-metrics on, queue and large-file workers on, and fictional partner systems on this machine (an SFTP server and an
-HTTPS server that requires a client certificate). `PARLEY_SELF_DB` points it at an empty database instead of
+metrics on, queue and large-file workers on, and fictional partner systems on this machine (an SFTP server, an
+HTTPS server that requires a client certificate, a Git host, and a stand-in Microsoft Teams channel that records
+the cards Parley posts). `PARLEY_SELF_DB` points it at an empty database instead of
 SQLite, e.g. PostgreSQL. Every change goes through maker-checker: the suite's administrator proposes, a second user
 it creates approves.
 

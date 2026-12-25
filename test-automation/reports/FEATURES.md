@@ -2,7 +2,7 @@
 
 Generated 25 Dec 2026 by `python test-automation/run.py features`. Parley 1.1.0; a Parley started for the run (fresh database); developer tests on SQLite.
 
-**65 features:** ✅ 65 passed · ❌ 0 failed · ⬜ 0 not run. Tests: 1120 passed, 0 failed, 3 skipped.
+**65 features:** ✅ 65 passed · ❌ 0 failed · ⬜ 0 not run. Tests: 1122 passed, 0 failed, 3 skipped.
 
 | ID | Area | Feature | Tests passed | Failed | Result |
 |---|---|---|---:|---:|---|
@@ -213,10 +213,11 @@ Generated 25 Dec 2026 by `python test-automation/run.py features`. Parley 1.1.0;
 | AI-11 | Purchase contract (Word) → ERP JSON | passed | passed | passed |
 | AI-12 | Delivery note photo → proof of delivery | passed | passed | passed |
 
-## Tests no feature claims yet (56)
+## Tests no feature claims yet (58)
 
 Add them to a feature in `test-automation/features/catalogue.yaml`.
 
+- `test-automation/suites/ui/test_screens.py::test_integrations_menu_and_the_more_button`
 - `tests/test_items_git.py::test_a_reviewer_cannot_approve_their_own_change`
 - `tests/test_items_git.py::test_a_second_change_to_a_waiting_integration_fails_until_rebased`
 - `tests/test_items_git.py::test_an_edit_in_parley_opens_a_pull_request_and_goes_live_when_merged`
@@ -240,6 +241,7 @@ Add them to a feature in `test-automation/features/catalogue.yaml`.
 - `tests/test_items_incidents.py::test_manual_raising_and_a_tool_that_is_down_is_retried`
 - `tests/test_items_incidents.py::test_people_work_on_an_incident`
 - `tests/test_items_incidents.py::test_raised_in_jira_servicenow_and_a_webhook_with_updates_one_way`
+- `tests/test_items_incidents.py::test_resolved_incidents_follow_message_retention_and_open_ones_stay`
 - `tests/test_items_incidents.py::test_settings_keep_secrets_as_names_and_need_a_tool_for_external_mode`
 - `tests/test_items_incidents.py::test_teams_gets_a_card_for_matching_new_incidents_only_with_the_ticket`
 - `tests/test_items_incidents.py::test_teams_rules_are_checked_and_keep_the_webhook_as_a_secret_name`
