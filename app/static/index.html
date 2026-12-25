@@ -2623,7 +2623,7 @@ async function openMatchJob(id, only){
 }
 $("#mj-add").onclick=()=>{
   const m=modal(`<h3>Compare two lists</h3><div id="mn-err"></div>
-    <p class="muted" style="margin-top:0">CSV, Excel or JSON files with a header row. One line per field to compare: <span class="mono">left column = right column, weight, method</span> (method: text, exact, email, phone or date).</p>
+    <p class="muted" style="margin-top:0">CSV, Excel or JSON files with a header row. One line per field to compare: <span class="mono">left column = right column, weight, method</span> (method: text, exact, email, phone or date; <b>any script</b> also matches a name with its Latin spelling, 张伟 = Zhang Wei, محمد = Mohammed). Text in every script is compared: Greek, Arabic, Thai, Chinese (Traditional = Simplified).</p>
     <label>Name</label><input id="mn-n" placeholder="SAP vendors vs CRM suppliers">
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label>Left list</label><input type="file" id="mn-l" accept=".csv,.xlsx,.json"><label>Its id column</label><input id="mn-lk" placeholder="vendor_id"></div>
       <div><label>Right list</label><input type="file" id="mn-r" accept=".csv,.xlsx,.json"><label>Its id column</label><input id="mn-rk" placeholder="supplier_no"></div></div>
@@ -2635,7 +2635,7 @@ $("#mj-add").onclick=()=>{
     const left=await readUpload($("#mn-l")), right=await readUpload($("#mn-r"));
     if(!left||!right) throw new Error("Choose both lists");
     const fields=$("#mn-f").value.split("\n").map(l=>l.trim()).filter(Boolean).map(l=>{ const [pair,w,meth]=l.split(",").map(x=>x.trim()); const [a,b]=pair.split("=").map(x=>x.trim());
-      return {left:a,right:b||a,weight:+(w||1),method:meth||"text"}; });
+      const any=/^any/i.test(meth||""); return {left:a,right:b||a,weight:+(w||1),method:any?"text":(meth||"text"),...(any?{across_scripts:true}:{})}; });
     if(!fields.length) throw new Error("Give at least one field to compare");
     const j=await api("/api/v1/matching/jobs",{method:"POST",body:JSON.stringify({name:$("#mn-n").value||null,left,right,fields,auto:+$("#mn-a").value,review:+$("#mn-v").value,left_key:$("#mn-lk").value.trim()||null,right_key:$("#mn-rk").value.trim()||null})});
     closeModal(); mjSel=j.id; await loadMatchJobs(); openMatchJob(j.id, j.review?"review":null);

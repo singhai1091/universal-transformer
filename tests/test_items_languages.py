@@ -265,3 +265,56 @@ def test_protected_values_are_not_shown_for_fixing(client):
     assert r.status_code == 422
     iss = client.get(f"/api/v1/messages/{r.headers['x-message-id']}/charset", headers=TOK).json()["issues"][0]
     assert iss["protected"] and "张伟" not in json.dumps(iss, ensure_ascii=False) and iss["suggestion"] is None
+
+
+# ------------------------------------------------------------------------------------------------ 57.3 matching
+from app import recordmatch  # noqa: E402
+
+
+@pytest.mark.parametrize("a,b", [
+    ("张伟", "張偉"), ("中国工商银行股份有限公司", "中國工商銀行"), ("Γεώργιος Παπαδόπουλος", "ΓΕΩΡΓΙΟΣ ΠΑΠΑΔΟΠΟΥΛΟΣ"),
+    ("ΕΘΝΙΚΗ ΤΡΑΠΕΖΑ Α.Ε.", "Εθνική Τράπεζα"), ("محمد بن عبد الله", "محمّد بن عبدالله"), ("السيد خالد الشامسي", "خالد شامسي"),
+    ("นางสาวสมหญิง ใจดี", "สมหญิง ใจดี"), ("บริษัท ไทยพาณิชย์ จำกัด", "ไทยพาณิชย์"), ("ธนาคารกรุงเทพ", "ธนาคาร กรุงเทพ"),
+    ("Mme Hélène Côté SARL", "Helene Cote"), ("张伟先生", "張偉")])
+def test_the_same_name_matches_in_its_own_script(a, b):
+    assert recordmatch.text_score(a, b) == 100.0
+
+
+@pytest.mark.parametrize("a,b", [("张伟", "张卫"), ("สมหญิง ใจดี", "สมชาย ใจดี"), ("محمد", "أحمد"), ("Γεώργιος", "Δημήτριος")])
+def test_different_people_stay_apart(a, b):
+    assert recordmatch.text_score(a, b) < 70
+
+
+@pytest.mark.parametrize("a,b", [("张伟", "Zhang Wei"), ("張偉", "Wei Zhang"), ("محمد بن عبد الله", "Muhammad bin Abdallah"),
+                                 ("Γεώργιος Παπαδόπουλος", "Georgios Papadopoulos"), ("Hélène Côté", "HELENE COTE")])
+def test_across_scripts_when_asked(a, b):
+    assert recordmatch.text_score(a, b, across_scripts=True) == 100.0
+    if not a.isascii() and b.isascii() and not a.startswith("Hél"):    # another script: only with the option
+        assert recordmatch.text_score(a, b) < 50
+
+
+def test_matching_two_lists_across_scripts_finds_the_pairs():
+    left = [{"id": 1, "name": "张伟"}, {"id": 2, "name": "محمد بن عبد الله"}, {"id": 3, "name": "Γεώργιος Παπαδόπουλος"},
+            {"id": 4, "name": "สมหญิง ใจดี"}]
+    right = [{"id": "a", "name": "Wei ZHANG"}, {"id": "b", "name": "Mohamed bin Abdullah"}, {"id": "c", "name": "Georgios Papadopoulos"},
+             {"id": "d", "name": "สมหญิง ใจดี"}, {"id": "e", "name": "Someone Else"}]
+    res = recordmatch.match(left, right, [{"left": "name", "right": "name", "across_scripts": True}])
+    got = {p["left"]: p["right"] for p in res["pairs"] if p["status"] == "matched"}
+    assert got == {0: 0, 1: 1, 2: 2, 3: 3}
+    plain = recordmatch.match(left, right, [{"left": "name", "right": "name"}])
+    assert {p["left"] for p in plain["pairs"]} == {3}
+
+
+def test_fuzzy_duplicates_in_every_script_and_across_when_asked(client):
+    iid = "lang-dup"
+    apply_change(client, iid, f"id: {iid}\nname: customers\noutbound: {{type: none}}\nsource: {{format: json}}\n"
+                              "target: {format: json}\nduplicates: {fuzzy: [name], window_minutes: 60, fuzzy_threshold: 92}\n"
+                              "mapping:\n  fields:\n    - {from: name, to: n}\n")
+    assert client.post(f"/api/v1/ingest/{iid}", json={"name": "張偉"}, headers=TOK).status_code == 200
+    assert client.post(f"/api/v1/ingest/{iid}", json={"name": "张伟"}, headers=TOK).status_code == 409
+    assert client.post(f"/api/v1/ingest/{iid}", json={"name": "Zhang Wei"}, headers=TOK).status_code == 200
+    apply_change(client, iid + "-x", f"id: {iid}-x\nname: customers\noutbound: {{type: none}}\nsource: {{format: json}}\n"
+                 "target: {format: json}\nduplicates: {fuzzy: [name], window_minutes: 60, fuzzy_threshold: 92, "
+                 "fuzzy_across_scripts: true}\nmapping:\n  fields:\n    - {from: name, to: n}\n")
+    assert client.post(f"/api/v1/ingest/{iid}-x", json={"name": "محمد بن عبد الله"}, headers=TOK).status_code == 200
+    assert client.post(f"/api/v1/ingest/{iid}-x", json={"name": "Muhammad bin Abdallah"}, headers=TOK).status_code == 409
