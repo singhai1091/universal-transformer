@@ -21,6 +21,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..format_comparisons TO &app_user;
 GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..format_entries TO &app_user;
 GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..git_pull_requests TO &app_user;
 GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..glossary_terms TO &app_user;
+GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..incidents TO &app_user;
 GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..integration_state TO &app_user;
 GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..integration_versions TO &app_user;
 GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..job_state TO &app_user;

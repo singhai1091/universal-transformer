@@ -637,3 +637,57 @@ def test_switching_from_one_language_to_another_in_the_chooser(page, parley):
         parley.maker.put("/api/v1/auth/me/language", json={"language": "en"})
         page.reload()
     _clean(page, "Switching languages")
+
+
+def test_incidents_screen_where_why_fix_and_fix_with_envoy(page, parley):
+    """Item 58: a failed message is incident INC…; the Incidents screen lists it; the incident shows why and the
+    likely fix; its link opens the message; Fix with Envoy (switched on) saves the suggested spelling and resends,
+    and the incident resolves. The settings panel offers Parley only or Jira, ServiceNow and a webhook."""
+    iid = parley.deploy(f"id: ui-inc-{secrets.token_hex(3)}\nname: Payments to SWIFT (incident)\n"
+                        "outbound: {type: none}\nsource: {format: json}\ntarget: {format: csv, options: {charset: swift_x}}\n"
+                        "mapping:\n  fields:\n    - {from: pay.name, to: 'rows[0].beneficiary'}\n")
+    name = "王芳" + secrets.choice(["", "丽", "敏"])
+    r = parley.ingest(iid, json.dumps({"pay": {"name": name}}, ensure_ascii=False).encode())
+    assert r.status_code == 422, r.text
+    mid = r.headers["x-message-id"]
+    assert parley.maker.post("/api/v1/incidents/scan").status_code == 200
+    items = parley.maker.get(f"/api/v1/incidents?integration={iid}").json()["items"]
+    assert len(items) == 1 and items[0]["link"]["id"] == mid, items
+    number = items[0]["number"]
+    was = parley.maker.get("/api/v1/assist/settings").json().get("enabled")
+    parley.maker.put("/api/v1/assist/settings", json={"enabled": True, "engine": "builtin"})
+    try:
+        page.keyboard.press("Escape")
+        page.evaluate("showTab('incidents')")
+        page.fill("#inc-q", iid)
+        page.press("#inc-q", "Enter")
+        page.wait_for_selector(f"#inc-table [data-inc='{number}']", timeout=10000)
+        assert page.is_visible("#inc-count")
+        page.screenshot(path=str(SHOTS / "incidents.png"))
+        # the link opens where it happened
+        page.click(f"#inc-table [data-goto='{number}']")
+        page.wait_for_function(f"!document.querySelector('#tab-messages').classList.contains('hidden')", timeout=10000)
+        page.wait_for_selector("#d-charset", timeout=10000)
+        # the incident: why, likely fix, Fix with Envoy
+        page.evaluate(f"location.hash='#incident/{number}'")
+        page.wait_for_selector("#modal-root #inc-go", timeout=10000)
+        text = page.inner_text("#modal-root .modal")
+        assert number in text and "character set" in text and "Fix characters" in text
+        page.wait_for_selector("#modal-root #inc-fix", timeout=15000)
+        assert "Wang Fang" in page.inner_text("#inc-envoy")
+        page.locator("#modal-root .modal").screenshot(path=str(SHOTS / "incident.png"))
+        page.once("dialog", lambda d: d.accept())
+        page.click("#modal-root #inc-fix")
+        page.wait_for_function("document.querySelector('#modal-root .modal') && "
+                               "document.querySelector('#modal-root .modal').innerText.includes('Resolved by')",
+                               timeout=20000)
+        assert parley.maker.get(f"/api/v1/incidents/{number}").json()["status"] == "resolved"
+        page.keyboard.press("Escape")
+        page.evaluate("closeModal()")
+        page.evaluate("showTab('settings')")
+        page.wait_for_selector("#inc-settings [data-is-on='jira']", timeout=10000)
+        assert page.is_visible("#inc-settings [data-is-on='servicenow']")
+        page.locator("#inc-settings").screenshot(path=str(SHOTS / "incident-settings.png"))
+    finally:
+        parley.maker.put("/api/v1/assist/settings", json={"enabled": bool(was)})
+    _clean(page, "Incidents, where it happened and Fix with Envoy")

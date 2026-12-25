@@ -787,3 +787,60 @@ def test_data_in_every_language_end_to_end(parley):
         assert fix.status_code == 200 and fix.json()["resent"]["ok"], fix.text[:300]
         again = parley.ingest(iid, f"name\n{name}\n".encode(enc), content_type=f"text/csv; charset={enc}")
         assert again.status_code == 200 and iss["suggestion"] in again.text, (enc, again.text[:200])
+
+
+def test_incidents_logged_explained_fixed_and_raised_in_an_external_tool(parley):
+    """Item 58: a failed message becomes incident INC… with where, why and the likely fix; the Envoy fix plan is
+    offered; people work on it; with the external option a webhook gets the incident and its resolution (one way,
+    no customer data); back to Parley only at the end."""
+    import http.server
+    import threading
+    got = []
+
+    class Hook(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            got.append({"event": self.headers.get("X-Parley-Event"),
+                        "body": json.loads(self.rfile.read(int(self.headers["Content-Length"])))})
+            self.send_response(204)
+            self.end_headers()
+
+        def log_message(self, *a):
+            pass
+
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Hook)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    iid = parley.deploy(f"id: ta-inc-{secrets.token_hex(3)}\nname: Payments (incidents)\noutbound: {{type: none}}\n"
+                        "source: {format: json}\ntarget: {format: csv, options: {charset: swift_x}}\n"
+                        "mapping:\n  fields:\n    - {from: pay.name, to: 'rows[0].beneficiary'}\n")
+    try:
+        r = parley.ingest(iid, json.dumps({"pay": {"name": "李娜"}}, ensure_ascii=False).encode())
+        mid = r.headers["X-Message-Id"]
+        assert parley.maker.post("/api/v1/incidents/scan").status_code == 200
+        it = parley.maker.get(f"/api/v1/incidents?integration={iid}").json()["items"][0]
+        inc = parley.maker.get(f"/api/v1/incidents/{it['number']}").json()
+        assert inc["number"].startswith("INC") and inc["link"]["screen"] == "message" and inc["link"]["id"] == mid
+        assert "character set" in inc["cause"] and inc["fix"]
+        plan = parley.maker.get(f"/api/v1/incidents/{inc['number']}/fix").json()
+        assert plan["action"]["path"] == f"/api/v1/messages/{mid}/charset" and plan["checks"] == ["李娜 → Li Na"]
+        assert parley.maker.post(f"/api/v1/incidents/{inc['number']}", json={"status": "in_progress",
+                                 "note": "Checking the spelling with the branch"}).json()["status"] == "in_progress"
+        assert parley.maker.post(f"/api/v1/incidents/{inc['number']}", json={"status": "resolved",
+                                 "note": "Sender corrected the name"}).json()["status"] == "resolved"
+        if not parley.self_hosted:
+            return                                       # the webhook receiver runs on this machine only
+        s = parley.maker.put("/api/v1/incidents/settings", json={
+            "mode": "external", "raise": "auto", "min_severity": "low",
+            "targets": {"jira": {"enabled": False}, "servicenow": {"enabled": False},
+                        "webhook": {"enabled": True, "url": f"http://127.0.0.1:{srv.server_port}/parley", "secret": ""}}})
+        assert s.status_code == 200, s.text
+        r2 = parley.ingest(iid, json.dumps({"pay": {"name": "周杰"}}, ensure_ascii=False).encode())
+        parley.maker.post("/api/v1/incidents/scan")
+        n2 = parley.maker.get(f"/api/v1/incidents?integration={iid}").json()["items"][0]["number"]
+        parley.wait(lambda: any(g["event"] == "incident.created" and g["body"]["incident"]["number"] == n2 for g in got),
+                    "the webhook to get the incident")
+        parley.maker.post(f"/api/v1/incidents/{n2}", json={"status": "resolved", "note": "Fixed at source"})
+        parley.wait(lambda: any(g["event"] == "incident.resolved" for g in got), "the webhook to get the resolution")
+        assert "周杰" not in json.dumps(got, ensure_ascii=False) and r2.headers["X-Message-Id"] not in json.dumps(got)
+    finally:
+        parley.maker.put("/api/v1/incidents/settings", json={"mode": "parley"})
+        srv.shutdown()

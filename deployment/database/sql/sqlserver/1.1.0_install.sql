@@ -1474,6 +1474,66 @@ UPDATE alembic_version SET version_num='0018' WHERE alembic_version.version_num 
 
 GO
 
+-- Running upgrade 0018 -> 0019
+
+CREATE TABLE incidents (
+    id INTEGER NOT NULL IDENTITY, 
+    number VARCHAR(16) NULL, 
+    kind VARCHAR(24) NOT NULL, 
+    source_key VARCHAR(200) NOT NULL, 
+    severity VARCHAR(8) NOT NULL, 
+    status VARCHAR(16) NOT NULL, 
+    title VARCHAR(300) NOT NULL, 
+    detail VARCHAR(max) NULL, 
+    cause VARCHAR(max) NULL, 
+    fix VARCHAR(max) NULL, 
+    link NVARCHAR(max) NULL, 
+    actions NVARCHAR(max) NULL, 
+    integration_id VARCHAR(64) NULL, 
+    occurrences INTEGER NOT NULL, 
+    first_seen DATETIME2(6) NOT NULL, 
+    last_seen DATETIME2(6) NOT NULL, 
+    created_at DATETIME2(6) NOT NULL, 
+    updated_at DATETIME2(6) NOT NULL, 
+    assignee VARCHAR(128) NULL, 
+    resolved_at DATETIME2(6) NULL, 
+    resolved_by VARCHAR(128) NULL, 
+    resolution VARCHAR(max) NULL, 
+    history NVARCHAR(max) NULL, 
+    [external] NVARCHAR(max) NULL, 
+    PRIMARY KEY (id)
+);
+
+GO
+
+CREATE INDEX ix_incidents_number ON incidents (number);
+
+GO
+
+CREATE INDEX ix_incidents_kind ON incidents (kind);
+
+GO
+
+CREATE INDEX ix_incidents_source_key ON incidents (source_key);
+
+GO
+
+CREATE INDEX ix_incidents_status ON incidents (status);
+
+GO
+
+CREATE INDEX ix_incidents_integration_id ON incidents (integration_id);
+
+GO
+
+CREATE INDEX ix_incidents_created_at ON incidents (created_at);
+
+GO
+
+UPDATE alembic_version SET version_num='0019' WHERE alembic_version.version_num = '0018';
+
+GO
+
 COMMIT;
 
 GO

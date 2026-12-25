@@ -68,6 +68,7 @@ PERMISSIONS: dict[str, str] = {
                   "administrator has switched it on",
     "agents.use": "Connect AI agents (MCP) that work with your own permissions, when an administrator has "
                   "switched it on: they never approve, and payloads stay masked",
+    "incidents.manage": "Work on incidents: assign, add notes, resolve, raise in Jira / ServiceNow, apply a fix",
 }
 # Screen grouping and short names for the roles editor (order matters)
 PERMISSION_INFO: dict[str, tuple[str, str]] = {
@@ -75,6 +76,7 @@ PERMISSION_INFO: dict[str, tuple[str, str]] = {
     "messages.resend": ("Messages", "Resend messages"),
     "messages.approve": ("Messages", "Approve message repairs"),
     "business.view": ("Messages", "View business dashboard"),
+    "incidents.manage": ("Messages", "Work on incidents"),
     "integrations.view": ("Integrations", "View integrations"),
     "integrations.approve": ("Integrations", "Approve integration changes"),
     "integrations.edit": ("Integrations", "Change integrations"),
@@ -94,10 +96,11 @@ ASSIGNABLE = [p for p in PERMISSIONS if p not in RESERVED]
 
 BUILTIN_ROLES = {
     "viewer": ("Read-only access to messages and integrations", ["messages.view", "integrations.view"]),
-    "operator": ("Support team: can also resend messages", ["messages.view", "integrations.view", "messages.resend"]),
+    "operator": ("Support team: can also resend messages and work on incidents",
+                 ["messages.view", "integrations.view", "messages.resend", "incidents.manage"]),
     "approver": ("Checker: reviews and approves integration changes and message repairs",
                  ["messages.view", "integrations.view", "integrations.approve", "messages.approve", "audit.view",
-                  "formats.approve"]),
+                  "formats.approve", "incidents.manage"]),
     "admin": ("Full access; the only role that can change integrations, users and roles", list(PERMISSIONS)),
     "analyst": ("Business analyst: writes specifications and maintains the format directory",
                 ["messages.view", "integrations.view", "specs.edit", "formats.manage"]),
@@ -107,7 +110,8 @@ BUILTIN_ROLES = {
 # Permissions added to built-in roles in later releases: applied once per release,
 # so an admin who later removes one from a role is not overridden on every restart.
 ROLE_UPGRADES = {2: {"approver": ["messages.approve", "audit.view"]},
-                 3: {"approver": ["formats.approve"], "analyst": ["formats.manage"]}}
+                 3: {"approver": ["formats.approve"], "analyst": ["formats.manage"]},
+                 4: {"operator": ["incidents.manage"], "approver": ["incidents.manage"]}}
 
 
 def ensure_builtin_roles() -> None:
