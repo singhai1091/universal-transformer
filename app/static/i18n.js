@@ -5,7 +5,9 @@
    translate="no" or class mono stays as it is. Arabic turns the page right to left. */
 (function(){
   const SKIP = new Set(["SCRIPT","STYLE","PRE","CODE","TEXTAREA","INPUT","SELECT_NO"]);
-  const I = window.PARLEY_I18N = {lang:"en", dict:null, pats:[], done:new WeakMap()};
+  // Every node remembers the English it was drawn with, so switching from one language to another (or back to
+  // English) always translates from the English, never from the language shown before.
+  const I = window.PARLEY_I18N = {lang:"en", dict:null, pats:[], rec:new WeakMap()};
   function esc(s){ return s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"); }
   function compile(dict){
     const pats=[];
@@ -22,7 +24,8 @@
     let t=I.dict[core];
     if(t===undefined){ const n=core.replace(/\s+/g," "); t=I.dict[n];
       if(t===undefined) for(const p of I.pats){ const m=n.match(p.rx); if(m){ t=p.out.replace(/\{(\d+)\}/g,(_,i)=>{ const j=p.order.indexOf(+i); return j>=0?m[j+1]:""; }); break; } } }
-    if(t===undefined){ const m=core.match(/^([+•→←·*\-–\s]*)(.*?)([:…\s]*)$/);    // "+ New", "Partners…"
+    if(t===undefined){   // "+ New", "Partners…", "Needs my action (3)", "No failures in this period. 🎉", "Done ✓"
+      const m=core.match(/^([+•→←·*\-–\s]*)(.*?)((?:\s*\(\d+\))?[\s:…✓✔🎉!]*)$/u);
       if(m && (m[1]||m[3]) && m[2]){ const u=I.dict[m[2]]; if(u!==undefined) t=m[1]+u+m[3]; } }
     return t===undefined ? s : lead+t+trail;
   }
@@ -32,7 +35,7 @@
     return false;
   }
   function walk(root){
-    if(!I.dict || !root) return;
+    if(!root) return;
     if(root.nodeType===3){ text(root); return; }
     if(root.nodeType!==1 || blocked(root)) return;
     attrs(root);
@@ -41,16 +44,25 @@
       return NodeFilter.FILTER_ACCEPT; }});
     let n; while((n=w.nextNode())){ if(n.nodeType===3) text(n); else attrs(n); }
   }
+  // One value of a node (its text, or an attribute): the English it came with, what is shown, and in which language.
+  function redo(key, holder, v, set){
+    if(!v) return;
+    let m=I.rec.get(holder); if(!m){ m={}; I.rec.set(holder,m); }
+    const r=m[key];
+    if(r && r.shown===v && r.lang===I.lang) return;              // already in this language
+    const src=(r && r.shown===v) ? r.src : v;                    // ours: translate from its English; else new English
+    const t=I.dict ? tr(src) : src;
+    if(t!==v) set(t);
+    m[key]={src, shown:t, lang:I.lang};
+  }
   function text(n){
-    const v=n.nodeValue; if(!v || I.done.get(n)===v) return;
     if(n.parentElement && blocked(n.parentElement)) return;
-    const t=tr(v); if(t!==v){ n.nodeValue=t; } I.done.set(n,n.nodeValue);
+    redo("#text", n, n.nodeValue, t=>{ n.nodeValue=t; });
   }
   function attrs(el){
-    for(const a of ["placeholder","title","aria-label","alt"]){ const v=el.getAttribute && el.getAttribute(a);
-      const mark="i18n"+a.replace("-","");
-      if(v && el.dataset[mark]!==v){ const t=tr(v); if(t!==v){ el.setAttribute(a,t); } el.dataset[mark]=el.getAttribute(a); } }
-    if(el.tagName==="INPUT" && (el.type==="button"||el.type==="submit") && el.value){ const t=tr(el.value); if(t!==el.value) el.value=t; }
+    if(!el.getAttribute) return;
+    for(const a of ["placeholder","title","aria-label","alt"]) redo(a, el, el.getAttribute(a), t=>el.setAttribute(a,t));
+    if(el.tagName==="INPUT" && (el.type==="button"||el.type==="submit")) redo("value", el, el.value, t=>{ el.value=t; });
   }
   let queued=[];
   const mo=new MutationObserver(ms=>{ for(const m of ms){ if(m.type==="characterData") queued.push(m.target); else if(m.type==="attributes") queued.push(m.target); else m.addedNodes.forEach(x=>queued.push(x)); }
@@ -64,15 +76,19 @@
     document.documentElement.dir = lang==="ar" ? "rtl" : "ltr";
     document.documentElement.classList.toggle("rtl", lang==="ar");
     try{ localStorage.setItem("parley-lang", lang); }catch(e){}
-    if(lang==="en"){ if(I.dict){ I.dict=null; location.reload(); } return; }
-    try{ const r=await fetch("/i18n/"+encodeURIComponent(lang)+".json"); if(!r.ok) return; I.dict=await r.json(); }
-    catch(e){ return; }
-    I.pats=compile(I.dict);
-    walk(document.body);
-    mo.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:["placeholder","title"]});
-    const oc=window.confirm, oa=window.alert, op=window.prompt;
-    window.confirm=m=>oc.call(window,tr(String(m))); window.alert=m=>oa.call(window,tr(String(m)));
-    window.prompt=(m,d)=>op.call(window,tr(String(m)),d);
+    let dict=null;
+    if(lang!=="en"){
+      try{ const r=await fetch("/i18n/"+encodeURIComponent(lang)+".json"); if(r.ok) dict=await r.json(); }catch(e){}
+      if(!dict){ console.warn("Parley: no screen catalogue for", lang); }
+    }
+    if(I.lang!==lang) return;                                      // another choice was made meanwhile
+    I.dict=dict; I.pats=dict?compile(dict):[];
+    walk(document.body);                                           // English again when there is no catalogue
+    if(!I.watching){ I.watching=true;
+      mo.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:["placeholder","title","aria-label","alt"]});
+      const oc=window.confirm, oa=window.alert, op=window.prompt;
+      window.confirm=m=>oc.call(window,tr(String(m))); window.alert=m=>oa.call(window,tr(String(m)));
+      window.prompt=(m,d)=>op.call(window,tr(String(m)),d); }
   };
   I.stored = function(){ try{ return localStorage.getItem("parley-lang")||"en"; }catch(e){ return "en"; } };
 })();

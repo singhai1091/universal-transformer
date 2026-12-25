@@ -606,3 +606,30 @@ def test_screens_in_each_language(page, parley, lang, word):
         page.reload()
         page.wait_for_function("document.documentElement.lang==='en' || !document.documentElement.lang", timeout=15000)
     _clean(page, f"Screens in {lang}")
+
+
+def test_switching_from_one_language_to_another_in_the_chooser(page, parley):
+    """Item 57.7, as a person does it: pick each language in turn from the chooser, without reloading. Each choice
+    redraws the screen from its English, not from the language shown before; English comes back without a reload."""
+    page.keyboard.press("Escape")
+    words = [("fr", "Intégrations"), ("th", None), ("el", None), ("ar", None), ("zh-Hans", None), ("zh-Hant", None),
+             ("fr", "Intégrations"), ("en", "Integrations")]
+    cat = {c: parley.maker.get(f"/i18n/{c}.json").json() for c, _ in words if c != "en"}
+    try:
+        page.reload()
+        page.wait_for_selector("nav")
+        for code, word in words:
+            word = word or cat[code]["Integrations"]
+            page.click("#user-btn")
+            page.click("#m-language")
+            page.click(f"#modal-root [data-lang='{code}']")
+            page.wait_for_function(f"document.documentElement.lang==='{code}'", timeout=10000)
+            page.wait_for_function(f"document.querySelector('nav').innerText.includes({word!r})", timeout=10000)
+            assert page.evaluate("document.documentElement.dir") == ("rtl" if code == "ar" else "ltr"), code
+            if code != "en":
+                assert "Integrations" not in page.inner_text("nav"), (code, page.inner_text("nav"))
+            page.screenshot(path=str(SHOTS / f"language-switch-{code}.png"))
+    finally:
+        parley.maker.put("/api/v1/auth/me/language", json={"language": "en"})
+        page.reload()
+    _clean(page, "Switching languages")
