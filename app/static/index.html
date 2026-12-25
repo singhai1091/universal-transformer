@@ -4497,9 +4497,9 @@ async function goToIncidentLink(l){
   closeModal(); l=l||{};
   if(l.screen==="message"){ showTab("messages"); openMessage(l.id); }
   else if(l.screen==="integration"){ showTab("integrations"); openIntegration(l.id); }
-  else if(l.screen==="drift"){ showTab("quality"); setQView("drift"); loadDrift(+l.id); }
-  else if(l.screen==="compliance"){ showTab("quality"); setQView("compliance"); }
-  else if(l.screen==="recon"){ showTab("quality"); setQView("recon"); openRecon(+l.id); }
+  else if(l.screen==="drift"){ goQuality("drift"); loadDrift(+l.id); }
+  else if(l.screen==="compliance"){ goQuality("compliance"); }
+  else if(l.screen==="recon"){ goQuality("recon"); openRecon(+l.id); }
   else if(l.screen==="secrets"){ showTab("settings"); setTimeout(()=>{ const b=$("#sc-body"); if(b) b.scrollIntoView({behavior:"smooth",block:"center"}); },300); }
   else if(l.screen==="jobs"){ showTab("about"); }
   else toast("This incident has no screen to open");

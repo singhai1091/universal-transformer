@@ -26,7 +26,7 @@ test-automation/
     x12/  edifact/  hl7/  cobol/  csv/  xml/ …
       format.yaml          what the format is, read / write, options, notes (client wording)
       examples/01-…/       a worked example: usecase.yaml, input.*, integration.yaml, expected.*
-  framework/           the runner and shared helpers (live.py: a running Parley; partners.py: test SFTP / HTTPS partners)
+  framework/           the runner and shared helpers (live.py: a running Parley; partners.py: test SFTP / HTTPS / Git partners and a stand-in Teams channel)
   suites/
     engine/            ✅ in-process transformation checks (fast; run with every pytest run)
     api/               ✅ the use cases and the features, against a running Parley over its public API
@@ -58,8 +58,9 @@ python test-automation/suites/performance/large_files.py --size 5GB   # large-fi
 ## Where the api and ui suites run
 
 By default they start their own Parley for the run: a fresh database in a temporary folder, a data key,
-metrics on, queue and large-file workers on, and fictional partner systems on this machine (an SFTP server and an
-HTTPS server that requires a client certificate). `PARLEY_SELF_DB` points it at an empty database instead of
+metrics on, queue and large-file workers on, and fictional partner systems on this machine (an SFTP server, an
+HTTPS server that requires a client certificate, a Git host, and a stand-in Microsoft Teams channel that records
+the cards Parley posts). `PARLEY_SELF_DB` points it at an empty database instead of
 SQLite, e.g. PostgreSQL. Every change goes through maker-checker: the suite's administrator proposes, a second user
 it creates approves.
 

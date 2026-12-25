@@ -19,7 +19,9 @@ Work through this before go-live. The Helm chart, Compose file and systemd servi
 - [ ] Parley not reachable except through the proxy. Kubernetes NetworkPolicy is on *(default)*; on servers,
       a firewall allows port 8000 only from the proxy.
 - [ ] Outbound traffic limited to the database, partners, queues, SMTP, the secret manager and the identity
-      provider (Helm: `networkPolicy.allowAllEgress: false` and `egressCIDRs`).
+      provider (Helm: `networkPolicy.allowAllEgress: false` and `egressCIDRs`), plus only those you switch on: the
+      Git server (Git integration), Jira, ServiceNow or the incident webhook, and the Microsoft Teams Workflows
+      endpoints (Admin › Settings › Incidents).
 
 ## Database
 
@@ -35,7 +37,11 @@ Work through this before go-live. The Helm chart, Compose file and systemd servi
       no key warning.
 - [ ] Passwords and keys in a secret manager (`UT_SECRETS_PROVIDERS`), or in a Kubernetes Secret / root-only file.
 - [ ] `UT_ADMIN_TOKEN` empty unless an automation needs it; if set, stored as a secret and rotated.
-- [ ] A plan to rotate `UT_DATA_KEY` (`UT_DATA_KEY_ID` + `UT_DATA_KEYS_OLD`).
+- [ ] A plan to rotate `UT_DATA_KEY` (`UT_DATA_KEY_ID` + `UT_DATA_KEYS_OLD`). Fix rules for character sets are
+      encrypted with it and re-encrypted by the same rotation.
+- [ ] Credentials for Git, Jira, ServiceNow, the incident webhook and each Teams channel kept as secrets and named
+      in Admin › Settings (Parley refuses a value where a name is expected). A Teams Workflows webhook address is a
+      credential: anyone holding it can post in the channel; keep it as a secret and rotate it if it leaks.
 
 ## People and access
 
@@ -49,6 +55,11 @@ Work through this before go-live. The Helm chart, Compose file and systemd servi
 - [ ] AI agents (MCP) left off unless needed (Admin › Settings). If on: "Connect AI agents" given only to roles
       that need it, agent tokens short-lived and read-only where possible, `/mcp` reachable only from the networks
       the agents run in, and the agent tokens list reviewed with the users (Admin › Settings › AI agents).
+- [ ] Incidents: "Work on incidents" (`incidents.manage`) only for operations roles (operators and approvers by
+      default). If incidents are raised in Jira, ServiceNow or Teams: the Jira / ServiceNow account limited to
+      creating and commenting in the incident project or table; Teams rules limited to the categories the channel
+      needs (e.g. fatal and critical); Parley's address for links set, so tickets point back to Parley rather than
+      carry detail.
 - [ ] Git integration, if on: the repository private; the token limited to that repository (contents and pull
       requests); branch protection on the followed branch requiring a review and the `parley/checks` status; the
       webhook secret long and random; `/api/v1/git/webhook` reachable only from the Git server; reviewers' e-mail
@@ -61,6 +72,9 @@ Work through this before go-live. The Helm chart, Compose file and systemd servi
 - [ ] Nightly compliance check and monthly health report on, with alert rules.
 - [ ] Audit log chain verified (Admin › Audit › Verify) as part of regular checks.
 - [ ] Envoy: off, or switched on deliberately with the bank's own model and samples not shared (Admin › Settings › Envoy).
+      Fix with Envoy on incidents runs only after a person confirms, with that person's permissions.
+- [ ] Screen translations (French, Thai, Greek, Arabic, Chinese) reviewed by native speakers before people rely on
+      them; message data is never translated.
 
 ## Vendor due diligence
 

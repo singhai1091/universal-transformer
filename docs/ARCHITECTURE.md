@@ -41,7 +41,13 @@ response formats rarely match. Every new connection usually needs custom middlew
 | Outbound connectors | `app/connectors/` | HTTP (with API key, Basic, bearer, signed JWT, OAuth2 client-credentials with token cache), Kafka, RabbitMQ |
 | Registry | `app/registry.py` | Loads/validates integration files, hot reload on change, atomic save |
 | Message store | `app/db.py` | `messages`, `message_events` (timeline), `integration_versions` (config audit) |
-| Web UI | `app/static/index.html` | Messages, detail drawer, edit & resend, config editor with history, playground |
+| Web UI | `app/static/index.html`, `app/static/i18n.js`, `app/static/i18n/*.json` | Every screen (one page); translated in the browser into French, Thai, Greek, Arabic (right to left) and Chinese from per-language catalogues; data never translated |
+| Text in every script | `app/text.py`, `app/charsets.py`, `app/translit.py`, `app/fieldwords.py`, `app/pdftext.py` | One Unicode form, cluster-safe lengths and cuts, local digits and dates, encoding detection; restricted character sets (SWIFT X, EDIFACT…) with suggested spellings and encrypted fix rules; field names in five languages; PDF fonts and right-to-left text (item 57) |
+| Git integration | `app/gitsync.py`, `app/gitproviders.py`, `app/routes_git.py` | Changes as pull requests, signed webhooks, `parley/checks` status, merge = live (GitHub, GitLab, Azure DevOps, Bitbucket) (item 26) |
+| Incidents | `app/incidents.py`, `app/incident_sinks.py`, `app/routes_incidents.py` | Every problem logged as INC…, with where, why and the likely fix; Fix with Envoy; raised in Jira, ServiceNow, a webhook; Teams cards by rule; a 15-second background job (item 58) |
+
+The full list of what Parley does, and what is planned, is in `docs/ROADMAP.md`; the phases in section 8 are the
+original plan from the first version.
 
 ## 3. Canonical model
 

@@ -352,6 +352,32 @@ releases:
               A mapping rule with a key Parley doesn't know (e.g. tranform instead of transform) used to be ignored;
               it is now refused when a change is proposed, with a suggestion. Configurations already running with
               such a key keep running; the next change to them must correct it.
+          - title: Upgrades 0011 to 0015
+            text: >-
+              New tables api_definitions (partner API watch), replay_jobs (replays), reconciliations and
+              reconciliation_runs; new columns change_requests.change_set (change many) and user_sessions kind, name,
+              scope and last_used_at (agent tokens). Nothing changes until each feature is used.
+          - title: Git integration (upgrade 0016)
+            text: >-
+              Adds git_pull_requests, change_requests.git_pr and integration_versions.git_commit. Git integration is
+              off until an administrator sets it up in Admin › Settings; changes keep going through Approvals as
+              before.
+          - title: Text in every language (upgrades 0017 and 0018)
+            text: >-
+              Adds text_rules (fix rules, encrypted with UT_DATA_KEY) and users.language. Text values are now put in
+              one Unicode form when read (switch off per integration with source.options.normalize: none). SWIFT MT
+              output is checked against the SWIFT X character set: a value it can't carry now stops the message for
+              repair instead of being sent; set target.options.charset: none to keep the old behaviour. The image and
+              install.sh add the Tesseract language packs; servers installed another way need them for OCR in those
+              scripts.
+          - title: Incidents (upgrades 0019 and 0020)
+            text: >-
+              Adds the incidents table and renames any early incident severities to categories (high to critical,
+              medium to major, low to minor). The first check logs incidents for messages that failed in the last 24
+              hours; older failures are not logged. Operators and approvers get the new permission "Work on incidents"
+              automatically; give it to custom roles as needed. Nothing is sent to Jira, ServiceNow, a webhook or
+              Teams until set up in Admin › Settings › Incidents. Resolved incidents are deleted with the message
+              records by the retention rules.
   - version: "1.0.0"
     date: "2026-12-11"
     name: "December 2026"

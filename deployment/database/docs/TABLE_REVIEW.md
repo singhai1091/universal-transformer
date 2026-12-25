@@ -95,6 +95,26 @@ until those are designed.
 | `audit_events` | Tamper-evident audit log (hash chain) | Kept. |
 | `app_settings` | Settings changed in Admin › Settings | Kept. |
 
+## 2a. Added since the review (upgrades 0011 to 0020, up to 25 December 2026)
+
+Seven tables were added after the review, so Parley now has **45**. Each was checked against the same question:
+could an existing table hold it? None could without mixing unrelated things.
+
+| Upgrade | Table or column | What for | Why not an existing table |
+|---|---|---|---|
+| 0011 | `api_definitions` | The partner's published API definition per integration and the baseline it was built on (item 39) | One row per watched definition, with its own baseline and check times |
+| 0012 | `replay_jobs` | Replays of a system's history to new targets (item 34) | A background job with progress, pause and resume |
+| 0013 | `reconciliations`, `reconciliation_runs` | Reconciliation definitions and each run's results (item 50) | Definition and runs, many runs per definition |
+| 0014 | `change_requests.change_set` | Changes made together across many integrations (item 51) | A column: the change requests already exist |
+| 0015 | `user_sessions.kind`, `name`, `scope`, `last_used_at` | Agent tokens for the MCP server (item 52) | Columns: a token is a kind of session |
+| 0016 | `git_pull_requests`; `change_requests.git_pr`; `integration_versions.git_commit` | Pull requests Parley opened or checked, and the pull request and commit behind each change and version (item 26) | One row per pull request with its own state and checks |
+| 0017 | `text_rules` | Fix rules for restricted character sets: the value received and the spelling confirmed, both encrypted, found by a keyed hash (item 57.2) | Not reference tables: values are encrypted, looked up by hash, and changed by operators without maker-checker |
+| 0018 | `users.language` | The language each person sees the screens in (item 57.7) | A column of the person |
+| 0019 | `incidents` | Every problem Parley finds, numbered INC…, with where, why, fix, history and the tickets raised for it (item 58) | Not `drift_findings` or `message_events`: incidents cover every kind of problem, have their own life (assign, resolve, reopen) and outlive the message |
+| 0020 | (data only) | Incident categories fatal, critical, major, minor; existing incidents renamed (item 58.1) | — |
+
+Retention: resolved incidents are deleted with their integration's message records (`app/retention.py`).
+
 ## 3. How it was checked
 
 - The developer tests passed on SQLite and PostgreSQL 16. One of them checks that the upgrade scripts produce

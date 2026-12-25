@@ -690,6 +690,15 @@ def test_incidents_screen_where_why_fix_and_fix_with_envoy(page, parley):
         assert parley.maker.get(f"/api/v1/incidents/{number}").json()["status"] == "resolved"
         page.keyboard.press("Escape")
         page.evaluate("closeModal()")
+        # links of the other kinds open the right screen and submenu
+        for screen, view, group in (("drift", "drift", "checks"), ("compliance", "compliance", "checks"),
+                                    ("recon", "recon", "operations")):
+            page.evaluate(f"goToIncidentLink({{screen:'{screen}', id: 0}})")
+            page.wait_for_function(f"document.querySelector('#q-views button[data-v=\"{view}\"]').classList.contains('on')",
+                                   timeout=10000)
+            page.evaluate("closeModal()")
+            assert page.evaluate(f"document.querySelector('nav button[data-qgroup=\"{group}\"]').classList.contains('active')"
+                                 " || qgroup==='{group}'"), screen
         page.evaluate("showTab('settings')")
         page.wait_for_selector("#inc-settings [data-is-on='jira']", timeout=10000)
         assert page.is_visible("#inc-settings [data-is-on='servicenow']")

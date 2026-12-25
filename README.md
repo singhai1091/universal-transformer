@@ -14,6 +14,12 @@ system expects, delivers them over **HTTP (JWT / OAuth2 / API key / Basic)** or
 issue analysis. A web UI lets support teams find a failed message, fix the payload
 and resend it.
 
+Every problem Parley finds becomes a numbered **incident** (INC000001) that says where it happened, why and the
+likely fix, can be fixed with Envoy after a person confirms, and can be raised in Jira, ServiceNow or a Microsoft
+Teams channel. Names, addresses and text in **French, Thai, Greek, Arabic and Chinese** are read, checked, matched,
+documented and delivered without losing a character, and the screens can be shown in those languages.
+Integration changes can be reviewed as **pull requests in Git** (GitHub, GitLab, Azure DevOps, Bitbucket).
+
 Everything about an integration, including formats, field mapping, **tag names**, auth
 and queues, lives in a YAML file. Changing a tag name means editing the file (or
 the UI editor), not the code.

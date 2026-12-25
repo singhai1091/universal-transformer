@@ -23,7 +23,8 @@ docker build -f deployment/docker/Dockerfile -t parley:1.1.0 --build-arg PARLEY_
   - `/data/integrations`: integration configurations, which change when a change is approved
   - `/data/files`: file-exchange folders
   - `/tmp`: OCR working files
-- Tesseract OCR is included. Add language packs in the Dockerfile if you read scanned documents in other scripts.
+- Tesseract OCR is included, with language packs for English, French, Thai, Greek, Arabic and Chinese (Simplified
+  and Traditional). Add others in the Dockerfile if you read scanned documents in more scripts.
 - There's a health check (`/health`), and labels with the version and commit.
 
 ### Commands

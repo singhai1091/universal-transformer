@@ -171,6 +171,22 @@ Small Envoy buttons (with the Envoy go-between mark: two points joined by an arc
 | Map | Ask Envoy | what breaks, where used, lineage |
 | Approvals | What's waiting for me? | asks Envoy in the chat |
 | Format directory › gap analysis | Ask Envoy about the missing fields | suggestions to tick |
+| An incident (Incidents) | Fix with Envoy | checks first, then proposes one fix to confirm (below) |
+
+### Fix with Envoy (incidents)
+
+On an open incident, Envoy looks at what went wrong, checks whether a fix would work, and proposes **one action**.
+Nothing runs until the person confirms it, and it runs through the normal API with that person's own permissions
+(Envoy never approves):
+
+| Incident | Envoy checks | Envoy proposes |
+|---|---|---|
+| A value the target's character set can't carry (e.g. a Chinese name to SWIFT MT) | Suggests a spelling for each value (pinyin, ELOT 743, RTGS, Arabic names) | Save the spellings as fix rules and resend the message (`messages.resend`) |
+| Delivery failed (target down, refused) | Test connection on the integration | Resend, only once the target answers again; otherwise it says the target still doesn't answer |
+| A field the mapping reads stopped arriving | The drift finding's suggested replacement | Propose the mapping fix as a change request, approved by someone else (`integrations.edit`) |
+| A polling source failing | Test connection | Run the poller now, once the source answers |
+
+When Envoy is off, the incident still shows why and the likely fix, and says Envoy could fix it if switched on.
 
 ### The mapping workbench
 
@@ -212,6 +228,7 @@ Words the reader doesn't understand are listed and lower the confidence; Envoy n
 | POST | `/api/v1/assist/draft-integration` | `assist.use` + `integrations.edit` (sent for approval) |
 | POST | `/api/v1/assist/rule` | `assist.use` |
 | GET | `/api/v1/assist/gaps/{comparison}` | `assist.use` |
+| GET | `/api/v1/incidents/{INC…}/fix` | anyone who sees incidents (`messages.view`); `envoy` in the answer says whether Fix with Envoy is offered to them |
 
 ## 7. Questions banks ask
 
