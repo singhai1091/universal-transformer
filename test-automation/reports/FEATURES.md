@@ -2,7 +2,7 @@
 
 Generated 25 Dec 2026 by `python test-automation/run.py features`. Parley 1.1.0; a Parley started for the run (fresh database); developer tests on SQLite.
 
-**65 features:** ✅ 65 passed · ❌ 0 failed · ⬜ 0 not run. Tests: 1122 passed, 0 failed, 3 skipped.
+**66 features:** ✅ 66 passed · ❌ 0 failed · ⬜ 0 not run. Tests: 1122 passed, 0 failed, 3 skipped.
 
 | ID | Area | Feature | Tests passed | Failed | Result |
 |---|---|---|---:|---:|---|
@@ -55,6 +55,7 @@ Generated 25 Dec 2026 by `python test-automation/run.py features`. Parley 1.1.0;
 | OP-05j | Operations | Data in French, Thai, Greek, Arabic and Chinese | 4 | 0 | Passed |
 | OP-05k | Operations | Incidents with where, why, the fix and Jira / ServiceNow | 2 | 0 | Passed |
 | OP-05l | Operations | Fatal and critical incidents posted in Microsoft Teams | 1 | 0 | Passed |
+| OP-05m | Operations | A tidy Integrations screen: create and bulk actions in the menu, the rest under More | 1 | 0 | Passed |
 | OP-05b | Operations | Partner API definitions watched | 9 | 0 | Passed |
 | OP-06 | Operations | Health report and stage timings | 4 | 0 | Passed |
 | OP-07 | Operations | Record matching and golden records | 3 | 0 | Passed |
@@ -213,11 +214,10 @@ Generated 25 Dec 2026 by `python test-automation/run.py features`. Parley 1.1.0;
 | AI-11 | Purchase contract (Word) → ERP JSON | passed | passed | passed |
 | AI-12 | Delivery note photo → proof of delivery | passed | passed | passed |
 
-## Tests no feature claims yet (58)
+## Tests no feature claims yet (57)
 
 Add them to a feature in `test-automation/features/catalogue.yaml`.
 
-- `test-automation/suites/ui/test_screens.py::test_integrations_menu_and_the_more_button`
 - `tests/test_items_git.py::test_a_reviewer_cannot_approve_their_own_change`
 - `tests/test_items_git.py::test_a_second_change_to_a_waiting_integration_fails_until_rebased`
 - `tests/test_items_git.py::test_an_edit_in_parley_opens_a_pull_request_and_goes_live_when_merged`

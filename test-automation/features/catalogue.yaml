@@ -247,6 +247,10 @@ areas:
         name: 'Fatal and critical incidents posted in Microsoft Teams'
         client: 'Rules send a card to the right Teams channel for each new fatal or critical incident, by kind, integration and partner, with the Jira or ServiceNow ticket number'
         tests: [suites/api/test_features_api.py::test_teams_gets_fatal_and_critical_payment_incidents_only]
+      - id: OP-05m
+        name: 'A tidy Integrations screen: create and bulk actions in the menu, the rest under More'
+        client: 'New, partner onboarding, change many and the Playground sit in the Integrations menu; each integration shows only its main actions, with the rest one click away'
+        tests: [suites/ui/test_screens.py::test_integrations_menu_and_the_more_button]
       - id: OP-05b
         name: 'Partner API definitions watched'
         client: 'A change in the partner''s OpenAPI or WSDL is reported before any message fails, with a tested fix'
