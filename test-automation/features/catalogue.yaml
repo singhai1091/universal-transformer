@@ -236,7 +236,8 @@ areas:
         client: 'Names in five languages read in their encodings, stopped with a suggested spelling where a target cannot carry them, the fix remembered, and the screens shown in each language'
         tests: [suites/api/test_features_api.py::test_data_in_every_language_end_to_end,
                 suites/ui/test_screens.py::test_fix_characters_a_target_cant_carry_and_the_fix_rule,
-                suites/ui/test_screens.py::test_screens_in_each_language]
+                suites/ui/test_screens.py::test_screens_in_each_language,
+                suites/ui/test_screens.py::test_switching_from_one_language_to_another_in_the_chooser]
       - id: OP-05b
         name: 'Partner API definitions watched'
         client: 'A change in the partner''s OpenAPI or WSDL is reported before any message fails, with a tested fix'
