@@ -248,7 +248,7 @@ def login_page(ut_session: Optional[str] = Cookie(default=None)):
 
 @app.get("/i18n.js", include_in_schema=False)
 def i18n_js():
-    return FileResponse(STATIC / "i18n.js", media_type="text/javascript")
+    return FileResponse(STATIC / "i18n.js", media_type="text/javascript", headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/i18n/{lang}.json", include_in_schema=False)
@@ -257,7 +257,8 @@ def i18n_catalogue(lang: str):
     from .routes_security import LANGUAGES
     if lang not in LANGUAGES or lang == "en" or not (STATIC / "i18n" / f"{lang}.json").exists():
         raise HTTPException(404, "No translation for this language")
-    return FileResponse(STATIC / "i18n" / f"{lang}.json", media_type="application/json")
+    return FileResponse(STATIC / "i18n" / f"{lang}.json", media_type="application/json",
+                        headers={"Cache-Control": "no-cache"})   # checked each time (ETag), so a new release shows at once
 
 
 def _charset(integ, raw: bytes, content_type: str | None) -> bytes:
