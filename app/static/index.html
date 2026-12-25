@@ -105,6 +105,7 @@
   .s-routed,.s-reviewed,.s-merged{background:var(--accent-soft);color:var(--accent)}
   .s-received{background:var(--warn-soft);color:var(--warn)}
   .s-failed{background:var(--bad-soft);color:var(--bad)}
+  .s-fatal{background:#7a1010;color:#fff}
   .mono{font-family:var(--mono);font-size:12.5px}
   .muted{color:var(--muted)}
   .pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;padding:10px 12px}
@@ -528,14 +529,14 @@
     <div class="toolbar"><b style="font-size:15px">Incidents</b>
       <select id="inc-status"><option value="active">Open and in progress</option><option value="open">Open</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option><option value="">All</option></select>
       <select id="inc-kind"><option value="">Every kind</option></select>
-      <select id="inc-sev"><option value="">Any severity</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select>
+      <select id="inc-sev"><option value="">Any category</option><option value="fatal">Fatal</option><option value="critical">Critical</option><option value="major">Major</option><option value="minor">Minor</option></select>
       <input id="inc-q" placeholder="INC number, title or integration" style="width:240px">
       <button class="btn" id="inc-refresh">Refresh</button>
       <button class="btn" id="inc-scan" data-perm="incidents.manage" title="Look for new problems now (Parley also looks every 15 seconds)">Check now</button>
       <span class="muted" id="inc-mode" style="margin-left:auto;font-size:12.5px"></span></div>
     <p class="muted" style="margin:2px 0 10px;font-size:12.5px">Every problem Parley finds is logged here with its own INC number: failed and dead messages, schema drift and partner API changes, configurations not as approved, polling sources, background jobs, reconciliations and missing secrets. Each shows where it happened, why and the likely fix; an incident closes itself when the problem goes away.</p>
     <div id="inc-counts" class="muted" style="font-size:12.5px;margin-bottom:6px"></div>
-    <div class="panel" style="padding:0;overflow:auto"><table id="inc-table"><thead><tr><th>Incident</th><th>Severity</th><th>What happened</th><th>Where</th><th>Status</th><th>Assigned</th><th>Also in</th><th>Last seen</th></tr></thead><tbody></tbody></table></div>
+    <div class="panel" style="padding:0;overflow:auto"><table id="inc-table"><thead><tr><th>Incident</th><th>Category</th><th>What happened</th><th>Where</th><th>Status</th><th>Assigned</th><th>Also in</th><th>Last seen</th></tr></thead><tbody></tbody></table></div>
   </section>
 
   <section id="tab-about" class="hidden"><div id="ab-body" style="max-width:1000px"><p class="muted">Loading…</p></div></section>
@@ -733,10 +734,16 @@
       <div class="grid2" style="gap:8px 14px;font-size:13px">
         <label>Where incidents are kept<select id="is-mode"><option value="parley">In Parley only</option><option value="external">In Parley, and raised in the tools below</option></select></label>
         <label>Raise in the tools<select id="is-raise"><option value="auto">Each new incident, automatically</option><option value="manual">Only when a person raises it</option></select></label>
-        <label>Severity raised automatically<select id="is-min"><option value="low">Low and above (all)</option><option value="medium">Medium and high</option><option value="high">High only</option></select></label>
+        <label>Categories raised automatically<select id="is-min"><option value="minor">All (minor and above)</option><option value="major">Major and above</option><option value="critical">Fatal and critical</option><option value="fatal">Fatal only</option></select></label>
         <label>Parley's address (for links in tickets)<input id="is-url" placeholder="https://parley.your-bank.example"></label>
       </div>
       <div id="is-tools" style="margin-top:10px"></div>
+      <fieldset style="border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:0 0 8px">
+        <legend style="font-weight:600">Microsoft Teams</legend>
+        <p class="muted" style="margin:0 0 6px;font-size:12.5px">Post a card in a Teams channel for each <b>new</b> incident that matches a rule, whether incidents stay in Parley only or are also raised in Jira or ServiceNow (the card then carries the ticket number). In the channel, add the Workflows template <i>Post to a channel when a webhook request is received</i>, keep its address as a secret, and give the secret's name here. Categories: <b>fatal</b> (a message lost for good, a missing secret), <b>critical</b> (a target or source not answering, a field stopped arriving, a configuration changed outside approval, a failing job), <b>major</b> (other failed messages, reconciliation differences), <b>minor</b>.</p>
+        <div id="is-teams"></div>
+        <button class="btn sm" id="is-teams-add">Add a Teams rule…</button>
+      </fieldset>
       <div class="toolbar" style="margin:8px 0 0"><button class="btn primary" id="is-save">Save</button></div>
       <div id="is-out" style="margin-top:8px;font-size:12.5px"></div>
     </div>
@@ -4449,29 +4456,31 @@ async function loadMe(){
 }
 
 /* ---------- incidents (item 58) ---------- */
-const INC_SEV={high:"s-failed",medium:"s-retrying",low:"s-pending"};
+const INC_SEV={fatal:"s-fatal",critical:"s-failed",major:"s-retrying",minor:"s-pending"};
+const INC_CATS={fatal:"Fatal",critical:"Critical",major:"Major",minor:"Minor"};
+const incTool=(t,x)=>t.startsWith("teams:")?`Teams${x&&x.rule?" · "+x.rule:""}`:INC_TOOLS[t]||t;
 const INC_ST={open:"Open",in_progress:"In progress",resolved:"Resolved"};
 const INC_TOOLS={jira:"Jira",servicenow:"ServiceNow",webhook:"Webhook"};
 async function loadIncidentCount(){
   if(!can("messages.view")) return;
   try{ const s=await api("/api/v1/incidents/summary"); const el=$("#inc-count"); el.textContent=s.open; el.classList.toggle("hidden",!s.open);
-    el.style.background=s.high?"var(--bad)":""; el.style.color=s.high?"#fff":""; el.title=s.high?`${s.high} high severity`:""; }catch(e){}
+    const top=s.fatal_or_critical; el.style.background=top?"var(--bad)":""; el.style.color=top?"#fff":""; el.title=top?`${top} fatal or critical`:""; }catch(e){}
 }
 setInterval(loadIncidentCount,30000);
 async function loadIncidents(){
-  const q=new URLSearchParams({status:$("#inc-status").value,kind:$("#inc-kind").value,severity:$("#inc-sev").value,q:$("#inc-q").value.trim()});
+  const q=new URLSearchParams({status:$("#inc-status").value,kind:$("#inc-kind").value,category:$("#inc-sev").value,q:$("#inc-q").value.trim()});
   loadIncidentCount();
   try{ const r=await api("/api/v1/incidents?"+q);
     if($("#inc-kind").options.length<2) $("#inc-kind").innerHTML='<option value="">Every kind</option>'+Object.entries(r.kinds).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join("");
     $("#inc-mode").textContent=r.mode==="external"?"Also raised in your incident tools (Admin › Settings › Incidents)":"Kept in Parley only";
     $("#inc-counts").textContent=`${r.counts.open} open · ${r.counts.in_progress} in progress · ${r.counts.resolved} resolved`+(r.total>r.items.length?` · showing the latest ${r.items.length} of ${r.total}`:"");
     $("#inc-table tbody").innerHTML=r.items.length?r.items.map(i=>`<tr data-inc="${esc(i.number)}"><td class="mono"><b>${esc(i.number)}</b></td>
-      <td><span class="badge ${INC_SEV[i.severity]||""}">${esc(i.severity)}</span></td>
+      <td><span class="badge ${INC_SEV[i.category]||""}">${esc(INC_CATS[i.category]||i.category)}</span></td>
       <td>${esc(i.title)}<div class="muted" style="font-size:12px">${esc(i.kind_name)}${i.occurrences>1?` · ${i.occurrences} times`:""}</div></td>
       <td><a href="#" data-goto="${esc(i.number)}">${esc((i.link||{}).label||"Open")}</a></td>
       <td><span class="badge ${i.status==="resolved"?"s-delivered":i.status==="in_progress"?"s-retrying":"s-failed"}">${INC_ST[i.status]||esc(i.status)}</span></td>
       <td>${esc(i.assignee||"")}</td>
-      <td>${Object.entries(i.external||{}).map(([t,x])=>x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(INC_TOOLS[t])} ${esc(x.key||"")}</a>`:`<span class="${x.state==="error"?"badge s-failed":"muted"}" title="${esc(x.error||"")}">${esc(INC_TOOLS[t])}${x.state==="error"?" ✗":x.state==="pending"?" …":" ✓"}</span>`).join("<br>")}</td>
+      <td>${Object.entries(i.external||{}).map(([t,x])=>x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(incTool(t,x))} ${esc(x.key||"")}</a>`:`<span class="${x.state==="error"||x.state==="failed"?"badge s-failed":"muted"}" title="${esc(x.error||"")}">${esc(incTool(t,x))}${x.state==="error"||x.state==="failed"?" ✗":x.state==="pending"?" …":x.state==="skipped"?" –":" ✓"}</span>`).join("<br>")}</td>
       <td style="white-space:nowrap">${fmtTime(i.last_seen)}</td></tr>`).join("")
       :`<tr style="cursor:default"><td colspan="8" class="muted" style="padding:14px">${$("#inc-status").value==="active"?"No open incidents.":"Nothing here."}</td></tr>`;
     const items=Object.fromEntries(r.items.map(i=>[i.number,i]));
@@ -4501,7 +4510,7 @@ async function openIncident(n){
   const mng=can("incidents.manage"), active=i.status!=="resolved";
   const tools=(state.incTools||[]).filter(t=>!(i.external||{})[t]);
   const m=modal(`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h3 style="margin:0" class="mono">${esc(i.number)}</h3>
-      <span class="badge ${INC_SEV[i.severity]||""}">${esc(i.severity)}</span>
+      ${mng&&active?`<select id="inc-cat" title="Category" style="padding:2px 6px">${Object.entries(INC_CATS).map(([k,v])=>`<option value="${k}" ${k===i.category?"selected":""}>${v}</option>`).join("")}</select>`:`<span class="badge ${INC_SEV[i.category]||""}">${esc(INC_CATS[i.category]||i.category)}</span>`}
       <span class="badge ${i.status==="resolved"?"s-delivered":i.status==="in_progress"?"s-retrying":"s-failed"}">${INC_ST[i.status]}</span>
       <span class="muted">${esc(i.kind_name)}${i.integration?` · <span class="mono">${esc(i.integration)}</span>`:""}</span></div>
     <p style="font-size:15px;margin:8px 0 4px"><b>${esc(i.title)}</b></p>
@@ -4513,7 +4522,7 @@ async function openIncident(n){
     <div id="inc-envoy" style="margin-top:10px"></div>
     ${i.detail?`<details style="margin-top:10px"><summary>What Parley saw</summary><pre class="mono" style="white-space:pre-wrap;font-size:12px;max-height:200px;overflow:auto">${esc(i.detail)}</pre></details>`:""}
     ${i.resolution?`<div class="banner" style="display:block;margin-top:10px">Resolved by ${esc(i.resolved_by||"")} ${fmtTime(i.resolved_at)}: ${esc(i.resolution)}</div>`:""}
-    ${Object.keys(i.external||{}).length?`<div style="margin-top:10px"><b>Also in</b> ${Object.entries(i.external).map(([t,x])=>`${esc(INC_TOOLS[t])}: ${x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.key)}</a>`:esc(x.key||x.state||"")}${x.error?` <span class="badge s-failed" title="${esc(x.error)}">not sent: ${esc(x.error.slice(0,80))}</span>`:""}`).join(" · ")}</div>`:""}
+    ${Object.keys(i.external||{}).length?`<div style="margin-top:10px"><b>Also in</b> ${Object.entries(i.external).map(([t,x])=>`${esc(incTool(t,x))}: ${x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.key)}</a>`:esc(x.key||x.state||"")}${x.error?` <span class="badge s-failed" title="${esc(x.error)}">not sent: ${esc(x.error.slice(0,80))}</span>`:""}`).join(" · ")}</div>`:""}
     ${mng?`<div class="toolbar" style="margin:12px 0 0;flex-wrap:wrap">
       ${active&&i.assignee!==state.me.username?'<button class="btn" id="inc-mine">Assign to me</button>':""}
       ${i.status==="open"?'<button class="btn" id="inc-start">Start work</button>':""}
@@ -4530,6 +4539,7 @@ async function openIncident(n){
   const change=async(body,msg)=>{ try{ await api(`/api/v1/incidents/${i.number}`,{method:"POST",body:JSON.stringify(body)}); toast(msg); loadIncidents(); loadIncidentCount(); openIncident(i.number); }catch(e){ toast(e.message); } };
   const b=(sel,fn)=>{ const el=m.querySelector(sel); if(el) el.onclick=fn; };
   b("#inc-mine",()=>change({assignee:state.me.username},"Assigned to you"));
+  const cs=m.querySelector("#inc-cat"); if(cs) cs.onchange=()=>change({category:cs.value},`Category: ${INC_CATS[cs.value]}`);
   b("#inc-start",()=>change({status:"in_progress"},"Work started"));
   b("#inc-resolve",()=>{ const t=prompt("How was it resolved?"); if(t&&t.trim()) change({status:"resolved",note:t.trim()},`${i.number} resolved`); });
   b("#inc-reopen",()=>{ const t=prompt("Why reopen it?"); if(t!==null) change({status:"open",note:t.trim()},`${i.number} reopened`); });
@@ -4565,8 +4575,9 @@ async function loadIncidentSettings(){
   if(!$("#inc-settings")||!can("roles.manage")) return;
   let c; try{ c=await api("/api/v1/incidents/settings"); }catch(e){ return; }
   state.incTools=c.mode==="external"?Object.keys(c.targets).filter(t=>c.targets[t].enabled):[];
-  $("#is-status").className="badge "+(c.mode==="external"?"s-approved":"s-pending"); $("#is-status").textContent=c.mode==="external"?"also raised in "+state.incTools.map(t=>INC_TOOLS[t]).join(", "):"Parley only";
-  $("#is-mode").value=c.mode; $("#is-raise").value=c.raise; $("#is-min").value=c.min_severity; $("#is-url").value=c.parley_url;
+  $("#is-status").className="badge "+(c.mode==="external"?"s-approved":"s-pending"); $("#is-status").textContent=(c.mode==="external"?"also raised in "+state.incTools.map(t=>INC_TOOLS[t]).join(", "):"Parley only")+(c.teams.rules.length?` · ${c.teams.rules.length} Teams rule(s)`:"");
+  $("#is-mode").value=c.mode; $("#is-raise").value=c.raise; $("#is-min").value=c.min_category; $("#is-url").value=c.parley_url;
+  state.incTeams=c.teams.rules.map(r=>({...r})); state.incKinds=c.kinds; drawTeamsRules();
   $("#is-tools").innerHTML=Object.entries(IS_FIELDS).map(([t,fs])=>`<fieldset style="border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:0 0 8px">
     <legend><label style="display:inline-flex;gap:6px;align-items:center;font-weight:600"><input type="checkbox" data-is-on="${t}" ${c.targets[t].enabled?"checked":""}> ${esc(INC_TOOLS[t])}</label></legend>
     <div class="grid2" style="gap:6px 14px;font-size:13px">${fs.map(([k,lab,ph,opts])=>`<label>${esc(lab)}${opts?`<select data-is="${t}.${k}">${Object.entries(opts).map(([v,l])=>`<option value="${v}" ${c.targets[t][k]===v?"selected":""}>${esc(l)}</option>`).join("")}</select>`
@@ -4579,8 +4590,47 @@ async function loadIncidentSettings(){
 function incidentForm(){
   const targets={}; Object.keys(IS_FIELDS).forEach(t=>{ targets[t]={enabled:document.querySelector(`[data-is-on="${t}"]`).checked}; });
   document.querySelectorAll("[data-is]").forEach(el=>{ const [t,k]=el.dataset.is.split("."); targets[t][k]=el.value.trim(); });
-  return {mode:$("#is-mode").value,raise:$("#is-raise").value,min_severity:$("#is-min").value,parley_url:$("#is-url").value.trim(),targets};
+  return {mode:$("#is-mode").value,raise:$("#is-raise").value,min_category:$("#is-min").value,parley_url:$("#is-url").value.trim(),targets,
+    teams:{rules:(state.incTeams||[]).map(({webhook_found,...r})=>r)}};
 }
+function drawTeamsRules(){
+  const rs=state.incTeams||[], all=v=>v&&v.length?v.join(", "):"any";
+  $("#is-teams").innerHTML=rs.length?`<table style="font-size:12.5px;margin-bottom:6px"><thead><tr><th>Rule</th><th>Categories</th><th>Kinds</th><th>Integrations</th><th>Partners</th><th>Webhook secret</th><th></th></tr></thead><tbody>${rs.map((r,n)=>`<tr style="cursor:default">
+    <td>${r.enabled?"":'<span class="badge">off</span> '}${esc(r.name)}</td><td>${r.categories.map(c=>`<span class="badge ${INC_SEV[c]}">${INC_CATS[c]}</span>`).join(" ")}</td>
+    <td>${esc(r.kinds&&r.kinds.length?r.kinds.map(k=>(state.incKinds||{})[k]||k).join(", "):"any")}</td><td class="mono">${esc(all(r.integrations))}</td><td>${esc(all(r.partners))}</td>
+    <td class="mono">${esc(r.webhook_secret)} ${r.webhook_found===undefined?"":r.webhook_found?'<span class="muted">✓ found</span>':'<span style="color:var(--bad)">✗ not found</span>'}</td>
+    <td style="white-space:nowrap"><button class="btn sm" data-tr-edit="${n}">Edit</button> <button class="btn sm" data-tr-test="${n}">Test</button> <button class="btn sm" data-tr-del="${n}">Remove</button></td></tr>`).join("")}</tbody></table>`
+    :'<p class="muted" style="font-size:12.5px;margin:0 0 6px">No Teams rules: nothing is posted in Teams.</p>';
+  document.querySelectorAll("[data-tr-edit]").forEach(b=>b.onclick=()=>teamsRuleDialog(+b.dataset.trEdit));
+  document.querySelectorAll("[data-tr-del]").forEach(b=>b.onclick=()=>{ if(!confirm(`Remove the Teams rule "${rs[+b.dataset.trDel].name}"? Save to keep the change.`)) return; rs.splice(+b.dataset.trDel,1); drawTeamsRules(); });
+  document.querySelectorAll("[data-tr-test]").forEach(b=>b.onclick=async()=>{ b.disabled=true;
+    try{ const r=await api("/api/v1/incidents/settings/test-teams",{method:"POST",body:JSON.stringify(rs[+b.dataset.trTest])}); toast((r.ok?"✓ ":"✗ ")+r.detail); }catch(e){ toast(e.message); } b.disabled=false; });
+}
+function teamsRuleDialog(n){
+  const r=n===undefined?{name:"",enabled:true,webhook_secret:"",categories:["fatal","critical"],kinds:[],integrations:[],partners:[]}:{...state.incTeams[n]};
+  const m=modal(`<h3>${n===undefined?"Add a Teams rule":"Teams rule"}</h3>
+    <p class="muted" style="margin-top:0;font-size:12.5px">A card is posted in the channel for each new incident that matches every filter below. Empty filters match everything.</p>
+    <label>Name</label><input id="tr-name" value="${esc(r.name)}" placeholder="Payments ops channel">
+    <label>Secret holding the channel's Workflows webhook address</label><input id="tr-sec" class="mono" value="${esc(r.webhook_secret)}" placeholder="TEAMS_PAYMENTS_WEBHOOK">
+    <label>Categories</label><div>${Object.entries(INC_CATS).map(([k,v])=>`<label style="display:inline-flex;gap:4px;margin-right:12px;font-weight:normal"><input type="checkbox" data-tr-cat="${k}" ${r.categories.includes(k)?"checked":""}> ${v}</label>`).join("")}</div>
+    <label>Kinds of incident (none ticked: every kind)</label><div>${Object.entries(state.incKinds||{}).map(([k,v])=>`<label style="display:inline-flex;gap:4px;margin-right:12px;font-weight:normal"><input type="checkbox" data-tr-kind="${k}" ${(r.kinds||[]).includes(k)?"checked":""}> ${esc(v)}</label>`).join("")}</div>
+    <label>Integrations (one per line; * matches any characters, e.g. payments-*)</label><textarea id="tr-int" rows="3" class="mono">${esc((r.integrations||[]).join("\n"))}</textarea>
+    <label>Partners: system names on the integrations' source or target (one per line)</label><textarea id="tr-par" rows="2">${esc((r.partners||[]).join("\n"))}</textarea>
+    <label style="display:inline-flex;gap:6px;margin-top:8px;font-weight:normal"><input type="checkbox" id="tr-on" ${r.enabled?"checked":""}> On</label>
+    <div id="tr-err"></div>
+    <div class="actions"><button class="btn" id="tr-x">Cancel</button><button class="btn primary" id="tr-ok">Keep</button></div>`);
+  m.querySelector("#tr-x").onclick=closeModal;
+  m.querySelector("#tr-ok").onclick=()=>{
+    const v={...r,name:$("#tr-name").value.trim(),webhook_secret:$("#tr-sec").value.trim(),enabled:$("#tr-on").checked,
+      categories:[...m.querySelectorAll("[data-tr-cat]:checked")].map(x=>x.dataset.trCat),kinds:[...m.querySelectorAll("[data-tr-kind]:checked")].map(x=>x.dataset.trKind),
+      integrations:$("#tr-int").value.split("\n").map(x=>x.trim()).filter(Boolean),partners:$("#tr-par").value.split("\n").map(x=>x.trim()).filter(Boolean)};
+    if(!v.name||!v.webhook_secret||!v.categories.length){ $("#tr-err").innerHTML='<div class="alert">Give a name, the secret name and at least one category.</div>'; return; }
+    delete v.webhook_found;
+    if(n===undefined) state.incTeams.push(v); else state.incTeams[n]=v;
+    closeModal(); drawTeamsRules(); toast("Save the settings to keep the rule");
+  };
+}
+if($("#is-teams-add")) $("#is-teams-add").onclick=()=>teamsRuleDialog();
 if($("#is-save")) $("#is-save").onclick=async()=>{ try{ await api("/api/v1/incidents/settings",{method:"PUT",body:JSON.stringify(incidentForm())}); $("#is-out").innerHTML=""; toast("Incident settings saved"); loadIncidentSettings(); }
   catch(e){ $("#is-out").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
 /* links into Parley: #incident/INC000123 (from Jira, ServiceNow or an e-mail) */

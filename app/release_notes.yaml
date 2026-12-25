@@ -118,6 +118,14 @@ releases:
               allowed to approve (matched by e-mail); otherwise a Parley checker approves it. Export to repository,
               Sync status, and the commit and pull request on each integration. Off by default; token and webhook
               secret by name only.
+          - title: Incident categories and Microsoft Teams
+            area: Incidents, Admin › Settings › Incidents
+            text: >-
+              Incidents now have four categories: fatal, critical, major and minor. Parley sets one by rule (a payment
+              lost after its retries is fatal, a partner system not answering is critical) and a person can change
+              it. Teams rules post a card in a Teams channel for each new incident you choose, by category, kind,
+              integration and partner: for example fatal and critical payment incidents to the payments operations
+              channel, alongside the Jira or ServiceNow ticket, whose number is on the card.
           - title: Incidents
             area: Incidents (new menu)
             text: >-

@@ -14,7 +14,7 @@ import json
 
 TIMEOUT = 20
 http_transport = None            # tests plug in an httpx transport here
-TARGETS = {"jira": "Jira", "servicenow": "ServiceNow", "webhook": "Webhook"}
+TARGETS = {"jira": "Jira", "servicenow": "ServiceNow", "webhook": "Webhook", "teams": "Microsoft Teams"}
 SECRET_RE = r"[A-Za-z_][A-Za-z0-9_./-]{0,127}"
 
 
@@ -64,7 +64,7 @@ def _call(c, method: str, url: str, who: str, ok=(200, 201, 204), **kw):
 
 def text(inc: dict, link: str | None) -> str:
     """The ticket's description in plain text (all three tools)."""
-    lines = [f"Parley incident {inc['number']} ({inc['severity']} severity, {inc['kind_name']})"]
+    lines = [f"Parley incident {inc['number']} ({inc['category']}, {inc['kind_name']})"]
     if inc.get("integration"):
         lines.append(f"Integration: {inc['integration']}")
     lines += ["", f"Why: {inc.get('cause') or '-'}", "", f"Likely fix: {inc.get('fix') or '-'}"]
@@ -104,7 +104,7 @@ class Jira:
     def create(self, inc: dict, link: str | None) -> dict:
         fields = {"project": {"key": self.project}, "summary": f"{inc['number']}: {inc['title']}"[:250],
                   "description": text(inc, link), "issuetype": {"name": self.cfg.get("issue_type") or "Task"},
-                  "labels": ["parley", f"parley-{inc['kind']}"]}
+                  "labels": ["parley", f"parley-{inc['kind']}", f"parley-{inc['category']}"]}
         r = _call(self.c, "POST", f"{self.base}/rest/api/2/issue", "Jira", json={"fields": fields}).json()
         return {"key": r["key"], "url": f"{self.base}/browse/{r['key']}"}
 
@@ -124,7 +124,8 @@ class Jira:
 class ServiceNow:
     """ServiceNow Table API, incident table: user and password, or an OAuth bearer token."""
     name = "servicenow"
-    URGENCY = {"high": "1", "medium": "2", "low": "3"}
+    URGENCY = {"fatal": "1", "critical": "1", "major": "2", "minor": "3"}
+    IMPACT = {"fatal": "1", "critical": "2", "major": "2", "minor": "3"}
 
     def __init__(self, cfg: dict):
         self.cfg = cfg
@@ -143,7 +144,7 @@ class ServiceNow:
 
     def create(self, inc: dict, link: str | None) -> dict:
         body = {"short_description": f"{inc['number']}: {inc['title']}"[:160], "description": text(inc, link),
-                "urgency": self.URGENCY.get(inc["severity"], "2"), "impact": self.URGENCY.get(inc["severity"], "2"),
+                "urgency": self.URGENCY.get(inc["category"], "2"), "impact": self.IMPACT.get(inc["category"], "2"),
                 "correlation_id": inc["number"], "correlation_display": "Parley"}
         for k in ("assignment_group", "caller_id", "category"):
             if self.cfg.get(k):
@@ -193,13 +194,71 @@ class Webhook:
 
 
 def _public(inc: dict) -> dict:
-    keep = ("number", "title", "severity", "kind", "status", "integration", "cause", "fix", "occurrences",
+    keep = ("number", "title", "category", "kind", "status", "integration", "cause", "fix", "occurrences",
             "first_seen", "last_seen", "external_detail", "assignee", "resolution")
     return {k: inc.get(k) for k in keep if k in inc}
 
 
+# ------------------------------------------------------------------------------------------------ Microsoft Teams
+class Teams:
+    """A Teams channel, through the channel's Workflows webhook ("Post to a channel when a webhook request is
+    received"): one Adaptive Card per new incident that matches the rule. The webhook address carries its own
+    signature, so it is kept as a secret and named here; nothing else is needed in Teams or Azure."""
+    name = "teams"
+    COLOUR = {"fatal": "Attention", "critical": "Attention", "major": "Warning", "minor": "Default"}
+    MARK = {"fatal": "⛔", "critical": "🔴", "major": "🟠", "minor": "⚪"}
+
+    def __init__(self, cfg: dict):
+        self.cfg = cfg
+        self.url = _base(_secret(cfg.get("webhook_secret"), "Teams channel's webhook address"), "the Teams webhook")
+        self.c = _client()
+
+    def _post(self, card: dict) -> None:
+        body = {"type": "message", "attachments": [{"contentType": "application/vnd.microsoft.card.adaptive",
+                                                    "contentUrl": None, "content": card}]}
+        _call(self.c, "POST", self.url, "Microsoft Teams", ok=(200, 201, 202, 204), json=body)
+
+    def test(self) -> str:
+        self._post({"type": "AdaptiveCard", "version": "1.4", "body": [
+            {"type": "TextBlock", "text": "Parley", "weight": "Bolder"},
+            {"type": "TextBlock", "wrap": True,
+             "text": f"Test from Parley's incident settings: incidents matching the rule \"{self.cfg.get('name')}\" "
+                     "will be posted in this channel."}]})
+        return "The Teams channel accepted a test card"
+
+    def card(self, inc: dict, link: str | None, tickets: dict) -> dict:
+        cat = inc["category"]
+        facts = [{"title": "Category", "value": cat.capitalize()}, {"title": "Kind", "value": inc["kind_name"]}]
+        if inc.get("integration"):
+            facts.append({"title": "Integration", "value": inc["integration"]})
+        facts.append({"title": "First seen", "value": (inc.get("first_seen") or "")[:16].replace("T", " ") + " UTC"})
+        for t, x in tickets.items():
+            facts.append({"title": TARGETS[t], "value": x["key"]})
+        actions = []
+        if link:
+            actions.append({"type": "Action.OpenUrl", "title": "Open in Parley", "url": link})
+        for t, x in tickets.items():
+            if x.get("url"):
+                actions.append({"type": "Action.OpenUrl", "title": f"Open in {TARGETS[t]}", "url": x["url"]})
+        return {"type": "AdaptiveCard", "version": "1.4", "msteams": {"width": "Full"}, "body": [
+            {"type": "TextBlock", "text": f"{self.MARK.get(cat, '')} {cat.upper()} · {inc['number']}",
+             "weight": "Bolder", "color": self.COLOUR.get(cat, "Default"), "size": "Small"},
+            {"type": "TextBlock", "text": inc["title"], "weight": "Bolder", "size": "Medium", "wrap": True},
+            {"type": "FactSet", "facts": facts},
+            {"type": "TextBlock", "text": f"**Why:** {inc.get('cause') or '-'}", "wrap": True},
+            {"type": "TextBlock", "text": f"**Likely fix:** {inc.get('fix') or '-'}", "wrap": True}],
+            "actions": actions[:4]}
+
+    def create(self, inc: dict, link: str | None, tickets: dict | None = None) -> dict:
+        self._post(self.card(inc, link, tickets or {}))
+        return {"key": inc["number"], "url": None}
+
+    def update(self, *a, **kw) -> None:          # a Teams rule posts new incidents only
+        return None
+
+
 def make(target: str, cfg: dict):
-    cls = {"jira": Jira, "servicenow": ServiceNow, "webhook": Webhook}.get(target)
+    cls = {"jira": Jira, "servicenow": ServiceNow, "webhook": Webhook, "teams": Teams}.get(target)
     if cls is None:
         raise SinkError(f"Unknown target {target}")
     return cls(cfg)

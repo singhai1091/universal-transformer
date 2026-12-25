@@ -829,7 +829,7 @@ def test_incidents_logged_explained_fixed_and_raised_in_an_external_tool(parley)
         if not parley.self_hosted:
             return                                       # the webhook receiver runs on this machine only
         s = parley.maker.put("/api/v1/incidents/settings", json={
-            "mode": "external", "raise": "auto", "min_severity": "low",
+            "mode": "external", "raise": "auto", "min_category": "minor",
             "targets": {"jira": {"enabled": False}, "servicenow": {"enabled": False},
                         "webhook": {"enabled": True, "url": f"http://127.0.0.1:{srv.server_port}/parley", "secret": ""}}})
         assert s.status_code == 200, s.text
@@ -844,3 +844,49 @@ def test_incidents_logged_explained_fixed_and_raised_in_an_external_tool(parley)
     finally:
         parley.maker.put("/api/v1/incidents/settings", json={"mode": "parley"})
         srv.shutdown()
+
+
+def test_teams_gets_fatal_and_critical_payment_incidents_only(self_hosted):
+    """Item 58.1: a Teams rule (fatal and critical, failed messages, payments integrations) posts one card in the
+    channel for each new matching incident; a major incident and other integrations post nothing; updates don't."""
+    parley = self_hosted
+    teams = parley.extras["teams"]
+    s = parley.maker.put("/api/v1/incidents/settings", json={"mode": "parley", "teams": {"rules": [
+        {"name": "Payments ops channel", "webhook_secret": "TA_TEAMS_WEBHOOK", "categories": ["fatal", "critical"],
+         "kinds": ["message"], "integrations": ["ta-pay-*"]}]}})
+    assert s.status_code == 200 and s.json()["teams"]["rules"][0]["webhook_found"], s.text
+    try:
+        t = parley.maker.post("/api/v1/incidents/settings/test-teams", json=s.json()["teams"]["rules"][0]).json()
+        assert t["ok"], t
+        teams.seen.clear()
+        tag = secrets.token_hex(3)
+        down = parley.deploy(f"id: ta-pay-down-{tag}\nname: Payments to a core that is down\noutbound: {{type: http, "
+                             "url: 'http://127.0.0.1:9/payments'}\nsource: {format: json}\ntarget: {format: json}\n"
+                             "mapping:\n  fields:\n    - {from: a, to: a}\n")
+        chars = parley.deploy(f"id: ta-pay-chars-{tag}\nname: Payments to SWIFT\noutbound: {{type: none}}\n"
+                              "source: {format: json}\ntarget: {format: csv, options: {charset: swift_x}}\n"
+                              "mapping:\n  fields:\n    - {from: n, to: 'rows[0].b'}\n")
+        other = parley.deploy(f"id: ta-hr-down-{tag}\nname: HR feed to a target that is down\noutbound: {{type: http, "
+                              "url: 'http://127.0.0.1:9/hr'}\nsource: {format: json}\ntarget: {format: json}\n"
+                              "mapping:\n  fields:\n    - {from: a, to: a}\n")
+        parley.ingest(down, json.dumps({"a": 1}))
+        parley.ingest(chars, json.dumps({"n": "刘洋"}, ensure_ascii=False).encode())
+        parley.ingest(other, json.dumps({"a": 1}))
+        parley.maker.post("/api/v1/incidents/scan")
+        crit = parley.maker.get(f"/api/v1/incidents?integration={down}").json()["items"][0]
+        assert crit["category"] == "critical"
+        parley.wait(lambda: any(c["body"][0]["text"].endswith(crit["number"]) for c in teams.cards()),
+                    "the Teams card for the critical payment incident")
+        card = next(c for c in teams.cards() if c["body"][0]["text"].endswith(crit["number"]))
+        facts = {f["title"]: f["value"] for f in card["body"][2]["facts"]}
+        assert facts["Category"] == "Critical" and facts["Integration"] == down
+        others = [i["number"] for x in (chars, other)
+                  for i in parley.maker.get(f"/api/v1/incidents?integration={x}").json()["items"]]
+        assert len(others) == 2 and not any(c["body"][0]["text"].endswith(n) for c in teams.cards() for n in others)
+        n = len(teams.seen)
+        parley.maker.post(f"/api/v1/incidents/{crit['number']}", json={"status": "resolved", "note": "Core back"})
+        parley.maker.post("/api/v1/incidents/scan")
+        assert len(teams.seen) == n                       # new incidents only
+        assert "刘洋" not in json.dumps(teams.seen, ensure_ascii=False)
+    finally:
+        parley.maker.put("/api/v1/incidents/settings", json={"mode": "parley", "teams": {"rules": []}})

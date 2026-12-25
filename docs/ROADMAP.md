@@ -960,6 +960,18 @@ ServiceNow and a generic webhook; one way (Parley to the tool).
       webhook gets the incident and its resolution, no customer data), the ui suite (list, link to the message,
       Fix with Envoy resolves it, settings)
 
+- [x] 58.1 Categories and Microsoft Teams (asked for and built 25 Dec 2026): four categories instead of high / medium /
+      low, set by rule and changeable by a person (kept when Parley would set another): **fatal** (message dead
+      after its retries, missing secret), **critical** (target or source not answering, a mapped field stopped
+      arriving, high-risk API change, configuration changed outside approval, failing job), **major** (other failed
+      messages, reconciliation), **minor** (new unmapped field, no signed spec); upgrade 0020 renames existing
+      incidents (high → critical, medium → major, low → minor). Teams rules (up to 20) post one Adaptive Card per
+      **new** matching incident in a channel through its Workflows webhook (address kept as a secret, by name),
+      filtered by category, kind, integration (wildcards) and partner (system names); independent of Parley only /
+      Jira / ServiceNow, and the card waits briefly for the ticket so it carries its number and link; a person
+      raising the category can make an incident match; updates are not posted; Test per rule. Checks: 4 more dev
+      tests, the api suite with a stand-in Teams channel, the ui suite (category change, rule editor)
+
 #### Further features for incidents (documented 25 Dec 2026, not built)
 Asked for: "What other feature can be added? document it down all."
 
@@ -987,7 +999,8 @@ Asked for: "What other feature can be added? document it down all."
 
 *Other tools*
 - [ ] Two-way sync with Jira and ServiceNow: resolved or commented in the tool comes back (signed webhook)
-- [ ] PagerDuty and Opsgenie (paging), Microsoft Teams and Slack channels, e-mail, BMC Helix / Remedy, Zendesk,
+- [ ] Teams: optional resolution card and threaded updates; Slack channels with the same rules
+- [ ] PagerDuty and Opsgenie (paging), e-mail, BMC Helix / Remedy, Zendesk,
       Freshservice; field mapping per tool (priority, components, custom fields, CMDB configuration item)
 - [ ] MCP tools for agents to read and triage incidents (never resolve without a person)
 

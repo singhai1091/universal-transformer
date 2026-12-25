@@ -673,8 +673,14 @@ def test_incidents_screen_where_why_fix_and_fix_with_envoy(page, parley):
         page.wait_for_selector("#modal-root #inc-go", timeout=10000)
         text = page.inner_text("#modal-root .modal")
         assert number in text and "character set" in text and "Fix characters" in text
-        page.wait_for_selector("#modal-root #inc-fix", timeout=15000)
-        assert "Wang Fang" in page.inner_text("#inc-envoy")
+        page.select_option("#modal-root #inc-cat", "critical")          # a person changes the category
+        page.wait_for_function("document.querySelector('#modal-root #inc-cat') && "
+                               "document.querySelector('#modal-root #inc-cat').value==='critical'", timeout=10000)
+        assert parley.maker.get(f"/api/v1/incidents/{number}").json()["category"] == "critical"
+        page.wait_for_function("document.querySelector('#inc-envoy') && "
+                               "document.querySelector('#inc-envoy').innerText.includes('Wang Fang') && "
+                               "document.querySelector('#modal-root #inc-fix')", timeout=15000)
+        page.wait_for_timeout(500)                       # the incident has finished redrawing
         page.locator("#modal-root .modal").screenshot(path=str(SHOTS / "incident.png"))
         page.once("dialog", lambda d: d.accept())
         page.click("#modal-root #inc-fix")
@@ -687,7 +693,21 @@ def test_incidents_screen_where_why_fix_and_fix_with_envoy(page, parley):
         page.evaluate("showTab('settings')")
         page.wait_for_selector("#inc-settings [data-is-on='jira']", timeout=10000)
         assert page.is_visible("#inc-settings [data-is-on='servicenow']")
+        # a Teams rule: fatal and critical payments incidents to the Payments ops channel
+        page.click("#is-teams-add")
+        page.fill("#tr-name", "Payments ops channel")
+        page.fill("#tr-sec", "TEAMS_PAYMENTS_WEBHOOK")
+        page.check("[data-tr-kind='message']")
+        page.fill("#tr-int", "payments-*")
+        page.click("#tr-ok")
+        page.click("#is-save")
+        page.wait_for_selector("#is-teams [data-tr-test='0']", timeout=10000)
+        rules = parley.maker.get("/api/v1/incidents/settings").json()["teams"]["rules"]
+        assert [(r["name"], r["categories"], r["kinds"], r["integrations"]) for r in rules] == [
+            ("Payments ops channel", ["fatal", "critical"], ["message"], ["payments-*"])]
+        page.wait_for_timeout(500)
         page.locator("#inc-settings").screenshot(path=str(SHOTS / "incident-settings.png"))
     finally:
+        parley.maker.put("/api/v1/incidents/settings", json={"mode": "parley", "teams": {"rules": []}})
         parley.maker.put("/api/v1/assist/settings", json={"enabled": bool(was)})
     _clean(page, "Incidents, where it happened and Fix with Envoy")
