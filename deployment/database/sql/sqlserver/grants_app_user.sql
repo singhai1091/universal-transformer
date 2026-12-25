@@ -40,6 +40,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON [$(schema)].[roles] TO [$(app_user)];
 GRANT SELECT, INSERT, UPDATE, DELETE ON [$(schema)].[scheduler_lease] TO [$(app_user)];
 GRANT SELECT, INSERT, UPDATE, DELETE ON [$(schema)].[sla_events] TO [$(app_user)];
 GRANT SELECT, INSERT, UPDATE, DELETE ON [$(schema)].[specs] TO [$(app_user)];
+GRANT SELECT, INSERT, UPDATE, DELETE ON [$(schema)].[text_rules] TO [$(app_user)];
 GRANT SELECT, INSERT, UPDATE, DELETE ON [$(schema)].[users] TO [$(app_user)];
 GRANT SELECT, INSERT, UPDATE, DELETE ON [$(schema)].[message_events] TO [$(app_user)];
 GRANT SELECT, INSERT, UPDATE, DELETE ON [$(schema)].[repair_requests] TO [$(app_user)];

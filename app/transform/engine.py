@@ -123,6 +123,12 @@ def transform(raw: str | bytes, spec: dict, base_dir: Path | None = None) -> Tra
         raise TransformError("mapping", str(e)) from e
     lap("mapping")
 
+    from .. import charsets                 # values the target's character set can't carry (roadmap item 57.2)
+    try:
+        tree = charsets.apply(tree, spec)
+    except charsets.CharsetError as e:
+        raise TransformError("charset", str(e)) from e
+
     try:
         out = formats.serialize(tree, tgt_fmt, tgt.get("options"))
     except formats.FormatError as e:

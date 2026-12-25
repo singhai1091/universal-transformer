@@ -450,10 +450,16 @@ def _process(integ: Integration, raw: str | bytes, *, headers: dict | None = Non
         from .transform.mapping import enrichment, tracing
         enriched: dict = {}
         try:
-            with tracing() as steps, enrichment() as enriched:
+            from . import charsets
+            with tracing() as steps, enrichment() as enriched, charsets.recording() as fixes:
                 with observe.span("parley.transform", **{"parley.source_format": integ.source.format,
                                                          "parley.target_format": integ.target.format}):
                     result = transform(raw, integ.request_spec(), registry.dir)
+                used = list(fixes.get() or [])
+            if used:                             # fix rules applied for the target's character set (item 57.2)
+                msg.events.append(MessageEvent(event="fixed", detail=f"{len(used)} value(s) spelt by fix rules "
+                                               f"{', '.join('#' + str(i) for i in sorted(set(used)))} for the "
+                                               "target's character set"))
             _transform_stages(stages, result.timings_ms, enriched)
             _enrich_events(db, msg, enriched)
             if store:

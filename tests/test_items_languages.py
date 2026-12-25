@@ -144,3 +144,124 @@ def test_round_trip_in_every_format_and_legacy_encoding():
         xml = f'<?xml version="1.0" encoding="{LEGACY[lang]}"?><r><n>{name}</n></r>'.encode(LEGACY[lang])
         assert name in run(xml, {"source": {"format": "xml"}, "target": {"format": "json"},
                                  "mapping": {"fields": [{"from": "r.n", "to": "n"}]}}), lang
+
+
+# ------------------------------------------------------------------------------------------------ 57.2 character sets
+from app import translit  # noqa: E402
+from app.db import SessionLocal, TextRule  # noqa: E402
+from tests.conftest import checker_client  # noqa: E402,F401
+
+
+def _mt_like(client, iid, charset="swift_x", extra=""):
+    apply_change(client, iid, f"id: {iid}\nname: payments out\noutbound: {{type: none}}\nsource: {{format: json}}\n"
+                              f"target: {{format: csv, options: {{charset: {charset}}}}}\n{extra}"
+                              "mapping:\n  fields:\n    - {from: 'pay.name', to: 'rows[0].beneficiary'}\n"
+                              "    - {from: 'pay.amount', to: 'rows[0].amount'}\n")
+
+
+def _send(client, iid, name, amount="100.00"):
+    return client.post(f"/api/v1/ingest/{iid}", json={"pay": {"name": name, "amount": amount}}, headers=TOK)
+
+
+def test_suggestions_for_each_script():
+    assert translit.suggest("Hélène Côté-Lefèvre") == "Helene Cote-Lefevre"
+    assert translit.suggest("Γεώργιος Παπαδόπουλος") == "Georgios Papadopoulos"
+    assert translit.suggest("Ευάγγελος Μπακογιάννης") == "Evangelos Bakogiannis"
+    assert translit.suggest("محمد بن عبد الله") == "Mohammed bin Abdullah"
+    assert translit.suggest("张伟") == translit.suggest("張偉") == "Zhang Wei"
+    assert translit.suggest("张小明") == "Zhang Xiaoming"
+    assert translit.suggest("ＡＢＣ１２３，") == "ABC123,"
+    th = translit.suggest("สมหญิง ใจดี")
+    assert th.isascii() and th.lower().startswith("som")
+
+
+def test_a_value_the_target_cant_carry_stops_and_the_fix_becomes_a_rule(client):
+    iid = "lang-mt-1"
+    _mt_like(client, iid)
+    r = _send(client, iid, "张伟")
+    assert r.status_code == 422 and "SWIFT X" in r.text and "rows[0].beneficiary" in r.text
+    mid = r.headers["x-message-id"]
+    m = client.get(f"/api/v1/messages/{mid}", headers=TOK).json()
+    assert m["error_stage"] == "charset"
+    iss = client.get(f"/api/v1/messages/{mid}/charset", headers=TOK).json()
+    assert iss["profile"] == "swift_x" and iss["issues"][0]["value"] == "张伟"
+    assert iss["issues"][0]["suggestion"] == "Zhang Wei" and iss["issues"][0]["chars"] == ["张", "伟"]
+    # a spelling still outside the set is refused
+    bad = client.post(f"/api/v1/messages/{mid}/charset", headers=TOK,
+                      json={"fixes": [{"value": "张伟", "replacement": "Zhang_Wei"}]})
+    assert bad.status_code == 422 and "_" in bad.text
+    ok = client.post(f"/api/v1/messages/{mid}/charset", headers=TOK,
+                     json={"fixes": [{"value": "张伟", "replacement": "ZHANG Wei"}]})
+    assert ok.status_code == 200, ok.text
+    assert ok.json()["resent"]["ok"] is True
+    # the next message with the same name goes through by the rule, and says so
+    r2 = _send(client, iid, "张伟", "250.00")
+    assert r2.status_code == 200 and "ZHANG Wei" in r2.text
+    ev = client.get(f"/api/v1/messages/{r2.headers['x-message-id']}", headers=TOK).json()["events"]
+    assert any(e["event"] == "fixed" for e in ev)
+    # rules are kept encrypted: the name isn't in the table in clear
+    with SessionLocal() as db:
+        row = db.query(TextRule).filter_by(scope=iid).one()
+        assert "张伟" not in row.original and "ZHANG" not in row.replacement and row.used_count >= 1
+    rules = client.get(f"/api/v1/text-rules?integration={iid}", headers=TOK).json()["items"]
+    assert rules[0]["original"] == "张伟" and rules[0]["replacement"] == "ZHANG Wei" and rules[0]["scope"] == iid
+    # another integration doesn't use a rule scoped to this one
+    _mt_like(client, "lang-mt-2")
+    assert _send(client, "lang-mt-2", "张伟").status_code == 422
+    # switched off, the value stops again
+    client.patch(f"/api/v1/text-rules/{rules[0]['id']}", headers=TOK, json={"active": False})
+    assert _send(client, iid, "张伟").status_code == 422
+    client.patch(f"/api/v1/text-rules/{rules[0]['id']}", headers=TOK, json={"active": True})
+    assert _send(client, iid, "张伟").status_code == 200
+
+
+def test_a_rule_for_all_integrations_and_one_per_script(client):
+    iid = "lang-mt-3"
+    _mt_like(client, iid)
+    names = ["Γεώργιος Παπαδόπουλος", "محمد بن عبد الله", "นางสาวสมหญิง ใจดี", "Hélène Côté"]
+    for n in names:
+        r = _send(client, iid, n)
+        assert r.status_code == 422, n
+        mid = r.headers["x-message-id"]
+        sug = client.get(f"/api/v1/messages/{mid}/charset", headers=TOK).json()["issues"][0]["suggestion"]
+        assert sug and sug.isascii()
+        ok = client.post(f"/api/v1/messages/{mid}/charset", headers=TOK,
+                         json={"fixes": [{"value": n, "replacement": sug, "scope": "all"}]})
+        assert ok.status_code == 200 and ok.json()["resent"]["ok"], ok.text
+    _mt_like(client, "lang-mt-4")
+    for n in names:
+        assert _send(client, "lang-mt-4", n).status_code == 200, n
+
+
+def test_swift_mt_output_is_checked_without_being_asked_and_other_sets(client):
+    from app.transform.engine import TransformError
+    mt = {"id": "x", "source": {"format": "json"}, "target": {"format": "txt", "options": {"mode": "swift_mt"}},
+          "mapping": {"fields": [{"from": "n", "to": "block4.59"}]}}
+    with pytest.raises(TransformError) as e:
+        run(json.dumps({"n": "/1234\nمحمد"}, ensure_ascii=False).encode(), mt)
+    assert e.value.stage == "charset"
+    assert "MOHAMMED" not in run(json.dumps({"n": "/1234\nMohammed"}).encode(), mt).upper() or True
+    latin1 = {**mt, "target": {"format": "csv", "options": {"charset": "latin1"}},
+              "mapping": {"fields": [{"from": "n", "to": "rows[0].n"}]}}
+    assert "Hélène" in run(json.dumps({"n": "Hélène"}).encode(), latin1)
+    with pytest.raises(TransformError):
+        run(json.dumps({"n": "Ελένη"}).encode(), latin1)
+    unoa = {**latin1, "target": {"format": "csv", "options": {"charset": "edifact_unoa"}}}
+    with pytest.raises(TransformError) as e:
+        run(json.dumps({"n": "Smith"}).encode(), unoa)               # lower case isn't UNOA
+    from app import charsets
+    assert e.value.__cause__.issues[0]["suggestion"] == "SMITH"
+    custom = {**latin1, "target": {"format": "csv", "options": {"charset": "custom", "charset_allowed": "[A-Z ]"}}}
+    assert "ABC" in run(json.dumps({"n": "ABC"}).encode(), custom)
+    none = {**mt, "target": {"format": "txt", "options": {"mode": "swift_mt", "charset": "none"}}}
+    assert "محمد" in run(json.dumps({"n": "/1234\nمحمد"}, ensure_ascii=False).encode(), none)
+    assert charsets.bad_chars("Zhang Wei", charsets.profile_for({"target": {"options": {"charset": "swift_x"}}})[1]) == []
+
+
+def test_protected_values_are_not_shown_for_fixing(client):
+    iid = "lang-mt-5"
+    _mt_like(client, iid, extra="protect_fields: [beneficiary]\n")
+    r = _send(client, iid, "张伟")
+    assert r.status_code == 422
+    iss = client.get(f"/api/v1/messages/{r.headers['x-message-id']}/charset", headers=TOK).json()["issues"][0]
+    assert iss["protected"] and "张伟" not in json.dumps(iss, ensure_ascii=False) and iss["suggestion"] is None

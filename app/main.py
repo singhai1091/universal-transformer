@@ -48,6 +48,7 @@ from .routes_steps import router as steps_router
 from .routes_mcp import router as mcp_router
 from .routes_meaning import router as meaning_router
 from .routes_git import router as git_router
+from .routes_charsets import router as charsets_router
 from .routes_testdata import router as testdata_router  # noqa: E402
 from .routes_glossary import router as glossary_router  # noqa: E402
 from .routes_config_store import router as config_store_router  # noqa: E402
@@ -158,6 +159,7 @@ app.include_router(steps_router)
 app.include_router(mcp_router)
 app.include_router(meaning_router)
 app.include_router(git_router)
+app.include_router(charsets_router)
 app.include_router(testdata_router)
 app.include_router(glossary_router)
 app.include_router(config_store_router)

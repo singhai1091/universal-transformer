@@ -257,7 +257,7 @@
         <div class="navsep" role="separator"></div>
         <button data-tab="quality" data-qgroup="testing" data-perm="integrations.view" role="menuitem" title="Regression tests and saved test cases">Testing<span class="count hidden" id="testing-count"></span></button>
         <button data-tab="quality" data-qgroup="checks" data-perm="integrations.view|audit.view" role="menuitem" title="Compliance, schema drift and the health report">Quality checks<span class="count hidden" id="quality-count"></span></button>
-        <button data-tab="quality" data-qgroup="operations" data-perm="integrations.view|messages.view" role="menuitem" title="Message repairs, large files, merge windows and reconciliation">Operations<span class="count hidden" id="ops-count"></span></button>
+        <button data-tab="quality" data-qgroup="operations" data-perm="integrations.view|messages.view" role="menuitem" title="Message repairs, large files, merge windows, reconciliation and fix rules">Operations<span class="count hidden" id="ops-count"></span></button>
         <button data-tab="quality" data-qgroup="replays" data-perm="messages.view" role="menuitem" title="Replay a source system's messages to chosen targets">Replays</button>
       </div>
     </div>
@@ -549,7 +549,7 @@
   </section>
 
   <section id="tab-quality" class="hidden">
-    <div class="toolbar"><span class="seg" id="q-views"><button data-v="regression" class="on">Regression tests <span class="count hidden" id="cnt-reg"></span></button><button data-v="cases">Test cases <span class="count hidden" id="cnt-cases"></span></button><button data-v="repairs">Message repairs <span class="count hidden" id="cnt-repairs"></span></button><button data-v="compliance" data-perm="audit.view">Compliance <span class="count hidden" id="cnt-cc"></span></button><button data-v="drift">Schema drift <span class="count hidden" id="cnt-dr"></span></button><button data-v="health">Health report</button><button data-v="large">Large files <span class="count hidden" id="cnt-lf"></span></button><button data-v="merge">Merge windows <span class="count hidden" id="cnt-mg"></span></button><button data-v="replay">Replays <span class="count hidden" id="cnt-rp"></span></button><button data-v="recon">Reconciliation <span class="count hidden" id="cnt-rc"></span></button></span>
+    <div class="toolbar"><span class="seg" id="q-views"><button data-v="regression" class="on">Regression tests <span class="count hidden" id="cnt-reg"></span></button><button data-v="cases">Test cases <span class="count hidden" id="cnt-cases"></span></button><button data-v="repairs">Message repairs <span class="count hidden" id="cnt-repairs"></span></button><button data-v="compliance" data-perm="audit.view">Compliance <span class="count hidden" id="cnt-cc"></span></button><button data-v="drift">Schema drift <span class="count hidden" id="cnt-dr"></span></button><button data-v="health">Health report</button><button data-v="large">Large files <span class="count hidden" id="cnt-lf"></span></button><button data-v="merge">Merge windows <span class="count hidden" id="cnt-mg"></span></button><button data-v="replay">Replays <span class="count hidden" id="cnt-rp"></span></button><button data-v="recon">Reconciliation <span class="count hidden" id="cnt-rc"></span></button><button data-v="textrules">Fix rules</button></span>
       <button class="btn envoy-btn envoy-only hidden" data-envoy-open title="Ask Envoy, e.g. is change 12 safe?"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="3.6" cy="16" r="2.4"/><circle cx="20.4" cy="16" r="2.4"/><path d="M5.6 14C8.4 5 15.6 5 18.4 14"/></g><circle cx="12" cy="7.3" r="2.3" fill="currentColor"/></svg> Ask Envoy</button></div>
     <div class="toolbar subbar">
       <select id="rg-filter"><option value="">All test runs</option><option value="running">Running or queued</option><option value="breaking">Breaking</option><option value="check">Values differ</option><option value="safe">No differences</option><option value="failed">Could not run</option></select>
@@ -899,7 +899,7 @@ async function openMessage(id){
     const undo=(m.flow_steps||[]).find(s=>s.key==="undo");
     $("#d-undo").classList.toggle("hidden",!(undo&&undo.status==="skipped"&&["delivered","transformed"].includes(m.status)));
     $("#d-body").innerHTML = `
-      ${m.error?`<div class="alert"><b>${esc(m.error_stage||"error")}:</b> ${esc(m.error)}</div>`:""}
+      ${m.error?`<div class="alert"><b>${esc(m.error_stage||"error")}:</b> ${esc(m.error)}${m.error_stage==="charset"&&can("messages.resend")?` <button class="btn sm" id="d-charset" style="margin-left:6px">Fix characters…</button>`:""}</div>`:""}
       ${m.flow_steps?`<div class="panel" id="d-flow" style="padding:10px 14px;margin:8px 0"><b style="font-size:13px">Flow</b>${flowBoxes(m.flow_steps)}</div>`:""}
       ${m.step_trace?`<div class="panel" style="padding:10px 14px;margin:8px 0"><b style="font-size:13px">Where it stopped</b>
         <ol style="margin:6px 0 0;padding-left:0;list-style:none;font-size:13px">${m.step_trace.map(s=>`<li style="padding:4px 0;${s.status==="not reached"?"opacity:.5":""}">
@@ -941,6 +941,7 @@ async function openMessage(id){
       <details style="margin-top:14px"><summary class="muted">Request headers</summary><pre>${esc(JSON.stringify(m.request_headers||{},null,2))}</pre></details>`;
     const rv=$("#d-reveal"); if(rv) rv.onclick=()=>revealMessage(m);
     const dl=$("#d-lineage"); if(dl) dl.ontoggle=()=>{ if(dl.open && !dl.dataset.loaded){ dl.dataset.loaded=1; loadMessageLineage(m.id); } };
+    if($("#d-charset")) $("#d-charset").onclick=()=>fixCharacters(m.id);
     const rb=$("#d-retry"); if(rb) rb.onclick=async()=>{ try{ const x=await api(`/api/v1/messages/${m.id}/retry-delivery`,{method:"POST"});
       toast(x.status==="delivered"?"Delivered":"Retry failed: "+(x.status==="dead"?"still in dead-letter queue":"rescheduled")); openMessage(m.id); loadMessages(); }catch(e){ toast(e.message); } };
     wireFlowLinks($("#d-body"));
@@ -1602,7 +1603,7 @@ function ccSettings(st){
 }
 /* Data maintenance › Testing / Quality checks / Operations: one panel, each menu entry shows its own views */
 const QGROUPS={testing:["regression","cases"],checks:["compliance","drift","health"],
-  operations:["repairs","large","merge","recon"],replays:["replay"]};
+  operations:["repairs","large","merge","recon","textrules"],replays:["replay"]};
 let qgroup="testing";
 const qgroupOf=v=>Object.keys(QGROUPS).find(g=>QGROUPS[g].includes(v))||"testing";
 function applyQGroup(g){ $("#q-views").classList.toggle("hidden",QGROUPS[g].length<2);
@@ -1633,9 +1634,10 @@ function setQView(v){
     large:"Very large files, read record by record in chunks. A stopped file carries on from its last chunk; bad records are set aside in an error report; nothing is delivered until the counts and control totals reconcile.",
     merge:"Messages of an integration with merge on are mapped as they arrive and wait in its open window. When the window closes (on schedule, when full, or by Close now), one file is built from them and delivered like any message.",
     replay:"Send a system's stored messages from a date range again, as it sent them, through the integrations for other systems: when a system is replaced, or a new one joins. Runs in the background, batch by batch; nothing is sent twice to the same integration.",
+    textrules:"Spellings people confirmed for values a target's character set can't carry (a Chinese, Arabic, Thai or Greek name to SWIFT MT). A message with the same value goes through by the rule; switch one off or delete it and such messages stop for repair again.",
     recon:"Compare two systems' records (database, API, Parley's own messages or an uploaded file), matched by key and field by field with tolerances: records only in one, and records that differ. Decide who wins, then send the fixes as normal messages."}[v];
-  $("#q-detail").innerHTML=`<p class="muted">Select ${{regression:"a test run to see its results",cases:"a test case",repairs:"a repair to review it",compliance:"a check to see its results",drift:"a finding",health:"a section",large:"a file to see its progress",merge:"a window",replay:"a replay to see its progress",recon:"a reconciliation"}[v]}.</p>`;
-  ({regression:loadRegRuns,cases:loadCases,repairs:loadRepairs,compliance:loadCompliance,drift:loadDrift,health:loadHealth,large:loadLarge,merge:loadMerge,replay:loadReplays,recon:loadRecons})[v]();
+  $("#q-detail").innerHTML=`<p class="muted">Select ${{regression:"a test run to see its results",cases:"a test case",repairs:"a repair to review it",compliance:"a check to see its results",drift:"a finding",health:"a section",large:"a file to see its progress",merge:"a window",replay:"a replay to see its progress",recon:"a reconciliation",textrules:"a fix rule"}[v]}.</p>`;
+  ({regression:loadRegRuns,cases:loadCases,repairs:loadRepairs,compliance:loadCompliance,drift:loadDrift,health:loadHealth,large:loadLarge,merge:loadMerge,replay:loadReplays,recon:loadRecons,textrules:loadTextRules})[v]();
 }
 document.querySelectorAll("#q-views button").forEach(b=>b.onclick=()=>{ if(b.dataset.v==="regression"){ RG.batch=RG.change=RG.sel=null; } setQView(b.dataset.v); });
 $("#tc-int").onchange=()=>loadCases();
@@ -4269,6 +4271,42 @@ $("#m-logout").onclick=async()=>{
   try{ await fetch("/api/v1/auth/logout",{method:"POST",credentials:"same-origin",headers:{"X-UT-CSRF":"1"}}); }catch(e){}
   location.href="/login?reason=logout";
 };
+/* Values a target's character set can't carry (roadmap item 57.2): confirm a spelling, kept as a fix rule */
+async function fixCharacters(mid){
+  let d; try{ d=await api(`/api/v1/messages/${mid}/charset`); }catch(e){ toast(e.message); return; }
+  if(!d.issues.length){ toast(d.other_error?("This message now stops at another step: "+d.other_error):"Nothing to fix any more: resend the message."); return; }
+  const md=modal(`<h3>Fix characters</h3>
+    <p class="muted" style="margin-top:0">${esc(d.integration)} sends to a target that takes only <b>${esc(d.label)}</b>. Confirm or correct each spelling. Each one is kept as a <b>fix rule</b>: the next message with the same value goes through by it, and the message says so.</p>
+    <table style="font-size:13px"><thead><tr><th>Field</th><th>Value</th><th>Not allowed</th><th>Send as</th><th>Remember for</th></tr></thead><tbody>
+    ${d.issues.map((x,i)=>`<tr style="cursor:default"><td class="mono">${esc(x.path)}</td><td dir="auto">${esc(x.value)}</td><td dir="auto">${x.chars.slice(0,8).map(c=>`<span class="badge s-rejected">${esc(c)}</span>`).join(" ")}</td>
+      <td>${x.protected?'<span class="muted">protected field: fix it in the source system</span>':`<input data-fx="${i}" value="${esc(x.suggestion||"")}" style="width:100%;min-width:200px">`}</td>
+      <td>${x.protected?"":`<select data-fs="${i}"><option value="integration">this integration</option><option value="all">all integrations</option></select>`}</td></tr>`).join("")}</tbody></table>
+    <p class="muted" style="font-size:12px">Suggested spellings: Greek ELOT 743, Chinese Hanyu Pinyin (surname first), Thai RTGS, Arabic by common names, accents dropped. Check names with the customer's documents.</p>
+    <div id="fx-err"></div>
+    <div class="toolbar" style="justify-content:flex-end"><button class="btn" id="fx-cancel">Cancel</button><button class="btn primary" id="fx-ok">Save rules and resend</button></div>`);
+  md.style.width="min(880px,96vw)"; md.style.maxWidth="none";
+  md.querySelector("#fx-cancel").onclick=()=>$("#modal-root").innerHTML="";
+  md.querySelector("#fx-ok").onclick=async()=>{
+    const fixes=d.issues.map((x,i)=>x.protected?null:{value:x.value,replacement:md.querySelector(`[data-fx="${i}"]`).value,scope:md.querySelector(`[data-fs="${i}"]`).value}).filter(Boolean);
+    try{ const r=await api(`/api/v1/messages/${mid}/charset`,{method:"POST",body:JSON.stringify({fixes,resend:true})});
+      $("#modal-root").innerHTML=""; toast(`${r.rules.length} fix rule(s) saved; resent: ${r.resent.ok?"delivered":"failed again"}`);
+      if(r.resent&&r.resent.message_id) openMessage(r.resent.message_id); }
+    catch(e){ md.querySelector("#fx-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
+}
+async function loadTextRules(){
+  let d; try{ d=await api("/api/v1/text-rules"); }catch(e){ $("#q-list").innerHTML=`<div class="alert">${esc(e.message)}</div>`; return; }
+  $("#q-list").innerHTML=d.items.length?`<table style="font-size:13px"><thead><tr><th>Value</th><th>Sent as</th><th>For</th><th>Used</th><th></th></tr></thead><tbody>${d.items.map(r=>`<tr data-tr="${r.id}" class="${r.active?"":"muted"}"><td dir="auto">${esc(r.original||"")}</td><td>${esc(r.replacement||"")}</td><td>${esc(r.scope)}</td><td>${r.used}</td><td>${r.active?"":"off"}</td></tr>`).join("")}</tbody></table>`
+    :'<p class="muted">No fix rules yet. They are made from a message stopped for characters its target can\'t carry (Fix characters… on the message).</p>';
+  document.querySelectorAll("[data-tr]").forEach(tr=>tr.onclick=()=>{ const r=d.items.find(x=>x.id==tr.dataset.tr);
+    $("#q-detail").innerHTML=`<h3 style="margin-top:0" dir="auto">${esc(r.original||"")}</h3>
+      <p>Sent as <b>${esc(r.replacement||"")}</b> to ${r.scope==="all"?"every integration":esc(r.scope)} (${esc(r.profile||"")}). Used ${r.used} time(s)${r.last_used_at?", last "+fmtTime(r.last_used_at):""}. Made by ${esc(r.created_by||"")} ${r.created_at?fmtTime(r.created_at):""}.</p>
+      ${can("messages.resend")?`<label style="font-size:13px">Spelling <input id="tr-rep" value="${esc(r.replacement||"")}"></label>
+      <div class="toolbar"><button class="btn" id="tr-save">Save</button><button class="btn" id="tr-act">${r.active?"Switch off":"Switch on"}</button><button class="btn danger" id="tr-del">Delete</button></div>`:""}`;
+    const go=async(path,opt,msg)=>{ try{ await api(path,opt); toast(msg); loadTextRules(); }catch(e){ toast(e.message); } };
+    if($("#tr-save")){ $("#tr-save").onclick=()=>go(`/api/v1/text-rules/${r.id}`,{method:"PATCH",body:JSON.stringify({replacement:$("#tr-rep").value})},"Fix rule saved");
+      $("#tr-act").onclick=()=>go(`/api/v1/text-rules/${r.id}`,{method:"PATCH",body:JSON.stringify({active:!r.active})},r.active?"Fix rule switched off":"Fix rule switched on");
+      $("#tr-del").onclick=()=>{ if(confirm("Delete this fix rule? Messages with this value will stop for repair again.")) go(`/api/v1/text-rules/${r.id}`,{method:"DELETE"},"Fix rule deleted"); }; } });
+}
 function modal(html){ $("#modal-root").innerHTML=`<div class="modal-bg"><div class="modal">${html}</div></div>`; const m=$("#modal-root .modal"); addEyes(m); return m; }
 const EYE='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_OFF='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A9.9 9.9 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.3 4.2M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.6 9.6 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';

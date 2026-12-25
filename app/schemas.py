@@ -557,6 +557,7 @@ class Integration(BaseModel):
 
     def request_spec(self) -> dict:
         return {
+            "id": self.id,
             "source": self.source.model_dump(),
             "target": self.target.model_dump(),
             "mapping": self.mapping,
