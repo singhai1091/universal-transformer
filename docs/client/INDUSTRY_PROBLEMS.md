@@ -2,7 +2,7 @@
 
 Assessed 2026-12-18. Source: `docs/client/industry-problems.yaml`; regenerate with `python docs/client/build.py`. The client version (PDF / Word) leaves out roadmap item numbers.
 
-**30 problems:** ✅ 26 solved today · 🟡 3 partly solved · ⬜ 0 planned · ➖ 1 out of scope
+**31 problems:** ✅ 27 solved today · 🟡 3 partly solved · ⬜ 0 planned · ➖ 1 out of scope
 
 | ID | Problem | Status | Roadmap | Proof (use cases) |
 |---|---|---|---|---|
@@ -34,6 +34,7 @@ Assessed 2026-12-18. Source: `docs/client/industry-problems.yaml`; regenerate wi
 | T05 | Very large files (5–100 GB) | 🟡 Partly solved | 20 | — |
 | T06 | Duplicate records | ✅ Solved today | — | SAS-10 |
 | T07 | Error handling, retries and visibility | ✅ Solved today | — | BNK-21, RET-21 |
+| T10 | Integration problems found late, worked by hand and tracked outside the tool | ✅ Solved today | — | — |
 | T09 | Names and text in other scripts lost or garbled | ✅ Solved today | — | — |
 | T08 | Integration changes outside the team's version control | 🟡 Partly solved | 27 | — |
 
@@ -284,6 +285,12 @@ Assessed 2026-12-18. Source: `docs/client/industry-problems.yaml`; regenerate wi
 **Parley today:** Automatic retries with back-off, a dead-letter queue, bulk resend, four-eyes repair of failed messages, a dashboard and calendar of every message, e-mail / Teams / Slack alerts, and a tamper-evident audit log. Failures are grouped by cause with a likely reason and a suggested fix ("6 failed: codes the branch table doesn't have yet: 999, 777"), and a group that failed at delivery is resent in one step. Each integration shows where its time goes, stage by stage (mapping, lookups, partner response, retries), and what got slower; a monthly health report lists idle integrations, unused tables, old format versions, near-duplicate mappings and configurations without a signed specification. Parley also feeds the monitoring tools you already run: Prometheus metrics (messages, failures, time per stage, background jobs), JSON logs carrying each message's id, and traces that follow a message from the sending system through Parley to the target. Messages that expect a reply (a payment file and its status report, an order and its confirmation) are linked to it when it comes; a reply that doesn't come in time, or a rejection, raises an alert instead of going unnoticed. When one message updates several systems and one of them refuses it, the systems already updated are undone (e.g. the ERP order is cancelled when the warehouse can't fulfil it).
 
 **Shown in use cases:** BNK-21, RET-21
+
+### T10 · Integration problems found late, worked by hand and tracked outside the tool — ✅ Solved today
+
+**The problem:** Failed transactions, partner changes and broken connections surface as scattered alerts or customer complaints; operators retype them into Jira or ServiceNow, hunt for where it happened and guess the fix.
+
+**Parley today:** Parley logs every problem as an incident with its own number, linked to the exact message, integration or check where it happened, with the likely cause and fix. Envoy proposes the fix after checking it will work, and a person confirms it; the incident closes itself once the problem is gone. Customers keep incidents in Parley or have them raised in Jira, ServiceNow or another tool automatically, without sending any transaction data.
 
 ### T09 · Names and text in other scripts lost or garbled — ✅ Solved today
 

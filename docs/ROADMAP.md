@@ -920,6 +920,85 @@ Phases:
       suite (Fix characters, screens in every language)
 - [ ] Use cases in each language (payments, KYC names, invoices) in the use-case library
 
+### 58. Incidents ✅ (asked for, agreed and built 25 Dec 2026)
+**Why it matters:** operations teams run on incident numbers. Every problem Parley finds should be a numbered
+incident that says where it happened, why and how to fix it, and can sit in the bank's own Jira or ServiceNow.
+
+Agreed (25 Dec 2026): one incident per failed message; incidents open automatically for failed and dead messages,
+drift and compliance, connectors and jobs (SLA breaches not in the first version); Jira (Cloud and Data Center),
+ServiceNow and a generic webhook; one way (Parley to the tool).
+- [x] Incidents menu: one INC number (INC000001…) per failed, dead or rejected message (a resend that fails again
+      joins the same incident); schema drift and partner API changes; a configuration not as approved or without a
+      signed specification; a polling source that fails; a background job that fails; a reconciliation that fails
+      or finds differences; a secret an integration needs that can't be found. Checked every 15 seconds, once
+      across instances (compliance, reconciliations and secrets every 5 minutes); Check now
+- [x] Each incident: where it happened (a link that opens that screen: the message, the integration, the drift
+      finding, the compliance check, the reconciliation, Settings › Secrets), why and the likely fix (the failure
+      rules of item 41, plus the character-set stop of 57.2), what Parley saw, occurrences, history
+- [x] Closes itself when the problem goes away (the message or a resend of it delivered, the finding closed, the job
+      or source working, the secret found); reopens if the message fails again after being resolved
+- [x] People work on it (new permission `incidents.manage`: operators, approvers, administrators): assign, start
+      work, notes, resolve with how, reopen; all audited
+- [x] Fix with Envoy, when Envoy is switched on and the person may use it: Envoy checks first and proposes one action
+      run through the normal API with the person's own permissions after they confirm: the suggested spellings
+      saved as fix rules and the message resent (character set); a resend once Test connection shows the target
+      answers again (and no resend while it doesn't); the mapping fix proposed as a change request (drift); the
+      poller run once the source answers. Envoy never approves
+- [x] Admin › Settings › Incidents: Parley only, or also raised in Jira (Cloud: e-mail + API token; Data Center:
+      personal access token; project, issue type, optional transition when resolved), ServiceNow (incident table;
+      user + password or OAuth token; assignment group, caller, category, close code) and a webhook (JSON, signed
+      with HMAC-SHA256 when a secret is named); automatically for each new incident (from a minimum severity) or
+      only when a person raises it; Test per tool; credentials by secret name only
+- [x] One way: Parley creates the ticket and adds its updates (status, assignee, notes, resolution; Jira transition,
+      ServiceNow state Resolved); a tool that can't be reached is retried with back-off and its error shown. What
+      leaves Parley: number, title, severity, kind, integration, why, likely fix, occurrences, a link back
+      (`#incident/INC…`); never payloads; a failed message's error with values, bracketed text and non-Latin
+      words taken out
+- [x] Table `incidents` (upgrade 0019); `/api/v1/incidents…`; deep link `#incident/INC000123`; open count on the
+      menu (red when any is high); screens in the six languages of item 57
+- [x] Checks: 8 dev tests (fake Jira, ServiceNow and webhook), the api suite (incident, fix plan, work on it, a real
+      webhook gets the incident and its resolution, no customer data), the ui suite (list, link to the message,
+      Fix with Envoy resolves it, settings)
+
+#### Further features for incidents (documented 25 Dec 2026, not built)
+Asked for: "What other feature can be added? document it down all."
+
+*Seeing and grouping*
+- [ ] Grouped view: incidents of the same cause side by side (still one INC per message), with bulk resolve, bulk
+      Envoy fix and bulk raise; a "major incident" parent when many fail at once (a partner down), children linked
+- [ ] SLA breaches and at-risk SLAs as incidents (item 30); certificates about to expire (item 47, from Test connection)
+- [ ] Related incidents: same root cause, same partner, same change; link or merge duplicates
+- [ ] Customer rules: which kinds open incidents, severity per integration or partner, open only after N failures
+      in M minutes, quiet hours
+
+*Responding*
+- [ ] Response targets per severity (time to acknowledge, time to resolve) with warnings and escalation
+- [ ] Assignment rules and on-call: by integration, partner or kind to a team; round robin; hand-over notes
+- [ ] Runbooks per cause or kind, written by the customer, shown as a checklist on the incident
+- [ ] Maintenance windows: planned downtime opens no incidents; snooze an incident until a time
+- [ ] Watchers and notifications: follow an incident; e-mail, Teams or Slack on each change; @mentions in notes
+- [ ] Partner notification: tell the partner (e-mail or webhook) when their side causes the failures
+
+*Fixing*
+- [ ] More Envoy fixes: missing reference-table codes proposed as rows for approval; a renamed target field from a
+      4xx reply; credentials guidance from Test connection; bulk fixes across a group
+- [ ] Envoy summary of an incident in plain words, and the bank's own model for causes the rules don't recognise
+- [ ] Link the change request that caused it (from impact and regression, items 25 and 28) and the one that fixed it
+
+*Other tools*
+- [ ] Two-way sync with Jira and ServiceNow: resolved or commented in the tool comes back (signed webhook)
+- [ ] PagerDuty and Opsgenie (paging), Microsoft Teams and Slack channels, e-mail, BMC Helix / Remedy, Zendesk,
+      Freshservice; field mapping per tool (priority, components, custom fields, CMDB configuration item)
+- [ ] MCP tools for agents to read and triage incidents (never resolve without a person)
+
+*Learning and evidence*
+- [ ] Measures: time to acknowledge and resolve, incidents per integration, partner and kind over time, top recurring
+      causes; monthly report
+- [ ] Post-incident review document generated from the history (timeline, cause, actions) for sign-off
+- [ ] Incidents in the evidence pack (item 37) and the audit pack; CSV export; incident retention
+- [ ] Incident texts (why, fix, history) in the person's language (with item 57's server messages)
+- [ ] Incidents per business unit with multi-tenancy (item 13)
+
 **Suggested order (to decide together):** the scan's strongest wedge for Parley is "integrations that fix
 themselves and never lose a transaction": item 39's API watch, then 50 (reconciliation), then 51, all done 23 Dec 2026. The AI-readiness
 wedge (55 and 52) can follow, building on the glossary and Envoy.

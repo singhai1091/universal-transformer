@@ -49,6 +49,7 @@ from .routes_mcp import router as mcp_router
 from .routes_meaning import router as meaning_router
 from .routes_git import router as git_router
 from .routes_charsets import router as charsets_router
+from .routes_incidents import router as incidents_router
 from .routes_testdata import router as testdata_router  # noqa: E402
 from .routes_glossary import router as glossary_router  # noqa: E402
 from .routes_config_store import router as config_store_router  # noqa: E402
@@ -103,6 +104,8 @@ async def lifespan(_app):
     jobs.register("reconciliations", 60, _recon.tick)   # scheduled reconciliations; old echo notes (item 50)
     from . import gitsync as _git
     jobs.register("git_checks", 15, _git.tick)   # regression results posted on pull requests (item 26)
+    from . import incidents as _inc
+    jobs.register("incidents", 15, _inc.tick)    # problems logged as INC incidents, raised in Jira etc. (item 58)
     jobs.start()
     from . import queue as _mq
     _mq.workers.start()                  # queue workers in every process (item 48); UT_QUEUE_WORKERS=0 for none
@@ -160,6 +163,7 @@ app.include_router(mcp_router)
 app.include_router(meaning_router)
 app.include_router(git_router)
 app.include_router(charsets_router)
+app.include_router(incidents_router)
 app.include_router(testdata_router)
 app.include_router(glossary_router)
 app.include_router(config_store_router)

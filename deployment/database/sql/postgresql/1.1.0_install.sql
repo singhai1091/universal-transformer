@@ -1206,5 +1206,49 @@ ALTER TABLE users ADD COLUMN language VARCHAR(16);
 
 UPDATE alembic_version SET version_num='0018' WHERE alembic_version.version_num = '0017';
 
+-- Running upgrade 0018 -> 0019
+
+CREATE TABLE incidents (
+    id SERIAL NOT NULL, 
+    number VARCHAR(16), 
+    kind VARCHAR(24) NOT NULL, 
+    source_key VARCHAR(200) NOT NULL, 
+    severity VARCHAR(8) NOT NULL, 
+    status VARCHAR(16) NOT NULL, 
+    title VARCHAR(300) NOT NULL, 
+    detail TEXT, 
+    cause TEXT, 
+    fix TEXT, 
+    link JSON, 
+    actions JSON, 
+    integration_id VARCHAR(64), 
+    occurrences INTEGER NOT NULL, 
+    first_seen TIMESTAMP WITH TIME ZONE NOT NULL, 
+    last_seen TIMESTAMP WITH TIME ZONE NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+    assignee VARCHAR(128), 
+    resolved_at TIMESTAMP WITH TIME ZONE, 
+    resolved_by VARCHAR(128), 
+    resolution TEXT, 
+    history JSON, 
+    external JSON, 
+    PRIMARY KEY (id)
+);
+
+CREATE INDEX ix_incidents_number ON incidents (number);
+
+CREATE INDEX ix_incidents_kind ON incidents (kind);
+
+CREATE INDEX ix_incidents_source_key ON incidents (source_key);
+
+CREATE INDEX ix_incidents_status ON incidents (status);
+
+CREATE INDEX ix_incidents_integration_id ON incidents (integration_id);
+
+CREATE INDEX ix_incidents_created_at ON incidents (created_at);
+
+UPDATE alembic_version SET version_num='0019' WHERE alembic_version.version_num = '0018';
+
 COMMIT;
 

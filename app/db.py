@@ -180,6 +180,39 @@ class TextRule(Base):
     updated_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
 
 
+class Incident(Base):
+    """A problem Parley found, logged as an incident with its own number (INC000001) (roadmap item 58): a failed or
+    dead message, schema or API drift, a configuration not as approved, a polling source, background job or
+    reconciliation in trouble, a missing secret. Where it happened, why and the likely fix; and the same incident in
+    Jira, ServiceNow or a webhook when the customer chooses."""
+    __tablename__ = "incidents"
+
+    id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
+    number: Mapped[str | None] = mapped_column(String(16), index=True)   # INC + id
+    kind: Mapped[str] = mapped_column(String(24), index=True)      # message | drift | compliance | poller | job | ...
+    source_key: Mapped[str] = mapped_column(String(200), index=True)   # message:<id>, drift:<id>, job:<name>…
+    severity: Mapped[str] = mapped_column(String(8), default="medium")  # high | medium | low
+    status: Mapped[str] = mapped_column(String(16), default="open", index=True)   # open | in_progress | resolved
+    title: Mapped[str] = mapped_column(String(300))
+    detail: Mapped[str | None] = mapped_column(Text)               # the error as Parley saw it
+    cause: Mapped[str | None] = mapped_column(Text)
+    fix: Mapped[str | None] = mapped_column(Text)
+    link: Mapped[dict | None] = mapped_column(JSON)                # {screen, id, label}: where it happened
+    actions: Mapped[list | None] = mapped_column(JSON)             # fix actions the cause suggests
+    integration_id: Mapped[str | None] = mapped_column(String(64), index=True)
+    occurrences: Mapped[int] = mapped_column(Integer, default=1)
+    first_seen: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
+    last_seen: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now, index=True)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
+    assignee: Mapped[str | None] = mapped_column(String(128))
+    resolved_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    resolved_by: Mapped[str | None] = mapped_column(String(128))
+    resolution: Mapped[str | None] = mapped_column(Text)
+    history: Mapped[list | None] = mapped_column(JSON)             # [{at, by, event, text}]
+    external: Mapped[dict | None] = mapped_column(JSON)            # jira | servicenow | webhook → {key, url, state…}
+
+
 class GitPullRequest(Base):
     """A pull request in the customer's repository that Parley follows (roadmap item 26)."""
     __tablename__ = "git_pull_requests"

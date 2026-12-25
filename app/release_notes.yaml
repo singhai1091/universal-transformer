@@ -118,6 +118,16 @@ releases:
               allowed to approve (matched by e-mail); otherwise a Parley checker approves it. Export to repository,
               Sync status, and the commit and pull request on each integration. Off by default; token and webhook
               secret by name only.
+          - title: Incidents
+            area: Incidents (new menu)
+            text: >-
+              Every problem Parley finds is logged as an incident with its own number (INC000001): each failed or
+              dead message, schema drift, partner API changes, configurations not as approved, polling sources,
+              background jobs, reconciliations and missing secrets. Each shows where it happened (one click opens
+              that screen), why and the likely fix, and closes itself when the problem goes away. Fix with Envoy
+              proposes the fix after checking (for example, a resend only once the target answers again); you
+              confirm it. Incidents can stay in Parley only, or also be raised in Jira, ServiceNow or a webhook,
+              with Parley's updates following them; no message data leaves Parley.
           - title: Data in French, Thai, Greek, Arabic and Chinese
             area: Every screen and format
             text: >-

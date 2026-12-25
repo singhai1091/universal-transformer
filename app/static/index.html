@@ -244,6 +244,7 @@
   <nav>
     <button data-tab="dashboard" class="active" data-perm="messages.view">Dashboard</button>
     <button data-tab="messages" data-perm="messages.view">Messages</button>
+    <button data-tab="incidents" data-perm="messages.view">Incidents<span class="count hidden" id="inc-count"></span></button>
     <button data-tab="integrations" data-perm="integrations.view">Integrations</button>
     <button data-tab="playground" data-perm="integrations.view" class="nav-offscreen" tabindex="-1" aria-hidden="true">Playground</button>
     <div class="navdrop" id="data-menu" data-perm="integrations.view|messages.view">
@@ -523,6 +524,20 @@
   </div></div>
 
   <!-- ABOUT: version, build, release notes (app/release_notes.yaml) -->
+  <section id="tab-incidents" class="hidden">
+    <div class="toolbar"><b style="font-size:15px">Incidents</b>
+      <select id="inc-status"><option value="active">Open and in progress</option><option value="open">Open</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option><option value="">All</option></select>
+      <select id="inc-kind"><option value="">Every kind</option></select>
+      <select id="inc-sev"><option value="">Any severity</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select>
+      <input id="inc-q" placeholder="INC number, title or integration" style="width:240px">
+      <button class="btn" id="inc-refresh">Refresh</button>
+      <button class="btn" id="inc-scan" data-perm="incidents.manage" title="Look for new problems now (Parley also looks every 15 seconds)">Check now</button>
+      <span class="muted" id="inc-mode" style="margin-left:auto;font-size:12.5px"></span></div>
+    <p class="muted" style="margin:2px 0 10px;font-size:12.5px">Every problem Parley finds is logged here with its own INC number: failed and dead messages, schema drift and partner API changes, configurations not as approved, polling sources, background jobs, reconciliations and missing secrets. Each shows where it happened, why and the likely fix; an incident closes itself when the problem goes away.</p>
+    <div id="inc-counts" class="muted" style="font-size:12.5px;margin-bottom:6px"></div>
+    <div class="panel" style="padding:0;overflow:auto"><table id="inc-table"><thead><tr><th>Incident</th><th>Severity</th><th>What happened</th><th>Where</th><th>Status</th><th>Assigned</th><th>Also in</th><th>Last seen</th></tr></thead><tbody></tbody></table></div>
+  </section>
+
   <section id="tab-about" class="hidden"><div id="ab-body" style="max-width:1000px"><p class="muted">Loading…</p></div></section>
 
   <!-- QUALITY: regression tests, saved test cases, message repairs -->
@@ -712,6 +727,20 @@
       <div id="g-out" style="margin-top:8px;font-size:12.5px"></div>
     </div>
 
+    <div class="panel" style="padding:14px 16px;margin-top:10px" data-perm="roles.manage" id="inc-settings">
+      <b>Incidents</b> <span id="is-status" class="badge"></span>
+      <p class="muted" style="margin:4px 0 8px;font-size:12.5px">Every problem Parley finds is an incident (INC…) on the Incidents screen. Keep them in Parley only, or also raise each one in your own tools: Parley creates the ticket and adds its updates (status, notes, resolution); changes made in the tool don't come back. Message payloads never leave Parley; for a failed message the error is sent with its values taken out. Credentials are kept by secret name only.</p>
+      <div class="grid2" style="gap:8px 14px;font-size:13px">
+        <label>Where incidents are kept<select id="is-mode"><option value="parley">In Parley only</option><option value="external">In Parley, and raised in the tools below</option></select></label>
+        <label>Raise in the tools<select id="is-raise"><option value="auto">Each new incident, automatically</option><option value="manual">Only when a person raises it</option></select></label>
+        <label>Severity raised automatically<select id="is-min"><option value="low">Low and above (all)</option><option value="medium">Medium and high</option><option value="high">High only</option></select></label>
+        <label>Parley's address (for links in tickets)<input id="is-url" placeholder="https://parley.your-bank.example"></label>
+      </div>
+      <div id="is-tools" style="margin-top:10px"></div>
+      <div class="toolbar" style="margin:8px 0 0"><button class="btn primary" id="is-save">Save</button></div>
+      <div id="is-out" style="margin-top:8px;font-size:12.5px"></div>
+    </div>
+
     <div class="panel" style="padding:14px 16px;margin-top:10px" data-perm="roles.manage">
       <b>Data retention (default for all integrations)</b>
       <p class="muted" style="margin:4px 0 8px;font-size:12.5px">Leave empty to keep forever. An integration can override this with <span class="mono">retention: {payload_days: 30, message_days: 365}</span>. Purges run hourly and are recorded in the audit log.</p>
@@ -789,7 +818,7 @@ function badge(s){ return `<span class="badge s-${esc(s)}">${esc(s)}</span>`; }
 function fmtTime(iso){ if(!iso) return ""; const d=new Date(iso); return d.toLocaleString(undefined,{month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"}); }
 
 /* ---------- tabs ---------- */
-const TABS=["dashboard","messages","integrations","depmap","formats","reftables","matching","playground","quality","protection","glossary","approvals","about","audit","users","roles","settings"];
+const TABS=["dashboard","messages","incidents","integrations","depmap","formats","reftables","matching","playground","quality","protection","glossary","approvals","about","audit","users","roles","settings"];
 const ADMIN_TABS=["users","roles","settings","audit","approvals","about"];
 const DATA_TABS=["depmap","formats","reftables","matching","quality","protection","glossary"];
 const MENUS=[["data-btn","data-items"],["admin-btn","admin-items"]];
@@ -812,9 +841,10 @@ document.querySelectorAll("nav button[data-tab]").forEach(b=>b.onclick=()=>{
   if(tab==="messages"&&!keepFilter) clearMessageFilters();   // a filter set from a link lasts until you leave Messages
   if(tab==="dashboard") loadDashboard();
   if(tab==="messages") { loadStats(); loadMessages(); }
+  if(tab==="incidents") loadIncidents();
   if(tab==="users") { loadUsers(); if(can("roles.manage")) loadPolicies(); }
   if(tab==="roles" && can("roles.manage")) loadRoles();
-  if(tab==="settings" && can("roles.manage")) { loadPolicies(); loadRetention(); loadAlerts(); loadSecrets(); }
+  if(tab==="settings" && can("roles.manage")) { loadPolicies(); loadRetention(); loadAlerts(); loadSecrets(); loadIncidentSettings(); }
   if(tab==="audit") { auOffset=0; loadAudit(); }
   if(tab==="approvals") setAView(aview);
   if(tab==="quality"){ const g=b.dataset.qgroup||qgroupOf(qview); applyQGroup(g);
@@ -1381,7 +1411,7 @@ function canAny(spec){ return spec.split("|").some(can); }
 function applyRoles(){
   document.querySelectorAll("[data-perm]").forEach(el=>el.classList.toggle("hidden",!canAny(el.dataset.perm)));
   $("#i-editor").readOnly = !can("integrations.edit");
-  loadEnvoyStatus(); loadAgentSettings(); loadGitSettings();
+  loadEnvoyStatus(); loadAgentSettings(); loadGitSettings(); loadIncidentCount();
   const first=document.querySelector("nav button[data-tab]:not(.hidden)");
   if(first && document.querySelector("nav button[data-tab].active.hidden")) first.click();
 }
@@ -4418,11 +4448,153 @@ async function loadMe(){
   return true;
 }
 
+/* ---------- incidents (item 58) ---------- */
+const INC_SEV={high:"s-failed",medium:"s-retrying",low:"s-pending"};
+const INC_ST={open:"Open",in_progress:"In progress",resolved:"Resolved"};
+const INC_TOOLS={jira:"Jira",servicenow:"ServiceNow",webhook:"Webhook"};
+async function loadIncidentCount(){
+  if(!can("messages.view")) return;
+  try{ const s=await api("/api/v1/incidents/summary"); const el=$("#inc-count"); el.textContent=s.open; el.classList.toggle("hidden",!s.open);
+    el.style.background=s.high?"var(--bad)":""; el.style.color=s.high?"#fff":""; el.title=s.high?`${s.high} high severity`:""; }catch(e){}
+}
+setInterval(loadIncidentCount,30000);
+async function loadIncidents(){
+  const q=new URLSearchParams({status:$("#inc-status").value,kind:$("#inc-kind").value,severity:$("#inc-sev").value,q:$("#inc-q").value.trim()});
+  loadIncidentCount();
+  try{ const r=await api("/api/v1/incidents?"+q);
+    if($("#inc-kind").options.length<2) $("#inc-kind").innerHTML='<option value="">Every kind</option>'+Object.entries(r.kinds).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join("");
+    $("#inc-mode").textContent=r.mode==="external"?"Also raised in your incident tools (Admin › Settings › Incidents)":"Kept in Parley only";
+    $("#inc-counts").textContent=`${r.counts.open} open · ${r.counts.in_progress} in progress · ${r.counts.resolved} resolved`+(r.total>r.items.length?` · showing the latest ${r.items.length} of ${r.total}`:"");
+    $("#inc-table tbody").innerHTML=r.items.length?r.items.map(i=>`<tr data-inc="${esc(i.number)}"><td class="mono"><b>${esc(i.number)}</b></td>
+      <td><span class="badge ${INC_SEV[i.severity]||""}">${esc(i.severity)}</span></td>
+      <td>${esc(i.title)}<div class="muted" style="font-size:12px">${esc(i.kind_name)}${i.occurrences>1?` · ${i.occurrences} times`:""}</div></td>
+      <td><a href="#" data-goto="${esc(i.number)}">${esc((i.link||{}).label||"Open")}</a></td>
+      <td><span class="badge ${i.status==="resolved"?"s-delivered":i.status==="in_progress"?"s-retrying":"s-failed"}">${INC_ST[i.status]||esc(i.status)}</span></td>
+      <td>${esc(i.assignee||"")}</td>
+      <td>${Object.entries(i.external||{}).map(([t,x])=>x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(INC_TOOLS[t])} ${esc(x.key||"")}</a>`:`<span class="${x.state==="error"?"badge s-failed":"muted"}" title="${esc(x.error||"")}">${esc(INC_TOOLS[t])}${x.state==="error"?" ✗":x.state==="pending"?" …":" ✓"}</span>`).join("<br>")}</td>
+      <td style="white-space:nowrap">${fmtTime(i.last_seen)}</td></tr>`).join("")
+      :`<tr style="cursor:default"><td colspan="8" class="muted" style="padding:14px">${$("#inc-status").value==="active"?"No open incidents.":"Nothing here."}</td></tr>`;
+    const items=Object.fromEntries(r.items.map(i=>[i.number,i]));
+    document.querySelectorAll("#inc-table [data-inc]").forEach(tr=>tr.onclick=ev=>{ if(ev.target.closest("a")) return; openIncident(tr.dataset.inc); });
+    document.querySelectorAll("#inc-table [data-goto]").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); goToIncidentLink(items[a.dataset.goto].link); });
+  }catch(e){ $("#inc-table tbody").innerHTML=`<tr><td colspan="8"><div class="alert">${esc(e.message)}</div></td></tr>`; }
+}
+["#inc-status","#inc-kind","#inc-sev"].forEach(x=>$(x).onchange=loadIncidents);
+$("#inc-q").onkeydown=e=>{ if(e.key==="Enter") loadIncidents(); };
+$("#inc-refresh").onclick=loadIncidents;
+$("#inc-scan").onclick=async()=>{ $("#inc-scan").disabled=true; try{ const r=await api("/api/v1/incidents/scan",{method:"POST"}); toast(`Checked: ${r.messages} failed message(s) looked at`); loadIncidents(); loadIncidentCount(); }catch(e){ toast(e.message); } $("#inc-scan").disabled=false; };
+/* where it happened: open that screen */
+async function goToIncidentLink(l){
+  closeModal(); l=l||{};
+  if(l.screen==="message"){ showTab("messages"); openMessage(l.id); }
+  else if(l.screen==="integration"){ showTab("integrations"); openIntegration(l.id); }
+  else if(l.screen==="drift"){ showTab("quality"); setQView("drift"); loadDrift(+l.id); }
+  else if(l.screen==="compliance"){ showTab("quality"); setQView("compliance"); }
+  else if(l.screen==="recon"){ showTab("quality"); setQView("recon"); openRecon(+l.id); }
+  else if(l.screen==="secrets"){ showTab("settings"); setTimeout(()=>{ const b=$("#sc-body"); if(b) b.scrollIntoView({behavior:"smooth",block:"center"}); },300); }
+  else if(l.screen==="jobs"){ showTab("about"); }
+  else toast("This incident has no screen to open");
+}
+async function openIncident(n){
+  let i; try{ i=await api(`/api/v1/incidents/${encodeURIComponent(n)}`); }catch(e){ toast(e.message); return; }
+  try{ history.replaceState(null,"",`#incident/${i.number}`); }catch(e){}
+  const mng=can("incidents.manage"), active=i.status!=="resolved";
+  const tools=(state.incTools||[]).filter(t=>!(i.external||{})[t]);
+  const m=modal(`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h3 style="margin:0" class="mono">${esc(i.number)}</h3>
+      <span class="badge ${INC_SEV[i.severity]||""}">${esc(i.severity)}</span>
+      <span class="badge ${i.status==="resolved"?"s-delivered":i.status==="in_progress"?"s-retrying":"s-failed"}">${INC_ST[i.status]}</span>
+      <span class="muted">${esc(i.kind_name)}${i.integration?` · <span class="mono">${esc(i.integration)}</span>`:""}</span></div>
+    <p style="font-size:15px;margin:8px 0 4px"><b>${esc(i.title)}</b></p>
+    <p class="muted" style="margin:0 0 10px;font-size:12.5px">First seen ${fmtTime(i.first_seen)} · last seen ${fmtTime(i.last_seen)}${i.occurrences>1?` · ${i.occurrences} times`:""}${i.assignee?` · assigned to <b>${esc(i.assignee)}</b>`:""}</p>
+    <button class="btn" id="inc-go"><span aria-hidden="true">↗</span> Open where it happened: ${esc((i.link||{}).label||"")}</button>
+    <div class="grid2" style="gap:10px 16px;margin-top:12px">
+      <div class="panel" style="padding:10px 12px"><b>Why</b><p style="margin:4px 0 0">${esc(i.cause||"–")}</p></div>
+      <div class="panel" style="padding:10px 12px"><b>Likely fix</b><p style="margin:4px 0 0">${esc(i.fix||"–")}</p></div></div>
+    <div id="inc-envoy" style="margin-top:10px"></div>
+    ${i.detail?`<details style="margin-top:10px"><summary>What Parley saw</summary><pre class="mono" style="white-space:pre-wrap;font-size:12px;max-height:200px;overflow:auto">${esc(i.detail)}</pre></details>`:""}
+    ${i.resolution?`<div class="banner" style="display:block;margin-top:10px">Resolved by ${esc(i.resolved_by||"")} ${fmtTime(i.resolved_at)}: ${esc(i.resolution)}</div>`:""}
+    ${Object.keys(i.external||{}).length?`<div style="margin-top:10px"><b>Also in</b> ${Object.entries(i.external).map(([t,x])=>`${esc(INC_TOOLS[t])}: ${x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.key)}</a>`:esc(x.key||x.state||"")}${x.error?` <span class="badge s-failed" title="${esc(x.error)}">not sent: ${esc(x.error.slice(0,80))}</span>`:""}`).join(" · ")}</div>`:""}
+    ${mng?`<div class="toolbar" style="margin:12px 0 0;flex-wrap:wrap">
+      ${active&&i.assignee!==state.me.username?'<button class="btn" id="inc-mine">Assign to me</button>':""}
+      ${i.status==="open"?'<button class="btn" id="inc-start">Start work</button>':""}
+      ${active?'<button class="btn primary" id="inc-resolve">Resolve…</button>':'<button class="btn" id="inc-reopen">Reopen…</button>'}
+      <button class="btn" id="inc-note">Add a note…</button>
+      ${tools.map(t=>`<button class="btn" data-raise="${t}">Raise in ${esc(INC_TOOLS[t])}</button>`).join("")}</div>`:""}
+    <h4 style="margin:14px 0 4px">History</h4>
+    <div style="max-height:220px;overflow:auto;font-size:12.5px">${(i.history||[]).map(h=>`<div style="padding:3px 0;border-bottom:1px solid var(--line)"><span class="muted">${fmtTime(h.at)} · ${esc(h.by)}</span> ${esc(h.text)}</div>`).join("")}</div>
+    <div class="actions"><button class="btn" id="inc-x">Close</button></div>`);
+  m.closest(".modal").style.width="min(920px,96vw)";
+  const close=()=>{ closeModal(); try{ history.replaceState(null,"",location.pathname); }catch(e){} };
+  m.querySelector("#inc-x").onclick=close;
+  m.querySelector("#inc-go").onclick=()=>{ try{ history.replaceState(null,"",location.pathname); }catch(e){} goToIncidentLink(i.link); };
+  const change=async(body,msg)=>{ try{ await api(`/api/v1/incidents/${i.number}`,{method:"POST",body:JSON.stringify(body)}); toast(msg); loadIncidents(); loadIncidentCount(); openIncident(i.number); }catch(e){ toast(e.message); } };
+  const b=(sel,fn)=>{ const el=m.querySelector(sel); if(el) el.onclick=fn; };
+  b("#inc-mine",()=>change({assignee:state.me.username},"Assigned to you"));
+  b("#inc-start",()=>change({status:"in_progress"},"Work started"));
+  b("#inc-resolve",()=>{ const t=prompt("How was it resolved?"); if(t&&t.trim()) change({status:"resolved",note:t.trim()},`${i.number} resolved`); });
+  b("#inc-reopen",()=>{ const t=prompt("Why reopen it?"); if(t!==null) change({status:"open",note:t.trim()},`${i.number} reopened`); });
+  b("#inc-note",()=>{ const t=prompt("Note"); if(t&&t.trim()) change({note:t.trim()},"Note added"); });
+  m.querySelectorAll("[data-raise]").forEach(x=>x.onclick=async()=>{ x.disabled=true; try{ const r=await api(`/api/v1/incidents/${i.number}/raise/${x.dataset.raise}`,{method:"POST"}); const e=r.external[x.dataset.raise]||{};
+    toast(e.error?`Not raised yet: ${e.error}`:`Raised in ${INC_TOOLS[x.dataset.raise]}${e.key?" as "+e.key:""}`); loadIncidents(); openIncident(i.number); }catch(er){ toast(er.message); x.disabled=false; } });
+  if(active) incidentEnvoy(i, m.querySelector("#inc-envoy"));
+}
+async function incidentEnvoy(i, box){
+  box.innerHTML='<span class="muted" style="font-size:12.5px">Envoy is looking at how to fix it…</span>';
+  let p; try{ p=await api(`/api/v1/incidents/${i.number}/fix`); }catch(e){ box.innerHTML=""; return; }
+  const checks=p.checks.length?`<ul style="margin:4px 0 6px;font-size:12.5px">${p.checks.map(c=>`<li>${esc(c)}</li>`).join("")}</ul>`:"";
+  const head=`<b style="color:#6b4a07"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="3.6" cy="16" r="2.4"/><circle cx="20.4" cy="16" r="2.4"/><path d="M5.6 14C8.4 5 15.6 5 18.4 14"/></g><circle cx="12" cy="7.3" r="2.3" fill="currentColor"/></svg> Fix with Envoy</b>`;
+  if(!p.available){ box.innerHTML=`<div class="panel" style="padding:10px 12px">${head}${checks}<p class="muted" style="margin:4px 0 0;font-size:12.5px">${esc(p.explain)}</p></div>`; return; }
+  if(!p.envoy){ box.innerHTML=`<div class="panel" style="padding:10px 12px">${head}${checks}<p class="muted" style="margin:4px 0 0;font-size:12.5px">Envoy can fix this one: ${esc(p.action.label.toLowerCase())}. Envoy is switched off, or you don't have assisted mapping; ask an administrator (Admin › Settings), or follow the likely fix.</p></div>`; return; }
+  box.innerHTML=`<div class="panel" style="padding:10px 12px;border-color:#e6cf97;background:#fffbf1">${head}${checks}<p style="margin:4px 0 8px;font-size:13px">${esc(p.explain)}</p>
+    <button class="btn envoy-btn" id="inc-fix"><svg class="ev-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="3.6" cy="16" r="2.4"/><circle cx="20.4" cy="16" r="2.4"/><path d="M5.6 14C8.4 5 15.6 5 18.4 14"/></g><circle cx="12" cy="7.3" r="2.3" fill="currentColor"/></svg> ${esc(p.action.label)}…</button></div>`;
+  box.querySelector("#inc-fix").onclick=async()=>{
+    if(!confirm(`${p.action.label}?\n\n${p.explain}${p.checks.length?"\n\n"+p.checks.join("\n"):""}`)) return;
+    const btn=box.querySelector("#inc-fix"); btn.disabled=true; btn.textContent="Working…";
+    try{ const r=await api(p.action.path,{method:p.action.method,body:JSON.stringify(p.action.body||{})});
+      const what=p.action.label+(r&&r.change_id?` (change request #${r.change_id})`:"");
+      const after=await api(`/api/v1/incidents/${i.number}/fixed`,{method:"POST",body:JSON.stringify({text:what})});
+      toast(after.status==="resolved"?`${i.number} fixed and resolved`:`Done: ${what}`); loadIncidents(); loadIncidentCount(); openIncident(i.number);
+    }catch(e){ btn.disabled=false; btn.textContent=p.action.label+"…"; toast(e.message); } };
+}
+/* Admin › Settings › Incidents */
+const IS_FIELDS={
+  jira:[["url","Jira address","https://your-company.atlassian.net"],["auth","Sign-in",null,{cloud:"Jira Cloud: e-mail and API token",datacenter:"Jira Data Center / Server: personal access token"}],["user","E-mail of the Jira account (Cloud)","parley-bot@your-bank.example"],["token_secret","API token: secret name","JIRA_API_TOKEN"],["project","Project key","OPS"],["issue_type","Issue type","Task"],["resolve_transition","Transition when resolved (optional)","Done"]],
+  servicenow:[["url","Instance address","https://your-bank.service-now.com"],["user","User","parley.integration"],["password_secret","Password: secret name","SNOW_PASSWORD"],["token_secret","or OAuth token: secret name","SNOW_TOKEN"],["assignment_group","Assignment group (optional)",""],["caller_id","Caller (optional)",""],["category","Category (optional)",""],["close_code","Close code when resolved","Solved (Permanently)"]],
+  webhook:[["url","Address","https://tools.your-bank.example/parley-incidents"],["secret","Signing secret: secret name (optional)","PARLEY_WEBHOOK_KEY"]]};
+async function loadIncidentSettings(){
+  if(!$("#inc-settings")||!can("roles.manage")) return;
+  let c; try{ c=await api("/api/v1/incidents/settings"); }catch(e){ return; }
+  state.incTools=c.mode==="external"?Object.keys(c.targets).filter(t=>c.targets[t].enabled):[];
+  $("#is-status").className="badge "+(c.mode==="external"?"s-approved":"s-pending"); $("#is-status").textContent=c.mode==="external"?"also raised in "+state.incTools.map(t=>INC_TOOLS[t]).join(", "):"Parley only";
+  $("#is-mode").value=c.mode; $("#is-raise").value=c.raise; $("#is-min").value=c.min_severity; $("#is-url").value=c.parley_url;
+  $("#is-tools").innerHTML=Object.entries(IS_FIELDS).map(([t,fs])=>`<fieldset style="border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:0 0 8px">
+    <legend><label style="display:inline-flex;gap:6px;align-items:center;font-weight:600"><input type="checkbox" data-is-on="${t}" ${c.targets[t].enabled?"checked":""}> ${esc(INC_TOOLS[t])}</label></legend>
+    <div class="grid2" style="gap:6px 14px;font-size:13px">${fs.map(([k,lab,ph,opts])=>`<label>${esc(lab)}${opts?`<select data-is="${t}.${k}">${Object.entries(opts).map(([v,l])=>`<option value="${v}" ${c.targets[t][k]===v?"selected":""}>${esc(l)}</option>`).join("")}</select>`
+      :`<input data-is="${t}.${k}" value="${esc(c.targets[t][k]||"")}" placeholder="${esc(ph||"")}">`}${(c.secrets_found[t]||{})[k]!==undefined?` <span class="muted">${c.secrets_found[t][k]?"✓ found":"✗ not found"}</span>`:""}</label>`).join("")}</div>
+    <button class="btn sm" data-is-test="${t}" style="margin-top:6px">Test</button> <span data-is-res="${t}" style="font-size:12.5px"></span></fieldset>`).join("");
+  document.querySelectorAll("[data-is-test]").forEach(b=>b.onclick=async()=>{ const t=b.dataset.isTest, out=document.querySelector(`[data-is-res="${t}"]`); out.textContent="Testing…";
+    try{ const r=await api(`/api/v1/incidents/settings/test/${t}`,{method:"POST",body:JSON.stringify(incidentForm().targets[t])});
+      out.innerHTML=r.ok?`<span style="color:var(--good)">✓ ${esc(r.detail)}</span>`:`<span style="color:var(--bad)">✗ ${esc(r.detail)}</span>`; }catch(e){ out.textContent=e.message; } });
+}
+function incidentForm(){
+  const targets={}; Object.keys(IS_FIELDS).forEach(t=>{ targets[t]={enabled:document.querySelector(`[data-is-on="${t}"]`).checked}; });
+  document.querySelectorAll("[data-is]").forEach(el=>{ const [t,k]=el.dataset.is.split("."); targets[t][k]=el.value.trim(); });
+  return {mode:$("#is-mode").value,raise:$("#is-raise").value,min_severity:$("#is-min").value,parley_url:$("#is-url").value.trim(),targets};
+}
+if($("#is-save")) $("#is-save").onclick=async()=>{ try{ await api("/api/v1/incidents/settings",{method:"PUT",body:JSON.stringify(incidentForm())}); $("#is-out").innerHTML=""; toast("Incident settings saved"); loadIncidentSettings(); }
+  catch(e){ $("#is-out").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
+/* links into Parley: #incident/INC000123 (from Jira, ServiceNow or an e-mail) */
+function openFromHash(){ const h=location.hash.match(/^#incident\/(INC\d+)$/i);
+  if(h && can("messages.view")){ showTab("incidents"); openIncident(h[1].toUpperCase()); } }
+window.addEventListener("hashchange",openFromHash);
+
 async function loadAll(){ if(!(await loadMe())) return;
   if(can("integrations.view")) await loadIntegrations();
   const active=document.querySelector("nav button[data-tab].active");
   if(active) active.click();                       // the dashboard (or the first screen this role may see)
   refreshPending();
+  if(can("roles.manage")) loadIncidentSettings();               // which tools an incident can be raised in
+  openFromHash();
   if(!$("#p-input").value){ const s=SAMPLES[$("#p-integration").value]; if(s) $("#p-input").value=s; } }
 loadAll();
 </script>

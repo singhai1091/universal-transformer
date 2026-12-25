@@ -70,6 +70,12 @@ def _cause(stage: str, pattern: str, values: dict[str, int], integs: set[str], d
                          f"same time (schema drift #{d['id']}).",
                 "fix": "Check the schema drift finding; Propose fix there updates the mapping.",
                 "confidence": "high", "actions": actions + [{"type": "drift", "id": d["id"]}]}
+    if stage == "charset":
+        return {"cause": "A value can't be sent in the target's character set (e.g. a Chinese, Arabic or Thai name to "
+                         "SWIFT MT, which carries Latin letters only).",
+                "fix": "Open the message and use Fix characters…: confirm or correct the suggested spelling; it is "
+                       "kept as a fix rule, so the next message with the same value goes through by itself.",
+                "confidence": "high", "actions": actions + [{"type": "charset"}]}
     if stage == "mapping" and "reference table" in p and "not found" in p:
         name = ", ".join(sorted(tables)) or "a reference table"
         return {"cause": f"The mapping uses {name}, which doesn't exist (or isn't approved yet).",
