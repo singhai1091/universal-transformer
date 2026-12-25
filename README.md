@@ -237,13 +237,21 @@ each failed, dead or rejected message (a resend that fails again joins the same 
 API changes, a configuration not as approved, a polling source, background job or reconciliation in trouble, and a
 missing secret. Each says **where it happened** (a link that opens that screen), **why** and the **likely fix**, and
 closes itself when the problem goes away (the message resent and delivered, the job working again). People with
-`incidents.manage` assign, add notes, resolve and reopen. **Fix with Envoy** (when Envoy is on): Envoy checks first
+`incidents.manage` assign, add notes, resolve, reopen and change the **category**: **fatal** (a message lost for good
+after its retries, a missing secret), **critical** (a target or source not answering, a field the mapping reads
+stopped arriving, a high-risk partner API change, a configuration changed outside approval, a failing background
+job), **major** (other failed messages, reconciliation differences), **minor** (a new unmapped field, no signed
+specification). Parley sets it; a person's choice is kept. **Fix with Envoy** (when Envoy is on): Envoy checks first
 (e.g. Test connection) and proposes one action, run with the person's own permissions after they confirm: suggested
 spellings saved as fix rules and the message resent, a resend once the target answers, a mapping fix as a change
 request, a poller run. Admin › Settings › Incidents: keep incidents in Parley only, or also raise them in **Jira**
 (Cloud or Data Center), **ServiceNow** or a signed **webhook**, automatically or by a person; one way (Parley creates
 the ticket and adds its updates); credentials by secret name only; no payloads leave Parley, and a failed message's
-error goes with its values taken out. Links back: `https://<parley>/#incident/INC000123`.
+error goes with its values taken out. Links back: `https://<parley>/#incident/INC000123`. **Microsoft Teams:** rules
+post a card in a channel for each **new** incident that matches, by category, kind, integration (`payments-*`) and
+partner (the system names on the integrations), whether incidents stay in Parley or are also raised in Jira or
+ServiceNow (the card carries the ticket number and links). Each rule names the secret that holds the channel's
+Workflows webhook address ("Post to a channel when a webhook request is received"); Test posts a sample card.
 
 **Data in every language (French, Thai, Greek, Arabic, Chinese):**
 - **Reading:** the sender's `charset` (e.g. `text/csv; charset=gb18030`) is used when the integration names no
@@ -965,9 +973,9 @@ beside the fields. Both use the same field, table and AI rules as PDF documents.
 | GET | `/api/v1/messages/{id}/charset` · `/api/v1/text-rules` · `/api/v1/charsets` | messages.view (charsets: integrations.view) |
 | POST | `/api/v1/messages/{id}/charset` `{fixes: [{value, replacement, scope}], resend}` · PATCH, DELETE `/api/v1/text-rules/{id}` | messages.resend |
 | GET | `/api/v1/languages` · `/i18n/{lang}.json` · PUT `/api/v1/auth/me/language` `{language}` | none (catalogues); signed in |
-| GET | `/api/v1/incidents` (`status=active\|open\|in_progress\|resolved`, `kind`, `severity`, `integration`, `q`) · `/summary` · `/{INC…}` · `/{INC…}/fix` (Envoy's plan) | messages.view |
-| POST | `/api/v1/incidents/{INC…}` `{status, assignee, note}` · `/{INC…}/raise/{jira\|servicenow\|webhook}` · `/{INC…}/fixed` `{text}` · `/scan` | incidents.manage |
-| GET, PUT | `/api/v1/incidents/settings` · POST `/api/v1/incidents/settings/test/{tool}` | roles.manage |
+| GET | `/api/v1/incidents` (`status=active\|open\|in_progress\|resolved`, `kind`, `category`, `integration`, `q`) · `/summary` · `/{INC…}` · `/{INC…}/fix` (Envoy's plan) | messages.view |
+| POST | `/api/v1/incidents/{INC…}` `{status, category, assignee, note}` · `/{INC…}/raise/{jira\|servicenow\|webhook}` · `/{INC…}/fixed` `{text}` · `/scan` | incidents.manage |
+| GET, PUT | `/api/v1/incidents/settings` (with `teams.rules`) · POST `/api/v1/incidents/settings/test/{tool}` · `/settings/test-teams` | roles.manage |
 | GET, PUT | `/api/v1/agents/settings` `{enabled}` (PUT: roles.manage) · GET, POST, DELETE `/api/v1/agents/tokens[/{id}]` `{name, scope: read\|propose, days}` | agents.use (all tokens: users.manage) |
 | POST | `/api/v1/integrations/{id}/run-steps` `{message_id \| sample, stop_after?, start_at?, content?}` · `/api/v1/change-sets/preview` · `/api/v1/change-sets` `{operation, find, replace, integrations?, comment}` | integrations.edit |
 | POST | `/api/v1/change-sets/{n}/approve\|reject` `{comment, acknowledge_regression}` | integrations.approve |

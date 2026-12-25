@@ -1846,6 +1846,24 @@ UPDATE alembic_version SET version_num='0019' WHERE alembic_version.version_num 
 
 /
 
+-- Running upgrade 0019 -> 0020
+
+UPDATE incidents SET severity = 'critical' WHERE severity = 'high'
+
+/
+
+UPDATE incidents SET severity = 'major' WHERE severity = 'medium'
+
+/
+
+UPDATE incidents SET severity = 'minor' WHERE severity = 'low'
+
+/
+
+UPDATE alembic_version SET version_num='0020' WHERE alembic_version.version_num = '0019'
+
+/
+
 COMMIT
 
 /

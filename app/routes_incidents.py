@@ -16,10 +16,10 @@ can_admin = require("roles.manage")
 
 
 @router.get("/api/v1/incidents")
-def incident_list(status: Optional[str] = "active", kind: Optional[str] = None, severity: Optional[str] = None,
+def incident_list(status: Optional[str] = "active", kind: Optional[str] = None, category: Optional[str] = None,
                   integration: Optional[str] = None, q: Optional[str] = None, limit: int = 200, offset: int = 0,
                   _: Principal = Depends(can_view)):
-    return incidents.listing(status or None, kind, severity, integration, q, limit, offset)
+    return incidents.listing(status or None, kind, category, integration, q, limit, offset)
 
 
 @router.get("/api/v1/incidents/summary")
@@ -42,6 +42,12 @@ def incident_settings_test(target: str, body: Optional[dict] = None, _: Principa
     return incidents.test_target(target, body)
 
 
+@router.post("/api/v1/incidents/settings/test-teams")
+def incident_settings_test_teams(body: dict, _: Principal = Depends(can_admin)):
+    """Post a test card to the Teams channel of one rule (as typed on the screen, saved or not)."""
+    return incidents.test_teams(body)
+
+
 @router.post("/api/v1/incidents/scan")
 def incident_scan(_: Principal = Depends(can_manage)):
     return incidents.scan(full=True)
@@ -54,6 +60,7 @@ def incident_get(number: str, _: Principal = Depends(can_view)):
 
 class ChangeBody(BaseModel):
     status: Optional[str] = None
+    category: Optional[str] = None
     assignee: Optional[str] = None
     note: Optional[str] = None
 

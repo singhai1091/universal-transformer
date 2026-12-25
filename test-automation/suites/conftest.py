@@ -28,12 +28,14 @@ def parley():
         yield p
         p.close()
         return
-    from framework.partners import GitPartner, HttpsPartner, SftpPartner
+    from framework.partners import GitPartner, HttpsPartner, SftpPartner, TeamsPartner
     extras, env = {}, {}
     https = HttpsPartner()
     extras["https"], env = https, {**env, **https.env()}
     git = GitPartner()
     extras["git"], env = git, {**env, **git.env()}
+    teams = TeamsPartner()
+    extras["teams"], env = teams, {**env, **teams.env()}
     try:
         sftp = SftpPartner()
         extras["sftp"], env = sftp, {**env, **sftp.env()}
@@ -45,6 +47,7 @@ def parley():
     srv.stop()
     https.stop()
     git.stop()
+    teams.stop()
     if sftp:
         sftp.stop()
 

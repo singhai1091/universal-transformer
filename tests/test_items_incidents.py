@@ -83,6 +83,7 @@ def test_a_failed_message_becomes_an_incident_with_where_why_and_fix(client):
     inc = _incident_for(client, f"message:{mid}")
     assert re.fullmatch(r"INC\d{6}", inc["number"])
     assert inc["kind"] == "message" and inc["status"] == "open" and inc["integration"] == iid
+    assert inc["category"] == "major"                  # a message stopped for repair, not lost
     assert inc["link"] == {"screen": "message", "id": mid, "label": f"Message {mid[:8]} in {iid}"}
     assert "character set" in inc["cause"] and "Fix characters" in inc["fix"]
     assert {"type": "charset"} in inc["actions"]
@@ -127,7 +128,7 @@ def test_a_resend_that_fails_again_stays_one_incident_and_a_down_target_is_not_r
     r = client.post(f"/api/v1/ingest/{iid}", json={"a": 1}, headers=TOK)
     mid = r.headers["x-message-id"]
     inc = _incident_for(client, f"message:{mid}")
-    assert "down or not answering" in inc["cause"] and inc["severity"] == "medium"
+    assert "down or not answering" in inc["cause"] and inc["category"] == "critical"
     plan = client.get(f"/api/v1/incidents/{inc['number']}/fix", headers=TOK).json()
     assert plan["available"] is False and plan["checks"][0].startswith("Test connection")
     assert "still doesn't answer" in plan["explain"]
@@ -176,7 +177,7 @@ def test_drift_jobs_pollers_and_secrets_open_and_close_their_own_incidents(clien
         db.commit()
         fid = f.id
     d = _incident_for(client, f"drift:{fid}")
-    assert d["title"] == "inc-drift: customerName stopped arriving" and d["severity"] == "high"
+    assert d["title"] == "inc-drift: customerName stopped arriving" and d["category"] == "critical"
     assert "fullName" in d["fix"] and d["link"]["screen"] == "drift"
     j = _incident_for(client, "job:inc-test-job")
     assert "database is locked" in j["cause"]
@@ -266,3 +267,129 @@ def test_manual_raising_and_a_tool_that_is_down_is_retried(client, tools, monkey
         "targets": {"webhook": {"enabled": True, "url": "https://hooks.example.test/parley"}}})
     incidents.push()
     assert client.get(f"/api/v1/incidents/{inc['number']}", headers=TOK).json()["external"]["webhook"]["state"] == "sent"
+
+
+# ------------------------------------------------------------------------------------------------ 58.1 Teams
+def _teams_rules(client, *rules, mode="parley", **extra):
+    r = client.put("/api/v1/incidents/settings", headers=TOK, json={"mode": mode, "min_category": "minor",
+                                                                      "teams": {"rules": list(rules)}, **extra})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def test_categories_people_can_change_and_old_names_still_read(client):
+    from app.db import Incident, SessionLocal
+    _, mid = _swift_name(client, "g7")
+    inc = _incident_for(client, f"message:{mid}")
+    c = checker_client(client)
+    assert c.post(f"/api/v1/incidents/{inc['number']}", json={"category": "urgent"}, headers=CSRF).status_code == 422
+    up = c.post(f"/api/v1/incidents/{inc['number']}", json={"category": "fatal"}, headers=CSRF).json()
+    assert up["category"] == "fatal" and up["history"][0]["text"] == "Category changed from major to fatal"
+    incidents.scan(full=True)                          # Parley's own rule doesn't undo a person's choice
+    assert client.get(f"/api/v1/incidents/{inc['number']}", headers=TOK).json()["category"] == "fatal"
+    with SessionLocal() as db:                         # an incident saved before categories (upgrade 0020 renames)
+        i = db.query(Incident).filter_by(number=inc["number"]).one()
+        i.severity = "high"
+        db.commit()
+    assert client.get(f"/api/v1/incidents/{inc['number']}", headers=TOK).json()["category"] == "critical"
+    got = client.get("/api/v1/incidents?status=&category=critical", headers=TOK).json()
+    assert inc["number"] in [x["number"] for x in got["items"]] and got["categories"][0] == "fatal"
+    s = client.put("/api/v1/incidents/settings", headers=TOK, json={"mode": "parley", "min_severity": "high"}).json()
+    assert s["min_category"] == "critical"
+    client.put("/api/v1/incidents/settings", headers=TOK, json={"mode": "parley", "min_category": "minor"})
+
+
+def test_teams_rules_are_checked_and_keep_the_webhook_as_a_secret_name(client):
+    bad = client.put("/api/v1/incidents/settings", headers=TOK, json={"teams": {"rules": [
+        {"name": "Ops", "webhook_secret": "https://prod-01.example.test/workflows/abc", "categories": ["fatal"]}]}})
+    assert bad.status_code == 422 and "NAME of the secret" in bad.text
+    bad = client.put("/api/v1/incidents/settings", headers=TOK, json={"teams": {"rules": [
+        {"name": "Ops", "webhook_secret": "TEAMS_OPS", "categories": ["urgent"]}]}})
+    assert bad.status_code == 422
+    bad = client.put("/api/v1/incidents/settings", headers=TOK, json={"teams": {"rules": [
+        {"name": "Ops", "webhook_secret": "TEAMS_OPS", "categories": ["fatal"], "kinds": ["weather"]}]}})
+    assert bad.status_code == 422
+    out = _teams_rules(client, {"name": "Payments ops", "webhook_secret": "TEAMS_PAY", "categories": "fatal, critical",
+                                "integrations": "inc-pay-*\ninc-swift-*", "partners": ""})
+    r = out["teams"]["rules"][0]
+    assert r["id"] == "payments-ops" and r["categories"] == ["fatal", "critical"]
+    assert r["integrations"] == ["inc-pay-*", "inc-swift-*"] and r["webhook_found"] is False
+    _teams_rules(client)
+
+
+def test_teams_gets_a_card_for_matching_new_incidents_only_with_the_ticket(client, tools, monkeypatch):
+    monkeypatch.setenv("INC_TEAMS_PAY", "https://teams.example.test/workflows/pay")
+    monkeypatch.setenv("INC_TEAMS_ALL", "https://teams.example.test/workflows/all")
+    from app import secret_store
+    secret_store.reset()
+    orig = incident_sinks.http_transport
+
+    def handler(req):
+        if "teams.example.test" in str(req.url):
+            tools.append(req)
+            return httpx.Response(202)
+        return orig.handler(req)
+    monkeypatch.setattr(incident_sinks, "http_transport", httpx.MockTransport(handler))
+    _teams_rules(client,
+                 {"name": "Payments ops", "webhook_secret": "INC_TEAMS_PAY", "categories": ["fatal", "critical"],
+                  "kinds": ["message"], "integrations": ["inc-down-*"]},
+                 {"name": "All fatal", "webhook_secret": "INC_TEAMS_ALL", "categories": ["fatal"]},
+                 mode="external", **{"raise": "auto"},
+                 targets={"jira": {"enabled": True, "url": "https://jira.example.test", "auth": "datacenter",
+                                   "token_secret": "INC_JIRA_TOKEN", "project": "OPS"},
+                          "servicenow": {"enabled": False}, "webhook": {"enabled": False}})
+    t = client.post("/api/v1/incidents/settings/test-teams", headers=TOK,
+                    json={"name": "Payments ops", "webhook_secret": "INC_TEAMS_PAY", "categories": ["fatal"]}).json()
+    assert t == {"ok": True, "detail": "The Teams channel accepted a test card"}
+    tools.clear()
+    # a major incident (characters) matches neither rule: no card, but still raised in Jira
+    _, mid = _swift_name(client, "h8")
+    minor = _incident_for(client, f"message:{mid}")
+    assert minor["category"] == "major" and "jira" in minor["external"]
+    assert not any("teams.example.test" in str(q.url) for q in tools)
+    # a target down: critical, matches "Payments ops"
+    iid = f"inc-down-{secrets_hex()}"
+    apply_change(client, iid, f"id: {iid}\nname: down\noutbound: {{type: http, url: 'http://127.0.0.1:9/x'}}\n"
+                              "source: {format: json}\ntarget: {format: json}\nmapping:\n  fields:\n    - {from: a, to: a}\n")
+    mid2 = client.post(f"/api/v1/ingest/{iid}", json={"a": 1}, headers=TOK).headers["x-message-id"]
+    crit = _incident_for(client, f"message:{mid2}")
+    assert crit["category"] == "critical"
+    posts = [q for q in tools if "teams.example.test" in str(q.url)]
+    assert [str(q.url) for q in posts] == ["https://teams.example.test/workflows/pay"]
+    card = json.loads(posts[0].content)["attachments"][0]["content"]
+    assert card["body"][0]["text"] == f"🔴 CRITICAL · {crit['number']}"
+    facts = {f["title"]: f["value"] for f in card["body"][2]["facts"]}
+    assert facts["Integration"] == iid and facts["Jira"] == crit["external"]["jira"]["key"]   # ticket on the card
+    assert [a["title"] for a in card["actions"]] == ["Open in Jira"]
+    assert crit["external"]["teams:payments-ops"]["state"] == "sent"
+    # updates never go to Teams; a person raising it to fatal posts it to the "All fatal" channel once
+    tools.clear()
+    c = checker_client(client)
+    c.post(f"/api/v1/incidents/{crit['number']}", json={"note": "Partner restarting"}, headers=CSRF)
+    c.post(f"/api/v1/incidents/{crit['number']}", json={"category": "fatal"}, headers=CSRF)
+    teams_now = [str(q.url) for q in tools if "teams.example.test" in str(q.url)]
+    assert teams_now == ["https://teams.example.test/workflows/all"]
+    c.post(f"/api/v1/incidents/{crit['number']}", json={"status": "resolved", "note": "Back up"}, headers=CSRF)
+    assert len([q for q in tools if "teams.example.test" in str(q.url)]) == 1
+    _teams_rules(client)
+
+
+def test_teams_works_with_incidents_kept_in_parley_only(client, tools, monkeypatch):
+    monkeypatch.setenv("INC_TEAMS_ALL", "https://teams.example.test/workflows/all")
+    from app import secret_store
+    secret_store.reset()
+    seen = []
+    monkeypatch.setattr(incident_sinks, "http_transport", httpx.MockTransport(
+        lambda req: (seen.append(req), httpx.Response(202))[1]))
+    _teams_rules(client, {"name": "Characters", "webhook_secret": "INC_TEAMS_ALL", "categories": ["major"],
+                          "kinds": ["message"]})
+    _, mid = _swift_name(client, "i9")
+    inc = _incident_for(client, f"message:{mid}")
+    assert list(inc["external"]) == ["teams:characters"] and len(seen) == 1
+    assert "王" not in seen[0].content.decode() and "张伟" not in seen[0].content.decode()
+    _teams_rules(client)
+
+
+def secrets_hex():
+    import secrets
+    return secrets.token_hex(3)

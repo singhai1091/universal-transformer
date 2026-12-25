@@ -212,3 +212,35 @@ class GitPartner:
 
     def stop(self) -> None:
         self.httpd.shutdown()
+
+
+class TeamsPartner:
+    """Stands in for a Microsoft Teams channel's Workflows webhook: records every card posted to it. Its address is
+    given to the Parley under test as the secret TA_TEAMS_WEBHOOK, as a bank keeps the real address."""
+
+    def __init__(self):
+        self.seen: list[dict] = []
+        seen = self.seen
+
+        class H(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+                seen.append({"path": self.path, "body": json.loads(body or b"{}")})
+                self.send_response(202)
+                self.end_headers()
+
+            def log_message(self, *a):
+                pass
+
+        self.srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+        self.url = f"http://127.0.0.1:{self.srv.server_port}/workflows/payments-ops"
+
+    def env(self) -> dict:
+        return {"TA_TEAMS_WEBHOOK": self.url}
+
+    def cards(self) -> list[dict]:
+        return [s["body"]["attachments"][0]["content"] for s in self.seen if s["body"].get("attachments")]
+
+    def stop(self) -> None:
+        self.srv.shutdown()
