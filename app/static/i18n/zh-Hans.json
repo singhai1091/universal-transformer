@@ -1481,5 +1481,11 @@
 "when {0}": "当 {0} 时",
 "would fail": "会失败",
 "your model": "您的模型",
-"{0} open · {1} in progress · {2} resolved": "{0} 个未处理 · {1} 个处理中 · {2} 个已解决"
+"{0} open · {1} in progress · {2} resolved": "{0} 个未处理 · {1} 个处理中 · {2} 个已解决",
+"Partners from a template": "从模板创建合作伙伴",
+"Draft with Envoy": "用 Envoy 起草",
+"More": "更多",
+"More integration options": "更多集成选项",
+"Mapping sheet, audit pack, history and more": "映射表、审计包、历史记录等",
+"Try a message against an integration without sending it": "在不发送的情况下用集成试运行一条消息"
 }

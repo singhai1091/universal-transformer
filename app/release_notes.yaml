@@ -118,6 +118,13 @@ releases:
               allowed to approve (matched by e-mail); otherwise a Parley checker approves it. Export to repository,
               Sync status, and the commit and pull request on each integration. Off by default; token and webhook
               secret by name only.
+          - title: A tidier Integrations screen
+            area: Integrations ▾ · an integration's More ▾
+            text: >-
+              New integration, Partners from a template, Change many integrations, Draft with Envoy and the Playground
+              are now in the Integrations menu's ▾. An integration's toolbar keeps Tests, Test connection, Ask Envoy and
+              Submit for approval; the mapping sheet, audit pack, history, Test in Playground and Request deletion are
+              under More.
           - title: Incident categories and Microsoft Teams
             area: Incidents, Admin › Settings › Incidents
             text: >-

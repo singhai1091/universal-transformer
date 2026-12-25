@@ -1480,5 +1480,11 @@
 "when {0}": "عند {0}",
 "would fail": "سيفشل",
 "your model": "نموذجك",
-"{0} open · {1} in progress · {2} resolved": "{0} مفتوحة · {1} قيد المعالجة · {2} تم حلها"
+"{0} open · {1} in progress · {2} resolved": "{0} مفتوحة · {1} قيد المعالجة · {2} تم حلها",
+"Partners from a template": "شركاء من قالب",
+"Draft with Envoy": "مسودة باستخدام Envoy",
+"More": "المزيد",
+"More integration options": "المزيد من خيارات التكامل",
+"Mapping sheet, audit pack, history and more": "ورقة الربط وحزمة التدقيق والسجل والمزيد",
+"Try a message against an integration without sending it": "جرّب رسالة على تكامل دون إرسالها"
 }

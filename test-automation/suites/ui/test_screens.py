@@ -412,6 +412,7 @@ mapping:
     assert "UI-SR-1" in out and "not sent" in out
     page.click("#sr-out details:has-text('Map') summary")
     page.screenshot(path=str(SHOTS / "integration-run-steps.png"), full_page=True)
+    page.click("#int-btn")
     page.click("#cs-open")
     page.wait_for_selector("#cs-find", timeout=10000)
     page.fill("#cs-find", "customer.name")
@@ -485,6 +486,56 @@ mapping:
     page.wait_for_function(f"document.querySelector('#en-out').innerText.includes('E-{tag}')", timeout=10000)
     page.screenshot(path=str(SHOTS / "glossary-find-entity.png"), full_page=True)
     _clean(page, "Business glossary › Definition conflicts; Find an entity")
+
+
+def test_integrations_menu_and_the_more_button(page, parley):
+    """Integrations: create and bulk actions in the menu's dropdown; the selected integration's less used
+    actions under More, with Request deletion last."""
+    iid = parley.deploy(f"""id: ta-ui-menu-{secrets.token_hex(2)}
+name: Test automation - integrations menu
+source: {{format: json}}
+target: {{format: json}}
+mapping:
+  fields: [{{from: a, to: b}}]
+""")
+    page.keyboard.press("Escape")
+    page.click("#int-label")                                     # the label still opens the screen directly
+    page.wait_for_selector("#tab-integrations:not(.hidden)", timeout=10000)
+    assert page.locator("#tab-integrations .ilist button").count() == 0     # nothing left above the list
+    page.click("#int-btn")
+    assert page.is_visible("#int-items")
+    labels = page.locator("#int-items button:visible").all_inner_texts()
+    for want in ("New integration", "Partners from a template", "Change many integrations", "Playground"):
+        assert any(want in x for x in labels), (want, labels)
+    page.screenshot(path=str(SHOTS / "integrations-menu.png"))
+    page.click("#int-items button[data-tab='playground']")
+    page.wait_for_selector("#tab-playground:not(.hidden)", timeout=10000)
+    assert "active" in page.get_attribute("#int-label", "class")
+    page.click("#int-btn")
+    page.click("#new-int")                                       # opens the new-integration choices
+    page.wait_for_selector(".choices", timeout=10000)
+    assert page.is_visible("#tab-integrations")
+    page.keyboard.press("Escape")
+    page.evaluate("closeModal()")
+    page.evaluate(f"openIntegration('{iid}')")
+    page.wait_for_function(f"document.querySelector('#i-title').textContent==='{iid}'", timeout=10000)
+    for gone in ("#i-sheet", "#i-pack", "#i-history", "#i-test", "#i-delete"):
+        assert not page.is_visible(gone), gone                   # folded under More
+    for kept in ("#i-tests", "#i-conn", "#i-save", "#i-more"):
+        assert page.is_visible(kept), kept
+    page.click("#i-more")
+    items = page.locator("#i-more-items > :visible").all_inner_texts()
+    assert items[:4] == ["Mapping sheet", "Audit pack", "History", "Test in Playground"], items
+    assert items[-1] == "Request deletion"
+    assert iid in page.get_attribute("#i-sheet", "href")
+    page.screenshot(path=str(SHOTS / "integration-more.png"))
+    page.click("#i-history")
+    assert not page.is_visible("#i-more-items")                  # closes after a choice
+    page.wait_for_selector("#i-versions:not(.hidden)", timeout=10000)
+    page.click("#i-views button[data-v='spec']")
+    assert not page.is_visible("#i-more")                        # config actions only on Configuration
+    page.click("#i-views button[data-v='config']")
+    _clean(page, "Integrations menu and More")
 
 
 def test_data_maintenance_has_testing_quality_checks_and_operations(page, parley):
@@ -676,6 +727,10 @@ def test_incidents_screen_where_why_fix_and_fix_with_envoy(page, parley):
         page.select_option("#modal-root #inc-cat", "critical")          # a person changes the category
         page.wait_for_function("document.querySelector('#modal-root #inc-cat') && "
                                "document.querySelector('#modal-root #inc-cat').value==='critical'", timeout=10000)
+        for _ in range(50):                                            # the screen saves it in the background
+            if parley.maker.get(f"/api/v1/incidents/{number}").json()["category"] == "critical":
+                break
+            page.wait_for_timeout(200)
         assert parley.maker.get(f"/api/v1/incidents/{number}").json()["category"] == "critical"
         page.wait_for_function("document.querySelector('#inc-envoy') && "
                                "document.querySelector('#inc-envoy').innerText.includes('Wang Fang') && "

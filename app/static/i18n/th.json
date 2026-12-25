@@ -1478,5 +1478,11 @@
 "when {0}": "เมื่อ {0}",
 "would fail": "จะล้มเหลว",
 "your model": "โมเดลของคุณ",
-"{0} open · {1} in progress · {2} resolved": "เปิด {0} · กำลังดำเนินการ {1} · แก้ไขแล้ว {2}"
+"{0} open · {1} in progress · {2} resolved": "เปิด {0} · กำลังดำเนินการ {1} · แก้ไขแล้ว {2}",
+"Partners from a template": "พาร์ทเนอร์จากเทมเพลต",
+"Draft with Envoy": "ร่างด้วย Envoy",
+"More": "เพิ่มเติม",
+"More integration options": "ตัวเลือกการเชื่อมต่อเพิ่มเติม",
+"Mapping sheet, audit pack, history and more": "ชีตการแมป ชุดข้อมูลตรวจสอบ ประวัติ และอื่น ๆ",
+"Try a message against an integration without sending it": "ลองข้อความกับการเชื่อมต่อโดยไม่ส่งจริง"
 }
