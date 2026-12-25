@@ -620,7 +620,11 @@ def test_switching_from_one_language_to_another_in_the_chooser(page, parley):
         page.wait_for_selector("nav")
         for code, word in words:
             word = word or cat[code]["Integrations"]
-            page.click("#user-btn")
+            for _ in range(5):               # the menu button toggles; the page may still be laying out (Arabic)
+                if page.is_visible("#m-language"):
+                    break
+                page.click("#user-btn")
+                page.wait_for_timeout(300)
             page.click("#m-language")
             page.click(f"#modal-root [data-lang='{code}']")
             page.wait_for_function(f"document.documentElement.lang==='{code}'", timeout=10000)
