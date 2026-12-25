@@ -343,3 +343,33 @@ def test_mapping_suggestions_for_field_names_in_each_language():
         assert got["Cstmr.Nm"]["from"].endswith(name), (name, got)
         assert got["InstdAmt"]["from"].endswith(amount) and got["Ccy"]["from"].endswith(ccy), name
         assert f"{name} = " in got["Cstmr.Nm"]["reason"]
+
+
+# ------------------------------------------------------------------------------------------------ 57.5 documents
+def test_spec_pdfs_embed_fonts_for_every_script_and_keep_the_text():
+    import io
+    from pdfminer.high_level import extract_text
+    from app import specs
+    doc = [{"type": "title", "text": "客户付款 · Spécification"},
+           {"type": "p", "text": "Γεώργιος Παπαδόπουλος — สมหญิง ใจดี — محمد بن عبد الله — 张伟 / 張偉 — Hélène"},
+           {"type": "table", "header": ["Source", "Cible"], "rows": [["客户名称", "Cstmr.Nm"], ["ชื่อลูกค้า", "Cstmr.Nm"]]},
+           {"type": "code", "text": "mapping:\n  fields:\n    - {from: 客户名称, to: Cstmr.Nm}"}]
+    pdf = specs.render_pdf(doc)
+    for font in (b"NotoSans", b"NotoSansThai", b"NotoNaskhArabic", b"NotoSansSC"):
+        assert font in pdf, font
+    assert len(pdf) < 400_000                         # only the characters used are embedded
+    txt = extract_text(io.BytesIO(pdf))
+    for s in ("Γεώργιος", "张伟", "張偉", "客户名称", "Hélène", "Spécification"):
+        assert s in txt, s
+
+
+def test_word_exports_lay_arabic_out_right_to_left():
+    import io
+    from docx import Document
+    from app import specs
+    d = Document(io.BytesIO(specs.render_docx([{"type": "title", "text": "Spec"},
+                                                {"type": "p", "text": "محمد بن عبد الله، بنك الإمارات دبي الوطني"},
+                                                {"type": "p", "text": "Hélène Côté"}])))
+    p_ar, p_fr = d.paragraphs[1], d.paragraphs[2]
+    assert "w:bidi" in p_ar._p.xml and "w:rtl" in p_ar._p.xml
+    assert "w:bidi" not in p_fr._p.xml

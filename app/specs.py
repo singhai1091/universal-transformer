@@ -448,18 +448,20 @@ def render_pdf(doc: list[dict]) -> bytes:
                                     Table, TableStyle)
 
     ss = getSampleStyleSheet()
-    body = ParagraphStyle("b", parent=ss["BodyText"], fontName="Helvetica", fontSize=10, leading=14, textColor=INK)
+    from . import pdftext                 # Thai, Arabic, Chinese and Greek shown, not boxes (roadmap item 57.5)
+    F, FB = pdftext.body_fonts()
+    body = ParagraphStyle("b", parent=ss["BodyText"], fontName=F, fontSize=10, leading=14, textColor=INK)
     small = ParagraphStyle("s", parent=body, fontSize=8.5, leading=11)
-    small_b = ParagraphStyle("sb", parent=small, fontName="Helvetica-Bold", textColor=colors.white)
-    title = ParagraphStyle("t", parent=body, fontName="Helvetica-Bold", fontSize=18, leading=22, textColor=PETROL,
+    small_b = ParagraphStyle("sb", parent=small, fontName=FB, textColor=colors.white)
+    title = ParagraphStyle("t", parent=body, fontName=FB, fontSize=18, leading=22, textColor=PETROL,
                            spaceAfter=8)
-    h2 = ParagraphStyle("h2", parent=body, fontName="Helvetica-Bold", fontSize=13, leading=17, textColor=PETROL,
+    h2 = ParagraphStyle("h2", parent=body, fontName=FB, fontSize=13, leading=17, textColor=PETROL,
                         spaceBefore=12, spaceAfter=5)
-    h3 = ParagraphStyle("h3", parent=body, fontName="Helvetica-Bold", fontSize=10.5, textColor=INK, spaceBefore=6)
+    h3 = ParagraphStyle("h3", parent=body, fontName=FB, fontSize=10.5, textColor=INK, spaceBefore=6)
     code = ParagraphStyle("c", parent=body, fontName="Courier", fontSize=7.8, leading=9.5,
                           backColor=colors.HexColor("#F6F4EF"), borderPadding=6, leftIndent=4, rightIndent=4)
     width = A4[0] - 36 * mm
-    esc = lambda s: html.escape(str(s))  # noqa: E731
+    esc = lambda s: pdftext.runs(html.escape(str(s)))  # noqa: E731
     story = []
     for b in doc:
         t = b["type"]
@@ -477,7 +479,11 @@ def render_pdf(doc: list[dict]) -> bytes:
                                       bulletType="bullet", start="•", leftIndent=12))
         elif t == "code":
             story.append(Spacer(1, 3))
-            story.append(Preformatted(b["text"], code, maxLineLength=110))
+            if b["text"].isascii():
+                story.append(Preformatted(b["text"], code, maxLineLength=110))
+            else:                         # a configuration with Chinese or Arabic field names: their fonts too
+                from reportlab.platypus import XPreformatted
+                story.append(XPreformatted(pdftext.runs(html.escape(b["text"])), code))
             story.append(Spacer(1, 6))
         elif t in ("kv", "table"):
             if t == "kv":
@@ -520,8 +526,10 @@ def render_pdf(doc: list[dict]) -> bytes:
         canvas.setStrokeColor(colors.HexColor(LINE))
         canvas.line(18 * mm, 14 * mm, A4[0] - 18 * mm, 14 * mm)
         canvas.setFillColor(colors.HexColor(MUTED))
+        foot = (doc[0]["text"] if doc else "")[:110]
+        canvas.setFont(pdftext.font_for(foot), 8)
+        canvas.drawString(18 * mm, 10 * mm, pdftext.line(foot))
         canvas.setFont("Helvetica", 8)
-        canvas.drawString(18 * mm, 10 * mm, (doc[0]["text"] if doc else "")[:110])
         canvas.drawRightString(A4[0] - 18 * mm, 10 * mm, f"{brand.NAME} · Page {d.page}")
         canvas.restoreState()
 
@@ -531,6 +539,25 @@ def render_pdf(doc: list[dict]) -> bytes:
                       creator=f"{brand.NAME} - {brand.CATEGORY}").build(
         story, onFirstPage=frame, onLaterPages=frame)
     return buf.getvalue()
+
+
+def _right_to_left(d, qn, OxmlElement) -> None:
+    """Arabic runs marked right to left, and paragraphs that are mostly Arabic laid out right to left (item 57.5)."""
+    import re as _re
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    ar = _re.compile(r"[\u0600-\u06ff\u0750-\u077f\ufb50-\ufeff]")
+    paras = list(d.paragraphs) + [p for t in d.tables for row in t.rows for c in row.cells for p in c.paragraphs]
+    for p in paras:
+        text = p.text
+        if not ar.search(text):
+            continue
+        for r in p.runs:
+            if ar.search(r.text):
+                r._element.get_or_add_rPr().append(OxmlElement("w:rtl"))
+        letters = [c for c in text if c.isalpha()]
+        if letters and sum(1 for c in letters if ar.match(c)) * 2 > len(letters):
+            p._p.get_or_add_pPr().append(OxmlElement("w:bidi"))
+            p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
 
 
 def render_docx(doc: list[dict]) -> bytes:
@@ -546,6 +573,9 @@ def render_docx(doc: list[dict]) -> bytes:
     d = Document()
     st = d.styles["Normal"]
     st.font.name, st.font.size = "Calibri", Pt(10.5)
+    rf = st.element.get_or_add_rPr().get_or_add_rFonts()      # Chinese, Thai and Arabic fonts (roadmap item 57.5)
+    rf.set(qn("w:eastAsia"), "Microsoft YaHei")
+    rf.set(qn("w:cs"), "Tahoma")
     petrol = RGBColor.from_string(PETROL.lstrip("#").upper())
     sec = d.sections[0]
     hp = sec.header.paragraphs[0]
@@ -618,6 +648,7 @@ def render_docx(doc: list[dict]) -> bytes:
                         shade(c, "F6F4EF")
             d.add_paragraph()
     buf = io.BytesIO()
+    _right_to_left(d, qn, OxmlElement)
     d.save(buf)
     return buf.getvalue()
 
