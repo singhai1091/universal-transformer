@@ -24,7 +24,11 @@ except ImportError:                      # pragma: no cover - regex is a depende
 
 # ------------------------------------------------------------------------------------------------ one form
 def nfc(s: str) -> str:
-    return unicodedata.normalize("NFC", s) if s and not s.isascii() else s
+    """One form: NFC, and Thai SARA AM as one character (OCR and some keyboards write ำ as ํ + า)."""
+    if not s or s.isascii():
+        return s
+    s = unicodedata.normalize("NFC", s)
+    return s.replace("\u0e4d\u0e32", "\u0e33") if "\u0e4d" in s else s
 
 
 def nfc_tree(data: Any) -> Any:

@@ -373,3 +373,79 @@ def test_word_exports_lay_arabic_out_right_to_left():
     p_ar, p_fr = d.paragraphs[1], d.paragraphs[2]
     assert "w:bidi" in p_ar._p.xml and "w:rtl" in p_ar._p.xml
     assert "w:bidi" not in p_fr._p.xml
+
+
+# ------------------------------------------------------------------------------------------------ 57.6 OCR
+def _scan(lines: list[str]) -> bytes:
+    """A scanned-looking PNG of these lines, drawn with Parley's own fonts (Arabic shaped, right to left)."""
+    import io
+    from PIL import Image, ImageDraw, ImageFont
+    from app import pdftext
+    font = {"PSans": "NotoSans-Regular.ttf", "PThai": "NotoSansThai-Regular.ttf", "PArabic": "NotoNaskhArabic-Regular.ttf",
+            "PCJK": "NotoSansSC-Regular.ttf"}
+    img = Image.new("L", (1800, 120 + 110 * len(lines)), 255)
+    d = ImageDraw.Draw(img)
+    y = 60
+    for ln in lines:
+        f = ImageFont.truetype(str(pdftext.FONTS / font[pdftext.font_for(ln)]), 54)
+        from PIL import features             # Pillow with Raqm lays Arabic out itself; without it, shape first
+        d.text((60, y), ln if features.check("raqm") else pdftext.line(ln), fill=0, font=f)
+        y += 110
+    buf = io.BytesIO()
+    img.save(buf, "PNG")
+    return buf.getvalue()
+
+
+def _have(*packs):
+    import shutil
+    if not shutil.which("tesseract"):
+        return False
+    import pytesseract
+    return set(packs) <= set(pytesseract.get_languages(config=""))
+
+
+OCR_CASES = [   # (language, pack, lines, name, amount label, date label)
+    ("fr", "fra", ["Bénéficiaire : Hélène Côté", "Montant : 1 250,50 EUR", "Date : 25 décembre 2026"], "Hélène", "Montant", "Date"),
+    ("th", "tha", ["ผู้รับเงิน สมหญิง ใจดี", "จำนวนเงิน 1,250.50 บาท", "วันที่ 25/12/2569"], "สมหญิง", "จำนวนเงิน", "วันที่"),
+    ("el", "ell", ["Δικαιούχος Γεώργιος Παπαδόπουλος", "Ποσό 1.250,50 EUR", "Ημερομηνία 25 Δεκεμβρίου 2026"], "Γεώργιος",
+     "Ποσό", "Ημερομηνία"),
+    ("ar", "ara", ["المستفيد محمد بن عبد الله", "المبلغ 1250.50", "التاريخ 25/12/2026"], "محمد", None, None),
+    ("zh-Hans", "chi_sim", ["收款人 张伟", "金额 1,250.50 元", "日期 2026年12月25日"], "张伟", "金额", "日期"),
+    ("zh-Hant", "chi_tra", ["收款人 張偉", "金額 1,250.50 元", "日期 2026年12月25日"], "張偉", "金額", "日期"),
+]
+
+
+@pytest.mark.parametrize("lang,pack,lines,name,amt,dt", OCR_CASES, ids=[c[0] for c in OCR_CASES])
+def test_scanned_documents_are_read_in_each_language(lang, pack, lines, name, amt, dt):
+    if not _have(pack):
+        pytest.skip(f"Tesseract language pack {pack} not installed here (it is in the image and in CI)")
+    if amt:                                  # labels in the document's own language
+        fields = [{"name": "amount", "after": amt, "type": "amount"}, {"name": "date", "after": dt, "type": "date"}]
+    else:                                    # Arabic reads right to left: the value is found by its shape
+        fields = [{"name": "amount", "find": r"(\d+[.,]\d{2})", "type": "amount"},
+                  {"name": "date", "find": r"(\d{1,2}/\d{1,2}/\d{4})", "type": "date"}]
+    spec = {"source": {"format": "image", "options": {"ocr_language": [lang], "fields": fields}},
+            "target": {"format": "json"},
+            "mapping": {"fields": [{"from": "fields.amount", "to": "amount"}, {"from": "fields.date", "to": "date"},
+                                   {"from": "text", "to": "text"}]}}
+    out = json.loads(run(_scan(lines), spec))
+    assert name in out["text"].replace(" ", "") or name in out["text"], out["text"]
+    assert out["amount"] == 1250.5, out
+    assert out["date"] == "2026-12-25", out
+
+
+def test_an_ocr_language_that_isnt_installed_is_named_with_its_package():
+    from app.transform.pdf import PdfError, ocr_lang
+    if not _have("eng"):
+        pytest.skip("Tesseract not installed")
+    with pytest.raises(PdfError) as e:
+        ocr_lang(["xx_none"])
+    assert "tesseract-ocr-xx-none" in str(e.value)
+    assert ocr_lang(["en"]) == "eng"
+
+
+def test_thai_sara_am_written_two_ways_is_one_text():
+    typed, ocr = "จำนวนเงิน", "จ\u0e4d\u0e32นวนเงิน"
+    assert typed != ocr and text.nfc(ocr) == typed
+    spec = {"source": {"format": "json"}, "target": {"format": "json"}, "mapping": {"fields": [{"from": "n", "to": "n"}]}}
+    assert run(json.dumps({"n": ocr}).encode(), spec) == run(json.dumps({"n": typed}).encode(), spec)

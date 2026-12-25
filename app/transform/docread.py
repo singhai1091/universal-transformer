@@ -121,7 +121,8 @@ def parse_image(raw: str | bytes, options: dict) -> dict:
         frames = [ImageOps.exif_transpose(f.copy()) for f in ImageSequence.Iterator(img)]
     except Exception as e:  # noqa: BLE001
         raise PdfError(f"Not a readable {kind.upper()} image: {type(e).__name__}") from e
-    lang = options.get("ocr_language", "eng")
+    from .pdf import ocr_lang
+    lang = ocr_lang(options.get("ocr_language", "eng"))           # fr, th, el, ar, zh-Hans, zh-Hant (item 57.6)
     pages = []
     for n, f in enumerate(frames, start=1):
         if f.mode not in ("L", "RGB"):
@@ -129,7 +130,8 @@ def parse_image(raw: str | bytes, options: dict) -> dict:
         if max(f.size) < 1500:               # small images read better enlarged
             scale = 1500 / max(f.size)
             f = f.resize((round(f.width * scale), round(f.height * scale)))
-        text = pytesseract.image_to_string(f, lang=lang, config="--psm 6")
+        from ..text import nfc
+        text = nfc(pytesseract.image_to_string(f, lang=lang, config="--psm 6"))
         lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
         pages.append({"number": n, "text": "\n".join(lines), "ocr": True})
     return extract(pages, options, {"image": {"type": kind, "pages": len(frames)}})

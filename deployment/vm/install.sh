@@ -64,8 +64,8 @@ say "Installing Parley $VERSION into $RELEASE (Python: $PYTHON)"
 # ---------------------------------------------------------------- OS packages (OCR)
 if [ "$PACKAGES" = 1 ]; then
   if command -v tesseract >/dev/null 2>&1; then :
-  elif command -v dnf >/dev/null 2>&1; then dnf install -y tesseract || echo "install: tesseract not installed (scanned PDFs won't be read)"
-  elif command -v apt-get >/dev/null 2>&1; then apt-get install -y tesseract-ocr || echo "install: tesseract not installed (scanned PDFs won't be read)"
+  elif command -v dnf >/dev/null 2>&1; then dnf install -y tesseract tesseract-langpack-fra tesseract-langpack-tha tesseract-langpack-ell tesseract-langpack-ara tesseract-langpack-chi_sim tesseract-langpack-chi_tra || echo "install: tesseract not installed (scanned PDFs won't be read)"
+  elif command -v apt-get >/dev/null 2>&1; then apt-get install -y tesseract-ocr tesseract-ocr-fra tesseract-ocr-tha tesseract-ocr-ell tesseract-ocr-ara tesseract-ocr-chi-sim tesseract-ocr-chi-tra || echo "install: tesseract not installed (scanned PDFs won't be read)"
   fi
 fi
 
