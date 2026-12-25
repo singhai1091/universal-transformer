@@ -108,7 +108,10 @@ def describe_format(fmt: str, options: dict) -> str:
 
 TRANSFORM_WORDS = {"upper": "convert to upper case", "lower": "convert to lower case", "trim": "remove spaces",
                    "int": "convert to whole number", "float": "convert to number", "str": "convert to text",
-                   "bool": "convert to true/false", "list": "make a list", "count": "count the items"}
+                   "bool": "convert to true/false", "list": "make a list", "count": "count the items",
+                   "digits": "digits of any script as 0-9", "nfc": "one Unicode form",
+                   "number": "read as a number (any script's digits)",
+                   "number:comma": "read as a number with a decimal comma (any script's digits)"}
 
 
 def _describe_transform(t: str) -> str:

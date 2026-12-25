@@ -244,6 +244,22 @@ def login_page(ut_session: Optional[str] = Cookie(default=None)):
     return FileResponse(STATIC / "login.html")
 
 
+def _charset(integ, raw: bytes, content_type: str | None) -> bytes:
+    """The sender's charset (text/csv; charset=gb18030) when the integration names no encoding: the message is
+    read in it and kept as UTF-8 from here on (roadmap item 57). XML declares its own encoding; binary formats
+    have none."""
+    from .text import charset_of
+    from .transform.formats import BINARY
+    cs = charset_of(content_type)
+    if not cs or cs in ("utf-8", "ascii") or integ.source.format in BINARY or integ.source.format == "xml" \
+            or (integ.source.options or {}).get("encoding"):
+        return raw
+    try:
+        return raw.decode(cs).encode("utf-8")
+    except UnicodeDecodeError as e:
+        raise HTTPException(422, f"The message isn't valid {cs} as its Content-Type says (byte {e.start})") from e
+
+
 @app.post("/api/v1/ingest/{integration_id}")
 async def ingest(integration_id: str, request: Request):
     integ = registry.get(integration_id)
@@ -257,6 +273,7 @@ async def ingest(integration_id: str, request: Request):
     except AuthError as e:
         raise HTTPException(e.status, str(e)) from e
     raw = await request.body()
+    raw = _charset(integ, raw, headers.get("content-type"))
     from starlette.concurrency import run_in_threadpool
     if integ.queue.enabled:                  # accept now, process from the queue (item 48)
         from . import queue as mq

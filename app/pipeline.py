@@ -196,8 +196,8 @@ def _process(integ: Integration, raw: str | bytes, *, headers: dict | None = Non
         text = base64.b64encode(raw).decode() if isinstance(raw, bytes) else raw
     elif isinstance(raw, bytes):
         try:   # stored copy in the message's own encoding, so operators see the real characters
-            from .transform.formats import FormatError, decode_text
-            text = decode_text(raw, (integ.source.options or {}).get("encoding")) if integ.source.format != "xml" \
+            from .transform.formats import FormatError, decode_with
+            text = decode_with(raw, integ.source.options) if integ.source.format != "xml" \
                 else raw.decode("utf-8", errors="replace")
         except FormatError:
             text = raw.decode("utf-8", errors="replace")

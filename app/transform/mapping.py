@@ -234,9 +234,20 @@ def assign(target: dict, tokens: list, idx: tuple, value: Any) -> None:
 
 # ------------------------------------------------------------ value transforms
 def _date(value: Any, spec: str) -> str:
-    # spec: "date:%Y-%m-%d->%d.%m.%Y"
+    """date:%Y-%m-%d->%d.%m.%Y; also month names in French, Greek, Thai, Arabic and Chinese (%B, %b), Thai
+    Buddhist years (%BY) and digits of any script; output month names in a language with @fr, @el, @th, @ar or
+    @zh at the end (date:%Y-%m-%d->%d %B %Y@fr). Roadmap item 57."""
+    from ..text import format_date, parse_date
     src, dst = spec.split(":", 1)[1].split("->")
-    return datetime.strptime(str(value), src).strftime(dst)
+    lang = None
+    if re.search(r"@[a-z]{2}$", dst):
+        dst, lang = dst[:-3], dst[-2:]
+    return format_date(parse_date(value, src), dst, lang)
+
+
+def _num(v: Any, decimal: str = ".") -> str:
+    from ..text import number_text
+    return number_text(v, decimal)
 
 
 TRANSFORMS = {
@@ -244,8 +255,10 @@ TRANSFORMS = {
     "lower": lambda v: str(v).lower(),
     "trim": lambda v: str(v).strip(),
     "str": lambda v: "" if v is None else str(v),
-    "int": lambda v: int(float(v)),
-    "float": lambda v: float(v),
+    "int": lambda v: int(float(_num(v))),
+    "float": lambda v: float(_num(v)),
+    "digits": lambda v: __import__("app.text", fromlist=["ascii_digits"]).ascii_digits(str(v)),   # ١٢٣ → 123
+    "nfc": lambda v: __import__("app.text", fromlist=["nfc"]).nfc(str(v)),
     "bool": lambda v: str(v).strip().lower() in ("1", "true", "yes", "y", "x"),
     "list": lambda v: v if isinstance(v, list) else [v],
     "count": lambda v: len(v) if isinstance(v, list) else 1,
@@ -284,16 +297,25 @@ def apply_transform(value: Any, spec: str | list | None) -> Any:
             value = " ".join(str(value).split("\n")[int(a) if a else None:int(b) if b else None]) or None
         elif s.startswith("strip:"):     # strip:/ -> remove these characters at both ends
             value = str(value).strip(s[6:] or None)
-        elif s.startswith("max:"):       # max:35 -> cut to 35 characters
-            value = str(value)[:int(s[4:])]
+        elif s.startswith("max:"):       # max:35 -> cut to 35 characters, never parting a letter from its marks;
+            from ..text import cut       # max:35:bytes:gbk / max:35:display -> in bytes of an encoding / columns
+            bits = s[4:].split(":")
+            value = cut(str(value), int(bits[0]), bits[1] if len(bits) > 1 else "characters",
+                        bits[2] if len(bits) > 2 else None)
         elif s.startswith("regex:"):     # regex:^/(.*) -> first group (or the whole match); no match -> empty
             m = re.search(s[6:], str(value))
             value = (m.group(1) if m.groups() else m.group(0)) if m else None
         elif s.startswith("now"):        # now / now:%Y-%m-%d -> current UTC time (use with value: x)
             fmt = s[4:] if s.startswith("now:") else "%Y-%m-%dT%H:%M:%S"
             value = datetime.now(timezone.utc).strftime(fmt)
-        elif s == "decimal_comma":       # "1250,50" -> "1250.50"
-            value = str(value).replace(",", ".")
+        elif s == "decimal_comma":       # "1250,50", "1.250,50", "1 250,50" -> "1250.50" (any script's digits)
+            value = _num(value, ",")
+        elif s in ("number", "number:comma"):   # "١٬٢٥٠٫٥٠", "๑,๒๕๐.๕๐", "１２５０" -> "1250.50"; :comma for 1 234,56
+            value = _num(value, "," if s.endswith("comma") else ".")
+            try:
+                float(value)
+            except ValueError:
+                raise MappingError(f"Transform '{s}': {value!r} is not a number") from None
         elif s.startswith("comma_decimal"):   # 1250.5 -> "1250,50" (comma_decimal:2)
             places = int(s.split(":")[1]) if ":" in s else 2
             try:

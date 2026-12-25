@@ -294,11 +294,32 @@ def parse_txt(raw: str, options: dict) -> Any:
         fields = options.get("fields") or []
         if not fields:
             raise FormatError("txt fixed_width needs options.fields: [{name, start, length}]")
+        unit, enc = _unit(options)
         rows = []
         for ln in lines:
-            rows.append({f["name"]: ln[f["start"]: f["start"] + f["length"]].strip() for f in fields})
+            if unit == "characters":
+                rows.append({f["name"]: ln[f["start"]: f["start"] + f["length"]].strip() for f in fields})
+                continue
+            from ..text import slice_bytes, slice_display
+            try:
+                rows.append({f["name"]: (slice_bytes(ln, f["start"], f["length"], enc) if unit == "bytes"
+                                         else slice_display(ln, f["start"], f["length"])).strip() for f in fields})
+            except ValueError as e:
+                raise FormatError(str(e)) from e
         return {"rows": rows}
     raise FormatError(f"Unknown txt mode '{mode}'")
+
+
+def _unit(options: dict) -> tuple[str, str]:
+    """Fixed-width lengths count characters (default), bytes in the file's encoding (legacy Chinese GBK / Big5
+    files: two bytes a character) or display columns (Chinese two, marks none). Roadmap item 57."""
+    unit = options.get("length_unit", "characters")
+    if unit not in ("characters", "bytes", "display"):
+        raise FormatError("options.length_unit must be characters, bytes or display")
+    enc = options.get("encoding") or "utf-8"
+    if unit == "bytes" and str(enc).lower() == "auto":
+        raise FormatError("length_unit: bytes needs a named encoding, not auto")
+    return unit, enc
 
 
 def serialize_txt(data: Any, options: dict) -> str:
@@ -314,15 +335,20 @@ def serialize_txt(data: Any, options: dict) -> str:
         sep = options.get("separator", "=")
         return "".join(f"{k}{sep}{_scalar(v)}\n" for k, v in (data or {}).items() if not isinstance(v, (dict, list)))
     if mode == "fixed_width":
+        from ..text import length as tlen, pad as tpad
         fields = options.get("fields") or []
+        unit, enc = _unit(options)
         out = []
         for r in _rows(data, options):
             line = ""
             for f in fields:
-                val = _scalar(r.get(f["name"]))[: f["length"]]
-                pad = f.get("pad", " ")
-                val = val.rjust(f["length"], pad) if f.get("align") == "right" else val.ljust(f["length"], pad)
-                line = line.ljust(f["start"]) + val
+                try:
+                    val = tpad(_scalar(r.get(f["name"])), f["length"], unit, enc, f.get("align") == "right",
+                               f.get("pad", " "))
+                except (ValueError, UnicodeEncodeError) as e:
+                    raise FormatError(f"Field {f['name']}: {e}") from e
+                gap = f["start"] - tlen(line, unit, enc)
+                line = (line + " " * gap if gap > 0 else line) + val
             out.append(line)
         return "\n".join(out) + "\n"
     raise FormatError(f"Unknown txt mode '{mode}'")
@@ -475,9 +501,16 @@ CONTENT_TYPES = {
 }
 
 
-def decode_text(raw: bytes, encoding: str | None = None) -> str:
-    """Bytes to text: the configured encoding (e.g. utf-16, cp1252, iso-8859-1, shift_jis), else UTF-8
-    with or without a byte-order mark; a UTF-16 byte-order mark is always honoured."""
+def decode_text(raw: bytes, encoding: str | None = None, candidates: list[str] | None = None) -> str:
+    """Bytes to text: the configured encoding (e.g. utf-16, cp1252, gb18030, big5, cp874, cp1253, cp1256), else
+    UTF-8 with or without a byte-order mark; a UTF-16 byte-order mark is always honoured. encoding: auto finds it
+    (byte-order mark, UTF-8, then the candidates in order, then a best guess). Roadmap items 19 and 57."""
+    if encoding and str(encoding).lower() == "auto":
+        from ..text import detect
+        try:
+            return detect(raw, candidates)[0]
+        except ValueError as e:
+            raise FormatError(str(e)) from e
     if encoding:
         try:
             return raw.decode(encoding)
@@ -491,14 +524,19 @@ def decode_text(raw: bytes, encoding: str | None = None) -> str:
         return raw.decode("utf-8-sig")
     except UnicodeDecodeError as e:
         raise FormatError(f"The message is not valid UTF-8 (byte {e.start}); set source.options.encoding, "
-                          "for example cp1252, iso-8859-1 or utf-16") from e
+                          "for example gb18030, big5, cp874, cp1253, cp1256, cp1252 or auto") from e
+
+
+def decode_with(raw: bytes, options: dict | None) -> str:
+    o = options or {}
+    return decode_text(raw, o.get("encoding"), o.get("encoding_candidates"))
 
 
 def parse(raw: str | bytes, fmt: str, options: dict | None = None) -> Any:
     if fmt not in PARSERS:
         raise FormatError(f"Unsupported source format '{fmt}'")
     if isinstance(raw, bytes) and fmt != "xml" and fmt not in BINARY:
-        raw = decode_text(raw, (options or {}).get("encoding"))
+        raw = decode_with(raw, options)
     return PARSERS[fmt](raw, options or {})
 
 

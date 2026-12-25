@@ -1,0 +1,146 @@
+"""Roadmap item 57: data in every language (French, Thai, Greek, Arabic, Chinese). Names and values fictional."""
+import json
+import unicodedata
+
+import pytest
+
+from app import text
+from app.transform.engine import transform
+from app.transform.mapping import apply_transform
+from tests.conftest import apply_change
+
+TOK = {"X-Admin-Token": "admin-secret"}
+NAMES = {"fr": "Hélène Côté-Lefèvre", "th": "นางสาวสมหญิง ใจดี", "el": "Γεώργιος Παπαδόπουλος",
+         "ar": "محمد بن عبد الله", "zh": "张伟", "zh-Hant": "張偉"}
+LEGACY = {"fr": "cp1252", "th": "cp874", "el": "cp1253", "ar": "cp1256", "zh": "gb18030", "zh-Hant": "big5"}
+
+
+def run(raw, spec):
+    return transform(raw, spec).output
+
+
+# ------------------------------------------------------------------------------------------------ 57.1 text basics
+@pytest.mark.parametrize("lang", list(NAMES))
+def test_the_senders_charset_is_honoured_and_the_text_stored_intact(client, lang):
+    iid = f"lang-http-{lang.lower()}"
+    apply_change(client, iid, f"id: {iid}\nname: names\noutbound: {{type: none}}\nsource: {{format: csv}}\n"
+                              "target: {format: json}\nmapping:\n  fields:\n    - {from: 'rows[*].name', to: 'out[*].nm'}\n")
+    name, enc = NAMES[lang], LEGACY[lang]
+    r = client.post(f"/api/v1/ingest/{iid}", content=f"name\n{name}\n".encode(enc),
+                    headers={**TOK, "Content-Type": f"text/csv; charset={enc}"})
+    assert r.status_code == 200, r.text
+    assert json.loads(r.text)["out"][0]["nm"] == name
+    m = client.get(f"/api/v1/messages/{r.headers['x-message-id']}", headers=TOK).json()
+    assert name in json.dumps(m, ensure_ascii=False)
+    bad = client.post(f"/api/v1/ingest/{iid}", content=b"name\n\xff\xfe\xfa\n", headers={**TOK, "Content-Type": "text/csv; charset=utf-8"})
+    assert bad.status_code == 422
+
+
+def test_encoding_auto_finds_utf8_and_the_listed_legacy_encodings():
+    for lang, name in NAMES.items():
+        spec = {"source": {"format": "csv", "options": {"encoding": "auto", "encoding_candidates": [LEGACY[lang]]}},
+                "target": {"format": "json"}, "mapping": {"fields": [{"from": "rows[*].name", "to": "n[*]"}]}}
+        assert name in run(f"name\n{name}\n".encode(LEGACY[lang]), spec), lang
+        assert name in run(f"name\n{name}\n".encode("utf-8"), spec), lang
+
+
+def test_one_unicode_form_whatever_the_sender_typed():
+    composed, decomposed = unicodedata.normalize("NFC", "Hélène"), unicodedata.normalize("NFD", "Hélène")
+    assert composed != decomposed
+    spec = {"source": {"format": "json"}, "target": {"format": "json"}, "mapping": {"fields": [{"from": "n", "to": "n"}]}}
+    a = run(json.dumps({"n": composed}).encode(), spec)
+    b = run(json.dumps({"n": decomposed}).encode(), spec)
+    assert a == b
+    keep = {**spec, "source": {"format": "json", "options": {"normalize": "none"}}}
+    assert run(json.dumps({"n": decomposed}).encode(), keep) != a
+
+
+def test_fixed_width_lengths_in_bytes_for_chinese_legacy_files():
+    rec = "张伟".encode("gbk").ljust(12, b" ") + b"0000125050"           # 2 bytes a character in GBK
+    opts = {"encoding": "gbk", "mode": "fixed_width", "length_unit": "bytes",
+            "fields": [{"name": "nm", "start": 0, "length": 12}, {"name": "amt", "start": 12, "length": 10}]}
+    out = json.loads(run(rec + b"\n", {"source": {"format": "txt", "options": opts}, "target": {"format": "json"},
+                                       "mapping": {"fields": [{"from": "rows[*].nm", "to": "r[*].nm"},
+                                                              {"from": "rows[*].amt", "to": "r[*].amt"}]}}))
+    assert out["r"][0] == {"nm": "张伟", "amt": "0000125050"}
+    # written back in bytes: a name too long is cut on a whole character, never half of one
+    wr = run(json.dumps({"rows": [{"nm": "中国工商银行股份有限公司", "amt": "1"}]}, ensure_ascii=False).encode(),
+             {"source": {"format": "json"}, "target": {"format": "txt", "options": {**opts, "fields": [
+                 {"name": "nm", "start": 0, "length": 11}, {"name": "amt", "start": 11, "length": 4, "align": "right"}]}},
+              "mapping": {"fields": [{"from": "rows", "to": "rows"}]}})
+    line = wr.rstrip("\n")
+    assert len(line.encode("gbk")) == 15 and line.startswith("中国工商银") and line.endswith("   1")
+    with pytest.raises(Exception) as e:     # a byte position inside a character is refused, not garbled
+        run(rec + b"\n", {"source": {"format": "txt", "options": {**opts, "fields": [{"name": "nm", "start": 1, "length": 4}]}},
+                          "target": {"format": "json"}, "mapping": {"fields": [{"from": "rows", "to": "rows"}]}})
+    assert "split a character" in str(e.value)
+
+
+def test_fixed_width_in_display_columns():
+    assert text.length("张伟ab", "display") == 6 and text.length("ที่นี่", "display") == 2
+    assert text.pad("张伟", 6, "display") == "张伟  "
+
+
+def test_cutting_never_parts_a_letter_from_its_marks():
+    thai = "ที่นี่"                 # ที่ = THO + SARA II + MAI EK: three characters, one letter on screen
+    assert apply_transform(thai, "max:4") == "ที่"         # a plain cut would leave ที่น + nothing, or drop the tone
+    assert apply_transform(thai, "max:2") == ""           # the limit holds: no letter fits without its marks
+    arabic = "مُحَمَّد"
+    cut = apply_transform(arabic, "max:3")
+    assert not unicodedata.combining(arabic[len(cut)]) if len(cut) < len(arabic) else True
+    assert apply_transform("e\u0301te\u0301", "max:1") == "é"           # composed first, then cut
+    assert apply_transform("中国工商银行", "max:7:bytes:gbk") == "中国工"
+    assert apply_transform("中国工商银行", "max:5:display") == "中国"
+
+
+def test_numbers_in_any_script_and_with_french_and_arabic_separators():
+    for v, want in [("١٢٥٠٫٥٠", "1250.50"), ("١٬٢٥٠٫٥٠", "1250.50"), ("๑,๒๕๐.๕๐", "1250.50"),
+                    ("１２５０．５０", "1250.50"), ("1 250.50", "1250.50"), ("۱۲۵۰", "1250")]:
+        assert apply_transform(v, "number") == want, v
+    for v in ["1 234,56", "1\u202f234,56", "1.234,56", "١٬٢٣٤٫٥٦"]:
+        assert apply_transform(v, "number:comma" if "٫" not in v else "number") == "1234.56", v
+    assert apply_transform("1\u202f234,56", "decimal_comma") == "1234.56"
+    assert apply_transform("١٢٥٠٫٥", "float") == 1250.5
+    assert apply_transform("๑๒๓", "int") == 123
+    assert apply_transform("SA44 ٢٠٠٠ ٠٠٠٠", "digits") == "SA44 2000 0000"
+    out = json.loads(run(json.dumps({"a": "١٢٥٠٫٥٠", "b": "๒"}, ensure_ascii=False).encode(),
+                         {"source": {"format": "json"}, "target": {"format": "json"},
+                          "mapping": {"fields": [{"to": "t", "calc": "{a} * {b}"}]}}))
+    assert str(out["t"]).startswith("2501")
+    with pytest.raises(Exception):
+        apply_transform("douze", "number")
+
+
+def test_dates_with_thai_buddhist_years_and_month_names_in_five_languages():
+    assert apply_transform("25/12/2569", "date:%d/%m/%BY->%Y-%m-%d") == "2026-12-25"
+    assert apply_transform("29/02/2567", "date:%d/%m/%BY->%Y-%m-%d") == "2024-02-29"    # BE 2567 = 2024, leap
+    assert apply_transform("2026-12-25", "date:%Y-%m-%d->%d/%m/%BY") == "25/12/2569"
+    assert apply_transform("๒๕/๑๒/๒๕๖๙", "date:%d/%m/%BY->%Y-%m-%d") == "2026-12-25"
+    for v in ["25 décembre 2026", "25 Δεκεμβρίου 2026", "25 ธันวาคม 2026", "25 ديسمبر 2026", "25 كانون الأول 2026",
+              "25 déc. 2026", "25 Dec 2026"]:
+        assert apply_transform(v, "date:%d %B %Y->%Y-%m-%d") == "2026-12-25", v
+    assert apply_transform("25 ธ.ค. 2569", "date:%d %b %BY->%Y-%m-%d") == "2026-12-25"
+    assert apply_transform("2026年12月25日", "date:%Y年%m月%d日->%Y-%m-%d") == "2026-12-25"
+    assert apply_transform("2026-03-25", "date:%Y-%m-%d->%d %B %Y@fr") == "25 mars 2026"
+    assert apply_transform("2026-12-25", "date:%Y-%m-%d->%d %B %BY@th") == "25 ธันวาคม 2569"
+    assert apply_transform("2026-12-25", "date:%Y-%m-%d->%d %B %Y@el") == "25 Δεκεμβρίου 2026"
+    assert apply_transform("2026-03-01", "date:%Y-%m-%d->%d %b %Y@fr") == "01 mars 2026"
+
+
+def test_lookups_find_a_key_typed_either_way():
+    from app.transform import reference
+    assert reference._norm(unicodedata.normalize("NFD", "Société")) == unicodedata.normalize("NFC", "Société")
+
+
+def test_round_trip_in_every_format_and_legacy_encoding():
+    for lang, name in NAMES.items():
+        rec = json.dumps({"rows": [{"name": name}]}, ensure_ascii=False).encode()
+        m = {"fields": [{"from": "rows", "to": "rows"}]}
+        for fmt in ("json", "xml", "csv", "yaml"):
+            assert name in run(rec, {"source": {"format": "json"}, "target": {"format": fmt}, "mapping": m}), (lang, fmt)
+        out = transform(rec, {"source": {"format": "json"}, "target": {"format": "csv", "options": {"encoding": LEGACY[lang]}},
+                              "mapping": m})
+        assert name in out.output and LEGACY[lang] in out.content_type.lower().replace("windows-125", "cp125")
+        xml = f'<?xml version="1.0" encoding="{LEGACY[lang]}"?><r><n>{name}</n></r>'.encode(LEGACY[lang])
+        assert name in run(xml, {"source": {"format": "xml"}, "target": {"format": "json"},
+                                 "mapping": {"fields": [{"from": "r.n", "to": "n"}]}}), lang

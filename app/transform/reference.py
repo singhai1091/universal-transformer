@@ -41,7 +41,10 @@ DATE_FROM, DATE_TO = "valid_from", "valid_to"
 def _norm(v: Any) -> str:
     if isinstance(v, float) and v.is_integer():
         v = int(v)
-    return "" if v is None else str(v).strip()
+    if v is None:
+        return ""
+    s = str(v).strip()
+    return s if s.isascii() else __import__("unicodedata").normalize("NFC", s)   # é one way (item 57)
 
 
 def _day(v: Any) -> str:
