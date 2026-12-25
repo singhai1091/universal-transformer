@@ -238,6 +238,11 @@ areas:
                 suites/ui/test_screens.py::test_fix_characters_a_target_cant_carry_and_the_fix_rule,
                 suites/ui/test_screens.py::test_screens_in_each_language,
                 suites/ui/test_screens.py::test_switching_from_one_language_to_another_in_the_chooser]
+      - id: OP-05k
+        name: 'Incidents with where, why, the fix and Jira / ServiceNow'
+        client: 'Every problem is a numbered incident linked to where it happened, with the cause and fix; Envoy proposes the fix; incidents can also be raised in the customer''s own tools'
+        tests: [suites/api/test_features_api.py::test_incidents_logged_explained_fixed_and_raised_in_an_external_tool,
+                suites/ui/test_screens.py::test_incidents_screen_where_why_fix_and_fix_with_envoy]
       - id: OP-05b
         name: 'Partner API definitions watched'
         client: 'A change in the partner''s OpenAPI or WSDL is reported before any message fails, with a tested fix'
