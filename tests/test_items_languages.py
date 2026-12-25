@@ -387,9 +387,12 @@ def _scan(lines: list[str]) -> bytes:
     d = ImageDraw.Draw(img)
     y = 60
     for ln in lines:
-        f = ImageFont.truetype(str(pdftext.FONTS / font[pdftext.font_for(ln)]), 54)
-        from PIL import features             # Pillow with Raqm lays Arabic out itself; without it, shape first
-        d.text((60, y), ln if features.check("raqm") else pdftext.line(ln), fill=0, font=f)
+        # Parley shapes Arabic and orders it right to left itself, so the picture is the same on every machine
+        # (Pillow's own layout depends on whether the system has FriBiDi)
+        ar = pdftext.font_for(ln) == "PArabic"
+        f = ImageFont.truetype(str(pdftext.FONTS / font[pdftext.font_for(ln)]), 54,
+                               **({"layout_engine": ImageFont.Layout.BASIC} if ar else {}))
+        d.text((60, y), pdftext.line(ln) if ar else ln, fill=0, font=f)
         y += 110
     buf = io.BytesIO()
     img.save(buf, "PNG")
