@@ -1,8 +1,8 @@
 # Parley feature test report (internal)
 
-Generated 24 Dec 2026 by `python test-automation/run.py features`. Parley 1.1.0; a Parley started for the run (fresh database); developer tests on SQLite.
+Generated 25 Dec 2026 by `python test-automation/run.py features`. Parley 1.1.0; a Parley started for the run (fresh database); developer tests on SQLite.
 
-**62 features:** ✅ 62 passed · ❌ 0 failed · ⬜ 0 not run. Tests: 1024 passed, 0 failed, 3 skipped.
+**63 features:** ✅ 63 passed · ❌ 0 failed · ⬜ 0 not run. Tests: 1104 passed, 0 failed, 3 skipped.
 
 | ID | Area | Feature | Tests passed | Failed | Result |
 |---|---|---|---:|---:|---|
@@ -52,6 +52,7 @@ Generated 24 Dec 2026 by `python test-automation/run.py features`. Parley 1.1.0;
 | OP-05g | Operations | One meaning across systems | 6 | 0 | Passed |
 | OP-05h | Operations | Testing, Quality checks, Operations and Replays menus | 1 | 0 | Passed |
 | OP-05i | Operations | Git integration | 2 | 0 | Passed |
+| OP-05j | Operations | Data in French, Thai, Greek, Arabic and Chinese | 3 | 0 | Passed |
 | OP-05b | Operations | Partner API definitions watched | 9 | 0 | Passed |
 | OP-06 | Operations | Health report and stage timings | 4 | 0 | Passed |
 | OP-07 | Operations | Record matching and golden records | 3 | 0 | Passed |
@@ -210,7 +211,7 @@ Generated 24 Dec 2026 by `python test-automation/run.py features`. Parley 1.1.0;
 | AI-11 | Purchase contract (Word) → ERP JSON | passed | passed | passed |
 | AI-12 | Delivery note photo → proof of delivery | passed | passed | passed |
 
-## Tests no feature claims yet (15)
+## Tests no feature claims yet (44)
 
 Add them to a feature in `test-automation/features/catalogue.yaml`.
 
@@ -229,3 +230,32 @@ Add them to a feature in `test-automation/features/catalogue.yaml`.
 - `tests/test_items_git.py::test_webhook_events_are_read_for_each_provider`
 - `tests/test_items_git.py::test_webhooks_without_the_shared_secret_are_refused`
 - `tests/test_items_git.py::test_when_git_cannot_be_reached_nothing_waits`
+- `tests/test_items_languages.py::test_a_person_chooses_their_language`
+- `tests/test_items_languages.py::test_a_rule_for_all_integrations_and_one_per_script`
+- `tests/test_items_languages.py::test_a_value_the_target_cant_carry_stops_and_the_fix_becomes_a_rule`
+- `tests/test_items_languages.py::test_across_scripts_when_asked`
+- `tests/test_items_languages.py::test_an_ocr_language_that_isnt_installed_is_named_with_its_package`
+- `tests/test_items_languages.py::test_cutting_never_parts_a_letter_from_its_marks`
+- `tests/test_items_languages.py::test_dates_with_thai_buddhist_years_and_month_names_in_five_languages`
+- `tests/test_items_languages.py::test_different_people_stay_apart`
+- `tests/test_items_languages.py::test_encoding_auto_finds_utf8_and_the_listed_legacy_encodings`
+- `tests/test_items_languages.py::test_field_names_in_five_languages_are_understood`
+- `tests/test_items_languages.py::test_fixed_width_in_display_columns`
+- `tests/test_items_languages.py::test_fixed_width_lengths_in_bytes_for_chinese_legacy_files`
+- `tests/test_items_languages.py::test_fuzzy_duplicates_in_every_script_and_across_when_asked`
+- `tests/test_items_languages.py::test_languages_offered_and_each_catalogue_keeps_its_placeholders`
+- `tests/test_items_languages.py::test_lookups_find_a_key_typed_either_way`
+- `tests/test_items_languages.py::test_mapping_suggestions_for_field_names_in_each_language`
+- `tests/test_items_languages.py::test_matching_two_lists_across_scripts_finds_the_pairs`
+- `tests/test_items_languages.py::test_numbers_in_any_script_and_with_french_and_arabic_separators`
+- `tests/test_items_languages.py::test_one_unicode_form_whatever_the_sender_typed`
+- `tests/test_items_languages.py::test_protected_values_are_not_shown_for_fixing`
+- `tests/test_items_languages.py::test_round_trip_in_every_format_and_legacy_encoding`
+- `tests/test_items_languages.py::test_scanned_documents_are_read_in_each_language`
+- `tests/test_items_languages.py::test_spec_pdfs_embed_fonts_for_every_script_and_keep_the_text`
+- `tests/test_items_languages.py::test_suggestions_for_each_script`
+- `tests/test_items_languages.py::test_swift_mt_output_is_checked_without_being_asked_and_other_sets`
+- `tests/test_items_languages.py::test_thai_sara_am_written_two_ways_is_one_text`
+- `tests/test_items_languages.py::test_the_same_name_matches_in_its_own_script`
+- `tests/test_items_languages.py::test_the_senders_charset_is_honoured_and_the_text_stored_intact`
+- `tests/test_items_languages.py::test_word_exports_lay_arabic_out_right_to_left`
