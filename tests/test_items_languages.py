@@ -318,3 +318,28 @@ def test_fuzzy_duplicates_in_every_script_and_across_when_asked(client):
                  "fuzzy_across_scripts: true}\nmapping:\n  fields:\n    - {from: name, to: n}\n")
     assert client.post(f"/api/v1/ingest/{iid}-x", json={"name": "محمد بن عبد الله"}, headers=TOK).status_code == 200
     assert client.post(f"/api/v1/ingest/{iid}-x", json={"name": "Muhammad bin Abdallah"}, headers=TOK).status_code == 409
+
+
+# ------------------------------------------------------------------------------------------------ 57.4 field names
+from app import matching  # noqa: E402
+
+
+@pytest.mark.parametrize("field,want", [
+    ("客户名称", {"customer", "name"}), ("客戶名稱", {"customer", "name"}), ("收款人账号", {"creditor", "account"}),
+    ("ชื่อลูกค้า", {"customer", "name"}), ("เลขที่บัญชีผู้รับ", {"account", "creditor"}),
+    ("اسم_العميل", {"customer", "name"}), ("رقم_حساب_المستفيد", {"account", "creditor"}),
+    ("Όνομα_πελάτη", {"customer", "name"}), ("Αριθμός_λογαριασμού_δικαιούχου", {"account", "creditor"}),
+    ("NomClient", {"customer", "name"}), ("NuméroCompteBénéficiaire", {"account", "creditor"}), ("MontantTTC", {"amount"}),
+    ("金额", {"amount"}), ("จำนวนเงิน", {"amount"}), ("المبلغ", {"amount"}), ("Ποσό", {"amount"}), ("Devise", {"currency"})])
+def test_field_names_in_five_languages_are_understood(field, want):
+    assert want <= set(matching.concept(field))
+
+
+def test_mapping_suggestions_for_field_names_in_each_language():
+    for name, amount, ccy in [("客户名称", "金额", "币种"), ("ชื่อลูกค้า", "จำนวนเงิน", "สกุลเงิน"), ("اسم_العميل", "المبلغ", "العملة"),
+                              ("Όνομα_πελάτη", "Ποσό", "Νόμισμα"), ("NomClient", "Montant", "Devise")]:
+        got = {r["to"]: r for r in matching.suggest([{"path": name}, {"path": amount}, {"path": ccy}],
+                                                    [{"path": "Cstmr.Nm"}, {"path": "InstdAmt"}, {"path": "Ccy"}], threshold=0.5)}
+        assert got["Cstmr.Nm"]["from"].endswith(name), (name, got)
+        assert got["InstdAmt"]["from"].endswith(amount) and got["Ccy"]["from"].endswith(ccy), name
+        assert f"{name} = " in got["Cstmr.Nm"]["reason"]
