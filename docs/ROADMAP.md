@@ -908,7 +908,8 @@ Phases:
 - [x] 57.4 Field-name dictionary for mapping suggestions in the five languages
 - [x] 57.5 Noto fonts embedded in PDFs, Arabic shaped and right to left; Word exports right to left; values on screen
       in their own direction
-- [x] 57.6 OCR language packs in the image, servers and CI; `ocr_language` by language name; document amounts and dates
+- [x] 57.6 OCR language packs in the image, servers and CI; `ocr_language` by language name; document amounts and dates;
+      lines of Arabic letters alone (names, addresses) kept, where Tesseract's noise filter dropped them
 - [x] 57.7 Screens in French, Thai, Greek, Arabic (right to left), Chinese Simplified and Traditional (Traditional
       made from Simplified with Taiwan phrasing): a language per person (upgrade 0018), catalogues of about 1,400
       entries each, data never translated

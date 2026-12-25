@@ -412,7 +412,7 @@ OCR_CASES = [   # (language, pack, lines, name, amount label, date label)
     ("th", "tha", ["ผู้รับเงิน สมหญิง ใจดี", "จำนวนเงิน 1,250.50 บาท", "วันที่ 25/12/2569"], "สมหญิง", "จำนวนเงิน", "วันที่"),
     ("el", "ell", ["Δικαιούχος Γεώργιος Παπαδόπουλος", "Ποσό 1.250,50 EUR", "Ημερομηνία 25 Δεκεμβρίου 2026"], "Γεώργιος",
      "Ποσό", "Ημερομηνία"),
-    ("ar", "ara", ["المستفيد محمد بن عبد الله", "المبلغ 1250.50", "التاريخ 25/12/2026"], "محمد", None, None),
+    ("ar", "ara", ["المستفيد محمد بن عبد الله", "العنوان شارع الملك فهد", "المبلغ 1250.50", "التاريخ 25/12/2026"], "محمد", None, None),
     ("zh-Hans", "chi_sim", ["收款人 张伟", "金额 1,250.50 元", "日期 2026年12月25日"], "张伟", "金额", "日期"),
     ("zh-Hant", "chi_tra", ["收款人 張偉", "金額 1,250.50 元", "日期 2026年12月25日"], "張偉", "金額", "日期"),
 ]
@@ -433,6 +433,8 @@ def test_scanned_documents_are_read_in_each_language(lang, pack, lines, name, am
                                    {"from": "text", "to": "text"}]}}
     out = json.loads(run(_scan(lines), spec))
     assert name in out["text"].replace(" ", "") or name in out["text"], out["text"]
+    if lang == "ar":                         # lines of Arabic letters alone are kept (no digits to hold them)
+        assert "الملك" in out["text"], out["text"]
     assert out["amount"] == 1250.5, out
     assert out["date"] == "2026-12-25", out
 

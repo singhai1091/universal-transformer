@@ -130,8 +130,8 @@ def parse_image(raw: str | bytes, options: dict) -> dict:
         if max(f.size) < 1500:               # small images read better enlarged
             scale = 1500 / max(f.size)
             f = f.resize((round(f.width * scale), round(f.height * scale)))
-        from ..text import nfc
-        text = nfc(pytesseract.image_to_string(f, lang=lang, config="--psm 6"))
+        from .pdf import ocr_image
+        text = ocr_image(f, lang)
         lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
         pages.append({"number": n, "text": "\n".join(lines), "ocr": True})
     return extract(pages, options, {"image": {"type": kind, "pages": len(frames)}})
