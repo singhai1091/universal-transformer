@@ -43,6 +43,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..roles TO &app_user;
 GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..scheduler_lease TO &app_user;
 GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..sla_events TO &app_user;
 GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..specs TO &app_user;
+GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..text_rules TO &app_user;
 GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..users TO &app_user;
 GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..message_events TO &app_user;
 GRANT SELECT, INSERT, UPDATE, DELETE ON &owner..repair_requests TO &app_user;

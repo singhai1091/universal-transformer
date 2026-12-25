@@ -121,12 +121,12 @@ def enqueue(integ, raw: bytes, headers: dict, channel: str = "http", user: str |
     if integ.queue.max_depth and _depth(integ.id) >= integ.queue.max_depth:
         raise QueueFull(f"{integ.id} has {integ.queue.max_depth} messages waiting. Try again shortly.", 10)
     from .pipeline import _clean_headers, stored
-    from .transform.formats import BINARY, FormatError, decode_text
+    from .transform.formats import BINARY, FormatError, decode_with
     if integ.source.format in BINARY:
         text = base64.b64encode(raw).decode()
     else:
         try:
-            text = decode_text(raw, (integ.source.options or {}).get("encoding")) if integ.source.format != "xml" \
+            text = decode_with(raw, integ.source.options) if integ.source.format != "xml" \
                 else raw.decode("utf-8", errors="replace")
         except FormatError:
             text = raw.decode("utf-8", errors="replace")

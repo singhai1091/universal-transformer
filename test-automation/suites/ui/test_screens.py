@@ -497,7 +497,7 @@ def test_data_maintenance_has_testing_quality_checks_and_operations(page, parley
         assert words in menu, f"'{words}' not in the menu"
     page.screenshot(path=str(SHOTS / "data-maintenance-menu.png"), clip={"x": 0, "y": 0, "width": 900, "height": 520})
     groups = {"testing": ["regression", "cases"], "checks": ["compliance", "drift", "health"],
-              "operations": ["repairs", "large", "merge", "recon"], "replays": ["replay"]}
+              "operations": ["repairs", "large", "merge", "recon", "textrules"], "replays": ["replay"]}
     for g, views in groups.items():
         page.evaluate("navMenus(null)")
         page.click("#data-btn")
@@ -549,3 +549,60 @@ def test_git_integration_settings_export_and_sync_status(page, parley):
         parley.maker.put("/api/v1/git/settings", json={"enabled": False})
         page.evaluate("loadGitSettings()")
     _clean(page, "Admin › Settings › Git integration")
+
+
+def test_fix_characters_a_target_cant_carry_and_the_fix_rule(page, parley):
+    """Item 57.2: a Chinese name to a SWIFT X target stops the message; Fix characters… shows the suggested pinyin;
+    saving makes a fix rule, resends, and the rule is listed under Operations › Fix rules."""
+    iid = parley.deploy(f"id: ui-charset-{secrets.token_hex(3)}\nname: Payments to SWIFT (characters)\n"
+                        "outbound: {type: none}\nsource: {format: json}\ntarget: {format: csv, options: {charset: swift_x}}\n"
+                        "mapping:\n  fields:\n    - {from: pay.name, to: 'rows[0].beneficiary'}\n")
+    name = "张伟" + secrets.choice(["", "明", "华"])
+    r = parley.ingest(iid, json.dumps({"pay": {"name": name}}, ensure_ascii=False).encode())
+    assert r.status_code == 422, r.text
+    mid = r.headers["x-message-id"]
+    page.keyboard.press("Escape")
+    page.evaluate("showTab('messages')")
+    page.evaluate(f"openMessage('{mid}')")
+    page.wait_for_selector("#d-charset", timeout=10000)
+    page.click("#d-charset")
+    page.wait_for_selector("#modal-root [data-fx='0']", timeout=10000)
+    assert page.input_value("#modal-root [data-fx='0']").startswith("Zhang")
+    page.locator("#modal-root .modal").screenshot(path=str(SHOTS / "fix-characters.png"))
+    page.click("#fx-ok")
+    page.wait_for_function("!document.querySelector('#modal-root .modal')", timeout=10000)
+    r2 = parley.ingest(iid, json.dumps({"pay": {"name": name}}, ensure_ascii=False).encode())
+    assert r2.status_code == 200 and "Zhang" in r2.text, r2.text
+    page.evaluate("goQuality('textrules')")
+    page.wait_for_selector("[data-tr]", timeout=10000)
+    assert name in page.inner_text("#q-list")
+    page.screenshot(path=str(SHOTS / "fix-rules.png"))
+    _clean(page, "Fix characters and Operations › Fix rules")
+
+
+@pytest.mark.parametrize("lang,word", [("fr", "Intégrations"), ("el", "Διασυνδέσεις"), ("th", "การเชื่อมต่อ"),
+                                       ("ar", "التكاملات"), ("zh-Hans", "集成"), ("zh-Hant", "整合")])
+def test_screens_in_each_language(page, parley, lang, word):
+    """Item 57.7: a person chooses a language; menus, buttons and headings are shown in it, data is not translated,
+    and Arabic turns the page right to left."""
+    page.keyboard.press("Escape")
+    assert parley.maker.put("/api/v1/auth/me/language", json={"language": lang}).status_code == 200
+    try:
+        page.reload()
+        page.wait_for_function(f"document.documentElement.lang==='{lang}'", timeout=15000)
+        page.wait_for_function(f"document.querySelector('nav').innerText.includes('{word}')", timeout=15000)
+        assert page.evaluate("document.documentElement.dir") == ("rtl" if lang == "ar" else "ltr")
+        page.evaluate("showTab('integrations')")
+        page.wait_for_timeout(400)
+        page.screenshot(path=str(SHOTS / f"language-{lang}.png"))
+        page.click("#user-btn")
+        page.click("#m-language")
+        page.wait_for_selector("#modal-root [data-lang='en']", timeout=10000)
+        assert page.inner_text("#modal-root [data-lang='ar']") == "العربية"      # language names never translated
+        page.click("#modal-root [data-lang='en']")
+        page.wait_for_function("document.documentElement.lang==='en'", timeout=15000)
+    finally:
+        parley.maker.put("/api/v1/auth/me/language", json={"language": "en"})
+        page.reload()
+        page.wait_for_function("document.documentElement.lang==='en' || !document.documentElement.lang", timeout=15000)
+    _clean(page, f"Screens in {lang}")

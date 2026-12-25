@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 import logging
 
 from sqlalchemy import (BigInteger, Boolean, DateTime, Identity, Float, ForeignKey, Index, Integer, Numeric, String, Text,
+                        UniqueConstraint,
                         create_engine, event, inspect, text)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
 
@@ -156,6 +157,27 @@ class IntegrationVersion(Base):
     approved_by: Mapped[str | None] = mapped_column(String(128))      # checker
     change_id: Mapped[int | None] = mapped_column(Integer)
     git_commit: Mapped[str | None] = mapped_column(String(64))         # merge commit it came from (item 26)
+
+
+class TextRule(Base):
+    """A confirmed spelling for a value a target's character set can't carry (roadmap item 57.2). Both texts
+    encrypted with the data key; the original found by a keyed hash."""
+    __tablename__ = "text_rules"
+    __table_args__ = (UniqueConstraint("scope", "original_hash", name="uq_text_rules_scope_hash"),)
+
+    id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
+    scope: Mapped[str] = mapped_column(String(64), index=True)           # an integration id, or * for all
+    profile: Mapped[str | None] = mapped_column(String(32))
+    original_hash: Mapped[str] = mapped_column(String(64), index=True)
+    original: Mapped[str] = mapped_column(Text)
+    replacement: Mapped[str] = mapped_column(Text)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    used_count: Mapped[int] = mapped_column(Integer, default=0)
+    last_used_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    created_by: Mapped[str | None] = mapped_column(String(128))
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
+    updated_by: Mapped[str | None] = mapped_column(String(128))
+    updated_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
 
 
 class GitPullRequest(Base):
@@ -955,6 +977,7 @@ class User(Base):
     totp_last_step: Mapped[int | None] = mapped_column(Integer)
     recovery_codes: Mapped[list | None] = mapped_column(JSON)          # sha256 hashes, removed when used
     auth_source: Mapped[str | None] = mapped_column(String(16), default="local")   # local | sso
+    language: Mapped[str | None] = mapped_column(String(16))       # screens' language (item 57.7); empty: English
 
     def public(self) -> dict:
         return {"id": self.id, "username": self.username, "full_name": self.full_name, "email": self.email,

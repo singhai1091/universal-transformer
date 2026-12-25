@@ -30,11 +30,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 # Security updates for the base image's own packages (the base is rebuilt less often than Debian publishes fixes;
-# the security workflow fails on fixable high or critical findings). Tesseract reads scanned PDF pages (OCR);
-# add language packs as needed, e.g. tesseract-ocr-chi-sim.
+# the security workflow fails on fixable high or critical findings). Tesseract reads scanned PDF pages and images
+# (OCR) in English, French, Thai, Greek, Arabic and Chinese, Simplified and Traditional (roadmap item 57.6).
 RUN apt-get update \
  && apt-get upgrade -y --no-install-recommends \
- && apt-get install -y --no-install-recommends tesseract-ocr \
+ && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-fra tesseract-ocr-tha tesseract-ocr-ell \
+      tesseract-ocr-ara tesseract-ocr-chi-sim tesseract-ocr-chi-tra \
  && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .

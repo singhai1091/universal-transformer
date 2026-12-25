@@ -1174,5 +1174,37 @@ ALTER TABLE integration_versions ADD COLUMN git_commit VARCHAR(64);
 
 UPDATE alembic_version SET version_num='0016' WHERE alembic_version.version_num = '0015';
 
+-- Running upgrade 0016 -> 0017
+
+CREATE TABLE text_rules (
+    id SERIAL NOT NULL, 
+    scope VARCHAR(64) NOT NULL, 
+    profile VARCHAR(32), 
+    original_hash VARCHAR(64) NOT NULL, 
+    original TEXT NOT NULL, 
+    replacement TEXT NOT NULL, 
+    active BOOLEAN NOT NULL, 
+    used_count INTEGER NOT NULL, 
+    last_used_at TIMESTAMP WITH TIME ZONE, 
+    created_by VARCHAR(128), 
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+    updated_by VARCHAR(128), 
+    updated_at TIMESTAMP WITH TIME ZONE, 
+    PRIMARY KEY (id), 
+    CONSTRAINT uq_text_rules_scope_hash UNIQUE (scope, original_hash)
+);
+
+CREATE INDEX ix_text_rules_scope ON text_rules (scope);
+
+CREATE INDEX ix_text_rules_original_hash ON text_rules (original_hash);
+
+UPDATE alembic_version SET version_num='0017' WHERE alembic_version.version_num = '0016';
+
+-- Running upgrade 0017 -> 0018
+
+ALTER TABLE users ADD COLUMN language VARCHAR(16);
+
+UPDATE alembic_version SET version_num='0018' WHERE alembic_version.version_num = '0017';
+
 COMMIT;
 

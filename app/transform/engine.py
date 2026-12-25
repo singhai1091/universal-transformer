@@ -91,7 +91,7 @@ def transform(raw: str | bytes, spec: dict, base_dir: Path | None = None) -> Tra
 
     if isinstance(raw, bytes) and src_fmt not in formats.BINARY and src_fmt != "xml":
         try:
-            raw = formats.decode_text(raw, (src.get("options") or {}).get("encoding"))
+            raw = formats.decode_with(raw, src.get("options"))
         except formats.FormatError as e:
             raise TransformError("parse", str(e)) from e
 
@@ -111,6 +111,9 @@ def transform(raw: str | bytes, spec: dict, base_dir: Path | None = None) -> Tra
         tree = formats.parse(raw, src_fmt, src.get("options"))
     except formats.FormatError as e:
         raise TransformError("parse", str(e)) from e
+    if (src.get("options") or {}).get("normalize", "nfc") != "none":
+        from ..text import nfc_tree           # é one way, whatever the sender typed (roadmap item 57)
+        tree = nfc_tree(tree)
     lap("parse")
 
     try:
@@ -119,6 +122,12 @@ def transform(raw: str | bytes, spec: dict, base_dir: Path | None = None) -> Tra
     except mapping_mod.MappingError as e:
         raise TransformError("mapping", str(e)) from e
     lap("mapping")
+
+    from .. import charsets                 # values the target's character set can't carry (roadmap item 57.2)
+    try:
+        tree = charsets.apply(tree, spec)
+    except charsets.CharsetError as e:
+        raise TransformError("charset", str(e)) from e
 
     try:
         out = formats.serialize(tree, tgt_fmt, tgt.get("options"))

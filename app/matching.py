@@ -81,15 +81,26 @@ def _split(seg: str) -> list[str]:
     seg = seg.lstrip("@").replace("[*]", "")
     if seg in ("#text", ""):
         return []
+    if not seg.isascii():                # 客户名称, ชื่อลูกค้า, اسم_العميل, Όνομα_πελάτη, Numéro (roadmap item 57.4)
+        from .fieldwords import words as native
+        got = native(seg)
+        if got:
+            return got
     low = re.sub(r"[^a-z0-9]", "", seg.lower())
     if low in GLOSSARY:
         return GLOSSARY[low].split()
+    from .fieldwords import french
     parts = re.findall(r"[A-Z]+(?=[A-Z][a-z]|\d|$)|[A-Z]?[a-z]+|\d+", seg.replace("_", " ").replace("-", " "))
     words: list[str] = []
     for p in parts or [seg]:
         w = p.lower()
-        words += GLOSSARY.get(w, w).split()
+        words += (GLOSSARY.get(w) or french(w) or w).split()   # NomClient, MontantTTC: French words too
     return words
+
+
+def _foreign(leaf: str) -> bool:
+    from .fieldwords import french
+    return any(french(p.lower()) for p in re.findall(r"[A-Z]?[a-z]+", leaf))
 
 
 def _canon(w: str) -> str:
@@ -169,6 +180,11 @@ def score(src: dict, tgt: dict) -> tuple[float, str]:
     readable = " ".join(w for w in b)
     if any(seg.lower() in GLOSSARY for seg in re.split(r"[.@\[\]*]", tgt["path"]) if seg):
         reason += f" ({tgt['path'].split('.')[-1].lstrip('@')} = {readable})"
+    leaf = src["path"].split(".")[-1].lstrip("@")
+    if not leaf.isascii() or (leaf.lower() != " ".join(a).replace(" ", "") and not any(
+            seg.lower() in GLOSSARY for seg in re.split(r"[.@\[\]*]", src["path"]) if seg)
+            and _foreign(leaf)):
+        reason += f" ({leaf} = {' '.join(a)})"
     return round(s, 3), reason
 
 

@@ -295,7 +295,8 @@ def find_fuzzy_duplicate(db, integ: Integration, text: str, exclude_id: str | No
         theirs = other.split(" | ")
         if len(theirs) != len(mine):
             continue
-        s = min(text_score(a, b) if (a or b) else 100.0 for a, b in zip(mine, theirs))
+        s = min(text_score(a, b, integ.duplicates.fuzzy_across_scripts) if (a or b) else 100.0
+                for a, b in zip(mine, theirs))
         if s >= integ.duplicates.fuzzy_threshold and (best is None or s > best[1]):
             best = (mid, s, at)
     return best

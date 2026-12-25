@@ -86,6 +86,9 @@ def num(v: Any, expr: str = "") -> Decimal | None:
     s = str(v).strip()
     if s == "":
         return None
+    if not s.isascii():              # ١٢٥٠٫٥٠, ๑๒๕๐.๕๐, １２５０, 1 250.50 (roadmap item 57)
+        from ..text import number_text
+        s = number_text(s)
     try:
         return Decimal(s)
     except InvalidOperation:

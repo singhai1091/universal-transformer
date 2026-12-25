@@ -874,6 +874,51 @@ is never linked across the estate. Builds on the glossary (44), record matching 
       configuration), with Test connection and the dependency map working for it
 - [ ] A test harness to prove a new connector before it is used
 
+### 57. Data in every language: French, Thai, Greek, Arabic, Chinese 🟡 (agreed and mostly built 25 Dec 2026)
+**Why it matters:** banks in Southeast Asia, the Gulf, Greece and France exchange names, addresses and remittance
+text in their own scripts. Parley must read, check, map, match, store, show, document and deliver them without
+losing or garbling a character, and stop (not guess) when a target can't carry them.
+
+Found on 25 Dec 2026 by running real text in the five languages through every path: encodings named on the
+integration, JSON / XML / CSV / YAML / Excel and storage already work. Broken: the HTTP `charset` ignored;
+fixed-width files measured only in characters (Chinese legacy files count bytes); cutting text (`max:`) can drop a
+Thai tone mark or Arabic vowel; record matching and fuzzy duplicates drop every non-Latin letter; mapping
+suggestions only know English field names; Arabic-Indic digits, French `1 234,56` and Thai Buddhist years not
+read; é written two ways treated as different text; SWIFT MT and other restricted formats accept Arabic or Chinese
+without a word; generated PDFs show boxes for Thai, Arabic, Chinese and some Greek.
+
+Decisions (25 Dec 2026):
+- **Restricted formats** (SWIFT MT, CBPR+ restricted set, EDIFACT UNOA/UNOC, a legacy system's character set):
+  a value that can't be sent stops the message for repair with the field named and a suggested transliteration
+  (张伟 → Zhang Wei). The operator's fix becomes a **rule**: next time the same value is replaced automatically,
+  recorded on the message. Nothing is transliterated without a person first deciding it
+- **Chinese:** Simplified and Traditional (mainland, Singapore, Taiwan, Hong Kong; 张伟 and 張偉 the same name; Big5)
+- **Cross-script matching** (Zhang Wei ↔ 张伟, Mohammed ↔ محمد, Georgios ↔ Γεώργιος): an option per match field
+- **Also in scope:** field-name dictionary for mapping suggestions in all five languages; OCR of scanned
+  documents in all five; Parley's screens translated into French, Thai, Greek, Arabic (right to left) and Chinese
+
+Phases:
+- [x] 57.1 Text basics: HTTP `charset` honoured; `encoding: auto`; one Unicode form (NFC, Thai ำ one way); fixed-width
+      lengths in characters, bytes or display columns; cutting never splits a letter from its marks; numbers in any
+      script's digits with French and Arabic separators; Thai Buddhist years and month names in five languages
+- [x] 57.2 Restricted character sets: SWIFT X automatically for SWIFT MT; `swift_z`, `cbpr`, EDIFACT UNOA / UNOB /
+      UNOC, `latin1`, `ascii`, `custom`; a value outside stops for repair with a suggested spelling; Fix characters…
+      saves fix rules (encrypted, keyed hash, audited) applied next time; Operations › Fix rules (upgrade 0017)
+- [x] 57.3 Matching in every script and, with `across_scripts`, across scripts (duplicates, record matching, lookups)
+- [x] 57.4 Field-name dictionary for mapping suggestions in the five languages
+- [x] 57.5 Noto fonts embedded in PDFs, Arabic shaped and right to left; Word exports right to left; values on screen
+      in their own direction
+- [x] 57.6 OCR language packs in the image, servers and CI; `ocr_language` by language name; document amounts and dates
+- [x] 57.7 Screens in French, Thai, Greek, Arabic (right to left), Chinese Simplified and Traditional (Traditional
+      made from Simplified with Taiwan phrasing): a language per person (upgrade 0018), catalogues of about 1,400
+      entries each, data never translated
+  - [ ] The long help paragraphs (about 200; French has a quarter of them)
+  - [ ] Review of every catalogue by native speakers before a customer sees it
+  - [ ] Error messages from the server and generated documents in the person's language
+- [x] Checks in each language in the dev tests (72), the api suite (charset to fix rule, five encodings) and the ui
+      suite (Fix characters, screens in every language)
+- [ ] Use cases in each language (payments, KYC names, invoices) in the use-case library
+
 **Suggested order (to decide together):** the scan's strongest wedge for Parley is "integrations that fix
 themselves and never lose a transaction": item 39's API watch, then 50 (reconciliation), then 51, all done 23 Dec 2026. The AI-readiness
 wedge (55 and 52) can follow, building on the glossary and Envoy.

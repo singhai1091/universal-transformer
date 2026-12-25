@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12", cache: pip}
-      - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends tesseract-ocr
+      - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends tesseract-ocr tesseract-ocr-fra tesseract-ocr-tha tesseract-ocr-ell tesseract-ocr-ara tesseract-ocr-chi-sim tesseract-ocr-chi-tra
       - run: pip install -q -r requirements-dev.txt
       - name: Developer tests and the engine suite
         run: python -m pytest -q -p no:cacheprovider
@@ -45,7 +45,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12", cache: pip}
-      - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends tesseract-ocr postgresql-client
+      - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends tesseract-ocr tesseract-ocr-fra tesseract-ocr-tha tesseract-ocr-ell tesseract-ocr-ara tesseract-ocr-chi-sim tesseract-ocr-chi-tra postgresql-client
       - run: pip install -q -r requirements-dev.txt
       - name: Developer tests
         run: python -m pytest -q -p no:cacheprovider tests
@@ -75,7 +75,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12", cache: pip}
-      - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends tesseract-ocr
+      - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends tesseract-ocr tesseract-ocr-fra tesseract-ocr-tha tesseract-ocr-ell tesseract-ocr-ara tesseract-ocr-chi-sim tesseract-ocr-chi-tra
       - run: pip install -q -r requirements-dev.txt
       - name: Databases with the collation Parley needs (UTF-8, case-sensitive), and one without
         run: |
@@ -115,7 +115,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12", cache: pip}
-      - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends tesseract-ocr
+      - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends tesseract-ocr tesseract-ocr-fra tesseract-ocr-tha tesseract-ocr-ell tesseract-ocr-ara tesseract-ocr-chi-sim tesseract-ocr-chi-tra
       - run: pip install -q -r requirements-dev.txt playwright
       - run: python -m playwright install --with-deps chromium
       - name: Use-case library

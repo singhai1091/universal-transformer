@@ -47,7 +47,30 @@ class PdfError(ValueError):
 
 
 DATE_FORMATS = ["%d/%m/%Y", "%d-%m-%Y", "%d.%m.%Y", "%Y-%m-%d", "%d %b %Y", "%d %B %Y", "%b %d, %Y", "%B %d, %Y",
-                "%d/%m/%y", "%Y%m%d", "%d-%b-%Y", "%d %b %y"]
+                "%d/%m/%y", "%Y%m%d", "%d-%b-%Y", "%d %b %y", "%Y年%m月%d日", "%Y/%m/%d"]
+# OCR languages: the five of roadmap item 57 by their usual names, as Tesseract calls them
+OCR_LANGS = {"en": "eng", "fr": "fra", "th": "tha", "el": "ell", "ar": "ara", "zh": "chi_sim", "zh-hans": "chi_sim",
+             "zh-hant": "chi_tra", "zh-cn": "chi_sim", "zh-tw": "chi_tra", "zh-hk": "chi_tra"}
+OCR_PACKAGES = {"fra": "tesseract-ocr-fra", "tha": "tesseract-ocr-tha", "ell": "tesseract-ocr-ell", "ara": "tesseract-ocr-ara",
+                "chi_sim": "tesseract-ocr-chi-sim", "chi_tra": "tesseract-ocr-chi-tra"}
+
+
+def ocr_lang(spec: Any) -> str:
+    """eng+chi_sim from ocr_language: [en, zh-Hans], "th", "fra+eng" …; a language whose Tesseract pack isn't
+    installed is refused with the package to install."""
+    items = spec if isinstance(spec, list) else re.split(r"[+,\s]+", str(spec or "eng"))
+    langs = [OCR_LANGS.get(str(x).strip().lower(), str(x).strip()) for x in items if str(x).strip()]
+    try:
+        import pytesseract
+        have = set(pytesseract.get_languages(config=""))
+    except Exception:  # noqa: BLE001 - Tesseract missing: the OCR call says so
+        have = None
+    if have is not None:
+        missing = [x for x in langs if x not in have]
+        if missing:
+            raise PdfError(f"OCR language(s) {', '.join(missing)} not installed on the Parley server: install "
+                           f"{', '.join(OCR_PACKAGES.get(x, 'tesseract-ocr-' + x.replace('_', '-')) for x in missing)}")
+    return "+".join(dict.fromkeys(langs)) or "eng"
 SEPS = " \t:#.-–=|"
 
 
@@ -58,7 +81,8 @@ def _ocr(page, lang: str) -> str:
                        "(apt install tesseract-ocr), or set ocr: never")
     import pytesseract
     img = page.to_image(resolution=300).original
-    return pytesseract.image_to_string(img, lang=lang, config="--psm 6")
+    from ..text import nfc
+    return nfc(pytesseract.image_to_string(img, lang=ocr_lang(lang), config="--psm 6"))
 
 
 def read_pages(data: bytes, ocr: str = "auto", lang: str = "eng") -> list[dict]:
@@ -86,6 +110,8 @@ def read_pages(data: bytes, ocr: str = "auto", lang: str = "eng") -> list[dict]:
 
 # ------------------------------------------------------------------------------------------------ values
 def parse_amount(v: str) -> float | None:
+    from ..text import ascii_digits         # ١٢٥٠٫٥٠, ๑,๒๕๐.๕๐, １２５０ (roadmap item 57.6)
+    v = ascii_digits(v or "").replace("\u066b", ".").replace("\u066c", ",").replace("\uff0e", ".").replace("\uff0c", ",")
     s = re.sub(r"[^\d,.\-()]", "", v or "")
     if not s or not re.search(r"\d", s):
         return None
@@ -104,13 +130,19 @@ def parse_amount(v: str) -> float | None:
 
 
 def parse_date(v: str, formats: list[str] | None = None) -> str | None:
-    t = re.sub(r"\s+", " ", (v or "").strip().strip(",."))
+    """A date as YYYY-MM-DD: digits of any script, month names in French, Greek, Thai, Arabic and Chinese, and
+    Thai Buddhist years (a year from 2400 on is read as Buddhist Era: 2569 = 2026). Roadmap item 57.6."""
+    from ..text import ascii_digits, parse_date as tparse
+    t = re.sub(r"\s+", " ", ascii_digits(v or "").strip().strip(",."))
     for f in formats or DATE_FORMATS:
         try:
-            return datetime.strptime(t, f).strftime("%Y-%m-%d")
+            d = tparse(t, f)
         except ValueError:
             continue
-    m = re.search(r"\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}|\d{4}-\d{2}-\d{2}|\d{1,2} [A-Za-z]{3,9} \d{4}", t)
+        if d.year >= 2400:
+            d = d.replace(year=d.year - 543) if not (d.month == 2 and d.day == 29) else tparse(t, f.replace("%Y", "%BY"))
+        return d.strftime("%Y-%m-%d")
+    m = re.search(r"\d{4}年\d{1,2}月\d{1,2}日|\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}|\d{4}-\d{2}-\d{2}|\d{1,2} [^\W\d_][^\s\d]{1,11} \d{4}", t)
     if m and m.group(0) != t:
         return parse_date(m.group(0), formats)
     return None
@@ -143,13 +175,14 @@ def find_field(rule: dict, pages: list[dict]) -> tuple[Any, int | None]:
         lines = p["text"].split("\n")
         if rule.get("find"):
             try:
-                m = re.search(rule["find"], p["text"], re.I | re.M)
+                m = re.search(__import__("app.text", fromlist=["nfc"]).nfc(rule["find"]), p["text"], re.I | re.M)
             except re.error as e:
                 raise PdfError(f"field {rule.get('name')}: invalid pattern: {e}") from e
             if m:
                 return (m.group(1) if m.groups() else m.group(0)).strip(), p["number"]
         elif rule.get("after"):
-            label = re.escape(rule["after"]).replace("\\ ", r"\s+")
+            from ..text import nfc
+            label = re.escape(nfc(rule["after"])).replace("\\ ", r"\s+")
             for i, ln in enumerate(lines):
                 m = re.search(label, ln, re.I)
                 if not m:
@@ -205,12 +238,14 @@ def parse_pdf(raw: str | bytes, options: dict) -> Any:
             raise PdfError("A PDF given as text must be base64") from e
     if not raw.startswith(b"%PDF"):
         raise PdfError("Not a PDF file (it doesn't start with %PDF)")
-    pages = read_pages(raw, options.get("ocr", "auto"), options.get("ocr_language", "eng"))
+    pages = read_pages(raw, options.get("ocr", "auto"), options.get("ocr_language", "eng"))   # names checked in _ocr
     return extract(pages, options)
 
 
 def extract(pages: list[dict], options: dict, extra: dict | None = None) -> dict:
     """The field and table rules over the pages of any document (PDF, Word, image): the message tree."""
+    from ..text import nfc                  # one form for the text and the rules (é, Thai ำ): item 57
+    pages = [{**p, "text": nfc(p.get("text") or "")} for p in pages]
     fields, info, missing = {}, {}, []
     for rule in options.get("fields") or []:
         name = rule.get("name")

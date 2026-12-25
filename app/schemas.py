@@ -413,6 +413,7 @@ class Duplicates(BaseModel):
     action: Literal["reject", "warn"] = "reject"
     fuzzy: list[str] = []                  # input paths compared by similarity (names, addresses), not exactly
     fuzzy_threshold: int = Field(default=92, ge=50, le=100)
+    fuzzy_across_scripts: bool = False     # 张伟 also a duplicate of Zhang Wei (roadmap item 57.3)
 
 
 class DocumentReview(BaseModel):
@@ -557,6 +558,7 @@ class Integration(BaseModel):
 
     def request_spec(self) -> dict:
         return {
+            "id": self.id,
             "source": self.source.model_dump(),
             "target": self.target.model_dump(),
             "mapping": self.mapping,

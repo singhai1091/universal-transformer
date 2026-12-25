@@ -46,7 +46,7 @@ _client = httpx.Client(timeout=CHAT_TIMEOUT)
 
 RULE_KEYS = {"to", "from", "value", "calc", "transform", "lookup_table", "default", "required", "join"}
 TRANSFORM_PREFIXES = ("date:", "pad:", "fixed:", "prefix:", "suffix:", "slice:", "max:", "strip:", "regex:",
-                      "line:", "lines:", "comma_decimal", "now")
+                      "line:", "lines:", "comma_decimal", "now", "number")
 
 
 class ModelError(RuntimeError):

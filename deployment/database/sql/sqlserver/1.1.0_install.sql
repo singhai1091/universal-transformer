@@ -1430,6 +1430,50 @@ UPDATE alembic_version SET version_num='0016' WHERE alembic_version.version_num 
 
 GO
 
+-- Running upgrade 0016 -> 0017
+
+CREATE TABLE text_rules (
+    id INTEGER NOT NULL IDENTITY, 
+    scope VARCHAR(64) NOT NULL, 
+    profile VARCHAR(32) NULL, 
+    original_hash VARCHAR(64) NOT NULL, 
+    original VARCHAR(max) NOT NULL, 
+    replacement VARCHAR(max) NOT NULL, 
+    active BIT NOT NULL, 
+    used_count INTEGER NOT NULL, 
+    last_used_at DATETIME2(6) NULL, 
+    created_by VARCHAR(128) NULL, 
+    created_at DATETIME2(6) NOT NULL, 
+    updated_by VARCHAR(128) NULL, 
+    updated_at DATETIME2(6) NULL, 
+    PRIMARY KEY (id), 
+    CONSTRAINT uq_text_rules_scope_hash UNIQUE (scope, original_hash)
+);
+
+GO
+
+CREATE INDEX ix_text_rules_scope ON text_rules (scope);
+
+GO
+
+CREATE INDEX ix_text_rules_original_hash ON text_rules (original_hash);
+
+GO
+
+UPDATE alembic_version SET version_num='0017' WHERE alembic_version.version_num = '0016';
+
+GO
+
+-- Running upgrade 0017 -> 0018
+
+ALTER TABLE users ADD language VARCHAR(16) NULL;
+
+GO
+
+UPDATE alembic_version SET version_num='0018' WHERE alembic_version.version_num = '0017';
+
+GO
+
 COMMIT;
 
 GO
