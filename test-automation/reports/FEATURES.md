@@ -2,7 +2,7 @@
 
 Generated 25 Dec 2026 by `python test-automation/run.py features`. Parley 1.1.0; a Parley started for the run (fresh database); developer tests on SQLite.
 
-**64 features:** ✅ 64 passed · ❌ 0 failed · ⬜ 0 not run. Tests: 1115 passed, 0 failed, 3 skipped.
+**65 features:** ✅ 65 passed · ❌ 0 failed · ⬜ 0 not run. Tests: 1120 passed, 0 failed, 3 skipped.
 
 | ID | Area | Feature | Tests passed | Failed | Result |
 |---|---|---|---:|---:|---|
@@ -54,6 +54,7 @@ Generated 25 Dec 2026 by `python test-automation/run.py features`. Parley 1.1.0;
 | OP-05i | Operations | Git integration | 2 | 0 | Passed |
 | OP-05j | Operations | Data in French, Thai, Greek, Arabic and Chinese | 4 | 0 | Passed |
 | OP-05k | Operations | Incidents with where, why, the fix and Jira / ServiceNow | 2 | 0 | Passed |
+| OP-05l | Operations | Fatal and critical incidents posted in Microsoft Teams | 1 | 0 | Passed |
 | OP-05b | Operations | Partner API definitions watched | 9 | 0 | Passed |
 | OP-06 | Operations | Health report and stage timings | 4 | 0 | Passed |
 | OP-07 | Operations | Record matching and golden records | 3 | 0 | Passed |
@@ -212,7 +213,7 @@ Generated 25 Dec 2026 by `python test-automation/run.py features`. Parley 1.1.0;
 | AI-11 | Purchase contract (Word) → ERP JSON | passed | passed | passed |
 | AI-12 | Delivery note photo → proof of delivery | passed | passed | passed |
 
-## Tests no feature claims yet (52)
+## Tests no feature claims yet (56)
 
 Add them to a feature in `test-automation/features/catalogue.yaml`.
 
@@ -233,12 +234,16 @@ Add them to a feature in `test-automation/features/catalogue.yaml`.
 - `tests/test_items_git.py::test_when_git_cannot_be_reached_nothing_waits`
 - `tests/test_items_incidents.py::test_a_failed_message_becomes_an_incident_with_where_why_and_fix`
 - `tests/test_items_incidents.py::test_a_resend_that_fails_again_stays_one_incident_and_a_down_target_is_not_resent`
+- `tests/test_items_incidents.py::test_categories_people_can_change_and_old_names_still_read`
 - `tests/test_items_incidents.py::test_drift_jobs_pollers_and_secrets_open_and_close_their_own_incidents`
 - `tests/test_items_incidents.py::test_envoy_proposes_the_fix_the_person_confirms_and_the_incident_resolves`
 - `tests/test_items_incidents.py::test_manual_raising_and_a_tool_that_is_down_is_retried`
 - `tests/test_items_incidents.py::test_people_work_on_an_incident`
 - `tests/test_items_incidents.py::test_raised_in_jira_servicenow_and_a_webhook_with_updates_one_way`
 - `tests/test_items_incidents.py::test_settings_keep_secrets_as_names_and_need_a_tool_for_external_mode`
+- `tests/test_items_incidents.py::test_teams_gets_a_card_for_matching_new_incidents_only_with_the_ticket`
+- `tests/test_items_incidents.py::test_teams_rules_are_checked_and_keep_the_webhook_as_a_secret_name`
+- `tests/test_items_incidents.py::test_teams_works_with_incidents_kept_in_parley_only`
 - `tests/test_items_languages.py::test_a_person_chooses_their_language`
 - `tests/test_items_languages.py::test_a_rule_for_all_integrations_and_one_per_script`
 - `tests/test_items_languages.py::test_a_value_the_target_cant_carry_stops_and_the_fix_becomes_a_rule`

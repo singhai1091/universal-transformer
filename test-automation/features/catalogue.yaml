@@ -243,6 +243,10 @@ areas:
         client: 'Every problem is a numbered incident linked to where it happened, with the cause and fix; Envoy proposes the fix; incidents can also be raised in the customer''s own tools'
         tests: [suites/api/test_features_api.py::test_incidents_logged_explained_fixed_and_raised_in_an_external_tool,
                 suites/ui/test_screens.py::test_incidents_screen_where_why_fix_and_fix_with_envoy]
+      - id: OP-05l
+        name: 'Fatal and critical incidents posted in Microsoft Teams'
+        client: 'Rules send a card to the right Teams channel for each new fatal or critical incident, by kind, integration and partner, with the Jira or ServiceNow ticket number'
+        tests: [suites/api/test_features_api.py::test_teams_gets_fatal_and_critical_payment_incidents_only]
       - id: OP-05b
         name: 'Partner API definitions watched'
         client: 'A change in the partner''s OpenAPI or WSDL is reported before any message fails, with a tested fix'
