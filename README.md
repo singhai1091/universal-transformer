@@ -232,6 +232,38 @@ and `propose_change` (an ordinary change request with the person as maker, teste
 someone else). Every call is in the audit log (`agent.tool_called`, with the token's name). An agent token is not a
 browser session and works only at `/mcp`; requests from another web origin are refused.
 
+**Data in every language (French, Thai, Greek, Arabic, Chinese):**
+- **Reading:** the sender's `charset` (e.g. `text/csv; charset=gb18030`) is used when the integration names no
+  encoding; `encoding: auto` finds it (byte-order mark, UTF-8, then `encoding_candidates`, then a best guess).
+  Every text value is put in one Unicode form, so é typed as one character or two, and Thai ำ written two ways, are
+  the same text.
+- **Fixed-width files:** lengths count `characters` (default), `bytes` in the file's encoding (Chinese GBK and Big5
+  files: two bytes a character) or `display` columns (`length_unit`). Cutting (`max:35`, `max:35:bytes:gbk`) never
+  parts a letter from its Thai or Arabic marks.
+- **Numbers and dates:** `number`, `number:comma`, `digits`, `int`, `float` and calculations read Arabic-Indic, Thai
+  and full-width digits and the Arabic and French separators (١٬٢٥٠٫٥٠, 1 234,56). Dates read month names in all
+  five languages (`%B`, `%b`), Thai Buddhist years (`%BY`: 25/12/2569 = 2026-12-25) and write month names with
+  `@fr`, `@el`, `@th`, `@ar`, `@zh`.
+- **Restricted character sets:** SWIFT MT output is checked against the SWIFT X set; other targets can name one with
+  `target.options.charset` (`swift_x`, `swift_z`, `cbpr`, `edifact_unoa`, `edifact_unob`, `edifact_unoc`, `latin1`,
+  `ascii`, `custom` with `charset_allowed`, `none`). A value outside the set stops the message (stage `charset`)
+  with a suggested Latin spelling (Greek ELOT 743, Chinese pinyin, Thai RTGS, Arabic names, accents dropped).
+  **Fix characters…** on the message saves each confirmed spelling as a **fix rule** for the integration or all
+  integrations (encrypted, audited); next time it is applied and recorded on the message. Operations › Fix rules
+  lists, changes, switches off or deletes them.
+- **Matching:** record matching, fuzzy duplicates and fuzzy lookups compare every script (Greek accents and case,
+  Arabic letter forms and vowel marks, Traditional = Simplified Chinese, Thai and Chinese letter by letter,
+  honorifics and company words in five languages); `across_scripts` on a match field (any script on the screen) and
+  `duplicates.fuzzy_across_scripts` also match the Latin spelling (张伟 = Zhang Wei).
+- **Mapping suggestions** understand field names in the five languages (客户名称, ชื่อลูกค้า, اسم_العميل, Όνομα_πελάτη,
+  NomClient = customer name).
+- **Documents:** generated PDFs embed the open-licence Noto fonts for every script, Arabic shaped and right to left;
+  Word exports mark Arabic right to left. **OCR** reads scanned documents with `ocr_language: [fr]`, `th`, `el`,
+  `ar`, `zh-Hans`, `zh-Hant` (packs in the image; a missing pack is named with its package).
+- **Screens** in English, French, Thai, Greek, Arabic (right to left) and Chinese, Simplified and Traditional: each
+  person chooses under their name › Language. Data, payloads and generated documents keep their own language.
+  Translations are drafts until reviewed by native speakers; the long help paragraphs are still in English.
+
 **Git integration:** off by default (Admin › Settings › Git integration). Integrations are kept in the bank's own
 repository on GitHub (github.com or Enterprise Server), GitLab (gitlab.com or self-managed), Azure DevOps (Services or
 Server), Bitbucket Cloud or Bitbucket Data Center, one `integrations/<id>.yaml` per integration, partner template and
@@ -917,6 +949,9 @@ beside the fields. Both use the same field, table and AI rules as PDF documents.
 | POST | `/api/v1/git/export` · POST `/api/v1/git/pull-requests/{n}/refresh` | integrations.edit |
 | GET | `/api/v1/git/status` · `/api/v1/git/pull-requests[/{n}]` · `/api/v1/integrations/{id}/git` | integrations.view |
 | POST | `/api/v1/git/webhook` (signed by the Git provider with the webhook secret) | none: the signature |
+| GET | `/api/v1/messages/{id}/charset` · `/api/v1/text-rules` · `/api/v1/charsets` | messages.view (charsets: integrations.view) |
+| POST | `/api/v1/messages/{id}/charset` `{fixes: [{value, replacement, scope}], resend}` · PATCH, DELETE `/api/v1/text-rules/{id}` | messages.resend |
+| GET | `/api/v1/languages` · `/i18n/{lang}.json` · PUT `/api/v1/auth/me/language` `{language}` | none (catalogues); signed in |
 | GET, PUT | `/api/v1/agents/settings` `{enabled}` (PUT: roles.manage) · GET, POST, DELETE `/api/v1/agents/tokens[/{id}]` `{name, scope: read\|propose, days}` | agents.use (all tokens: users.manage) |
 | POST | `/api/v1/integrations/{id}/run-steps` `{message_id \| sample, stop_after?, start_at?, content?}` · `/api/v1/change-sets/preview` · `/api/v1/change-sets` `{operation, find, replace, integrations?, comment}` | integrations.edit |
 | POST | `/api/v1/change-sets/{n}/approve\|reject` `{comment, acknowledge_regression}` | integrations.approve |

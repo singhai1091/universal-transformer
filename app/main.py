@@ -246,6 +246,20 @@ def login_page(ut_session: Optional[str] = Cookie(default=None)):
     return FileResponse(STATIC / "login.html")
 
 
+@app.get("/i18n.js", include_in_schema=False)
+def i18n_js():
+    return FileResponse(STATIC / "i18n.js", media_type="text/javascript")
+
+
+@app.get("/i18n/{lang}.json", include_in_schema=False)
+def i18n_catalogue(lang: str):
+    """The screens' text in one language (roadmap item 57.7); public, so the sign-in page can use it too."""
+    from .routes_security import LANGUAGES
+    if lang not in LANGUAGES or lang == "en" or not (STATIC / "i18n" / f"{lang}.json").exists():
+        raise HTTPException(404, "No translation for this language")
+    return FileResponse(STATIC / "i18n" / f"{lang}.json", media_type="application/json")
+
+
 def _charset(integ, raw: bytes, content_type: str | None) -> bytes:
     """The sender's charset (text/csv; charset=gb18030) when the integration names no encoding: the message is
     read in it and kept as UTF-8 from here on (roadmap item 57). XML declares its own encoding; binary formats

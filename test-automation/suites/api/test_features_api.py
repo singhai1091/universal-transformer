@@ -765,3 +765,25 @@ def test_git_integration_pull_request_checked_and_live_when_merged(self_hosted):
         assert g["pr"] == str(n) and g["commit"] == git.repo.prs[n]["merge"]
     finally:
         p.maker.put("/api/v1/git/settings", json={"enabled": False})
+
+
+def test_data_in_every_language_end_to_end(parley):
+    """Item 57: names in French, Thai, Greek, Arabic and Chinese arrive in their legacy encodings (charset header),
+    reach a SWIFT X target, stop for repair with a suggested spelling, and the fix rule carries the next message."""
+    iid = parley.deploy(f"id: ta-lang-{secrets.token_hex(3)}\nname: Payments in every language\n"
+                        "outbound: {type: none}\nsource: {format: csv}\ntarget: {format: csv, options: {charset: swift_x}}\n"
+                        "mapping:\n  fields:\n    - {from: 'rows[0].name', to: 'rows[0].beneficiary'}\n")
+    tag = secrets.token_hex(2)
+    names = {"cp1252": "Hélène Côté " + tag, "cp874": "สมหญิง ใจดี " + tag, "cp1253": "Γεώργιος " + tag,
+             "cp1256": "محمد " + tag, "gb18030": "张伟 " + tag}
+    for enc, name in names.items():
+        r = parley.ingest(iid, f"name\n{name}\n".encode(enc), content_type=f"text/csv; charset={enc}")
+        assert r.status_code == 422 and "SWIFT X" in r.text, (enc, r.text[:200])
+        mid = r.headers["X-Message-Id"]
+        iss = parley.maker.get(f"/api/v1/messages/{mid}/charset").json()["issues"][0]
+        assert iss["value"] == name and iss["suggestion"] and iss["suggestion"].isascii(), iss
+        fix = parley.maker.post(f"/api/v1/messages/{mid}/charset",
+                                json={"fixes": [{"value": name, "replacement": iss["suggestion"]}]})
+        assert fix.status_code == 200 and fix.json()["resent"]["ok"], fix.text[:300]
+        again = parley.ingest(iid, f"name\n{name}\n".encode(enc), content_type=f"text/csv; charset={enc}")
+        assert again.status_code == 200 and iss["suggestion"] in again.text, (enc, again.text[:200])

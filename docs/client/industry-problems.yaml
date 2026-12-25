@@ -410,6 +410,22 @@ sections:
           are undone (e.g. the ERP order is cancelled when the warehouse can't fulfil it).
         roadmap: []
         proof: [BNK-21, RET-21]
+      - id: T09
+        problem: Names and text in other scripts lost or garbled
+        pain: >-
+          Customer names, addresses and remittance text arrive in Thai, Arabic, Chinese, Greek or accented French and
+          come out as question marks, boxes or cut-off letters, or are refused by SWIFT after they left.
+        status: solved
+        today: >-
+          Parley reads each message in its own encoding, keeps every character, counts lengths the way legacy files
+          do, and reads numbers and dates written in local digits, month names and the Thai Buddhist calendar. When a
+          target such as SWIFT MT can only carry Latin letters, the message stops with a suggested spelling (张伟 →
+          Zhang Wei); the operator's confirmed spelling is remembered for next time. Duplicates and customer matching
+          work in every script and across scripts, field names in these languages get mapping suggestions, scanned
+          documents are read in all five, generated documents show every script, and the screens can be shown in
+          French, Thai, Greek, Arabic or Chinese.
+        roadmap: []
+        proof: []
       - id: T08
         problem: Integration changes outside the team's version control
         pain: >-

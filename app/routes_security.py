@@ -167,6 +167,35 @@ def logout(request: Request, response: Response, ut_session: Optional[str] = Coo
     return {"logged_out": True}
 
 
+LANGUAGES = {"en": "English", "fr": "Français", "th": "ไทย", "el": "Ελληνικά", "ar": "العربية",
+             "zh-Hans": "简体中文", "zh-Hant": "繁體中文"}
+
+
+class LanguageBody(BaseModel):
+    language: str
+
+
+@router.get("/api/v1/languages")
+def languages():
+    """The languages Parley's screens are offered in (roadmap item 57.7). Translations other than English are
+    drafts until reviewed by native speakers."""
+    return {"items": [{"code": k, "name": v, "rtl": k == "ar", "draft": k != "en"} for k, v in LANGUAGES.items()]}
+
+
+@router.put("/api/v1/auth/me/language")
+def set_language(body: LanguageBody, request: Request, p: Principal = Depends(signed_in)):
+    if body.language not in LANGUAGES:
+        raise HTTPException(422, f"language: one of {', '.join(LANGUAGES)}")
+    if not p.user_id:
+        raise HTTPException(409, "Only a signed-in person has a language (the admin token has none)")
+    with SessionLocal() as db:
+        u = db.get(User, p.user_id)
+        u.language = None if body.language == "en" else body.language
+        db.commit()
+    audit.record(p.username, "user.language_changed", None, {"language": body.language}, _client_ip(request))
+    return {"language": body.language}
+
+
 @router.get("/api/v1/auth/me")
 def me(p: Principal = Depends(signed_in)):
     out = {"username": p.username, "role": p.role, "via": p.via, "permissions": sorted(p.permissions),
@@ -176,7 +205,7 @@ def me(p: Principal = Depends(signed_in)):
         with SessionLocal() as db:
             u = db.get(User, p.user_id)
             out.update({"full_name": u.full_name, "must_change_password": u.must_change_password,
-                        "auth_source": u.auth_source or "local",
+                        "auth_source": u.auth_source or "local", "language": u.language or "en",
                         "totp_enabled": bool(u.totp_enabled), "recovery_codes_left": len(u.recovery_codes or [])})
     return out
 

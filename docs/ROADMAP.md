@@ -874,7 +874,7 @@ is never linked across the estate. Builds on the glossary (44), record matching 
       configuration), with Test connection and the dependency map working for it
 - [ ] A test harness to prove a new connector before it is used
 
-### 57. Data in every language: French, Thai, Greek, Arabic, Chinese 🟡 (agreed 25 Dec 2026)
+### 57. Data in every language: French, Thai, Greek, Arabic, Chinese 🟡 (agreed and mostly built 25 Dec 2026)
 **Why it matters:** banks in Southeast Asia, the Gulf, Greece and France exchange names, addresses and remittance
 text in their own scripts. Parley must read, check, map, match, store, show, document and deliver them without
 losing or garbling a character, and stop (not guess) when a target can't carry them.
@@ -898,21 +898,26 @@ Decisions (25 Dec 2026):
   documents in all five; Parley's screens translated into French, Thai, Greek, Arabic (right to left) and Chinese
 
 Phases:
-- [ ] 57.1 Text basics: HTTP `charset` honoured; one Unicode form (NFC) for every text value; fixed-width lengths in
-      characters or bytes; cutting never splits a letter from its marks; numbers in Arabic-Indic, Thai and full-width
-      digits and French / Arabic separators; Thai Buddhist and Chinese dates; Greek case rules
-- [ ] 57.2 Restricted character sets: profiles per target (SWIFT X, CBPR+, EDIFACT UNOA / UNOB / UNOC, Latin-1,
-      ASCII, custom); a value outside stops for repair with a suggested transliteration (French accents, Greek
-      ELOT 743, Arabic, Thai RTGS, Chinese pinyin); the fix saved as a rule (encrypted, audited) and applied next time
-- [ ] 57.3 Matching across scripts: duplicates and record matching per script (Arabic letter forms and vowel marks,
-      Greek accents and case, Traditional = Simplified, Thai without spaces) and, as an option, across scripts
-- [ ] 57.4 Field-name dictionary: mapping suggestions understand field names in the five languages
-- [ ] 57.5 Documents and screens show every script: fonts embedded in PDF (Noto, open licence), Arabic shaped and
-      right to left; values shown in their own direction on screen
-- [ ] 57.6 OCR in the five languages: language packs in the image and the offline bundle, chosen per integration
-- [ ] 57.7 Parley's screens in French, Thai, Greek, Arabic (right to left), Chinese Simplified and Traditional: a
-      language per user; translations drafted by us, to be reviewed by native speakers before a customer sees them
-- [ ] Use cases in each language (payments, KYC names, invoices) in the use-case library and the test suites
+- [x] 57.1 Text basics: HTTP `charset` honoured; `encoding: auto`; one Unicode form (NFC, Thai ำ one way); fixed-width
+      lengths in characters, bytes or display columns; cutting never splits a letter from its marks; numbers in any
+      script's digits with French and Arabic separators; Thai Buddhist years and month names in five languages
+- [x] 57.2 Restricted character sets: SWIFT X automatically for SWIFT MT; `swift_z`, `cbpr`, EDIFACT UNOA / UNOB /
+      UNOC, `latin1`, `ascii`, `custom`; a value outside stops for repair with a suggested spelling; Fix characters…
+      saves fix rules (encrypted, keyed hash, audited) applied next time; Operations › Fix rules (upgrade 0017)
+- [x] 57.3 Matching in every script and, with `across_scripts`, across scripts (duplicates, record matching, lookups)
+- [x] 57.4 Field-name dictionary for mapping suggestions in the five languages
+- [x] 57.5 Noto fonts embedded in PDFs, Arabic shaped and right to left; Word exports right to left; values on screen
+      in their own direction
+- [x] 57.6 OCR language packs in the image, servers and CI; `ocr_language` by language name; document amounts and dates
+- [x] 57.7 Screens in French, Thai, Greek, Arabic (right to left), Chinese Simplified and Traditional (Traditional
+      made from Simplified with Taiwan phrasing): a language per person (upgrade 0018), catalogues of about 1,400
+      entries each, data never translated
+  - [ ] The long help paragraphs (about 200; French has a quarter of them)
+  - [ ] Review of every catalogue by native speakers before a customer sees it
+  - [ ] Error messages from the server and generated documents in the person's language
+- [x] Checks in each language in the dev tests (72), the api suite (charset to fix rule, five encodings) and the ui
+      suite (Fix characters, screens in every language)
+- [ ] Use cases in each language (payments, KYC names, invoices) in the use-case library
 
 **Suggested order (to decide together):** the scan's strongest wedge for Parley is "integrations that fix
 themselves and never lose a transaction": item 39's API watch, then 50 (reconciliation), then 51, all done 23 Dec 2026. The AI-readiness

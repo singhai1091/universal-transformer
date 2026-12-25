@@ -118,6 +118,17 @@ releases:
               allowed to approve (matched by e-mail); otherwise a Parley checker approves it. Export to repository,
               Sync status, and the commit and pull request on each integration. Off by default; token and webhook
               secret by name only.
+          - title: Data in French, Thai, Greek, Arabic and Chinese
+            area: Every screen and format
+            text: >-
+              Names and text in the five languages are read in their own encodings (the sender's charset is honoured),
+              kept in one Unicode form, cut without losing Thai or Arabic marks, and counted in bytes for legacy
+              Chinese fixed-width files. Numbers in any script's digits, Thai Buddhist years and month names in five
+              languages are read. A value a target such as SWIFT MT can't carry stops for repair with a suggested
+              spelling; the confirmed spelling becomes a fix rule for next time. Matching compares every script and,
+              if asked, across scripts (张伟 = Zhang Wei). Field names in the five languages get mapping suggestions;
+              PDFs show every script; scanned documents are read in all five; and the screens can be shown in each
+              language, Arabic right to left (translations are drafts until reviewed).
           - title: Deployment options for banks
             area: deployment/
             text: >-

@@ -977,6 +977,7 @@ class User(Base):
     totp_last_step: Mapped[int | None] = mapped_column(Integer)
     recovery_codes: Mapped[list | None] = mapped_column(JSON)          # sha256 hashes, removed when used
     auth_source: Mapped[str | None] = mapped_column(String(16), default="local")   # local | sso
+    language: Mapped[str | None] = mapped_column(String(16))       # screens' language (item 57.7); empty: English
 
     def public(self) -> dict:
         return {"id": self.id, "username": self.username, "full_name": self.full_name, "email": self.email,

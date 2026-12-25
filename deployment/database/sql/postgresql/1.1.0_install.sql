@@ -1200,5 +1200,11 @@ CREATE INDEX ix_text_rules_original_hash ON text_rules (original_hash);
 
 UPDATE alembic_version SET version_num='0017' WHERE alembic_version.version_num = '0016';
 
+-- Running upgrade 0017 -> 0018
+
+ALTER TABLE users ADD COLUMN language VARCHAR(16);
+
+UPDATE alembic_version SET version_num='0018' WHERE alembic_version.version_num = '0017';
+
 COMMIT;
 

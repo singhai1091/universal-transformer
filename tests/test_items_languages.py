@@ -449,3 +449,33 @@ def test_thai_sara_am_written_two_ways_is_one_text():
     assert typed != ocr and text.nfc(ocr) == typed
     spec = {"source": {"format": "json"}, "target": {"format": "json"}, "mapping": {"fields": [{"from": "n", "to": "n"}]}}
     assert run(json.dumps({"n": ocr}).encode(), spec) == run(json.dumps({"n": typed}).encode(), spec)
+
+
+# ------------------------------------------------------------------------------------------------ 57.7 screens
+def test_languages_offered_and_each_catalogue_keeps_its_placeholders(client):
+    import pathlib
+    import re
+    d = client.get("/api/v1/languages").json()["items"]
+    assert [x["code"] for x in d] == ["en", "fr", "th", "el", "ar", "zh-Hans", "zh-Hant"]
+    assert next(x for x in d if x["code"] == "ar")["rtl"] is True
+    for x in d[1:]:
+        r = client.get(f"/i18n/{x['code']}.json")
+        assert r.status_code == 200, x
+        cat = r.json()
+        assert len(cat) > 1300, (x, len(cat))
+        for k, v in cat.items():
+            assert set(re.findall(r"\{\d+\}", k)) == set(re.findall(r"\{\d+\}", v)), (x["code"], k, v)
+    assert client.get("/i18n/xx.json").status_code == 404
+    assert client.get("/i18n/../secrets.json").status_code == 404
+    assert "PARLEY_I18N" in client.get("/i18n.js").text
+    assert pathlib.Path("app/static/i18n/zh-Hant.json").exists()
+
+
+def test_a_person_chooses_their_language(client):
+    from tests.conftest import CSRF
+    c = checker_client(client)
+    assert c.get("/api/v1/auth/me").json()["language"] == "en"
+    assert c.put("/api/v1/auth/me/language", json={"language": "ar"}, headers=CSRF).status_code == 200
+    assert c.get("/api/v1/auth/me").json()["language"] == "ar"
+    assert c.put("/api/v1/auth/me/language", json={"language": "xx"}, headers=CSRF).status_code == 422
+    c.put("/api/v1/auth/me/language", json={"language": "en"}, headers=CSRF)

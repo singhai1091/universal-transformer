@@ -1776,6 +1776,16 @@ UPDATE alembic_version SET version_num='0017' WHERE alembic_version.version_num 
 
 /
 
+-- Running upgrade 0017 -> 0018
+
+ALTER TABLE users ADD language VARCHAR2(16 CHAR)
+
+/
+
+UPDATE alembic_version SET version_num='0018' WHERE alembic_version.version_num = '0017'
+
+/
+
 COMMIT
 
 /

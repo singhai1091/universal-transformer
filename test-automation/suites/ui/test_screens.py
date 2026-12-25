@@ -578,3 +578,31 @@ def test_fix_characters_a_target_cant_carry_and_the_fix_rule(page, parley):
     assert name in page.inner_text("#q-list")
     page.screenshot(path=str(SHOTS / "fix-rules.png"))
     _clean(page, "Fix characters and Operations › Fix rules")
+
+
+@pytest.mark.parametrize("lang,word", [("fr", "Intégrations"), ("el", "Διασυνδέσεις"), ("th", "การเชื่อมต่อ"),
+                                       ("ar", "التكاملات"), ("zh-Hans", "集成"), ("zh-Hant", "整合")])
+def test_screens_in_each_language(page, parley, lang, word):
+    """Item 57.7: a person chooses a language; menus, buttons and headings are shown in it, data is not translated,
+    and Arabic turns the page right to left."""
+    page.keyboard.press("Escape")
+    assert parley.maker.put("/api/v1/auth/me/language", json={"language": lang}).status_code == 200
+    try:
+        page.reload()
+        page.wait_for_function(f"document.documentElement.lang==='{lang}'", timeout=15000)
+        page.wait_for_function(f"document.querySelector('nav').innerText.includes('{word}')", timeout=15000)
+        assert page.evaluate("document.documentElement.dir") == ("rtl" if lang == "ar" else "ltr")
+        page.evaluate("showTab('integrations')")
+        page.wait_for_timeout(400)
+        page.screenshot(path=str(SHOTS / f"language-{lang}.png"))
+        page.click("#user-btn")
+        page.click("#m-language")
+        page.wait_for_selector("#modal-root [data-lang='en']", timeout=10000)
+        assert page.inner_text("#modal-root [data-lang='ar']") == "العربية"      # language names never translated
+        page.click("#modal-root [data-lang='en']")
+        page.wait_for_function("document.documentElement.lang==='en'", timeout=15000)
+    finally:
+        parley.maker.put("/api/v1/auth/me/language", json={"language": "en"})
+        page.reload()
+        page.wait_for_function("document.documentElement.lang==='en' || !document.documentElement.lang", timeout=15000)
+    _clean(page, f"Screens in {lang}")

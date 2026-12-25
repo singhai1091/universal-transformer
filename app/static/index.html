@@ -281,6 +281,7 @@
       <button id="m-password">Change password</button>
       <button id="m-2fa">Two-factor authentication</button>
       <button id="m-agents" class="hidden">Agent tokens</button>
+      <button id="m-language">Language</button>
       <button id="m-playground" data-perm="integrations.view">Playground</button>
       <button id="m-logout" class="out">Sign out</button>
     </div>
@@ -756,6 +757,7 @@
 </div>
 <div id="toast"></div>
 
+<script src="/i18n.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 const state = {offset:0, limit:50, integrations:[], current:null, editing:null};
@@ -797,6 +799,7 @@ MENUS.forEach(([b,m])=>$("#"+b).onclick=e=>{ e.stopPropagation(); navMenus($("#"
 document.addEventListener("click",e=>{ if(!e.target.closest(".navdrop")) navMenus(null); });
 document.addEventListener("keydown",e=>{ if(e.key==="Escape") navMenus(null); });
 $("#m-playground").onclick=()=>{ $("#user-menu").classList.add("hidden"); showTab("playground"); };
+$("#m-language").onclick=()=>{ $("#user-menu").classList.add("hidden"); chooseLanguage(); };
 document.querySelectorAll("nav button[data-tab]").forEach(b=>b.onclick=()=>{
   const tab=b.dataset.tab;
   document.querySelectorAll("nav button[data-tab]").forEach(x=>x.classList.toggle("active",x===b));
@@ -4308,6 +4311,17 @@ async function loadTextRules(){
       $("#tr-act").onclick=()=>go(`/api/v1/text-rules/${r.id}`,{method:"PATCH",body:JSON.stringify({active:!r.active})},r.active?"Fix rule switched off":"Fix rule switched on");
       $("#tr-del").onclick=()=>{ if(confirm("Delete this fix rule? Messages with this value will stop for repair again.")) go(`/api/v1/text-rules/${r.id}`,{method:"DELETE"},"Fix rule deleted"); }; } });
 }
+/* The language of Parley's screens (roadmap item 57.7) */
+async function chooseLanguage(){
+  let d; try{ d=await api("/api/v1/languages"); }catch(e){ toast(e.message); return; }
+  const cur=(state.me&&state.me.language)||"en";
+  const m=modal(`<h3>Language</h3><p class="muted" style="margin-top:0">The language of Parley's screens for you. Messages, data and generated documents keep their own language. Translations other than English are drafts: tell your administrator about wording to fix.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${d.items.map(x=>`<button class="btn ${x.code===cur?"primary":""}" data-lang="${x.code}" translate="no" ${x.rtl?'dir="rtl"':""}>${esc(x.name)}</button>`).join("")}</div>
+    <div class="actions"><button class="btn" id="lg-x">Close</button></div>`);
+  m.querySelector("#lg-x").onclick=closeModal;
+  m.querySelectorAll("[data-lang]").forEach(b=>b.onclick=async()=>{ try{ await api("/api/v1/auth/me/language",{method:"PUT",body:JSON.stringify({language:b.dataset.lang})});
+    state.me.language=b.dataset.lang; closeModal(); PARLEY_I18N.apply(b.dataset.lang); }catch(e){ toast(e.message); } });
+}
 function modal(html){ $("#modal-root").innerHTML=`<div class="modal-bg"><div class="modal">${html}</div></div>`; const m=$("#modal-root .modal"); addEyes(m); return m; }
 const EYE='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_OFF='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A9.9 9.9 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.3 4.2M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.6 9.6 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
@@ -4390,6 +4404,7 @@ $("#u-new").onclick=()=>{
 
 async function loadMe(){
   state.me = await api("/api/v1/auth/me");
+  if(window.PARLEY_I18N && (state.me.language||"en")!==PARLEY_I18N.lang) PARLEY_I18N.apply(state.me.language||"en");
   try{ state.settings = await api("/api/v1/settings"); }catch(e){ state.settings = {}; }
   const name = state.me.full_name || state.me.username;
   $("#user-name").textContent=name; $("#user-avatar").textContent=name.slice(0,1).toUpperCase();
