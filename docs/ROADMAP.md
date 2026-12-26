@@ -1061,7 +1061,8 @@ wedge (55 and 52) can follow, building on the glossary and Envoy.
 - Each item also updates `docs/client/industry-problems.yaml` (status of the problems it solves) and rebuilds the client document.
 - Each item also updates the design document (`docs/DESIGN.md`, kept in step with the Claude doc "Parley design
   document"): what the feature does, how to use and configure it, the expected outcome and what to check when it fails,
-  plus the troubleshooting index and settings appendix; committed with the feature.
+  plus the troubleshooting index, the settings appendix and the screen reference (a row for every new or changed
+  menu, tab and button); committed with the feature.
 - Each item also runs the use-case library (`python test-automation/run.py run`), moves the use cases it unlocks to "ready" and regenerates the client report (`python test-automation/run.py report`).
 - Each item also adds its end-to-end check to the api suite (`test-automation/suites/api`, through the public API
   only) and, for a new screen, to the ui suite; GitHub Actions runs every suite on each push (`tests.yml`).
