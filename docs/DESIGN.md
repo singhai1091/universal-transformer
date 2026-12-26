@@ -621,6 +621,321 @@ Any number of instances share one database and no folder; background jobs run on
 - **Expected:** upgrades never recreate data; a database newer than the release is refused; the baseline can’t be downgraded (restore the backup instead). Backup covers the database, `UT_SECRET_KEY`, `UT_DATA_KEY`, the data volume and the settings (`deployment/docs/BACKUP_AND_RESTORE.md`).
 - **If it fails:** with `UT_DB_AUTO_UPGRADE=off`, Parley refuses to start until the database is upgraded; run the upgrade or the DBA’s SQL.
 
+## Screen reference: every menu and button
+
+This part lists every menu, screen, tab and button in Parley, in the order they appear, with who can use it, what it does, what you see, and what to check when it doesn’t work. A button needs the permission named under Who; without it the button is hidden and the API refuses it. Every dialog also has Cancel or Close, which closes it and changes nothing; those are not repeated in the tables.
+
+### Menu bar, user menu and Envoy
+
+The menu bar is the same on every screen; items you have no permission for are hidden.
+
+| Control | Who | What it does and what you see | If it doesn’t work |
+| --- | --- | --- | --- |
+| Dashboard | `messages.view` | Opens the operations dashboard | Hidden: the role lacks `messages.view` |
+| Messages | `messages.view` | Opens the message list | As above |
+| Incidents (with count) | `messages.view` | Opens incidents; the badge counts open ones | Count stays 0: background jobs not running (`GET /api/v1/jobs`) |
+| Integrations | `integrations.view` | Opens the list of integrations | Hidden: role lacks `integrations.view` |
+| Integrations ▾ | `integrations.view` | New integration…, Partners from a template…, Change many integrations…, Draft with Envoy… (Envoy on), Playground | Create items hidden without `integrations.edit` |
+| Data maintenance ▾ | per item | Map, Format directory, Reference tables, Business glossary, Matching, Protected fields (`data.protect`), Testing, Quality checks, Operations, Replays | An item missing means its permission is missing |
+| Admin ▾ | per item | Users (`users.manage`), Roles and permissions, Settings, Licence (`roles.manage`), Audit (`audit.view`), Approvals, About (everyone) | As above |
+| Your name ▾ | everyone | User menu, below | — |
+| Change password | everyone | New password (rules shown); signs out other sessions | Refused: the rule it breaks is named |
+| Two-factor authentication | everyone | Turn on (QR code, 6-digit code, 10 recovery codes); when on: New recovery codes, Turn off | Code refused: check the phone’s clock |
+| Agent tokens | `agents.use` | Create token (read only or read and propose, up to 90 days, shown once); Revoke | Hidden: AI agents switched off in Settings |
+| Language | everyone | Screens in English, French, Thai, Greek, Arabic, Simplified or Traditional Chinese | Data and documents keep their own language |
+| Sign out | everyone | Ends the session | — |
+| Envoy (round button, bottom right) | `assist.use` | Opens the Envoy panel: ask in plain words; Workbench, Clear, Send | Hidden: Envoy off or no `assist.use` |
+| Licence banner | everyone | Shown 30 days before the licence ends; Open Admin › Licence | — |
+| Stop page | everyone | Shown when the licence is not valid; administrators get Upload the renewed licence… and Check again | Refused upload: the reason is shown (changed, ended, not started) |
+
+### Dashboard
+
+| Control | Who | What it does and what you see | If it doesn’t work |
+| --- | --- | --- | --- |
+| Period (Last hour, 24 hours, 7 days, 30 days) | `messages.view` | Sets the period for every figure and chart | — |
+| Refresh | `messages.view` | Reloads the figures | — |
+| Tiles and charts | `messages.view` | Volume, success, failures, retries, dead letters, response times; passed vs failed, why messages failed, messages per integration; click a slice to open those messages | Empty: no messages in the period |
+| Business row | `business.view` | Total value in the reporting currency, a tile per kind, value by currency | Hidden without `business.view`; no figures until `metrics:` is set on integrations |
+| SLAs | `messages.view` | Each SLA green, amber, red or grey, with on-time % and the 95th-percentile time | No SLAs until `sla:` is set |
+| Why messages are failing | `messages.view` | Groups failed messages by cause, with a likely fix and actions: Messages, Reference tables, Schema drift, Secrets, Resend (delivery failures) | Resend refused without `messages.resend` |
+| SLAs at risk? / My pending work | `assist.use` | Asks Envoy that question | Hidden when Envoy is off |
+| Calendar ‹ › Today | `messages.view` | Month view, each day’s passed and failed counts in your time zone; click a day to list its messages | — |
+| Pending work: Needs my action / Waiting on others | everyone | Changes and formats to approve, specs to sign off, repairs, dead letters, live integrations without a signed spec; your submissions and users without 2FA; each line opens the item | — |
+
+### Messages
+
+| Control | Who | What it does and what you see | If it doesn’t work |
+| --- | --- | --- | --- |
+| Filters: integration, status, reply status, time, day chip ✕ | `messages.view` | Narrows the list; the day chip comes from the dashboard calendar, ✕ clears it | — |
+| Refresh | `messages.view` | Reloads the list | — |
+| Tick boxes + Resend selected | `messages.resend` | Resends the original payloads of the ticked failed messages | Refused for messages under four-eyes repair: use Edit & resend |
+| Ask Envoy | `assist.use` | “Why are messages failing?”, “find payments to SG-001 yesterday” | Envoy off |
+| ‹ Prev / Next › | `messages.view` | Pages of 50 | — |
+| A row | `messages.view` | Opens the message window | — |
+
+### The message window
+
+| Control | Who | What it does and what you see | If it doesn’t work |
+| --- | --- | --- | --- |
+| Payloads, Timeline, Flow, Where it stopped, Lineage, Request headers | `messages.view` | Input, output and target response; every event with time; each step done, failed, waiting or not reached; for a failure the stage, field and error | Payloads gone: removed by retention |
+| Why did it fail? | `assist.use` | Envoy explains the failure and what to do | Envoy off |
+| Fix characters… | `messages.resend` | For stage `charset`: the characters not allowed and a suggested spelling; save for this or all integrations; Save rules and resend | Suggestion wrong: type the spelling yourself |
+| Retry delivery now | `messages.resend` | For dead or retrying messages: delivers again at once | Fails again: Test connection on the integration |
+| Show protected values | `data.unmask` | Asks for a reason, then shows the full values; audited as `data.unmasked` | Hidden without `data.unmask` |
+| Save as test case | `integrations.edit` | Keeps the message and its output as a test case for the integration | — |
+| Undo… | `messages.resend` | Sends the undo set by `compensate:` (e.g. a cancellation), with a reason | Shown only when the integration has `compensate:` |
+| Edit & resend | `messages.resend` | Edit the input and resend; with four-eyes repair it goes to Operations › Message repairs for approval | Masked values left as shown keep their real values |
+| Resend original | `messages.resend` | Sends the original input again; linked to this message | A duplicate check may refuse it (409) |
+
+### Incidents
+
+| Control | Who | What it does and what you see | If it doesn’t work |
+| --- | --- | --- | --- |
+| Status filter (Open and in progress, Open, In progress, Resolved, All) | `messages.view` | Narrows the list | — |
+| Kind filter, Category filter, search | `messages.view` | By kind (message, drift, compliance, poller, job, reconciliation, secret), category (fatal, critical, major, minor), integration or words | — |
+| Refresh | `messages.view` | Reloads the list | — |
+| Check now | `incidents.manage` | Looks for new problems at once (Parley also looks every 15 seconds) | Nothing new: the problem may already have an incident |
+| A row | `messages.view` | Opens the incident window | — |
+
+### The incident window
+
+| Control | Who | What it does and what you see | If it doesn’t work |
+| --- | --- | --- | --- |
+| ↗ Open where it happened | `messages.view` | Opens the message, integration, drift finding, compliance check, reconciliation or Settings › Secrets | The target was deleted: the history keeps the details |
+| Category | `incidents.manage` | Change fatal, critical, major, minor; a person’s choice is kept | — |
+| Assign to me / Start work | `incidents.manage` | Sets the assignee; status In progress | — |
+| Resolve… / Reopen… | `incidents.manage` | With a resolution or reason; recorded in the history | Reopens itself if the problem comes back |
+| Add a note… | `incidents.manage` | A note in the history (sent to the ticket when one exists) | — |
+| Fix with Envoy | `assist.use` | Envoy checks first, then proposes one action; it runs after you confirm, with your permissions | No action offered: Envoy found no safe fix; follow “Likely fix” |
+| Raise in Jira / ServiceNow / webhook | `incidents.manage` | Creates the ticket now (when raising is by hand) | History shows the error: check the secret and project in Settings › Incidents |
+
+### Integrations ▾: creating and bulk changes
+
+| Control | Who | What it does and what you see | If it doesn’t work |
+| --- | --- | --- | --- |
+| New integration… | `integrations.edit` | Five starting points, below | Hidden without `integrations.edit` |
+| ★ From an accelerator | `integrations.edit` | Gallery of ready-made flows; pick one, choose your directory entry, Check (paths missing from your definition, mandatory fields not produced, sample output against your XSD), Add your definition, Back, Create and send for approval | “Don’t check now” skips the check; the specification records it |
+| ⇄ From sample files | `integrations.edit` | Upload source (and target) examples, Analyse files; review matches field by field, pick the root and format, Back, Create integration config | A field not matched: choose it in its list, or leave “(not mapped)” |
+| ▦ From a mapping spreadsheet | `integrations.edit` | Excel or CSV with Source, Target, Rule, Default, Mandatory, Description; choose sheet and formats; Read spreadsheet | Free-text rules become notes for the specification |
+| ⇪ Import a config file | `integrations.edit` | A YAML or JSON integration, validated and loaded into the editor; Import | Errors listed by line |
+| + Blank template | `integrations.edit` | An empty configuration in the editor | — |
+| Partners from a template… | `integrations.edit` | Choose a template, upload the partner list (CSV or Excel: id, name, settings, parameters), Check list, Send for approval (one change per partner) | Rows with missing ids or settings are listed before anything is sent |
+| Change many integrations… | `integrations.edit` | Rename a field, replace text (an address) or rename a secret; Preview (changed lines and risk per integration); Submit for approval as one change set | Nothing found: check spelling; the id line is never changed |
+| Draft with Envoy… | `assist.use` | Opens the mapping workbench (Playground section) | Envoy off |
+| Playground | `integrations.view` | Opens the Playground | — |
+
+### The integration list
+
+| Control | Who | What it does and what you see | If it doesn’t work |
+| --- | --- | --- | --- |
+| A row in the list | `integrations.view` | Opens the integration on the right, with its status, signed-spec badge, sync status (Git) and any pending change | A warning badge: no signed spec for the running configuration |
+
+### The integration screen: toolbar and More
+
+| Control | Who | What it does and what you see | If it doesn’t work |
+| --- | --- | --- | --- |
+| Tests | `integrations.view` | Saved test cases with their last result; Run the test cases now; Remove a case | No cases: save one from a message |
+| Test connection | `integrations.view` | Checks every connector and live lookup without sending or reading data; a line per check; Test again | Each failed line names the cause: secret, address, certificate, table |
+| Ask Envoy | `assist.use` | Envoy about this integration | Envoy off |
+| More ▾ › Mapping sheet | `integrations.view` | Downloads the mapping as Excel (request and response sheets), importable again | — |
+| More ▾ › Audit pack | `audit.view` | ZIP: spec PDF, approvals, versions, sign-offs, lineage | — |
+| More ▾ › History | `integrations.view` | Every approved version with maker, checker, time and Git commit; Load into editor brings an older one back as a draft | — |
+| More ▾ › Test in Playground | `integrations.view` | Opens the Playground on this integration | — |
+| More ▾ › Rule from words | `assist.use` | Envoy writes a mapping rule from plain words, with a preview | Envoy off |
+| More ▾ › Request deletion | `integrations.edit` | Proposes deleting the integration; impact shown; a second person approves | Refused while another change is pending |
+| Submit for approval | `integrations.edit` | Dialog with the impact, an optional comment and Test on recent messages; creates the change request | Validation errors listed by line; one pending change per integration; Git on: opens a pull request |
+
+More ▾ and Submit for approval show on the Configuration view only.
+
+### The integration screen: views
+
+| Control | Who | What it does and what you see | If it doesn’t work |
+| --- | --- | --- | --- |
+| Configuration | `integrations.view` | The YAML editor of the running (or pending) configuration | Errors shown on submit |
+| Validation | `integrations.view` | Reject or warn; input and output schema (upload, Remove); rules (+ Add rule, field, check, incoming or outgoing, ✕); duplicates (fields, window, reject or flag); Apply to configuration writes them into the YAML | Nothing changes until submitted for approval |
+| Specification | `integrations.view` / `specs.edit` | Create specification; Refresh from config; Save draft; Send for sign-off (choose reviewers); reviewers Sign off or Request changes; Withdraw from review; Start a new version; Download PDF or Word; version picker | A signed version is locked: start a new version |
+| Timings | `messages.view` | Average time per message by day, stacked by stage, and the change against the period before; period picker | Empty: no messages in the period |
+| Flow | `integrations.view` | The drawn flow of the running configuration, the integrations before and after; Run steps… | — |
+| Run steps… | `integrations.view` | Source (stored message id or pasted sample), start (receive, mapping, output checks), stop after any step; Run shows each step with values; nothing is delivered | “Use the edited configuration” tests unsaved changes |
+
+### Playground
+
+| Control | Who | What it does and what you see | If it doesn’t work |
+| --- | --- | --- | --- |
+| Integration picker | `integrations.view` | The integration to try | — |
+| Request / Response transformation | `integrations.view` | Which mapping to run | — |
+| Input box + Preview ▶ | `integrations.view` | Runs the sample through the mapping and checks; shows the output or the error; nothing is stored or sent | The error names the stage and field |
+| Draft a mapping / Rule from plain words | `assist.use` | Open the Envoy workbench on those tasks | Envoy off |
+
+### Envoy panel and mapping workbench
+
+| Control | Who | What it does and what you see | If it doesn’t work |
+| --- | --- | --- | --- |
+| Envoy panel: message box, Send | `assist.use` | Ask in plain words; answers with links; changes come as a card | Envoy off, or not recognised: rephrase |
+| Confirm / Cancel on a card | the action’s own permission | Runs the proposed change through the normal API, or drops it | Refused: you lack that permission; Envoy never approves |
+| Workbench | `assist.use` | Opens the mapping workbench | — |
+| Clear / ✕ | `assist.use` | Clears the conversation / closes the panel | — |
+| Workbench › Draft the mapping | `assist.use` | From a source and a target sample (or a directory entry): suggested rules with confidence and reason, ticked | Low confidence: check those rows yourself |
+| Copy ticked rules (YAML) | `assist.use` | Copies the ticked rules for the editor | — |
+| Create draft integration… | `assist.use` + `integrations.edit` | Id, name, formats; Create and send for approval | Refused without `integrations.edit` |
+| Workbench › Write the rule | `assist.use` | A rule from plain words with a preview on the sample; Copy | Not understood: name the fields exactly |
+| Close ✕ | — | Closes the workbench (Esc) | — |
+
+### Data maintenance › Map
+
+| Control | Who | What it does and what you see | If it doesn’t work |
+| --- | --- | --- | --- |
+| The drawn map | `integrations.view` | Systems, integrations, routes, templates, reference tables from the running configurations | One system twice: set `system:` on its integrations |
+| Period (24 hours, 7 days, 30 days) | `integrations.view` | Message volume and failures on the map | — |
+| Where is a field used? + Find | `integrations.view` | Every rule, route, check, schema, table and signed spec using the field; search the whole term | Nothing found: try the field’s last part, or the glossary term |
+| Click a system | `integrations.view` | What breaks if it goes down; open in Messages | — |
+| Click an integration | `integrations.view` | What feeds it and what it feeds; Open the integration; Field lineage; open in Messages | — |
+| Click a reference table | `integrations.view` | The integrations using it and the systems receiving its values; Open the table | — |
+| Ask Envoy | `assist.use` | What breaks, where a field is used, where a value comes from | Envoy off |
+
+### Data maintenance › Format directory
+
+| Control | Who | What it does and what you see | If it doesn’t work |
+| --- | --- | --- | --- |
+| Status filter | `integrations.view` | Active, waiting for approval, retired | — |
+| Template / Fictional demo files | `integrations.view` | The spreadsheet template; small made-up formats for training | — |
+| + Add format | `formats.manage` | Upload XSD, JSON Schema, spreadsheet or sample; choose root or sheet; Send for approval | An XSD import not uploaded can’t be read |
+| Import / Export | `formats.manage` | Move the directory between environments; imports wait for approval | A changed export file is refused |
+| Test data from a schema… | `integrations.view` | Valid and invalid messages from an XSD or JSON Schema; Generate and check against an integration; Download ZIP | — |
+| A format: Compare my format | `integrations.view` | Upload yours, choose the direction, Compare; gap report with PDF, Word, Create draft integration + spec, Ask about the missing fields | — |
+| A format: Test data…, Original file, versions | `integrations.view` | Test data from this entry; download the uploaded file; open another version | — |
+| A format: Edit details, Retire, Restore, Withdraw | `formats.manage` | Each goes for approval; Withdraw cancels your pending change | — |
+| Approvals link / Approve / Reject | `formats.approve` | Review a pending format change | Your own change can’t be approved by you |
+
+### Data maintenance › Reference tables
+
+| Control | Who | What it does and what you see | If it doesn’t work |
+| --- | --- | --- | --- |
+| + Upload table | `formats.manage` | CSV or Excel, key columns, optional `valid_from` / `valid_to`; Send for approval | Duplicate keys are listed |
+| A table: Download CSV, versions | `integrations.view` | Rows of any version | — |
+| Upload new version / Retire / Withdraw | `formats.manage` | For approval | — |
+| Approve / Reject | `formats.approve` | Puts the version live for every mapping at once | Not your own |
+| Look up (column, key) | `integrations.view` | Tries a lookup on the table | Not found: check case and leading zeros |
+
+### Data maintenance › Business glossary
+
+| Control | Who | What it does and what you see | If it doesn’t work |
+| --- | --- | --- | --- |
+| + Add term | `formats.manage` | Term, definition, owner, field names; Save | A name already belongs to another term |
+| Import CSV / Export CSV | `formats.manage` / everyone | Bulk terms in and out | — |
+| A term: Where used, Edit, Delete | `integrations.view` / `formats.manage` | Where its fields are used; change or remove it | — |
+| Fields without a term: Add to term… / New term… | `formats.manage` | Covers a mapped field | — |
+| Definition conflicts: term picker, Agree as the definition, Accept as intended…, Reopen | `formats.manage` | Agree one way, or accept a difference with a reason | Nothing changes in integrations: change them through approval |
+| Find an entity: id + Find | `integrations.view` | The id in every system, with integrations and recent messages | Needs cross-reference tables from Matching |
+
+### Data maintenance › Matching
+
+| Control | Who | What it does and what you see | If it doesn’t work |
+| --- | --- | --- | --- |
+| + Compare two lists | `formats.manage` | Two files, fields, weights, methods, thresholds; Compare | Large lists: add a blocking field |
+| A job: Pairs CSV, Golden records CSV | `integrations.view` | Download results | — |
+| Review queue: Same / Different | `formats.manage` | Decide uncertain pairs | — |
+| Survivorship per column | `formats.manage` | left, right, longest, newest | — |
+| Save as cross-reference… | `formats.manage` | Proposes a reference table `system, system_id → golden_id`; Send for approval | — |
+
+### Data maintenance › Protected fields
+
+| Control | Who | What it does and what you see | If it doesn’t work |
+| --- | --- | --- | --- |
+| + Protect a field | `data.protect` | Field, where it applies (all, chosen integrations, one message), also stored messages; Protect | A background job protects stored messages; progress shown |
+| Remove | `data.protect` | Stops protecting new values; audited | Values already encrypted stay encrypted |
+
+### Data maintenance › Testing, Quality checks, Operations, Replays
+
+These four menu items open one screen with tabs; each item opens its own tabs. Ask Envoy on this screen answers questions such as “is change 12 safe?”.
+
+| Control | Who | What it does and what you see | If it doesn’t work |
+| --- | --- | --- | --- |
+| **Testing › Regression tests** | `integrations.view` | Every run with verdict, progress, timer; filter (running, breaking, values differ, no differences); show all | — |
+| Run regression… | `integrations.edit` | Tick pending changes (Select all, None), Test selected or Test all pending; run one after another | “No recent messages”: add test cases |
+| A run: Open the change, Test again | `integrations.view` | Each difference with field, before and after | — |
+| **Testing › Test cases** | `integrations.view` | Saved cases per integration (filter); a case: Run the integration’s test cases, Remove this test case | — |
+| **Operations › Message repairs** | `messages.view` | Edited messages waiting for a second person; filter by status; a repair: Approve and resend, Reject, Withdraw (your own) | Your own repair can’t be approved by you |
+| **Quality checks › Compliance** | `audit.view` | Last result per integration; Run check now; change the nightly time (Save); Adopt as baseline… (`integrations.edit`): tick integrations, a reason, Propose for approval | “Not as approved”: propose the running configuration or restore |
+| **Quality checks › Schema drift** | `integrations.view` | Findings (open, dismissed, resolved); Scan now; a finding: Propose fix, Dismiss as expected…, Reopen | Few messages: needs 10 in each period |
+| Partner API definitions | `integrations.view` | Each watched definition; Check now, Upload… (no internet), Accept new definition… | Fetch fails: shown on the finding |
+| **Quality checks › Health report** | `integrations.view` | 30, 60 or 90 days; Download CSV; each finding opens Reference tables, Format directory, Specification or the integration | — |
+| **Operations › Large files** | `messages.view` | Files with progress (filter); a file: Resume, Cancel, Error report, Download output | Paused for storage: frees and resumes on its own |
+| **Operations › Merge windows** | `messages.view` | Windows (open, closed, failed, empty); a window: Close now, Open the merged output | — |
+| **Operations › Reconciliation** | `integrations.view` | Definitions and runs; New reconciliation… (`integrations.edit`); a reconciliation: Run now, Edit… (Save, Delete), past runs | All “only in one”: key paths or formats differ |
+| A run: filter, … wins, Ignore, Send fixes (n)… | `messages.resend` | Decide differing fields; send fixes as linked messages | — |
+| **Operations › Fix rules** | `messages.view` | Confirmed spellings; edit and Save, switch off or on, Delete | — |
+| **Replays** | `messages.view` | Replay jobs; New replay… (`messages.resend`): system or integrations, dates, targets, batch, rate; Check first; Start replay… | Check first groups failures before anything is sent |
+| A replay: Pause, Resume, Cancel, Replay these now…, Open the replayed messages | `messages.resend` | Control the job; resumes after a restart | Messages removed by retention are counted and skipped |
+
+### Admin › Users
+
+| Control | Who | What it does and what you see | If it doesn’t work |
+| --- | --- | --- | --- |
+| + Add user | `users.manage` | Username, name, e-mail, role; Create user gives a temporary password | Username taken |
+| Role picker on a user | `users.manage` | Changes the role at once | Your own admin role can’t be removed |
+| Reset password | `users.manage` | New temporary password; Reset | — |
+| Reset 2FA | `users.manage` | The person sets 2FA up again at next sign-in | — |
+| Disable / Enable | `users.manage` | Blocks or restores sign-in; agent tokens stop at once | — |
+
+### Admin › Roles and permissions
+
+| Control | Who | What it does and what you see | If it doesn’t work |
+| --- | --- | --- | --- |
+| Role picker | `roles.manage` | The role’s permissions, ticked | — |
+| + Add role | `roles.manage` | Name, start empty or copy a role; Create role | — |
+| Compare roles / Show all roles | `roles.manage` | Two roles side by side; every role’s permissions | — |
+| A role: edit description, users, Copy from role…, Save, Discard, Delete role | `roles.manage` | Change permissions; who has the role | A role with users can’t be deleted; admin-only permissions can’t be given to custom roles |
+
+### Admin › Settings
+
+| Panel | Who | Controls and what they do | If it doesn’t work |
+| --- | --- | --- | --- |
+| Go-live rules | `roles.manage` | Require a signed spec before a change goes live; edited messages need a second person’s approval | — |
+| Business dashboard | `roles.manage` | Reporting currency and FX table; Save | A currency without a rate is shown, not guessed |
+| Regression testing | `roles.manage` | Don’t show / show the result / differences must be confirmed; Save; Open the regression results | — |
+| Envoy (assisted mapping) | `roles.manage` | Set up and switch on: engine, address, Load models, Test connection, Switch on; Switch off | Switched on only if the test passes |
+| AI agents (MCP) | `roles.manage` | Switch on / Switch off; the agent tokens in use with Revoke | Off stops every token at once |
+| Git integration | `roles.manage` | Provider, address, repository, branch, folder, token and webhook secret names; Save and switch on, Save, Switch off, Test connection, Export to repository…, Sync status, Pull requests (Check again) | Test connection names the problem |
+| Incidents | `roles.manage` | Parley only or also in tools; automatic or by hand; lowest category; Jira, ServiceNow, webhook settings with Test; Teams rules: Add a Teams rule…, Edit, Test, Remove; Save | Test shows the tool’s answer |
+| Data retention | `roles.manage` | Default days for payloads and whole messages; Save; Run now | — |
+| Alerts | `roles.manage` | + Add alert: kind, integration, channel (e-mail, Teams, Slack, webhook), threshold; Send test, Edit, Delete | Send test fails: SMTP or webhook address |
+| Secrets | `roles.manage` | Each needed secret name, where it was found, which integrations use it; Check again | “Not found”: add it to the environment or the manager |
+
+### Admin › Audit
+
+| Control | Who | What it does and what you see | If it doesn’t work |
+| --- | --- | --- | --- |
+| Action, period, search words + Search | `audit.view` | Sign-ins, 2FA, users, roles, settings, config changes, specifications and more | — |
+| ‹ Prev / Next › | `audit.view` | Pages | — |
+| Verify chain | `audit.view` | Checks the hash chain end to end | A break names the row changed outside Parley |
+| Export CSV / Export JSONL | `audit.view` | Downloads the filtered log | — |
+| Evidence pack | `audit.view` | Period, scope, framework (MAS TRM, RBI, ISO 27001, internal); Download pack; Check a pack… verifies a ZIP | Check a pack names the file changed |
+
+### Admin › Approvals
+
+| Control | Who | What it does and what you see | If it doesn’t work |
+| --- | --- | --- | --- |
+| Config changes (status filter) | `integrations.view` | Pending and past changes; a change shows the difference, impact, regression result and Git pull request | — |
+| Approve and apply / Reject | `integrations.approve` | Goes live at once, or back with a reason | Refused: your own change, a conflict, a missing signed spec, differences not confirmed |
+| Withdraw my change | the maker | Cancels it | — |
+| Test again / Open in Regression tests | `integrations.view` | Reruns or opens the regression test | — |
+| Approve all / Reject all | `integrations.approve` | For a change set from Change many | Same checks as one approval |
+| Spec sign-offs (filter) | reviewers | Specs waiting for you; open to Sign off or Request changes | — |
+| Format directory | `formats.approve` | Pending format changes; Approve, Reject | — |
+| Documents | `messages.view` | Documents waiting for review: the original beside the fields; edit fields, + Row, ✕ a row; Approve and continue, Reject | — |
+| What’s waiting for me? | `assist.use` | Envoy lists your pending approvals | Envoy off |
+
+### Admin › Licence and About
+
+| Control | Who | What it does and what you see | If it doesn’t work |
+| --- | --- | --- | --- |
+| Licence screen | `roles.manage` | Customer, edition, number, dates, days left, environments, instances, add-ons, where it was read from; servers running Parley now; other licence files and why they aren’t used | — |
+| Upload licence… | `roles.manage` | Checks the file, keeps it, audited | Refused with the reason: changed, ended, not started, unknown key |
+| Check again | `roles.manage` | Reads the licence files again after replacing one | — |
+| About | everyone | Version, database and its version, release notes, key warnings, edition | “Data key kept in the database”: set `UT_DATA_KEY` |
+| Copy version details | everyone | Copies the details for a support request | — |
+
 ## Troubleshooting index
 
 Start from what you see; each row gives the checks in order and where the full description is.
