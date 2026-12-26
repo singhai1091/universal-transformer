@@ -311,7 +311,14 @@ licence file**; editions Starter, Business, Enterprise; limits on environments a
       security never locked to an edition; features outside the edition shown as "In Business edition"
 - [ ] 11.3 Usage report: a file the customer downloads and sends each quarter (servers, integrations, messages per
       month for information); nothing sent automatically
-- [ ] 11.4 Your production signing key (run `tools/licence/keygen.py` and commit the public key) before the first customer
+- [ ] 11.4 **Pending until the first customer** (decided 26 Dec 2026: the repository stays public for now):
+  - [ ] Make the repository private (GitHub › Settings › General › Change visibility); check Render can still read
+        it and that the GitHub Actions minutes for private repositories are enough
+  - [ ] Replace the development signing key (its private half has been public): new key in `tests/licence/`, the
+        new public key in `app/licence_keys.py`, reissue `licence/parley-licence.json`
+  - [ ] Create the production signing key (`python tools/licence/keygen.py --key-id parley-1` on the owner's
+        computer) and commit the public key; issue the customer's licence with `tools/licence/issue.py`
+  - [ ] Have a lawyer review `LICENSE` and put the registered company's name in it
 - [ ] Cost a customer can forecast (complaint scan, 23 Dec 2026: per-task and per-operation metering is the most
       common iPaaS complaint): no per-message, per-connector or per-operation charges; a price calculator on the
       website from environments and instances only (needs the prices)

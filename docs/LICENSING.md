@@ -73,5 +73,6 @@ end date; they upload it before the old one ends.
 ## Limits to know
 
 The check protects against honest mistakes and is backed by the contract and the LICENSE file. Anyone with the
-source could remove it, so customers get the signed image or offline bundle, never the repository, and the
-repository is private.
+source could remove it, so customers get the signed image or offline bundle, never the repository. The repository
+is public for now; making it private, replacing the development key and creating the production key are roadmap
+item 11.4, to do before the first customer.
