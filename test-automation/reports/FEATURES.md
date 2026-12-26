@@ -1,8 +1,8 @@
 # Parley feature test report (internal)
 
-Generated 25 Dec 2026 by `python test-automation/run.py features`. Parley 1.1.0; a Parley started for the run (fresh database); developer tests on SQLite.
+Generated 26 Dec 2026 by `python test-automation/run.py features`. Parley 1.1.0; a Parley started for the run (fresh database); developer tests on SQLite.
 
-**66 features:** ✅ 66 passed · ❌ 0 failed · ⬜ 0 not run. Tests: 1122 passed, 0 failed, 3 skipped.
+**67 features:** ✅ 67 passed · ❌ 0 failed · ⬜ 0 not run. Tests: 1136 passed, 0 failed, 3 skipped.
 
 | ID | Area | Feature | Tests passed | Failed | Result |
 |---|---|---|---:|---:|---|
@@ -56,6 +56,7 @@ Generated 25 Dec 2026 by `python test-automation/run.py features`. Parley 1.1.0;
 | OP-05k | Operations | Incidents with where, why, the fix and Jira / ServiceNow | 2 | 0 | Passed |
 | OP-05l | Operations | Fatal and critical incidents posted in Microsoft Teams | 1 | 0 | Passed |
 | OP-05m | Operations | A tidy Integrations screen: create and bulk actions in the menu, the rest under More | 1 | 0 | Passed |
+| OP-05n | Operations | Runs only with a valid licence, checked offline | 2 | 0 | Passed |
 | OP-05b | Operations | Partner API definitions watched | 9 | 0 | Passed |
 | OP-06 | Operations | Health report and stage timings | 4 | 0 | Passed |
 | OP-07 | Operations | Record matching and golden records | 3 | 0 | Passed |
@@ -214,7 +215,7 @@ Generated 25 Dec 2026 by `python test-automation/run.py features`. Parley 1.1.0;
 | AI-11 | Purchase contract (Word) → ERP JSON | passed | passed | passed |
 | AI-12 | Delivery note photo → proof of delivery | passed | passed | passed |
 
-## Tests no feature claims yet (57)
+## Tests no feature claims yet (69)
 
 Add them to a feature in `test-automation/features/catalogue.yaml`.
 
@@ -275,3 +276,15 @@ Add them to a feature in `test-automation/features/catalogue.yaml`.
 - `tests/test_items_languages.py::test_the_same_name_matches_in_its_own_script`
 - `tests/test_items_languages.py::test_the_senders_charset_is_honoured_and_the_text_stored_intact`
 - `tests/test_items_languages.py::test_word_exports_lay_arabic_out_right_to_left`
+- `tests/test_items_licence.py::test_a_development_licence_is_refused_in_production`
+- `tests/test_items_licence.py::test_a_signed_licence_is_read_and_a_changed_one_refused`
+- `tests/test_items_licence.py::test_administrators_see_the_whole_licence_and_the_servers_in_use`
+- `tests/test_items_licence.py::test_jobs_pause_without_a_licence`
+- `tests/test_items_licence.py::test_parley_will_not_start_without_a_valid_licence`
+- `tests/test_items_licence.py::test_the_best_licence_wins_and_problems_are_listed`
+- `tests/test_items_licence.py::test_the_issuing_tool_signs_with_an_encrypted_key`
+- `tests/test_items_licence.py::test_the_licence_file_is_found_on_disk`
+- `tests/test_items_licence.py::test_the_private_development_key_is_not_shipped`
+- `tests/test_items_licence.py::test_the_signing_key_is_never_written_inside_the_repository`
+- `tests/test_items_licence.py::test_when_the_licence_runs_out_parley_stops_until_a_renewal_is_uploaded`
+- `tests/test_items_licence.py::test_where_a_licence_stands_by_date`

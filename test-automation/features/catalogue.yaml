@@ -251,6 +251,11 @@ areas:
         name: 'A tidy Integrations screen: create and bulk actions in the menu, the rest under More'
         client: 'New, partner onboarding, change many and the Playground sit in the Integrations menu; each integration shows only its main actions, with the rest one click away'
         tests: [suites/ui/test_screens.py::test_integrations_menu_and_the_more_button]
+      - id: OP-05n
+        name: 'Runs only with a valid licence, checked offline'
+        client: 'A signed licence file is checked on your own server with no call outside your network; a changed licence is refused, and when it ends Parley stops until the renewal is uploaded'
+        tests: [suites/api/test_features_api.py::test_parley_runs_on_a_signed_licence_and_refuses_a_changed_one,
+                suites/ui/test_screens.py::test_licence_screen_and_parley_stops_when_the_licence_runs_out]
       - id: OP-05b
         name: 'Partner API definitions watched'
         client: 'A change in the partner''s OpenAPI or WSDL is reported before any message fails, with a tested fix'

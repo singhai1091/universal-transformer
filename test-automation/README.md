@@ -27,7 +27,7 @@ test-automation/
       format.yaml          what the format is, read / write, options, notes (client wording)
       examples/01-…/       a worked example: usecase.yaml, input.*, integration.yaml, expected.*
   features/
-    catalogue.yaml     every Parley feature (66, in client wording) and the tests that prove it
+    catalogue.yaml     every Parley feature (67, in client wording) and the tests that prove it
   framework/           the runner and shared helpers (live.py: a running Parley; partners.py: test SFTP / HTTPS / Git partners and a
                        stand-in Teams channel;
                        seed.py: demo data; features.py: the feature test report)
