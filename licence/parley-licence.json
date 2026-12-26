@@ -1,0 +1,20 @@
+{
+  "format": "parley-licence/1",
+  "key_id": "parley-dev-1",
+  "licence": {
+    "id": "LIC-DEV-DEMO",
+    "customer": "Parley demo and development",
+    "edition": "development",
+    "environments": {
+      "production": 0,
+      "test": null
+    },
+    "instances_per_environment": null,
+    "addons": [],
+    "issued": "2026-12-26",
+    "starts": "2026-12-25",
+    "expires": "2027-06-30",
+    "grace_days": 0
+  },
+  "signature": "ptDfVTtpouzDGGKLaFhlDy7JtiRx45fbOQjXzLS0ksj0pgkKOz2eePkYjGRfkI5ftN8M1VcMQNb7d4GcZ+WqDw=="
+}

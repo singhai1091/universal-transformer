@@ -1864,6 +1864,27 @@ UPDATE alembic_version SET version_num='0020' WHERE alembic_version.version_num 
 
 /
 
+-- Running upgrade 0020 -> 0021
+
+CREATE TABLE instances (
+    id VARCHAR2(160 CHAR) NOT NULL, 
+    host VARCHAR2(128 CHAR) NOT NULL, 
+    version VARCHAR2(32 CHAR), 
+    started_at TIMESTAMP NOT NULL, 
+    seen_at TIMESTAMP NOT NULL, 
+    PRIMARY KEY (id)
+)
+
+/
+
+CREATE INDEX ix_instances_seen_at ON instances (seen_at)
+
+/
+
+UPDATE alembic_version SET version_num='0021' WHERE alembic_version.version_num = '0020'
+
+/
+
 COMMIT
 
 /

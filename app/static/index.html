@@ -185,6 +185,11 @@
   .diff .add{background:#e3f1e6;color:#1e6b34}.diff .del{background:#f9e3e1;color:#a3261c}.diff .hunk{color:#7fa0a1;background:#f3f7f5}
   .banner{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:8px;background:#fbf0dc;color:#8a5a00;margin-bottom:12px;font-size:13px}
   .banner a{color:#0a5f5e;font-weight:600}
+  #lic-stop{position:fixed;inset:0;z-index:200;background:rgba(11,47,53,.94);display:flex;align-items:center;justify-content:center;padding:20px}
+  #lic-stop.hidden{display:none}
+  #lic-stop .lic-card{background:var(--card,#fff);border-radius:14px;max-width:560px;padding:28px 30px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+  #lic-stop h2{margin:12px 0 8px;font-size:20px}
+  .lic-hosts td,.lic-hosts th{padding:6px 10px;text-align:left;border-bottom:1px solid var(--line);font-size:13px}
   .vstack label{display:block;margin-bottom:4px}
   .pies{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
   .pie{display:flex;gap:14px;align-items:center}
@@ -289,6 +294,7 @@
         <button data-tab="settings" data-perm="roles.manage" role="menuitem">Settings</button>
         <button data-tab="audit" data-perm="audit.view" role="menuitem">Audit</button>
         <button data-tab="approvals" data-perm="integrations.view" role="menuitem">Approvals<span class="count hidden" id="pending-count"></span></button>
+        <button data-tab="licence" data-perm="roles.manage" role="menuitem">Licence</button>
         <button data-tab="about" role="menuitem">About</button>
       </div>
     </div>
@@ -307,6 +313,7 @@
 </header>
 
 <main>
+  <div id="lic-banner" class="banner hidden"></div>
   <!-- DASHBOARD -->
   <section id="tab-dashboard">
     <div class="toolbar"><b style="font-size:15px">Operations dashboard</b>
@@ -558,6 +565,7 @@
     <div class="panel" style="padding:0;overflow:auto"><table id="inc-table"><thead><tr><th>Incident</th><th>Category</th><th>What happened</th><th>Where</th><th>Status</th><th>Assigned</th><th>Also in</th><th>Last seen</th></tr></thead><tbody></tbody></table></div>
   </section>
 
+  <section id="tab-licence" class="hidden"><div id="lic-body" style="max-width:1000px"><p class="muted">Loading…</p></div></section>
   <section id="tab-about" class="hidden"><div id="ab-body" style="max-width:1000px"><p class="muted">Loading…</p></div></section>
 
   <!-- QUALITY: regression tests, saved test cases, message repairs -->
@@ -811,6 +819,16 @@
   <div class="body" id="d-body"></div>
 </div>
 <div id="toast"></div>
+<div id="lic-stop" class="hidden" role="alertdialog" aria-labelledby="lic-stop-h"><div class="lic-card">
+  <img src="/brand/mark-dark.svg" alt="" width="44" height="44">
+  <h2 id="lic-stop-h">Parley has stopped: its licence is not valid</h2>
+  <p id="lic-stop-msg"></p>
+  <div id="lic-stop-admin" class="hidden"><div id="lic-stop-err"></div>
+    <button class="btn primary" id="lic-stop-up">Upload the renewed licence…</button> <button class="btn" id="lic-stop-check">Check again</button>
+    <input type="file" id="lic-stop-file" accept=".json,application/json" class="hidden"></div>
+  <p id="lic-stop-other" class="muted hidden">Ask your Parley administrator to upload the renewed licence in Admin › Licence.</p>
+  <p class="muted" style="font-size:12.5px">Messages are not received or sent until a valid licence is in place. Nothing already stored is lost.</p>
+</div></div>
 
 <script src="/i18n.js"></script>
 <script>
@@ -837,6 +855,7 @@ async function api(path, opts={}){
   if(r.status===401){ location.href="/login?reason=expired"; throw new Error("Session ended"); }
   const ct = r.headers.get("content-type")||"";
   const body = ct.includes("json") ? await r.json() : await r.text();
+  if(r.status===503 && body && body.code==="licence") licenceStop(body.detail);
   if(!r.ok){ throw new Error(typeof body==="string"? body : (body.detail? (typeof body.detail==="string"?body.detail:JSON.stringify(body.detail,null,2)) : JSON.stringify(body))); }
   return body;
 }
@@ -844,8 +863,8 @@ function badge(s){ return `<span class="badge s-${esc(s)}">${esc(s)}</span>`; }
 function fmtTime(iso){ if(!iso) return ""; const d=new Date(iso); return d.toLocaleString(undefined,{month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"}); }
 
 /* ---------- tabs ---------- */
-const TABS=["dashboard","messages","incidents","integrations","depmap","formats","reftables","matching","playground","quality","protection","glossary","approvals","about","audit","users","roles","settings"];
-const ADMIN_TABS=["users","roles","settings","audit","approvals","about"];
+const TABS=["dashboard","messages","incidents","integrations","depmap","formats","reftables","matching","playground","quality","protection","glossary","approvals","licence","about","audit","users","roles","settings"];
+const ADMIN_TABS=["users","roles","settings","audit","approvals","licence","about"];
 const DATA_TABS=["depmap","formats","reftables","matching","quality","protection","glossary"];
 const MENUS=[["int-btn","int-items"],["data-btn","data-items"],["admin-btn","admin-items"]];
 function navMenus(openId){ MENUS.forEach(([b,m])=>{ const open=b===openId; $("#"+m).classList.toggle("hidden",!open); $("#"+b).setAttribute("aria-expanded",open?"true":"false"); }); }
@@ -882,6 +901,7 @@ document.querySelectorAll("nav button[data-tab]").forEach(b=>b.onclick=()=>{
     const first=QGROUPS[g].find(v=>{ const el=document.querySelector(`#q-views button[data-v="${v}"]`); return el&&!el.classList.contains("hidden"); })||QGROUPS[g][0];
     setQView(QGROUPS[g].includes(qview)?qview:first); }
   if(tab==="about") loadAbout();
+  if(tab==="licence") loadLicence();
   if(tab==="formats") loadFormats();
   if(tab==="reftables") loadRefTables();
   if(tab==="protection") loadProtection();
@@ -4474,9 +4494,72 @@ async function loadMe(){
   $("#menu-sub").textContent=`${state.me.username} · ${state.me.role} · ${sso?"single sign-on":"2FA "+(state.me.totp_enabled?"on":"off")}`;
   $("#m-password").style.display = sso ? "none" : ""; $("#m-2fa").style.display = sso ? "none" : "";
   applyRoles();
+  licenceBanner();
   if(state.me.needs_2fa_setup) { setup2fa(true); return false; }
   if(state.me.must_change_password) passwordDialog(true);
   return true;
+}
+
+/* ---------- licence (item 11) ---------- */
+const LIC_ST={active:"Active",expiring:"Ending soon",grace:"In grace period",expired:"Expired",not_started:"Not started yet",missing:"Missing",invalid:"Not valid"};
+const LIC_CLS={active:"s-delivered",expiring:"s-retrying",grace:"s-retrying"};
+async function licenceBanner(){
+  try{ const l=await api("/api/v1/licence"); state.licence=l;
+    const show=l.status==="expiring"||l.status==="grace", el=$("#lic-banner");
+    el.classList.toggle("hidden",!show);
+    if(show){ el.innerHTML=`<span>${esc(l.message)}</span>${can("roles.manage")?' <a href="#" id="lic-go">Open Admin › Licence</a>':""}`;
+      const go=$("#lic-go"); if(go) go.onclick=e=>{ e.preventDefault(); showTab("licence"); }; }
+    if(!l.valid) licenceStop(l.message);
+  }catch(e){}
+}
+setInterval(()=>{ if(state.me) licenceBanner(); },15*60*1000);
+async function uploadLicenceFile(file,errEl){
+  errEl.innerHTML="";
+  try{ const l=await api("/api/v1/licence",{method:"PUT",body:await file.text(),headers:{"Content-Type":"text/plain"}});
+    toast("Licence updated: "+l.message); return l; }
+  catch(e){ errEl.innerHTML=`<div class="alert">${esc(e.message)}</div>`; return null; }
+}
+function licenceStop(msg){
+  const el=$("#lic-stop"); $("#lic-stop-msg").textContent=msg||"";
+  const admin=can("roles.manage"); $("#lic-stop-admin").classList.toggle("hidden",!admin); $("#lic-stop-other").classList.toggle("hidden",admin);
+  el.classList.remove("hidden");
+}
+$("#lic-stop-up").onclick=()=>$("#lic-stop-file").click();
+$("#lic-stop-file").onchange=async e=>{ const f=e.target.files[0]; e.target.value=""; if(!f) return;
+  const l=await uploadLicenceFile(f,$("#lic-stop-err")); if(l&&l.valid) location.reload(); };
+$("#lic-stop-check").onclick=async()=>{ try{ const l=await api("/api/v1/licence/check",{method:"POST"}); if(l.valid) location.reload();
+    else $("#lic-stop-err").innerHTML=`<div class="alert">${esc(l.message)}</div>`; }catch(e){ $("#lic-stop-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
+async function loadLicence(){
+  try{ const l=await api("/api/v1/licence"), env=l.environments||{}, any=v=>v==null?"Any":v, use=l.in_use||{count:0,hosts:[]};
+    $("#lic-body").innerHTML=`<div class="toolbar"><b style="font-size:15px">Licence</b><span class="badge ${LIC_CLS[l.status]||"s-failed"}" id="lic-status">${esc(LIC_ST[l.status]||l.status)}</span>
+        <span style="margin-left:auto"></span><button class="btn" id="lic-check">Check again</button>
+        <button class="btn primary" id="lic-up">Upload licence…</button><input type="file" id="lic-file" accept=".json,application/json" class="hidden"></div>
+      <div id="lic-err"></div>
+      <div class="banner" ${l.status==="active"?'style="background:#e3f1ec;color:#0a5f5e"':""} id="lic-message">${esc(l.message)}</div>
+      ${l.development_key?`<div class="banner" id="lic-dev">Development licence: for development, testing and demonstrations only. Parley refuses it where PARLEY_ENV is production.</div>`:""}
+      <div class="meta">
+        <div><span>Licensed to</span>${esc(l.customer||"–")}</div><div><span>Edition</span>${esc(l.edition_name||"–")}</div>
+        <div><span>Licence number</span><span class="mono">${esc(l.id||"–")}</span></div>
+        <div><span>Valid</span>${esc(l.starts||"–")} to ${esc(l.expires||"–")}${l.grace_days?` (then ${l.grace_days} days' grace)`:""}</div>
+        <div><span>Days left</span>${l.days_left??"–"}</div>
+        <div><span>Environments</span>${any(env.production)} production · ${any(env.test)} test</div>
+        <div><span>Instances per environment</span>${any(l.instances_per_environment)}</div>
+        <div><span>Add-ons</span>${esc((l.addons||[]).join(", ")||"None")}</div>
+        <div><span>Support until</span>${esc(l.support_until||"–")}</div>
+        <div><span>Read from</span>${esc(l.source||"–")}</div></div>
+      <h3 style="margin:22px 0 6px">Servers running Parley now</h3>
+      ${l.over_instances?`<div class="banner" style="background:#f9e3e1;color:#a3261c">${use.count} servers are running Parley; the licence allows ${l.instances_per_environment}. Stop the extra servers or ask for a larger licence.</div>`:""}
+      <p class="muted" id="lic-count">${use.count} of ${any(l.instances_per_environment)} allowed</p>
+      <table class="lic-hosts"><tr><th>Server</th><th>Processes</th><th>Version</th><th>Running since</th></tr>
+        ${use.hosts.map(h=>`<tr><td class="mono">${esc(h.host)}</td><td>${h.processes}</td><td>${esc(h.version||"")}</td><td>${fmtTime(h.since)}</td></tr>`).join("")}</table>
+      ${(l.problems||[]).length?`<h3 style="margin:22px 0 6px">Other licence files found</h3><table class="lic-hosts"><tr><th>Where</th><th>Why it isn't used</th></tr>
+        ${l.problems.map(p=>`<tr><td class="mono">${esc(p.source)}</td><td>${esc(p.problem)}</td></tr>`).join("")}</table>`:""}
+      <p class="muted" style="margin-top:20px;font-size:12.5px">Parley runs only with a valid licence. It is checked on this server, with no call outside your network.
+        When it ends, Parley stops receiving and sending messages until a renewed licence is uploaded here, or placed at /etc/parley/parley-licence.json.</p>`;
+    $("#lic-up").onclick=()=>$("#lic-file").click();
+    $("#lic-file").onchange=async e=>{ const f=e.target.files[0]; e.target.value=""; if(!f) return; if(await uploadLicenceFile(f,$("#lic-err"))){ loadLicence(); licenceBanner(); } };
+    $("#lic-check").onclick=async()=>{ try{ await api("/api/v1/licence/check",{method:"POST"}); toast("Licence checked"); loadLicence(); licenceBanner(); }catch(e){ $("#lic-err").innerHTML=`<div class="alert">${esc(e.message)}</div>`; } };
+  }catch(e){ $("#lic-body").innerHTML=`<div class="alert">${esc(e.message)}</div>`; }
 }
 
 /* ---------- incidents (item 58) ---------- */

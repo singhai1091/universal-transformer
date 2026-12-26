@@ -989,6 +989,17 @@ class AppSetting(Base):
     value: Mapped[str | None] = mapped_column(Text)
 
 
+class Instance(Base):
+    """A running Parley process, seen every 30 seconds; the licence counts the hosts (item 11)."""
+    __tablename__ = "instances"
+
+    id: Mapped[str] = mapped_column(String(160), primary_key=True)          # host:pid:random
+    host: Mapped[str] = mapped_column(String(128))
+    version: Mapped[str | None] = mapped_column(String(32))
+    started_at: Mapped[datetime] = mapped_column(UTCDateTime())
+    seen_at: Mapped[datetime] = mapped_column(UTCDateTime(), index=True)
+
+
 class User(Base):
     __tablename__ = "users"
 

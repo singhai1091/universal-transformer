@@ -13,6 +13,12 @@ image:
 # and any secrets your integrations name (password_env: …).
 existingSecret: ""
 
+# The Parley licence (roadmap item 11). Parley does not start without a valid one. Create the Secret from the file
+# Parley gave you, then upgrade the release to renew it (or upload the renewal in Admin › Licence):
+#   kubectl create secret generic parley-licence --from-file=parley-licence.json -n parley
+licence:
+  secretName: parley-licence
+
 # Plain (non-secret) settings, as environment variables. See deployment/config/parley.env.example for all of them.
 settings:
   PARLEY_ENV: production

@@ -17,6 +17,11 @@ os.environ["UT_LARGE_FILE_STORE"] = f"file://{_tmp / 'large'}"
 os.environ["UT_LARGE_FILE_MIN_FREE_MB"] = "1"
 os.environ["CHANNEL_JWT_SECRET"] = "a-very-long-test-secret-for-hs256-signing"
 os.environ["STATEMENT_API_KEY"] = "stmt-key"
+import sys as _sys  # noqa: E402
+_sys.path.insert(0, str(Path(__file__).parent / "licence"))
+import dev as _devlicence  # noqa: E402
+os.environ["UT_LICENCE"] = _devlicence.issue(days=30)    # Parley won't start without a licence (item 11)
+os.environ.pop("UT_LICENCE_FILE", None)
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient

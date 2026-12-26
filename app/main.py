@@ -81,6 +81,9 @@ async def lifespan(_app):
         _key_material()                  # the fallback key exists before any request (several processes, item 48)
         registry.bootstrap()             # database config store: seed folder, then the local copy (item 48.1)
         _restore_configs_from_db()
+    from . import licence as _licence
+    _licence.require_at_startup()        # no valid licence, no Parley (item 11)
+    _licence.start()                     # this process counted among the instances in use
     from . import jobs, retention
     from . import ops
     jobs.register("retention", 3600, retention.run)
@@ -113,6 +116,7 @@ async def lifespan(_app):
     jobs.register("large_files_cleanup", 3600, _lf.cleanup)
     _lf.workers.start()                  # very large files (item 20); UT_LARGE_FILE_WORKERS=0 for none
     yield
+    _licence.stop()
     _lf.workers.stop()
     _mq.workers.stop()
     jobs.stop()
@@ -169,10 +173,22 @@ app.include_router(glossary_router)
 app.include_router(config_store_router)
 app.include_router(large_files_router)
 app.include_router(merge_router)
+from .routes_licence import router as licence_router  # noqa: E402
+app.include_router(licence_router)
 
 can_view_messages = require("messages.view")
 can_resend = require("messages.resend")
 can_view_integrations = require("integrations.view")
+
+
+@app.middleware("http")
+async def licence_gate(request: Request, call_next):
+    """When the licence runs out, Parley stops: only sign-in, the licence screen and health keep working (item 11)."""
+    from . import licence as _licence
+    if not _licence.is_open_path(request.url.path) and not _licence.active():
+        lic = _licence.current()
+        return JSONResponse({"detail": lic["message"], "code": "licence"}, status_code=503)
+    return await call_next(request)
 
 
 @app.middleware("http")

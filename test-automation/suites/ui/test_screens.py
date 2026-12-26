@@ -488,6 +488,46 @@ mapping:
     _clean(page, "Business glossary › Definition conflicts; Find an entity")
 
 
+def test_licence_screen_and_parley_stops_when_the_licence_runs_out(page, self_hosted, tmp_path):
+    """Admin › Licence shows the licence and the servers; when the licence ends, Parley stops until an
+    administrator uploads a renewal (item 11)."""
+    from datetime import date, timedelta
+    from framework import live
+    lf, admin = self_hosted.extras["licence_file"], self_hosted.maker
+    page.keyboard.press("Escape")
+    page.click("#admin-btn")
+    page.click("#admin-items button[data-tab='licence']")
+    page.wait_for_selector("#lic-message", timeout=10000)
+    assert page.inner_text("#lic-status") == "Active"
+    assert "Development licence" in page.inner_text("#lic-dev")
+    assert page.locator(".lic-hosts tr").count() >= 2                    # this server is listed
+    page.screenshot(path=str(SHOTS / "licence.png"))
+    good = lf.read_text(encoding="utf-8")
+    try:
+        lf.write_text(live.dev_licence(starts=date.today() - timedelta(days=40), expires=date.today() - timedelta(days=1),
+                                       id="LIC-UI-ENDED"), encoding="utf-8")
+        assert admin.post("/api/v1/licence/check").json()["status"] == "expired"
+        assert admin.get("/api/v1/integrations").status_code == 503     # messages and screens stop
+        page.reload()
+        page.wait_for_selector("#lic-stop:not(.hidden)", timeout=10000)
+        assert "ended on" in page.inner_text("#lic-stop-msg")
+        page.screenshot(path=str(SHOTS / "licence-stopped.png"))
+        renewal = tmp_path / "renewed-licence.json"
+        renewal.write_text(live.dev_licence(days=90, id="LIC-UI-RENEWED"), encoding="utf-8")
+        with page.expect_navigation(timeout=15000):
+            page.set_input_files("#lic-stop-file", str(renewal))
+        page.wait_for_selector("#lic-stop.hidden", state="attached", timeout=10000)
+        assert admin.get("/api/v1/integrations").status_code == 200
+        assert admin.get("/api/v1/licence").json()["id"] == "LIC-UI-RENEWED"
+        expected = [c for c in page.bad_calls if c.startswith("503 ")]          # the screens refused while stopped
+        assert expected and len(expected) == len(page.bad_calls), page.bad_calls
+        page.bad_calls.clear()
+    finally:
+        lf.write_text(good, encoding="utf-8")
+        admin.post("/api/v1/licence/check")
+    _clean(page, "Licence")
+
+
 def test_integrations_menu_and_the_more_button(page, parley):
     """Integrations: create and bulk actions in the menu's dropdown; the selected integration's less used
     actions under More, with Request deletion last."""

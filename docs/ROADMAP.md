@@ -290,13 +290,32 @@ Items already on the roadmap that large customers need: very large files (20), m
 **Done when:** a load test at 10 million messages a day passes with published figures, instances run without
 shared storage, and a bank's vendor-risk questionnaire can be answered from published documents.
 
-### 11. Packaging and licensing ⬜
-- [ ] Editions (e.g. Starter, Business, Enterprise) with a flat price per environment
-- [ ] Licence key and usage reporting
+### 11. Packaging and licensing 🟡 (planned 26 Dec 2026; licence file built 26 Dec 2026)
+Agreed 26 Dec 2026: the repository becomes private with a proprietary LICENSE; **Parley does not run without a valid
+licence file**; editions Starter, Business, Enterprise; limits on environments and instances only; prices later.
+- [x] 11.1 Licence file (26 Dec 2026): JSON signed with Ed25519 (customer, edition, environments, instances per
+      environment, add-ons, start, end, grace days, support end), checked offline against public keys in
+      `app/licence_keys.py`. No valid licence (missing, changed, unknown key, not started, ended): Parley refuses to
+      start. Checked every minute while running: when it ends, messages are refused (503), background jobs and queue
+      workers pause, screens show a stop page where an administrator uploads the renewal; nothing stored is lost.
+      Warnings 30 days before the end. Found in `UT_LICENCE` (also from the secrets manager), `UT_LICENCE_FILE`,
+      `/etc/parley/parley-licence.json`, `./licence/`, or uploaded in Admin › Licence (audited). Admin › Licence: the
+      licence, servers running Parley now (table `instances`, upgrade 0021; over the limit warns), other files and
+      why they aren't used. Owner's tools: `tools/licence/keygen.py` (private key outside Git, passphrase) and
+      `issue.py` (issue, verify). Development key for tests, CI and the demo, refused where `PARLEY_ENV=production`,
+      kept out of the image and bundle. Helm mounts the Secret `parley-licence`; Compose mounts
+      `deployment/config/parley-licence.json`. Owner's guide `docs/LICENSING.md`; proprietary `LICENSE`. Checks: 12
+      dev tests, the api suite (a changed licence refused), the ui suite (screen, stop page, renewal)
+- [ ] 11.2 Editions switch features on and off (Business: regression testing, replay, reconciliation, drift and API
+      watch, Envoy, Jira / ServiceNow / Teams, Git, MCP; Enterprise: evidence pack, promotion, business units);
+      security never locked to an edition; features outside the edition shown as "In Business edition"
+- [ ] 11.3 Usage report: a file the customer downloads and sends each quarter (servers, integrations, messages per
+      month for information); nothing sent automatically
+- [ ] 11.4 Your production signing key (run `tools/licence/keygen.py` and commit the public key) before the first customer
 - [ ] Cost a customer can forecast (complaint scan, 23 Dec 2026: per-task and per-operation metering is the most
       common iPaaS complaint): no per-message, per-connector or per-operation charges; a price calculator on the
-      website from environments and instances only
-- [ ] Published benchmark: messages per second per instance (Python now, Java later)
+      website from environments and instances only (needs the prices)
+- [ ] Published benchmark: messages per second per instance (Python now, Java later; with item 48's load test)
 - [ ] Package matching, golden records, survivorship and cross-reference (item 22) as a light MDM offer ("Parley Reference Hub") for customers who want 20% of an MDM suite
 
 ---

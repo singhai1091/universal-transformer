@@ -79,4 +79,9 @@ helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version }}
 - name: tmp
   emptyDir:
     sizeLimit: 1Gi
+- name: licence                         # Parley does not start without it (roadmap item 11)
+  secret:
+    secretName: {{ required "licence.secretName is required: create a Secret holding parley-licence.json" .Values.licence.secretName }}
+    items:
+      - {key: parley-licence.json, path: parley-licence.json}
 {{- end -}}

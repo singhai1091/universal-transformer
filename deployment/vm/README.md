@@ -18,6 +18,7 @@ Parley on RHEL / Rocky / Alma Linux 8-9 or Ubuntu 22.04-24.04, run by systemd.
 | `/opt/parley/releases/<version>/` | The code and its own Python environment, one folder per release | root (read-only to Parley) |
 | `/opt/parley/current` | Link to the running release | root |
 | `/etc/parley/parley.env` | Settings: database, keys, sign-in (from `../config/parley.env.example`) | root:parley, 0640 |
+| `/etc/parley/parley-licence.json` | The licence from Parley; Parley does not start without it. Copy it here yourself | root:parley, 0640 |
 | `/var/lib/parley/integrations`, `/var/lib/parley/files` | Data Parley writes | parley |
 
 Parley runs as the system user `parley`, which can't log in and can't change its own code.

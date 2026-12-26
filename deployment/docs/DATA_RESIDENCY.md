@@ -28,6 +28,7 @@ how the bank installs and runs it.
 | File-exchange folders: files read from or written for partners, including archived `processed/` and `failed/` files | Data volume `files/` (`UT_FILE_ROOTS`) | As the bank's storage; archive folders need the bank's own clean-up rule |
 | Fix rules for restricted character sets: the value as received (e.g. a Chinese or Arabic name) and the spelling confirmed for the target | Database (`text_rules`) | Both values encrypted with `UT_DATA_KEY`; found by a keyed hash, never by the plain value; every change audited |
 | Incidents: what happened, why, the likely fix, history; for a failed message the error as the message recorded it (it can quote a field value) | Database (`incidents`) | Resolved incidents are deleted with the message records (same retention days); open incidents are kept until resolved |
+| The licence file uploaded in Admin › Licence; each running Parley process (server name, version, start and last-seen times) | Database (`app_settings`, `instances`) | The licence until replaced; a process's row is deleted a day after it was last seen |
 | Git pull requests Parley opened or checked, with their state | Database (`git_pull_requests`) | Contain no payloads |
 | Each person's screen language | Database (`users.language`) | — |
 | Temporary OCR files | `/tmp` of the process, deleted after use | — |
@@ -61,6 +62,9 @@ Parley sends data only where its configuration tells it to:
 | Incident number, title, severity, kind, integration, why, likely fix, occurrences, a link back to Parley; for a failed message the error with values, bracketed text and non-Latin words taken out (never payloads) | The bank's Jira, ServiceNow or webhook named in Admin › Settings › Incidents | Only if incidents are set to be raised in those tools; then for each new incident (or when a person raises it) and its updates |
 | A card for a new incident: number, category, kind, title, integration, why, likely fix, ticket numbers and links (no error text, no payloads) | The Microsoft Teams channels whose Workflows webhook addresses the bank keeps as secrets, named in Admin › Settings › Incidents › Teams rules | Only for new incidents that match a rule |
 | Integration configurations, reference-table rows, the bank's format-directory entries, signed specifications, glossary terms; impact and regression summaries (counts, field names, no payloads) | The bank's Git repository named in Admin › Settings › Git integration | Only if Git integration is switched on: each change as a pull request, and everything on Export to repository; secrets only by name |
+
+The licence is checked on the server against public keys built into Parley: nothing is sent to Parley or anywhere
+else to check it, and no usage is reported automatically.
 
 Each of these addresses is set by the bank. A test in Parley's build fails if an external address is ever
 hard-coded in the application.

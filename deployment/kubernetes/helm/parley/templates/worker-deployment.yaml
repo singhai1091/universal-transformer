@@ -44,6 +44,7 @@ spec:
           volumeMounts:
             - {name: data, mountPath: /data}
             - {name: tmp, mountPath: /tmp}
+            - {name: licence, mountPath: /etc/parley, readOnly: true}
       volumes:
         {{- include "parley.volumes" . | nindent 8 }}
       {{- if and .Values.persistence.enabled (eq .Values.persistence.accessMode "ReadWriteOnce") }}

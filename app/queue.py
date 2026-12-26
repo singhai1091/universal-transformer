@@ -299,7 +299,8 @@ class Workers:
         idle = 0.05
         while not self._stop.is_set():
             try:
-                item = claim(name)
+                from . import licence
+                item = claim(name) if licence.active() else None     # paused without a valid licence (item 11)
             except Exception:  # noqa: BLE001 - database briefly away
                 log.exception("queue: claiming failed")
                 item = None

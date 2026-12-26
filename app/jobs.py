@@ -139,6 +139,9 @@ class Scheduler:
 
     def tick(self) -> list[str]:
         """One round: take or renew the lease, then run what is due (used by the loop and by tests)."""
+        from . import licence
+        if not licence.active():            # no valid licence: background jobs pause (item 11)
+            return []
         return self.run_due() if self.try_lead() else []
 
     # ---------------------------------------------------------------- threads

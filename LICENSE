@@ -1,0 +1,31 @@
+Parley — Proprietary Software Licence
+
+Copyright (c) 2026 Ankit Singhai, trading as Parley (connect@parley.services). All rights reserved.
+
+This software, including its source code, object code, documentation, configuration files, test material and
+designs (the "Software"), is proprietary and confidential. It is not open-source software.
+
+1. No licence without agreement. No one may use, copy, modify, merge, publish, distribute, sublicense, sell,
+   host for others, or create derivative works of the Software, in whole or in part, except under a written
+   licence agreement signed with Parley and only within its terms (the "Agreement").
+
+2. Licence file. Use of the Software is permitted only while a valid licence file issued by Parley is in place,
+   and only within the edition, environments, instances, add-ons and period it states. Removing, bypassing,
+   disabling or altering the licence check, or making or changing a licence file, is not permitted.
+
+3. Confidentiality. The source code and documentation are Parley's confidential information. Anyone who receives
+   them must keep them confidential and use them only as the Agreement allows.
+
+4. No reverse engineering, except to the extent applicable law expressly permits it despite this restriction.
+
+5. Third-party components. The Software includes open-source components under their own licences (listed in the
+   software bill of materials and licence list shipped with each release). Those licences govern those components;
+   nothing here restricts rights they grant.
+
+6. No warranty and limitation of liability, except as stated in the Agreement. THE SOFTWARE IS PROVIDED "AS IS",
+   WITHOUT WARRANTY OF ANY KIND, AND PARLEY IS NOT LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM
+   THE SOFTWARE OR ITS USE, TO THE EXTENT THE LAW ALLOWS.
+
+7. Termination. Any use outside the Agreement ends all permission to use the Software immediately.
+
+For licensing: connect@parley.services

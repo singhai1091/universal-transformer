@@ -94,6 +94,7 @@ The chart refuses `web.replicas` above 1 on ReadWriteOnce storage.
 | Setting | Default | Notes |
 |---|---|---|
 | `existingSecret` | — (required) | The Secret described above. |
+| `licence.secretName` | `parley-licence` | The Secret holding `parley-licence.json` (the licence from Parley), mounted at `/etc/parley`. Parley does not start without it: `kubectl create secret generic parley-licence --from-file=parley-licence.json`. |
 | `settings` | production, 2FA on | Plain settings only; the chart refuses passwords and keys here. All settings: `../config/parley.env.example`. |
 | `database.upgradeJob` | `true` | `false` when the DBA runs the SQL. |
 | `web.replicas`, `web.concurrency` | 1, 2 | Pods, and web processes per pod. |

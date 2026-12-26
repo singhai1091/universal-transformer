@@ -183,6 +183,8 @@ class LocalServer:
         self.port = free_port()
         self.url = f"http://127.0.0.1:{self.port}"
         (folder / "integrations").mkdir(parents=True, exist_ok=True)
+        self.licence_file = folder / "parley-licence.json"          # a fresh development licence (item 11)
+        self.licence_file.write_text(dev_licence(days=60), encoding="utf-8")
         base = {k: v for k, v in os.environ.items() if not k.startswith("UT_")}
         self.env = {**base,
                     "PYTHONPATH": str(REPO),
@@ -195,6 +197,7 @@ class LocalServer:
                     "UT_LARGE_FILE_MIN_FREE_MB": "50",
                     "UT_LARGE_FILE_WORKERS": "1",
                     "UT_QUEUE_WORKERS": "2",
+                    "UT_LICENCE_FILE": str(self.licence_file),
                     **(env or {})}
         self.log = open(folder / f"server-{self.port}.log", "w")  # noqa: SIM115 - closed in stop()
         self.proc = subprocess.Popen([sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1",
@@ -227,6 +230,13 @@ class LocalServer:
         self.log.close()
 
 
+def dev_licence(**kw) -> str:
+    """A development licence signed with the test key (tests/licence), never shipped."""
+    sys.path.insert(0, str(REPO / "tests" / "licence"))
+    import dev
+    return dev.issue(**kw)
+
+
 def data_key() -> str:
     return base64.b64encode(os.urandom(32)).decode()
 
@@ -250,5 +260,6 @@ def start_self(extras_env: dict, extras: dict) -> tuple[Parley, LocalServer]:
                                "UT_METRICS_TOKEN": "ta-metrics-" + secrets.token_hex(6), **extras_env})
     user, pw = add_checker(srv.url, srv.ADMIN, srv.ADMIN_PW)
     p = Parley(srv.url, srv.ADMIN, srv.ADMIN_PW, user, pw, self_hosted=True,
-               extras={**extras, "server": srv, "metrics_token": srv.env["UT_METRICS_TOKEN"]})
+               extras={**extras, "server": srv, "metrics_token": srv.env["UT_METRICS_TOKEN"],
+                       "licence_file": srv.licence_file})
     return p, srv

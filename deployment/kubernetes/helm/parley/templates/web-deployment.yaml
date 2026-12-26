@@ -94,6 +94,7 @@ spec:
           volumeMounts:
             - {name: data, mountPath: /data}
             - {name: tmp, mountPath: /tmp}
+            - {name: licence, mountPath: /etc/parley, readOnly: true}
       volumes:
         {{- include "parley.volumes" . | nindent 8 }}
       {{- with .Values.web.nodeSelector }}

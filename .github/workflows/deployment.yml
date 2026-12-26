@@ -21,8 +21,9 @@ jobs:
         run: docker build -f deployment/docker/Dockerfile -t parley:ci --build-arg PARLEY_VERSION=ci --build-arg PARLEY_COMMIT=${GITHUB_SHA::12} .
       - name: Start (read-only, non-root, 4 web processes, new database)
         run: |
+          pip install -q cryptography && python3 tests/licence/dev.py --days 2 > /tmp/licence.json
           docker run -d --name parley --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
-            -e UT_DATABASE_URL=sqlite:////data/parley.db -e UT_DB_AUTO_UPGRADE=on \
+            -e UT_DATABASE_URL=sqlite:////data/parley.db -e UT_DB_AUTO_UPGRADE=on -e UT_LICENCE="$(cat /tmp/licence.json)" \
             -e UT_INITIAL_ADMIN_PASSWORD='Ci#Passw0rd-2026' -e PARLEY_SEED_SAMPLES=true \
             -v parley-data:/data -p 8000:8000 parley:ci
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8000/health && break; sleep 2; done
@@ -77,6 +78,7 @@ jobs:
             echo "refused as expected: $(echo "$out" | grep -m1 -i -E 'error|required|needs' | cut -c1-160)"
           }
           refused helm template parley $C                                                    # no Secret named
+          refused helm template parley $C --set existingSecret=s --set licence.secretName=     # no licence
           refused helm template parley $C --set existingSecret=s --set web.replicas=2        # 2 pods, RWO volume
           refused helm template parley $C --set existingSecret=s --set settings.UT_DATA_KEY=x  # key in values
           refused helm template parley $C --set existingSecret=s --set web.replicas=2 --set persistence.enabled=false \
@@ -108,7 +110,9 @@ jobs:
         run: |
           docker rmi -f $(docker images -q parley) || true
           docker load -i /tmp/airgap/parley-*-offline/image/parley-*.tar
+          pip install -q cryptography && python3 tests/licence/dev.py --days 2 > /tmp/licence.json
           docker run -d --name air --network none -e UT_DATABASE_URL=sqlite:////data/p.db -e UT_DB_AUTO_UPGRADE=on \
+            -e UT_LICENCE="$(cat /tmp/licence.json)" \
             -e UT_INITIAL_ADMIN_PASSWORD='Ci#Passw0rd-2026' parley:$(sed -n 's/^current: "\(.*\)"/\1/p' app/release_notes.yaml)
           for i in $(seq 1 30); do docker exec air python -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/health')" && break; sleep 2; done
           docker exec air parley db-status
