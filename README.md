@@ -43,6 +43,8 @@ service name on Render) are kept so existing deployments keep working.*
 Free-plan notes: the app sleeps after 15 minutes without traffic, and the next visit takes about a
 minute to wake it. Users, messages and config edits are kept in the PostgreSQL database.
 
+Every feature, how to use and configure it, what to expect and what to check when it fails: [docs/DESIGN.md](docs/DESIGN.md).
+
 ## Creating integrations from files
 
 The **Integrations** menu opens the list of integrations; its ▾ has **New integration…**, **Partners from a
