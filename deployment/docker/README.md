@@ -43,6 +43,7 @@ Example: `docker run --rm --env-file ../config/parley.env parley:1.1.0 db-status
 
 ```
 cp ../config/parley.env.example ../config/parley.env     # fill it in: database, keys, admin password
+cp /path/to/parley-licence.json ../config/                # the licence from Parley (or set PARLEY_LICENCE_FILE)
 docker compose up -d                                      # database of your own (UT_DATABASE_URL)
 ```
 

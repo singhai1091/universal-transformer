@@ -522,6 +522,16 @@ COBOL/EBCDIC, PDF), each with runnable worked examples. `python test-automation/
 the client document `test-automation/reports/client/Parley format catalogue.pdf` (and Word).
 Coverage: [test-automation/reports/COVERAGE.md](test-automation/reports/COVERAGE.md).
 
+## Licence
+
+Parley runs only with a valid licence file from Parley: it does not start without one, and it stops receiving and
+sending messages when the licence ends, until a renewal is uploaded in **Admin › Licence**. The licence is checked
+on your server, offline. Put the file at `/etc/parley/parley-licence.json` (or set `UT_LICENCE_FILE`, or
+`UT_LICENCE` with the text itself, also from your secrets manager). Admin › Licence shows the edition, the dates,
+the servers running Parley now and the reason any other licence file isn't used; warnings start 30 days before the
+end. Running from this repository uses the development licence in `licence/` (not valid where
+`PARLEY_ENV=production`). Owner's guide: `docs/LICENSING.md`. The software itself is proprietary: see `LICENSE`.
+
 ## Quick start (local)
 
 ```bash
@@ -986,6 +996,8 @@ beside the fields. Both use the same field, table and AI rules as PDF documents.
 | GET | `/api/v1/languages` · `/i18n/{lang}.json` · PUT `/api/v1/auth/me/language` `{language}` | none (catalogues); signed in |
 | GET | `/api/v1/incidents` (`status=active\|open\|in_progress\|resolved`, `kind`, `category`, `integration`, `q`) · `/summary` · `/{INC…}` · `/{INC…}/fix` (Envoy's plan) | messages.view |
 | POST | `/api/v1/incidents/{INC…}` `{status, category, assignee, note}` · `/{INC…}/raise/{jira\|servicenow\|webhook}` · `/{INC…}/fixed` `{text}` · `/scan` | incidents.manage |
+| GET | `/api/v1/licence`: edition, dates and status for everyone; servers in use and the rest for administrators | signed in |
+| PUT | `/api/v1/licence` (the licence file as the body) · POST `/api/v1/licence/check` (read the files again) | roles.manage |
 | GET, PUT | `/api/v1/incidents/settings` (with `teams.rules`) · POST `/api/v1/incidents/settings/test/{tool}` · `/settings/test-teams` | roles.manage |
 | GET, PUT | `/api/v1/agents/settings` `{enabled}` (PUT: roles.manage) · GET, POST, DELETE `/api/v1/agents/tokens[/{id}]` `{name, scope: read\|propose, days}` | agents.use (all tokens: users.manage) |
 | POST | `/api/v1/integrations/{id}/run-steps` `{message_id \| sample, stop_after?, start_at?, content?}` · `/api/v1/change-sets/preview` · `/api/v1/change-sets` `{operation, find, replace, integrations?, comment}` | integrations.edit |

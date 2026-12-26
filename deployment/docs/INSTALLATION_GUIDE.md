@@ -24,6 +24,7 @@ and what to check before go-live. Each route's step-by-step instructions are in 
 | Identity | Optional: an OpenID Connect provider (Entra ID, AD FS, Okta, Keycloak, Ping) for single sign-on. |
 | E-mail | Optional: an SMTP relay for alerts. |
 | Secrets | A secret manager (Vault, AWS Secrets Manager, Azure Key Vault), or Kubernetes Secrets / a root-only settings file. |
+| Licence | The licence file from Parley (`parley-licence.json`). Parley does not start without it. |
 | Keys | Generate `UT_SECRET_KEY` (32+ random characters) and `UT_DATA_KEY` (32+ random characters), and store both safely. See `BACKUP_AND_RESTORE.md`. |
 
 **Network, inbound:** users and partner systems reach the proxy on 443. The proxy reaches Parley on 8000.
@@ -42,11 +43,15 @@ Parley needs nothing on the internet (see `DATA_RESIDENCY.md`).
 
 Follow the route's README. All routes share these steps:
 
-1. Fill in the settings (`../config/parley.env.example` lists every one). Passwords and keys go in a secret
+1. Put the licence file in place: `/etc/parley/parley-licence.json` (plain servers), `../config/parley-licence.json`
+   (Docker Compose), or a Kubernetes Secret: `kubectl create secret generic parley-licence
+   --from-file=parley-licence.json`. Parley checks it offline and does not start without a valid one; when it ends,
+   Parley stops processing until the renewal is uploaded in Admin › Licence or the file is replaced.
+2. Fill in the settings (`../config/parley.env.example` lists every one). Passwords and keys go in a secret
    store or a root-only file.
-2. Prepare the database. Either Parley upgrades it (`db-upgrade` step), or the DBA runs
+3. Prepare the database. Either Parley upgrades it (`db-upgrade` step), or the DBA runs
    `../database/sql/<database>/<release>_install.sql`, then `grants_app_user.sql`.
-3. Start Parley.
+4. Start Parley.
 
 ## 4. Check after installing
 

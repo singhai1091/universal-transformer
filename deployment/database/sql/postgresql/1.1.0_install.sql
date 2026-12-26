@@ -1260,5 +1260,20 @@ UPDATE incidents SET severity = 'minor' WHERE severity = 'low';
 
 UPDATE alembic_version SET version_num='0020' WHERE alembic_version.version_num = '0019';
 
+-- Running upgrade 0020 -> 0021
+
+CREATE TABLE instances (
+    id VARCHAR(160) NOT NULL, 
+    host VARCHAR(128) NOT NULL, 
+    version VARCHAR(32), 
+    started_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+    seen_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+    PRIMARY KEY (id)
+);
+
+CREATE INDEX ix_instances_seen_at ON instances (seen_at);
+
+UPDATE alembic_version SET version_num='0021' WHERE alembic_version.version_num = '0020';
+
 COMMIT;
 

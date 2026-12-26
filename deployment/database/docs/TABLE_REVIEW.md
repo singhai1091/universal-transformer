@@ -95,9 +95,9 @@ until those are designed.
 | `audit_events` | Tamper-evident audit log (hash chain) | Kept. |
 | `app_settings` | Settings changed in Admin › Settings | Kept. |
 
-## 2a. Added since the review (upgrades 0011 to 0020, up to 25 December 2026)
+## 2a. Added since the review (upgrades 0011 to 0021, up to 26 December 2026)
 
-Seven tables were added after the review, so Parley now has **45**. Each was checked against the same question:
+Eight tables were added after the review, so Parley now has **46**. Each was checked against the same question:
 could an existing table hold it? None could without mixing unrelated things.
 
 | Upgrade | Table or column | What for | Why not an existing table |
@@ -112,6 +112,7 @@ could an existing table hold it? None could without mixing unrelated things.
 | 0018 | `users.language` | The language each person sees the screens in (item 57.7) | A column of the person |
 | 0019 | `incidents` | Every problem Parley finds, numbered INC…, with where, why, fix, history and the tickets raised for it (item 58) | Not `drift_findings` or `message_events`: incidents cover every kind of problem, have their own life (assign, resolve, reopen) and outlive the message |
 | 0020 | (data only) | Incident categories fatal, critical, major, minor; existing incidents renamed (item 58.1) | — |
+| 0021 | `instances` | Each running Parley process, seen every 30 seconds, so Admin › Licence shows the servers in use (item 11). Rows not seen for a day are deleted | Not `scheduler_lease` (one row, the job leader) or `app_settings` (one value per key, many processes writing at once). The uploaded licence itself is in `app_settings` |
 
 Retention: resolved incidents are deleted with their integration's message records (`app/retention.py`).
 

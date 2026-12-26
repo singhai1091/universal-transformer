@@ -19,6 +19,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON [$(schema)].[format_entries] TO [$(app_u
 GRANT SELECT, INSERT, UPDATE, DELETE ON [$(schema)].[git_pull_requests] TO [$(app_user)];
 GRANT SELECT, INSERT, UPDATE, DELETE ON [$(schema)].[glossary_terms] TO [$(app_user)];
 GRANT SELECT, INSERT, UPDATE, DELETE ON [$(schema)].[incidents] TO [$(app_user)];
+GRANT SELECT, INSERT, UPDATE, DELETE ON [$(schema)].[instances] TO [$(app_user)];
 GRANT SELECT, INSERT, UPDATE, DELETE ON [$(schema)].[integration_state] TO [$(app_user)];
 GRANT SELECT, INSERT, UPDATE, DELETE ON [$(schema)].[integration_versions] TO [$(app_user)];
 GRANT SELECT, INSERT, UPDATE, DELETE ON [$(schema)].[job_state] TO [$(app_user)];

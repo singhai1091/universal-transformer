@@ -846,6 +846,19 @@ def test_incidents_logged_explained_fixed_and_raised_in_an_external_tool(parley)
         srv.shutdown()
 
 
+def test_parley_runs_on_a_signed_licence_and_refuses_a_changed_one(parley):
+    """Item 11: the licence Parley runs on, and a licence changed after it was issued is refused."""
+    import json as _json
+    from framework import live
+    lic = parley.maker.get("/api/v1/licence").json()
+    assert lic["valid"] is True and lic["edition"] and lic["expires"] and lic["customer"]
+    body = _json.loads(live.dev_licence(days=365))
+    body["licence"]["edition"] = "enterprise"                             # upgraded by hand
+    r = parley.maker.put("/api/v1/licence", content=_json.dumps(body), headers={"Content-Type": "text/plain"})
+    assert r.status_code == 400 and "signature" in r.json()["detail"]
+    assert parley.maker.get("/api/v1/licence").json()["id"] == lic["id"]   # nothing changed
+
+
 def test_teams_gets_fatal_and_critical_payment_incidents_only(self_hosted):
     """Item 58.1: a Teams rule (fatal and critical, failed messages, payments integrations) posts one card in the
     channel for each new matching incident; a major incident and other integrations post nothing; updates don't."""

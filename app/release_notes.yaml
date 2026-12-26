@@ -118,6 +118,13 @@ releases:
               allowed to approve (matched by e-mail); otherwise a Parley checker approves it. Export to repository,
               Sync status, and the commit and pull request on each integration. Off by default; token and webhook
               secret by name only.
+          - title: Licence
+            area: Admin › Licence
+            text: >-
+              Parley now runs only with a valid licence file from Parley, checked on your server with no call
+              outside your network. Admin › Licence shows the edition, dates, the servers running Parley and any
+              licence file that can't be used and why; warnings appear 30 days before the end. When the licence
+              ends, Parley stops receiving and sending messages until an administrator uploads the renewal.
           - title: A tidier Integrations screen
             area: Integrations ▾ · an integration's More ▾
             text: >-
@@ -385,6 +392,12 @@ releases:
               automatically; give it to custom roles as needed. Nothing is sent to Jira, ServiceNow, a webhook or
               Teams until set up in Admin › Settings › Incidents. Resolved incidents are deleted with the message
               records by the retention rules.
+          - title: A licence file is now required (upgrade 0021)
+            text: >-
+              Parley does not start without a valid licence file. Before upgrading, put the file from Parley at
+              /etc/parley/parley-licence.json (plain servers), in deployment/config/parley-licence.json (Docker
+              Compose) or in the Kubernetes Secret parley-licence (the chart mounts it), or set UT_LICENCE_FILE or
+              UT_LICENCE. Upgrade 0021 adds the instances table (the servers running Parley, for Admin › Licence).
   - version: "1.0.0"
     date: "2026-12-11"
     name: "December 2026"

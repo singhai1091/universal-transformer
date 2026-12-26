@@ -445,7 +445,8 @@ class Worker:
     def _run(self, name: str) -> None:
         while not self._stop.is_set():
             try:
-                lf = self.claim(name)
+                from . import licence
+                lf = self.claim(name) if licence.active() else None   # paused without a valid licence (item 11)
             except Exception:  # noqa: BLE001
                 log.exception("large files: claiming failed")
                 lf = None

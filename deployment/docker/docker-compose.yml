@@ -17,7 +17,10 @@ x-parley: &parley
     UT_DB_AUTO_UPGRADE: "off"            # db-upgrade does it, once, before web starts
   read_only: true                        # writes only to /data and /tmp
   tmpfs: ["/tmp:size=512m"]
-  volumes: ["parley-data:/data"]
+  volumes:
+    - parley-data:/data
+    # The Parley licence (roadmap item 11): Parley does not start without a valid one.
+    - ${PARLEY_LICENCE_FILE:-../config/parley-licence.json}:/etc/parley/parley-licence.json:ro
   cap_drop: [ALL]
   security_opt: ["no-new-privileges:true"]
   depends_on:
